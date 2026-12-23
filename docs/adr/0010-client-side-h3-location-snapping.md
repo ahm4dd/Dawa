@@ -23,7 +23,7 @@ Matching needs the patient's approximate location; privacy requires that the exa
 
 ## Decision outcome
 
-**Chosen: option 1.** Default resolution 8 (average hexagon area 0.737 km²), with 7 and 9 allowed. The server validates that the submitted index is a valid cell at the configured resolution inside the service polygon, derives the cell centre for distance and banding, and stores the index and centre only. CR-01 asks to redefine `P-21` as an H3 resolution.
+**Chosen: option 1.** Default resolution 8 (average hexagon area 0.737 km²), with 7 and 9 allowed. The server validates that the submitted index is a valid cell at the configured resolution inside the service polygon, derives the cell centre for distance and banding, and stores the index and centre only. CR-01 redefines `P-21` as an H3 resolution (applied in SRS v0.2.0).
 
 ### Consequences
 

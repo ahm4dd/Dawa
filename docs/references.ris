@@ -9,7 +9,7 @@ SP  - 1
 EP  - 5
 CY  - Skudai, Malaysia
 DO  - 10.1109/ICT-ISPC.2017.8075306
-N1  - Project citation key: hamid2017
+N1  - Project citation key: hamid2017medmaps
 ER  - 
 
 TY  - CONF
@@ -27,7 +27,7 @@ SP  - 37
 EP  - 42
 CY  - Theni, India
 DO  - 10.1109/ICSCNA58489.2023.10370104
-N1  - Project citation key: abisha2023
+N1  - Project citation key: abisha2023blockchain
 ER  - 
 
 TY  - CONF
@@ -43,7 +43,7 @@ SP  - 1
 EP  - 6
 CY  - Chennai, India
 DO  - 10.1109/ICCCT63501.2025.11020244
-N1  - Project citation key: devi2025
+N1  - Project citation key: devi2025pharmatrack
 ER  - 
 
 TY  - JOUR
@@ -55,7 +55,7 @@ SP  - 159966
 EP  - 159981
 VL  - 12
 DO  - 10.1109/ACCESS.2024.3481426
-N1  - Project citation key: yu2024
+N1  - Project citation key: yu2024flexit
 ER  - 
 
 TY  - CONF
@@ -68,7 +68,7 @@ SP  - 612
 EP  - 615
 CY  - Ezhou, China
 DO  - 10.1109/AEMCSE65292.2025.11042417
-N1  - Project citation key: wang2025
+N1  - Project citation key: wang2025gapso
 ER  - 
 
 TY  - CONF
@@ -85,7 +85,7 @@ SP  - 1889
 EP  - 1894
 CY  - Paris, France
 DO  - 10.1109/CoDIT.2019.8820599
-N1  - Project citation key: benchihaoui2019
+N1  - Project citation key: benchihaoui2019dss
 ER  - 
 
 TY  - JOUR
@@ -101,7 +101,7 @@ EP  - 877
 VL  - 9
 IS  - 3
 DO  - 10.1109/TBDATA.2022.3215467
-N1  - Project citation key: zhang2023
+N1  - Project citation key: zhang2023canoe
 ER  - 
 
 TY  - CONF
@@ -116,7 +116,7 @@ SP  - 1
 EP  - 6
 CY  - Thessaloniki, Greece
 DO  - 10.23919/IFIPNetworking62109.2024.10619724
-N1  - Project citation key: ueda2024
+N1  - Project citation key: ueda2024pubsubmls
 ER  - 
 
 TY  - CONF
@@ -132,7 +132,7 @@ SP  - 143
 EP  - 147
 CY  - Singapore
 DO  - 10.1109/SOLI.2018.8476736
-N1  - Project citation key: phua2018
+N1  - Project citation key: phua2018nfc
 ER  - 
 
 TY  - CONF
@@ -148,7 +148,7 @@ SP  - 126
 EP  - 131
 CY  - Shah Alam, Malaysia
 DO  - 10.1109/I2CACIS57635.2023.10193550
-N1  - Project citation key: abuzaid2023
+N1  - Project citation key: abuzaid2023iot
 ER  - 
 
 TY  - ELEC
@@ -180,4 +180,358 @@ PY  - 2026
 UR  - https://eahp.eu/?p=24489
 Y2  - Dec. 3, 2026
 N1  - Project citation key: pharmaswap
+ER  - 
+
+TY  - JOUR
+AU  - Wilcoxon, Frank
+TI  - Individual Comparisons by Ranking Methods
+T2  - Biometrics Bulletin
+PY  - 1945
+VL  - 1
+IS  - 6
+SP  - 80
+EP  - 83
+DO  - 10.2307/3001968
+N1  - Project citation key: wilcoxon1945individual
+ER  - 
+
+TY  - JOUR
+AU  - McNemar, Quinn
+TI  - Note on the Sampling Error of the Difference between Correlated Proportions or Percentages
+T2  - Psychometrika
+PY  - 1947
+VL  - 12
+IS  - 2
+SP  - 153
+EP  - 157
+DO  - 10.1007/BF02295996
+N1  - Project citation key: mcnemar1947note
+ER  - 
+
+TY  - JOUR
+AU  - Hodges, J. L.
+AU  - Lehmann, E. L.
+TI  - Estimates of Location Based on Rank Tests
+T2  - The Annals of Mathematical Statistics
+PY  - 1963
+VL  - 34
+IS  - 2
+SP  - 598
+EP  - 611
+DO  - 10.1214/aoms/1177704172
+N1  - Project citation key: hodges1963estimates
+ER  - 
+
+TY  - JOUR
+AU  - Kerby, Dave S.
+TI  - The Simple Difference Formula: An Approach to Teaching Nonparametric Correlation
+T2  - Comprehensive Psychology
+PY  - 2014
+VL  - 3
+SP  - 11.IT.3.1
+DO  - 10.2466/11.IT.3.1
+N1  - Project citation key: kerby2014simple
+ER  - 
+
+TY  - JOUR
+AU  - Newcombe, Robert G.
+TI  - Improved Confidence Intervals for the Difference between Binomial Proportions Based on Paired Data
+T2  - Statistics in Medicine
+PY  - 1998
+VL  - 17
+IS  - 22
+SP  - 2635
+EP  - 2650
+DO  - 10.1002/(SICI)1097-0258(19981130)17:22<2635::AID-SIM954>3.0.CO;2-C
+N1  - Project citation key: newcombe1998improved
+ER  - 
+
+TY  - JOUR
+AU  - Wilson, Edwin B.
+TI  - Probable Inference, the Law of Succession, and Statistical Inference
+T2  - Journal of the American Statistical Association
+PY  - 1927
+VL  - 22
+IS  - 158
+SP  - 209
+EP  - 212
+DO  - 10.1080/01621459.1927.10502953
+N1  - Project citation key: wilson1927probable
+ER  - 
+
+TY  - JOUR
+AU  - Kaplan, E. L.
+AU  - Meier, Paul
+TI  - Nonparametric Estimation from Incomplete Observations
+T2  - Journal of the American Statistical Association
+PY  - 1958
+VL  - 53
+IS  - 282
+SP  - 457
+EP  - 481
+DO  - 10.1080/01621459.1958.10501452
+N1  - Project citation key: kaplan1958nonparametric
+ER  - 
+
+TY  - JOUR
+AU  - Liang, Kung-Yee
+AU  - Zeger, Scott L.
+TI  - Longitudinal Data Analysis Using Generalized Linear Models
+T2  - Biometrika
+PY  - 1986
+VL  - 73
+IS  - 1
+SP  - 13
+EP  - 22
+DO  - 10.1093/biomet/73.1.13
+N1  - Project citation key: liang1986longitudinal
+ER  - 
+
+TY  - JOUR
+AU  - Mancl, Lloyd A.
+AU  - DeRouen, Timothy A.
+TI  - A Covariance Estimator for GEE with Improved Small-Sample Properties
+T2  - Biometrics
+PY  - 2001
+VL  - 57
+IS  - 1
+SP  - 126
+EP  - 134
+DO  - 10.1111/j.0006-341X.2001.00126.x
+N1  - Project citation key: mancl2001covariance
+ER  - 
+
+TY  - JOUR
+AU  - Friedman, Milton
+TI  - The Use of Ranks to Avoid the Assumption of Normality Implicit in the Analysis of Variance
+T2  - Journal of the American Statistical Association
+PY  - 1937
+VL  - 32
+IS  - 200
+SP  - 675
+EP  - 701
+DO  - 10.1080/01621459.1937.10503522
+N1  - Project citation key: friedman1937use
+ER  - 
+
+TY  - JOUR
+AU  - Holm, Sture
+TI  - A Simple Sequentially Rejective Multiple Test Procedure
+T2  - Scandinavian Journal of Statistics
+PY  - 1979
+VL  - 6
+IS  - 2
+SP  - 65
+EP  - 70
+N1  - Project citation key: holm1979simple
+ER  - 
+
+TY  - BOOK
+AU  - Efron, Bradley
+AU  - Tibshirani, Robert J.
+TI  - An Introduction to the Bootstrap
+PY  - 1993
+PB  - Chapman & Hall
+CY  - New York
+N1  - Project citation key: efron1993bootstrap
+ER  - 
+
+TY  - BOOK
+AU  - Cohen, Jacob
+TI  - Statistical Power Analysis for the Behavioral Sciences
+PY  - 1988
+PB  - Lawrence Erlbaum Associates
+CY  - Hillsdale, NJ
+ET  - 2nd
+N1  - Project citation key: cohen1988statistical
+ER  - 
+
+TY  - JOUR
+AU  - Morris, Tim P.
+AU  - White, Ian R.
+AU  - Crowther, Michael J.
+TI  - Using Simulation Studies to Evaluate Statistical Methods
+T2  - Statistics in Medicine
+PY  - 2019
+VL  - 38
+IS  - 11
+SP  - 2074
+EP  - 2102
+DO  - 10.1002/sim.8086
+N1  - Project citation key: morris2019using
+ER  - 
+
+TY  - CHAP
+AU  - Brooke, John
+A2  - Jordan, P. W.
+A2  - Thomas, B.
+A2  - Weerdmeester, B. A.
+A2  - McClelland, I. L.
+TI  - SUS: A ``Quick and Dirty'' Usability Scale
+T2  - Usability Evaluation in Industry
+PY  - 1996
+SP  - 189
+EP  - 194
+PB  - Taylor & Francis
+CY  - London
+N1  - Project citation key: brooke1996sus
+ER  - 
+
+TY  - JOUR
+AU  - Braun, Virginia
+AU  - Clarke, Victoria
+TI  - Using Thematic Analysis in Psychology
+T2  - Qualitative Research in Psychology
+PY  - 2006
+VL  - 3
+IS  - 2
+SP  - 77
+EP  - 101
+DO  - 10.1191/1478088706qp063oa
+N1  - Project citation key: braun2006using
+ER  - 
+
+TY  - JOUR
+AU  - Virtanen, Pauli
+AU  - others
+TI  - SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python
+T2  - Nature Methods
+PY  - 2020
+VL  - 17
+SP  - 261
+EP  - 272
+DO  - 10.1038/s41592-019-0686-2
+N1  - Project citation key: virtanen2020scipy
+ER  - 
+
+TY  - CONF
+AU  - Seabold, Skipper
+AU  - Perktold, Josef
+TI  - Statsmodels: Econometric and Statistical Modeling with Python
+T2  - Proc. 9th Python in Science Conference (SciPy 2010)
+PY  - 2010
+SP  - 92
+EP  - 96
+DO  - 10.25080/Majora-92bf1922-011
+N1  - Project citation key: seabold2010statsmodels
+ER  - 
+
+TY  - CONF
+AU  - McKinney, Wes
+TI  - Data Structures for Statistical Computing in Python
+T2  - Proc. 9th Python in Science Conference (SciPy 2010)
+PY  - 2010
+SP  - 56
+EP  - 61
+DO  - 10.25080/Majora-92bf1922-00a
+N1  - Project citation key: mckinney2010pandas
+ER  - 
+
+TY  - JOUR
+AU  - Harris, Charles R.
+AU  - others
+TI  - Array Programming with NumPy
+T2  - Nature
+PY  - 2020
+VL  - 585
+SP  - 357
+EP  - 362
+DO  - 10.1038/s41586-020-2649-2
+N1  - Project citation key: harris2020numpy
+ER  - 
+
+TY  - JOUR
+AU  - Davidson-Pilon, Cameron
+TI  - lifelines: Survival Analysis in Python
+T2  - Journal of Open Source Software
+PY  - 2019
+VL  - 4
+IS  - 40
+SP  - 1317
+DO  - 10.21105/joss.01317
+N1  - Project citation key: davidsonpilon2019lifelines
+ER  - 
+
+TY  - JOUR
+AU  - Pedregosa, Fabian
+AU  - others
+TI  - Scikit-learn: Machine Learning in Python
+T2  - Journal of Machine Learning Research
+PY  - 2011
+VL  - 12
+SP  - 2825
+EP  - 2830
+N1  - Project citation key: pedregosa2011sklearn
+ER  - 
+
+TY  - JOUR
+AU  - Hunter, John D.
+TI  - Matplotlib: A 2D Graphics Environment
+T2  - Computing in Science & Engineering
+PY  - 2007
+VL  - 9
+IS  - 3
+SP  - 90
+EP  - 95
+DO  - 10.1109/MCSE.2007.55
+N1  - Project citation key: hunter2007matplotlib
+ER  - 
+
+TY  - JOUR
+AU  - Mureyi, D.
+AU  - Gwatidzo, S. D.
+AU  - Matyanga, C. M. J.
+TI  - Consumers' access to information about medicine prices and availability as an enabler of last mile medicine access: A scoping review
+T2  - Journal of Medicine Access
+PY  - 2022
+VL  - 6
+SP  - 27550834221098598
+DO  - 10.1177/27550834221098598
+N1  - Project citation key: mureyi2022consumers
+ER  - 
+
+TY  - JOUR
+AU  - Kamal, S. I.
+AU  - Surji, K. M.
+TI  - Assessing the challenges of managing pharmacy services in public hospitals in Erbil City
+T2  - Iranian Journal of Pharmaceutical Research
+PY  - 2025
+VL  - 24
+IS  - 1
+SP  - e162251
+DO  - 10.5812/ijpr-162251
+N1  - Project citation key: kamal2025erbil
+ER  - 
+
+TY  - JOUR
+AU  - Mabizela, S.
+AU  - Nakambale, H. N.
+AU  - Bangalee, V.
+TI  - Predictors of medicine redistribution at public healthcare facilities in King Cetshwayo District, KwaZulu-Natal, South Africa
+T2  - BMC Health Services Research
+PY  - 2023
+VL  - 23
+SP  - 1108
+DO  - 10.1186/s12913-023-10096-4
+N1  - Project citation key: mabizela2023redistribution
+ER  - 
+
+TY  - ELEC
+AU  - H3 Project
+TI  - Tables of cell statistics across resolutions
+T2  - H3 documentation, version 4.x
+PY  - 2026
+UR  - https://h3geo.org/docs/core-library/restable/
+Y2  - Dec. 23, 2026
+N1  - Project citation key: h3restable
+ER  - 
+
+TY  - ELEC
+AU  - Telegram
+TI  - Bots FAQ: My bot is hitting limits, how do I avoid this?
+T2  - Telegram documentation
+PY  - 2026
+UR  - https://core.telegram.org/bots/faq
+Y2  - Dec. 23, 2026
+N1  - Project citation key: telegrambotfaq
 ER  - 

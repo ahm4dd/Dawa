@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.1.0 (draft for supervisor review) |
+| Version | 0.1.1 (draft for supervisor review) |
 | Status | Draft |
-| Date | 2026-12-09 |
+| Date | 2026-12-23 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.1.0 (`docs/srs/SRS.md`) |
+| Realises | `SRS-DAWA` v0.2.0 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -18,6 +18,7 @@
 | Version | Date | Author(s) | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-09 | A. E. Tariq, L. B. Taha | Initial complete draft: drivers, views, stack, data, security, privacy, quality analysis, evaluation, ADR-0001…0018 |
+| 0.1.1 | 2026-12-23 | A. E. Tariq, L. B. Taha | Realigned with SRS v0.2.0: CR-01…CR-11 marked as applied; pilot volume assumption (AA-1) corrected; operator-side leakage added as R-13; closure messages no longer reveal whether a request was reserved; document links repaired |
 
 ### How to read this document
 
@@ -73,7 +74,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.1.0 — patient PWA, staff dashboard, Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.2.0 — patient PWA, staff dashboard, Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -189,8 +190,8 @@ In addition to SRS A-01…A-09:
 
 | ID | Assumption | If false |
 |---|---|---|
-| AA-1 | Pilot volume is about one tenth of the design load (SRS NFR-CAP-01 defines design load as 10× pilot). | Capacity margins in §15.4 shrink; the scaling path in §19 applies earlier. |
-| AA-2 | Most pharmacies link **one** Telegram target (a group or one staff member's chat), not several personal chats. | Telegram message volume multiplies (§15.4.2); CR-05 proposes a cap. |
+| AA-1 | Pilot volume is at most one tenth of the design load (SRS NFR-CAP-01): at least 15 pharmacies and tens of requests per day at most. | Capacity margins in §15.4 shrink; the scaling path in §19 applies earlier. |
+| AA-2 | Most pharmacies link **one** Telegram target (a group or one staff member's chat), not several personal chats. | Telegram message volume multiplies (§15.4.2); SRS `P-59` caps personal-chat targets per pharmacy (CR-05). |
 | AA-3 | Cloudflare (or an equivalent CDN/WAF) is reachable from Iraqi mobile networks without blocking. | Fall back to the hosting provider's load balancer and rate limiting (§12.3). |
 | AA-4 | The team can obtain a managed PostgreSQL service with PostGIS and point-in-time recovery in the chosen region. | Self-managed PostgreSQL with pgBackRest; higher operational load (R-06). |
 
@@ -1486,7 +1487,7 @@ PostgreSQL row-level security was considered as an extra layer and **deferred**:
 | Backup encryption | Backups | AES-256 | Separate account / key | Yearly |
 | Database role passwords | DB access | SCRAM-SHA-256 | Secrets manager | Quarterly |
 
-**Why a MAC and not a hash for short codes.** A 6-digit OTP or a 6-character pickup code has at most about 10⁶ to 10⁹ possibilities; a plain hash could be reversed offline in seconds from a stolen database. An HMAC with a key held outside the database cannot. Pickup codes are also stored encrypted so the patient can see their code again on a new device (a refinement of SRS §9.2, CR-09).
+**Why a MAC and not a hash for short codes.** A 6-digit OTP or a 6-character pickup code has at most about 10⁶ to 10⁹ possibilities; a plain hash could be reversed offline in seconds from a stolen database. An HMAC with a key held outside the database cannot. Pickup codes are also stored encrypted so the patient can see their code again on a new device (now in SRS §9.2, CR-09).
 
 ### 13.8 Application security controls
 
@@ -1573,7 +1574,7 @@ The design follows Hoepman's eight privacy design strategies, each mapped to con
 | Exact location | Device only | — | — | — | — | — | — |
 | H3 cell | ✓ | Distance band only | — | Distance band (standard mode) | ✓ | Distance band | — |
 | Requested medicines | ✓ | Lines of requests broadcast to it | — | Lines (standard mode) or reference only (minimal mode) | ✓ (30 days for abuse handling) | Equivalence group / ATC (coarse mode) | Push: generic text in discreet mode |
-| Pharmacy responses | Own requests, capped `P-11` | Own | — | Own pharmacy's messages | ✓ | Pseudonymised | — |
+| Pharmacy responses | Own requests, capped `P-11` | Own | — | Own pharmacy's messages | ✓ (pharmacy link retention: SRS TBD-13, R-13) | Pseudonymised | — |
 | Pharmacy stock level | — | Own | — | — | — | — | — |
 | B2B counterpart identity | — | After acceptance | — | — | ✓ | Study codes | — |
 
@@ -1595,7 +1596,7 @@ The pharmacy column is guaranteed by construction (INV-03, INV-11); the Telegram
 
 ### 14.4 Location privacy
 
-The browser converts the chosen point to an H3 cell with `h3-js` and sends only the cell index. The server derives the cell centre for distance calculations and never receives the original coordinates — a stronger property than FR-REQ-006's "snap and discard", because there is nothing to discard. The default resolution is **8**, whose hexagons average 0.737 km²; resolution 9 (0.105 km²) and 7 (5.16 km²) are the allowed alternatives. SRS parameter `P-21` (cell *size* 500 m, 250–1000 m) does not map exactly onto a hexagonal grid, so CR-01 proposes redefining it as an H3 resolution.
+The browser converts the chosen point to an H3 cell with `h3-js` and sends only the cell index. The server derives the cell centre for distance calculations and never receives the original coordinates, so there is nothing to discard (FR-REQ-006 as amended by CR-01). The default resolution is **8**, whose hexagons average 0.737 km²; resolution 9 (0.105 km²) and 7 (5.16 km²) are the allowed alternatives. SRS v0.2.0 defines `P-21` as this H3 resolution (CR-01); it was previously a square-cell size, which does not map onto a hexagonal grid.
 
 Effect on matching: the distance from the cell centre to any point in a resolution-8 cell is at most about one edge length (roughly half a kilometre), so a pharmacy just inside or outside the 5 km radius may be classified differently than with exact coordinates. This is small relative to the radius and is the deliberate price of not knowing where the patient is. The UI shows the cell and the radius before submission (FR-REQ-007), so the patient sees exactly what is used.
 
@@ -1750,7 +1751,7 @@ Each broadcast creates one message per target, and each message receives at most
 
 What happens in the design-peak burst: with 100 pharmacies, each receives about 18 broadcasts per minute and reaches the hourly individual-message cap `P-12` (20) after roughly a minute; after that it gets digests every `P-47` minutes (FR-NOT-030). The burst is therefore bounded at about 100 × 20 = 2,000 individual sends plus their edits. At 25 messages/s, first-ring sends (priority 1) drain in about 80 s and edits follow. Reservation alerts (priority 0) are unaffected. The dashboard path shows every broadcast within the NFR-PERF-01 budget throughout.
 
-**Conclusion (R-01).** NFR-PERF-01 as written (send calls issued p95 ≤ 5 s *at design load*, which includes the 60/min peak) cannot be guaranteed on Telegram's free tier when every request reaches 30 pharmacies, whatever the architecture, because the limit is Telegram's. It is met comfortably at pilot volume and at the design average. The architecture mitigates the peak (priorities, caps applied before enqueue, best-effort edits, a parallel dashboard channel) and CR-02 proposes measurable targets that reflect the external limit. CR-05 proposes capping personal-chat targets per pharmacy, since τ multiplies load directly.
+**Conclusion (R-01).** NFR-PERF-01 as written (send calls issued p95 ≤ 5 s *at design load*, which includes the 60/min peak) cannot be guaranteed on Telegram's free tier when every request reaches 30 pharmacies, whatever the architecture, because the limit is Telegram's. It is met comfortably at pilot volume and at the design average. The architecture mitigates the peak (priorities, caps applied before enqueue, best-effort edits, a parallel dashboard channel) and SRS v0.2.0 splits NFR-PERF-01 into measurable targets that reflect the external limit (CR-02). Parameter `P-59` caps personal-chat targets per pharmacy, since τ multiplies load directly (CR-05).
 
 #### 15.4.3 Latency budgets
 
@@ -2023,6 +2024,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 | R-10 | OTP delivery to +964 unreliable or costly | — | M / H | Provider abstraction, delivery monitoring, Telegram Gateway fallback after privacy review (TBD-05) | Authors |
 | R-11 | DPIA rejects TLS termination at Cloudflare | — | L / M | Provider load balancer fallback path already designed (§12.2) | Authors |
 | R-12 | Two-person team cannot sustain on-call during the pilot | — | M / M | Simple architecture, actionable alerts only, runbooks, weekly rotation | Authors |
+| R-13 | The operator's response table links answers to pharmacies, so over time it forms a partial stock map. That weakens the claim that pharmacies need not publish stock | QS-11 | M / M | Retention and access limits on the pharmacy link (SRS TBD-13); study codes in exports; no "who holds X" query (INV-11); stated in the threat model and thesis | Authors + supervisor |
 
 ### 21.3 Sensitivity points
 
@@ -2059,7 +2061,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 
 ### 21.6 Change requests to the SRS
 
-These proposals keep the SRS and the architecture consistent. Each should be applied by PR to the SRS with a version bump (NFR-ORG-08) once the supervisor agrees.
+These proposals keep the SRS and the architecture consistent. **Status:** all eleven were applied in SRS v0.2.0 (2026-12-23). Supervisor approval is still required; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
 
 | ID | SRS item | Proposed change | Reason |
 |---|---|---|---|
@@ -2087,7 +2089,7 @@ These proposals keep the SRS and the architecture consistent. Each should be app
 | Privacy threats analysed (LINDDUN) and visibility documented | Yes — §14 |
 | Decisions recorded as ADRs | Yes — §22 (18 ADRs) |
 | Diagrams render and IDs resolve against the SRS | Checked by tooling before release of this version |
-| Open items needing the supervisor | CR-01…CR-11; TBD-04/07 hosting and residency; independent ATAM review |
+| Open items needing the supervisor | Approval of CR-01…CR-11 (applied in SRS v0.2.0); TBD-04/07 hosting and residency; TBD-13 operator-side leakage; independent ATAM review |
 
 ---
 
@@ -2149,7 +2151,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.1.0, *Software Requirements Specification — Dawa*, `docs/srs/SRS.md`, 2026.
+1. `SRS-DAWA` v0.2.0, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.
