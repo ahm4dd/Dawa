@@ -7,9 +7,9 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.2.0 (draft for supervisor review) |
+| Version | 0.2.1 (draft for supervisor review) |
 | Status | Draft |
-| Date | 2026-12-23 |
+| Date | 2026-12-24 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
 | Standards followed | I. Sommerville, *Software Engineering* (10th ed.), Ch. 4 — SRS structure; ISO/IEC/IEEE 29148:2018 — SRS content and requirement quality; ISO/IEC 25010 — quality model for non-functional requirements |
@@ -21,6 +21,7 @@
 |---|---|---|---|
 | 0.1.0 | 2026-12-03 | A. E. Tariq, L. B. Taha | Initial complete draft |
 | 0.2.0 | 2026-12-23 | A. E. Tariq, L. B. Taha | Applied SAD change requests CR-01…CR-11 (pending supervisor approval); pilot city set to Sulaymaniyah; RQ→SQ mapping; fixed the response-visibility contradiction between FR-REQ-043 and FR-REQ-044 and stopped closure messages revealing whether a request was reserved; fixed FR-ABU-020 (no "lapsed-by-patient" state), BR-04, UC-13 and UC-16 inconsistencies; corrected the regulator in §6; added P-59 and TBD-13; repaired document links |
+| 0.2.1 | 2026-12-24 | A. E. Tariq, L. B. Taha | Applied SAD CR-12 (ADR-0019, pending supervisor approval): trace ID as correlation ID (NFR-OBS-01); heartbeat and pipeline metrics (NFR-OBS-02, -03); new NFR-OBS-05…09 (tracing across asynchronous boundaries, telemetry content, retention, non-blocking export, first-party client reports); parameter `P-60`; telemetry retention in §9.4; IF-SW-07; TBD-07 and TBD-13 extended to telemetry; new TBD-14 |
 
 ### Approval
 
@@ -1335,10 +1336,15 @@ Non-functional requirements are classified following Sommerville (product, organ
 | NFR-MNT-05 | The API specification shall be generated from or validated against the code in CI, so documentation cannot drift. | S | I |
 | NFR-MNT-06 | Significant design decisions shall be recorded as Architecture Decision Records (ADRs) in the repository. | M | I |
 | NFR-MNT-07 | Database schema changes shall be versioned migrations, applied automatically, reviewed in PRs, and tested for rollback on staging. | M | I |
-| NFR-OBS-01 | Logs shall be structured (JSON) with timestamp, level, service, correlation ID and pseudonymous actor ID. | M | I |
-| NFR-OBS-02 | The system shall expose metrics for: request rate, broadcast dispatch latency, Telegram send success/failure, queue depth, scheduler lag, API latency/error rate. | M | I |
-| NFR-OBS-03 | Alerts shall fire when: dispatch p95 > 10 s for 5 min, Telegram failure rate > 5% over 10 min, scheduler lag > 2 min, error rate > 2% over 5 min, or a backup fails. | S | T |
+| NFR-OBS-01 | Logs shall be structured (JSON) with timestamp, level, service, trace ID, span ID and pseudonymous actor ID. The trace ID is the correlation ID and is also stored on audit records and returned in error responses. | M | I |
+| NFR-OBS-02 | The system shall expose metrics for: request rate, broadcast dispatch latency, Telegram send success/failure, queue depth, scheduler lag, API latency/error rate, the age of each API instance's last `LISTEN` heartbeat, and telemetry export failures. Metric labels shall take values only from fixed sets defined in code. | M | I |
+| NFR-OBS-03 | Alerts shall fire when: dispatch p95 > 10 s for 5 min, Telegram failure rate > 5% over 10 min, scheduler lag > 2 min, error rate > 2% over 5 min, a backup fails, or an API instance's `LISTEN` heartbeat is older than 60 s (which shall also fail that instance's readiness check). | S | T |
 | NFR-OBS-04 | Each service exposes liveness and readiness endpoints. | M | T |
+| NFR-OBS-05 | Distributed tracing shall use W3C Trace Context. Requests from public clients and Telegram webhooks shall start a new trace on the server; a client-supplied trace context shall not be adopted. Trace context shall be propagated through the job queue (as a child span when the job is expected to start within 60 s, otherwise as a new trace with a link), through `NOTIFY` to live updates, and from a pharmacist's Telegram answer back to the trace that dispatched the broadcast (as a link). Fit criterion: one trace contains the submit request and every first-round send for 100% of requests in the trace-continuity test. | M | T |
+| NFR-OBS-06 | Logs, traces, metrics and error reports shall not contain personal data, credentials or secrets (including URLs containing the bot token), URL query strings, request or response bodies, SQL parameter values, coordinates or H3 cells, medicine or product names or identifiers, pharmacy identifiers, or per-pharmacy response outcomes. Internal record IDs shall not be used as metric labels. Fit criterion: an automated test with a sentinel token, phone number and medicine name finds none of them in any exported telemetry. | M | T |
+| NFR-OBS-07 | Logs, traces and error reports shall be deleted after `P-60` days; aggregate metrics shall be kept no longer than 13 months. Operational telemetry shall not be used as a source of research results (FR-RSH-013). | M | I |
+| NFR-OBS-08 | Telemetry export shall not block or fail user requests: with the telemetry pipeline unavailable, API latency shall still meet NFR-PERF-01(a), and dropped telemetry shall be counted. | M | T |
+| NFR-OBS-09 | Client applications shall not load third-party telemetry scripts. Client errors (and optionally Core Web Vitals) shall be reported to the platform's own endpoint under NFR-OBS-06. | S | I |
 
 ### 8.2 External requirements
 
@@ -1459,6 +1465,8 @@ erDiagram
 | Audit records | `P-18d` (default 2 years) | Deleted after integrity check |
 | Notification messages (content) | 30 days | Content deleted; delivery metadata kept |
 | Research exports | Per ethics protocol | Per protocol |
+| Logs, traces and error reports (held by the telemetry and error-tracking services) | `P-60` days (default 14) | Deleted by the services' retention settings (NFR-OBS-07) |
+| Aggregate operational metrics (no identifiers) | 13 months | Deleted |
 
 ### 9.5 Data quality
 
@@ -1493,6 +1501,7 @@ erDiagram
 | IF-SW-04 | Web Push services | Standard Web Push with VAPID authentication. Payloads encrypted per the Web Push standard and limited to non-identifying content (INV-20). |
 | IF-SW-05 | Object storage | S3-compatible private bucket for licence documents and listing photos. Server-side encryption. Access only via signed URLs (NFR-SEC-12). |
 | IF-SW-06 | Own HTTP API | REST/JSON over HTTPS, versioned (`/v1`), described in OpenAPI 3.x (NFR-PORT-03). Live updates via Server-Sent Events (ADR-0012). Consistent error format (RFC 9457 *problem details*). |
+| IF-SW-07 | Telemetry and error tracking (ADR-0019; provider TBD-14) | OpenTelemetry traces and metrics exported as OTLP over HTTPS through an OpenTelemetry Collector; errors sent to an error-tracking service. Content limited by NFR-OBS-06; retention by NFR-OBS-07. Export is non-blocking (NFR-OBS-08). |
 
 ### 10.3 Hardware interfaces
 
@@ -1715,6 +1724,7 @@ Before each baseline, every requirement is reviewed against the ISO/IEC/IEEE 291
 | P-57 | Reports from distinct pharmacies in 7 days triggering a flag | 3 | 1–10 | count | Live |
 | P-58 | Small-cell suppression threshold in aggregates | 5 | 3–20 | count | Live |
 | P-59 | Personal-chat broadcast targets per pharmacy (FR-NOT-001) | 2 | 1–10 | count | Live |
+| P-60 | Retention of logs, traces and error reports (NFR-OBS-07); must stay below `P-19` | 14 | 7–30 | days | Fixed |
 
 **Cross-parameter constraints** (validated by FR-ADM-020):
 - `P-03` + `P-02b` × `P-03b` ≤ `P-03max`.
@@ -1801,13 +1811,14 @@ Buyer: verified pharmacy · {district} · tier {tier}
 | TBD-04 | Hosting provider and region. Criteria and recommendation are recorded in SAD §12.4 and ADR-0018: a European primary region with managed PostgreSQL/PostGIS and PITR, and backups in a second region and account, unless TBD-07 requires in-country storage. Open: the provider. | Authors | Design | OE-04, NFR-REL-02, NFR-PRIV |
 | TBD-05 | SMS provider for +964, and a fallback sign-in method if OTP delivery is unreliable (e.g., Telegram login for patients, with privacy review). | Authors | Sprint 1 | FR-ACC-002, A-08 |
 | TBD-06 | Whether partial packs or strips must be supported. | Pilot pharmacists | Before R2 | DR-15, FR-CAT-009 |
-| TBD-07 | Applicable personal data law and residency requirements. | Supervisor | Before pilot | NFR-LEG-01, NFR-PRIV |
+| TBD-07 | Applicable personal data law and residency requirements, including for the telemetry and error-tracking services (IF-SW-07). | Supervisor | Before pilot | NFR-LEG-01, NFR-PRIV |
 | TBD-08 | ~~Map tile provider.~~ **Resolved in v0.2.0:** self-hosted OpenStreetMap vector tiles (PMTiles), ADR-0018. | Authors | — | IF-SW-03, NFR-PRIV-07 |
 | TBD-09 | Source of catalogue master data and the controlled-substances list. | Authors + pharmacists | Sprint 1 | FR-CAT-001, DR-04, A-09 |
 | TBD-10 | Pilot city decided: Sulaymaniyah. Open: the exact service polygon. | Authors | Before pilot | P-39, A-04 |
 | TBD-11 | Emergency number and wording per language. | Authors | Sprint 1 | P-41, DR-12 |
 | TBD-12 | Validate default parameter values (radius, TTL, hold, quotas) with pilot pharmacists and the formative survey, using the decision rules in Chapter 3 §3.3.3–3.3.4. Check `P-01` and `P-24` against pharmacy density in central Sulaymaniyah. | Authors | Before pilot | Appendix B |
-| TBD-13 | Operator-side leakage. The operational database links each response to its pharmacy, so over time the operator holds a partial stock map: an implicit directory. Decide how long that link is kept, when it is replaced by a study code, and who may query it. | Authors + supervisor | Before pilot | §9.4, INV-11, FR-ABU-012, §11 (shortage dashboard) |
+| TBD-13 | Operator-side leakage. The operational database links each response to its pharmacy, so over time the operator holds a partial stock map: an implicit directory. Decide how long that link is kept, when it is replaced by a study code, and who may query it. Telemetry must not recreate the link (NFR-OBS-06). | Authors + supervisor | Before pilot | §9.4, INV-11, FR-ABU-012, §11 (shortage dashboard) |
+| TBD-14 | Choose the telemetry backend and error-tracking service against the criteria in ADR-0019: OTLP support, EU region or TBD-07 residency, data processing agreement, retention ≤ `P-60`, pilot volume within a free or low tier. | Authors | Before pilot | IF-SW-07, NFR-OBS-05…07 |
 
 ## Appendix E. References
 
