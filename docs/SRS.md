@@ -7,19 +7,21 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.1.0 (draft for supervisor review) |
+| Version | 0.2.1 (draft for supervisor review) |
 | Status | Draft |
-| Date | 2026-12-03 |
+| Date | 2026-12-24 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
 | Standards followed | I. Sommerville, *Software Engineering* (10th ed.), Ch. 4 — SRS structure; ISO/IEC/IEEE 29148:2018 — SRS content and requirement quality; ISO/IEC 25010 — quality model for non-functional requirements |
-| Out of scope for this version | Detailed software architecture and design (to be produced as a separate Software Design Description) |
+| Out of scope for this version | Detailed software architecture and design: see the Software Architecture Document `SAD-DAWA` ([SAD.md](SAD.md)) and its ADRs |
 
 ### Revision history
 
 | Version | Date | Author(s) | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-03 | A. E. Tariq, L. B. Taha | Initial complete draft |
+| 0.2.0 | 2026-12-23 | A. E. Tariq, L. B. Taha | Applied SAD change requests CR-01…CR-11 (pending supervisor approval); pilot city set to Sulaymaniyah; RQ→SQ mapping; fixed the response-visibility contradiction between FR-REQ-043 and FR-REQ-044 and stopped closure messages revealing whether a request was reserved; fixed FR-ABU-020 (no "lapsed-by-patient" state), BR-04, UC-13 and UC-16 inconsistencies; corrected the regulator in §6; added P-59 and TBD-13; repaired document links |
+| 0.2.1 | 2026-12-24 | A. E. Tariq, L. B. Taha | Applied SAD CR-12 (ADR-0019, pending supervisor approval): trace ID as correlation ID (NFR-OBS-01); heartbeat and pipeline metrics (NFR-OBS-02, -03); new NFR-OBS-05…09 (tracing across asynchronous boundaries, telemetry content, retention, non-blocking export, first-party client reports); parameter `P-60`; telemetry retention in §9.4; IF-SW-07; TBD-07 and TBD-13 extended to telemetry; new TBD-14 |
 
 ### Approval
 
@@ -69,7 +71,7 @@ The SRS is the agreed basis for design, implementation, testing and the pilot ev
 | Supervisor / examiners | Approve scope and judge completeness |
 | Developers (the authors) | Design, implement and estimate |
 | Testers | Derive acceptance and system tests (every requirement has a verification method) |
-| Research team | Trace system behaviour to research questions RQ1–RQ5 (§12.2) |
+| Research team | Trace system behaviour to research questions RQ1–RQ5 / SQ1–SQ3 (§12.2) |
 | Pilot partner pharmacists | Validate that domain rules match practice (§6, §7) |
 
 ### 1.2 Scope
@@ -86,15 +88,15 @@ The SRS is the agreed basis for design, implementation, testing and the pilot ev
 
 **Out of scope (R1):** payments; delivery; uploading or verifying prescriptions; medical advice; integration with pharmacy point-of-sale or stock systems; native mobile apps (R2, see §11); patient-facing ratings of pharmacies; cryptographic private information retrieval.
 
-**Benefits and objectives** (traced to the research questions in [`literature-review.md`](../literature-review/literature-review.md) §7.2):
+**Benefits and objectives** (traced to research questions RQ1–RQ5 in [`literature-review.md`](literature-review.md) §7.2, which Chapter 1 consolidates into SQ1–SQ3):
 
-| Objective | Measure | RQ |
-|---|---|---|
-| Shorten the time to locate a medicine | Median time from submitting a request to the first "available" response | RQ1 |
-| Keep pharmacists responding | Response rate ≥ 60% of broadcasts during the pilot (target, not a requirement) | RQ2 |
-| Make reservations reliable | Share of confirmed reservations collected or cancelled by the patient rather than broken by the pharmacy | RQ3 |
-| Limit inventory exposure | Fraction of a pharmacy's stock a probing adversary can infer under the configured limits | RQ4 |
-| Reduce expiry waste | Near-expiry units transferred and their value | RQ5 |
+| Objective | Measure | RQ | SQ |
+|---|---|---|---|
+| Shorten the time to locate a medicine | Median time from submitting a request to the first positive response (BR-06) | RQ1 | SQ1 |
+| Keep pharmacists responding | Response rate ≥ 60% of broadcasts during the pilot (target, not a requirement) | RQ2 | SQ2 |
+| Make reservations reliable | Share of confirmed reservations collected or cancelled by the patient rather than broken by the pharmacy | RQ3 | SQ2 |
+| Limit inventory exposure | Fraction of a pharmacy's stock a probing adversary can infer under the configured limits, beyond a popularity-only guess | RQ4 | SQ3 |
+| Reduce expiry waste | Near-expiry units transferred and their value | RQ5 | SQ2 |
 
 ### 1.3 Document conventions
 
@@ -149,7 +151,7 @@ flowchart LR
     SYS -- pseudonymised datasets --> RES
     SYS <-- Bot API / webhooks --> TG[(Telegram)]
     SYS -- OTP messages --> SMS[(SMS gateway)]
-    SYS <-- tiles, geocoding --> MAP[(Map provider)]
+    SYS -- map tiles (self-hosted OSM data) --> MAP[(Map tile service)]
     SYS -- push messages --> WP[(Web Push services)]
     TG <--> STAFF
 ```
@@ -175,7 +177,7 @@ flowchart LR
 | User class | Description | Frequency | Technical skill | Key needs | Importance |
 |---|---|---|---|---|---|
 | **Patient** (or caregiver) | Member of the public looking for a medicine for themselves or a dependant. May be elderly, stressed or searching at night. | Occasional; bursts during shortages | Low–medium; smartphone user | Speed, simple language (Arabic, Kurdish, English), privacy, certainty that the item is held | Primary |
-| **Pharmacist** (staff) | Licensed pharmacist working at the counter. Interrupted constantly; answers while serving customers. | Many times a day | Medium; heavy Telegram user | One-tap responses, no typing, few notifications, nothing to keep in sync | Primary |
+| **Pharmacist** (staff) | Licensed pharmacist working at the counter. Interrupted constantly; answers while serving customers. | Many times a day | Medium; messaging-app user (Telegram use to be confirmed by the formative survey, D-02) | One-tap responses, no typing, few notifications, nothing to keep in sync | Primary |
 | **Pharmacy assistant** (staff) | Non-pharmacist counter staff. In R1 may respond to requests and verify pickups but not sell to other pharmacies or manage staff. | Many times a day | Low–medium | As pharmacist | Secondary |
 | **Pharmacy owner / manager** | Licence holder. Manages the profile, staff and B2B trading. | Daily–weekly | Medium | Control over who acts for the pharmacy; stock confidentiality; recovering value from expiring stock | Primary |
 | **Platform administrator** | Member of the project team who operates the service. | Daily | High | Verification queue, catalogue tools, abuse visibility, safe configuration | Secondary |
@@ -185,10 +187,10 @@ flowchart LR
 
 | ID | Environment requirement |
 |---|---|
-| OE-01 | Patient and staff web clients run in the two latest major versions of Chrome, Safari, Firefox and Edge, and in Chrome on Android 9+ and Safari on iOS 15+. |
+| OE-01 | Patient and staff web clients run in the two latest major versions of Chrome, Safari, Firefox and Edge, and in Chrome on Android 9+ and Safari on iOS 15+. Web Push on iOS requires iOS 16.4+ and the PWA installed to the Home Screen; otherwise patients receive in-app and live-screen updates only (FR-NOT-020). |
 | OE-02 | Clients must work on 3G-class mobile connections and survive intermittent connectivity (see NFR-PERF, NFR-REL). |
 | OE-03 | The Telegram bot works with the official Telegram clients on any platform. |
-| OE-04 | Server components are hosted on a cloud or VPS provider in a region with low latency to Iraq (TBD-04), deployed as containers. |
+| OE-04 | Server components are deployed as containers on a cloud or VPS provider. The region is chosen against the criteria in SAD §12.4: physical and geopolitical resilience, data residency (TBD-07), managed PostgreSQL with PostGIS and point-in-time recovery, and latency to Iraq (TBD-04). |
 | OE-05 | The system's reference time zone for display is `Asia/Baghdad` (UTC+3, no daylight saving). All stored timestamps are UTC. |
 
 ### 2.5 Design and implementation constraints
@@ -213,7 +215,7 @@ These carry over from the literature review (§7.3 there) and restrict the valid
 | A-01 | On-duty staff see alerts and respond accurately with one tap. | Lower fill rate; mitigated by digests and reminders (FR-NOT) |
 | A-02 | A pharmacy that confirms a reservation physically sets the item aside. | Broken reservations; measured (FR-RES-020) |
 | A-03 | Mobile internet and the Telegram Bot API are stable at participating pharmacies. | Web-dashboard fallback (FR-NOT-010) |
-| A-04 | Enough participating pharmacies lie within the broadcast radius in the pilot area. | Radius expansion (FR-REQ-030); results do not generalise to sparse areas |
+| A-04 | Enough participating pharmacies lie within the broadcast radius in the pilot area. In dense central districts the cap `P-24`, not the radius, limits reach. | Radius expansion (FR-REQ-030); results do not generalise to sparse areas |
 | A-05 | Pilot participants do not deliberately probe competitors. Leakage under probing is evaluated offline. | Controls in FR-ABU apply; real leakage may be higher |
 | A-06 | The platform operator and Telegram are honest-but-curious. Third-party channels carry no patient-identifying data (INV-20). | Privacy reduces to policy |
 | A-07 | Answering availability queries and transferring near-expiry stock between licensed pharmacies is permitted in the pilot jurisdiction. | B2B module disabled by feature flag (FR-ADM-030) |
@@ -231,7 +233,7 @@ These decisions resolve choices the stakeholders had left open. They can be chan
 | D-03 | Telegram broadcast messages contain the product, quantity and distance band but **no patient data**. A pharmacy may switch to *minimal mode* (opaque reference plus link only). | Balances one-tap usability against exposure to Telegram (review §4.4). The patient is not identifiable from the message. | Opaque-only for everyone (hurts A-01) |
 | D-04 | Discovery is the primary function. B2B redistribution is a secondary module behind a feature flag. | Scope risk; regulatory uncertainty (A-07) | Equal priority |
 | D-05 | Patients authenticate by phone number + OTP. No passwords for patients. | Low friction; a phone number is a scarce resource for abuse control | Email, social login |
-| D-06 | Patient location is snapped to a grid cell (`P-21`) before it is stored or used for matching. Pharmacies see only a distance band. | Privacy by design (location privacy, cf. CANOE in the review) | Exact coordinates |
+| D-06 | Patient location is converted to an H3 cell (resolution `P-21`) on the patient's device; the server never receives coordinates. Pharmacies see only a distance band. | Privacy by design (location privacy, cf. CANOE in the review) | Exact coordinates |
 | D-07 | Showing a price in a response is optional per response and off by default. | Price is commercially sensitive | Mandatory price |
 | D-08 | An "alternative" may only be a **therapeutic equivalent**: same active ingredient(s), strength, dosage form and route (DR-06). | Patient safety; no clinical judgement by the system | Free-text alternatives |
 | D-09 | A reservation becomes binding only when pharmacy staff confirm they have set the item aside. The hold timer starts at confirmation. | Makes A-02 observable and gives the patient the full hold time | Auto-confirm |
@@ -329,7 +331,7 @@ This section is the input for the UML use case diagrams. Drawing conventions: pr
 | Scheduler (time) | Primary, system | Triggers time-based transitions (expiry, reminders) | — |
 | Telegram | Secondary, external system | Delivers bot messages and button callbacks | — |
 | SMS Gateway | Secondary, external system | Delivers OTPs | — |
-| Map Provider | Secondary, external system | Map tiles, geocoding | — |
+| Map Provider | Secondary, system | Map tiles from self-hosted OpenStreetMap data (no third-party geocoding, NFR-PRIV-07) | — |
 | Web Push Service | Secondary, external system | Browser push delivery | — |
 
 Generalisation chain for staff: **Owner → Pharmacist → Assistant → Pharmacy Staff**. Each child inherits every use case of its parent. Pharmacist adds the B2B use cases; Owner adds the management use cases.
@@ -439,7 +441,7 @@ The core use cases are specified below using a Cockburn-style template. The othe
 2. System shows the catalogue search (**include UC-11**).
 3. Patient selects a product (brand, strength, form, pack) and enters a quantity in units of that product's pack.
 4. Patient repeats steps 2–3 for up to `P-05` lines.
-5. Patient sets the search location (**include UC-12**). The system snaps it to a grid cell (D-06) and shows the default radius `P-01`.
+5. Patient sets the search location (**include UC-12**). The device converts it to an H3 cell (D-06) and the system shows that cell and the default radius `P-01`.
 6. System shows a summary with warnings: the prescription-required notice for Rx items (DR-03), the not-for-emergencies notice (DR-12), and which details pharmacies will see.
 7. Patient submits.
 8. System validates the request (FR-REQ-010) and the quotas (FR-ABU-001…005).
@@ -469,9 +471,9 @@ The core use cases are specified below using a Cockburn-style template. The othe
 |---|---|
 | **Goal** | Staff tell the patient whether their pharmacy can supply each line. |
 | **Primary actor** | Pharmacy Staff (any role) |
-| **Preconditions** | The request is `OPEN`. The staff member's pharmacy is in E for this request. The staff member is active in that pharmacy. |
+| **Preconditions** | The request is `OPEN` or `SATISFIED` (FR-REQ-044). The staff member's pharmacy is in E for this request. The staff member is active in that pharmacy. |
 | **Trigger** | A Telegram broadcast message or a dashboard entry. |
-| **Postconditions (success)** | One response per line from this pharmacy is stored with a status from {`AVAILABLE`, `PARTIAL`, `ALTERNATIVE`, `UNAVAILABLE`}. The patient is notified of any status other than `UNAVAILABLE`. The response time is recorded. |
+| **Postconditions (success)** | One response per line from this pharmacy is stored with a status from {`AVAILABLE`, `PARTIAL`, `ALTERNATIVE`, `UNAVAILABLE`}. While the request is `OPEN`, the patient is notified of any status other than `UNAVAILABLE`. The response time is recorded. |
 
 **Main success scenario (Telegram, single-line request)**
 
@@ -487,7 +489,8 @@ The core use cases are specified below using a Cockburn-style template. The othe
 - 2a. *Partial:* the bot asks for the available quantity (1 to requested − 1) using quick buttons or a typed number.
 - 2b. *Alternative:* the bot shows the therapeutic equivalents in the catalogue (DR-06; **include UC-11** filtered). Staff choose one and its quantity.
 - 2c. *Optional price (D-07):* if the pharmacy enabled price sharing, the bot asks for a unit price in IQD, which may be skipped.
-- 3a. *The request is no longer open:* the system rejects the response, edits the message to "Request closed", and records nothing.
+- 3a. *The request is in a terminal state (`CLOSED`, `EXPIRED`, `CANCELLED`):* the system rejects the response, edits the message to "Request closed" (C.5), and records nothing.
+- 3a′. *The request is `SATISFIED`:* the response is stored but the patient is not notified (FR-REQ-044). It becomes visible if the request returns to `OPEN`.
 - 3b. *Another staff member from the same pharmacy already answered:* the system rejects the response, shows the existing answer, and offers amend (UC-17) if allowed.
 - 3c. *Not available:* the response is stored; the patient is not notified (it only counts toward "pharmacies answered").
 - *Any step: no response before TTL:* treated as no answer (not as "not available") for metrics.
@@ -500,14 +503,14 @@ The core use cases are specified below using a Cockburn-style template. The othe
 
 **Main success scenario**
 
-1. System shows a live list of pharmacies that responded with anything other than `UNAVAILABLE`, sorted by distance from the patient's cell centre. Each entry shows: pharmacy name, address, distance, open-now status and closing time, per-line status, any alternative product, and any price.
+1. System shows a live list of pharmacies that responded with anything other than `UNAVAILABLE`, sorted by number of lines covered and then by distance from the patient's cell centre (FR-RSP-022). Each entry shows: pharmacy name, address, distance, open-now status and closing time, per-line status, any alternative product, and any price.
 2. System shows aggregate progress: "N pharmacies notified · M answered · K have something".
 3. Patient opens a pharmacy to see its map location, phone number and opening hours.
 4. Patient selects a pharmacy and continues with UC-20.
 
 **Extensions**
 
-- 1a. *More than `P-11` positive responses:* only the `P-11` nearest are shown (leakage control, FR-ABU-010). The others count in the totals only.
+- 1a. *More than `P-11` positive responses:* only the best `P-11` by the FR-RSP-022 ordering are shown (leakage control, FR-ABU-010). The others count in the totals only.
 - 1b. *A pharmacy closes while its response is displayed:* the entry is marked "closed now" and cannot be reserved.
 - 2a. *No positive response after `P-25` minutes:* the system suggests radius expansion (**extend UC-14**).
 - 2b. *TTL reached:* the request becomes `EXPIRED`. Received responses stay visible but cannot be reserved; the patient may create a new request with one tap (pre-filled).
@@ -610,7 +613,7 @@ These scenarios are used to validate requirements with pilot pharmacists and as 
 
 **SC-3 Busy pharmacy.** During evening rush a pharmacy receives 40 requests in an hour. After `P-12` individual alerts, the system switches it to a 10-minute digest. The pharmacist pauses for 30 minutes, after which the pause is lifted automatically. *Exercises:* FR-NOT-030…033, FR-PHA-020…023.
 
-**SC-4 Probing competitor.** Staff at Pharmacy X create a patient account and request 15 different products in one day from a point next to Pharmacy Y. The daily quota stops them after `P-06` requests. Their phone number matches a staff account, so the stricter quota `P-06s` applies and the account is flagged. A responding pharmacy reports the pattern; the admin restricts the account. *Exercises:* FR-ABU, INV-17.
+**SC-4 Probing competitor.** Staff at Pharmacy X create a patient account and try to request 15 different products in one day from a point next to Pharmacy Y. Their phone number matches a staff account, so the account is staff-linked from its first sign-in (INV-17) and the stricter quota `P-06s` stops them after two requests. The account is flagged (FR-ABU-021). With an unlinked SIM, the ordinary quota `P-06` and the distinct-product limit `P-53` apply instead. A responding pharmacy reports the pattern; the admin restricts the account. *Exercises:* FR-ABU, INV-17.
 
 **SC-5 Broken hold.** A pharmacy confirms a hold and then sells the last box to a walk-in customer. It cancels the reservation with reason "sold out". The patient is notified immediately and offered the other positive responses. The pharmacy's "reservations kept" metric drops. *Exercises:* UC-25, FR-RES-020, RQ3.
 
@@ -714,7 +717,7 @@ Each requirement is atomic, uniquely identified, prioritised (Pri) and has a ver
 | FR-REQ-003 | The system shall reject a request in which the same product or equivalence group appears on more than one line. | M | T |
 | FR-REQ-004 | The system shall prevent free-text medicine entry by patients. | M | T |
 | FR-REQ-005 | The system shall let the patient set the search location from device geolocation (with permission) or by placing a pin on the map. | M | T |
-| FR-REQ-006 | The system shall snap the chosen location to the centre of a grid cell of size `P-21` before storage or matching, and discard the raw coordinates (D-06). | M | T, I |
+| FR-REQ-006 | The patient client shall convert the chosen location to an H3 cell index at resolution `P-21` and send only that index. The server never receives coordinates: it rejects any payload that contains them and derives the cell centre for matching (D-06). | M | T, I |
 | FR-REQ-007 | The system shall show the patient the approximate area that will be used (the cell) and the broadcast radius on the map before submission. | S | D |
 | FR-REQ-008 | The system shall reject locations outside the configured service area polygon (`P-39`). | M | T |
 | FR-REQ-010 | The system shall validate on submission: line count, product status (active, not controlled, not recalled), quantities, location, quotas (§5.9), and the patient's restriction status. Any failure aborts the request with a specific message. | M | T |
@@ -736,7 +739,7 @@ Each requirement is atomic, uniquely identified, prioritised (Pri) and has a ver
 | FR-REQ-040 | The system shall let the patient close an `OPEN` or `SATISFIED` request (no new responses or reservations; active reservations unaffected) or cancel it (active reservations also cancelled, after confirmation). | M | T |
 | FR-REQ-041 | The system shall move a request to `SATISFIED` when every line has an active or collected reservation, and back to `OPEN` when a reservation for a line ends without collection before `expires_at`. | M | T |
 | FR-REQ-042 | At `expires_at`, the system shall move an `OPEN` or `SATISFIED` request to `CLOSED` if at least one reservation was ever created for it, otherwise to `EXPIRED`. | M | T |
-| FR-REQ-043 | When a request leaves `OPEN`, the system shall update every pharmacy's broadcast message (Telegram edit and dashboard) to show it is no longer answerable. | M | T |
+| FR-REQ-043 | When a request reaches a terminal state (`CLOSED`, `EXPIRED` or `CANCELLED`), the system shall update every pharmacy's broadcast message (Telegram edit and dashboard) to the same "request closed" text (Appendix C.5). The text is identical for every terminal state, so pharmacies cannot tell whether the request was reserved elsewhere. Moving to `SATISFIED` does not change pharmacies' broadcast messages. Telegram closure edits are best-effort under load (NFR-PERF-07). | M | T |
 | FR-REQ-044 | The system shall accept reservations only for `OPEN` requests, and responses only for `OPEN` or `SATISFIED` requests. Responses to a `SATISFIED` request are stored but not notified to the patient. | M | T |
 
 ### 5.5 Pharmacy responses (RSP)
@@ -796,7 +799,7 @@ Each requirement is atomic, uniquely identified, prioritised (Pri) and has a ver
 
 | ID | Requirement | Pri | Ver |
 |---|---|---|---|
-| FR-NOT-001 | The system shall deliver each broadcast to every notification target of each pharmacy in E (linked staff personal chats and/or linked group). | M | T |
+| FR-NOT-001 | The system shall deliver each broadcast to the notification targets of each pharmacy in E: its linked group, if any, and at most `P-59` linked staff personal chats chosen by the owner. Other linked staff can still act through the group or the dashboard. | M | T |
 | FR-NOT-002 | The system shall render Telegram broadcast messages following Appendix C. Standard mode: product, strength, form, quantity per line, distance band, urgent flag, time remaining, response buttons. Minimal mode: reference, line count, distance band and a dashboard link. | M | T, I |
 | FR-NOT-003 | The system shall never include patient phone number, name, account ID or exact coordinates in any third-party channel message (INV-20). | M | T, I |
 | FR-NOT-004 | When one staff member responds in a group, the system shall edit that message for all recipients of the pharmacy to show the response and remove the buttons. | M | T |
@@ -808,7 +811,7 @@ Each requirement is atomic, uniquely identified, prioritised (Pri) and has a ver
 | FR-NOT-011 | The system shall record the delivery outcome per message (queued, sent, failed with error, edited). | M | T |
 | FR-NOT-012 | The system shall retry failed Telegram sends with exponential back-off up to `P-45` attempts within the request's lifetime, honouring Telegram rate-limit responses. | M | T |
 | FR-NOT-013 | The system shall detect a target that permanently fails (bot blocked, chat deleted), mark it broken, and notify the owner on the dashboard. | M | T |
-| FR-NOT-020 | The system shall notify patients by Web Push (if subscribed) and in-app of: first and subsequent positive responses (coalesced to at most one push per `P-46` seconds per request), reservation confirmed/declined/lapsed/cancelled by pharmacy, expiry reminders and expiry. | M | T |
+| FR-NOT-020 | The system shall notify patients by Web Push (if subscribed) and in-app of: first and subsequent positive responses (coalesced to at most one push per `P-46` seconds per request), reservation confirmed/declined/lapsed/cancelled by pharmacy, expiry reminders and expiry. On iOS, Web Push requires iOS 16.4+ and a Home Screen install (OE-01). | M | T |
 | FR-NOT-021 | Patient push notification text shall not include medicine names on the lock screen when the patient enables "discreet notifications". | S | T |
 | FR-NOT-022 | The system shall not send SMS to patients except OTPs in R1. | M | I |
 | FR-NOT-030 | The system shall cap individual broadcast messages per pharmacy at `P-12` per rolling hour. Beyond the cap, it shall deliver a digest every `P-47` minutes listing the new open requests with one-tap response links. | S | T |
@@ -869,7 +872,7 @@ All B2B requirements apply only while the B2B feature flag is on (FR-ADM-030). O
 | FR-ABU-010 | The system shall cap positive responses visible to a patient per request at `P-11` (FR-RSP-024). | M | T |
 | FR-ABU-011 | The system shall never expose pharmacy responses to anyone other than the requesting patient and the responding pharmacy, and shall never expose any pharmacy's quantity on hand (only "available / partial n / alternative / unavailable" relative to the request). | M | T, I |
 | FR-ABU-012 | The system shall not provide any API, export or view that lists which pharmacies hold a given product, except the per-request response list to its own patient and pseudonymised research exports (FR-RSH-012). | M | I |
-| FR-ABU-020 | The system shall restrict a patient from creating requests for `P-10b` days after `P-10a` expired or lapsed-by-patient reservations within 30 days, with an explanation and the restriction end date. | S | T |
+| FR-ABU-020 | The system shall restrict a patient from creating requests for `P-10b` days after `P-10a` expired reservations (confirmed holds the patient did not collect, FR-RES-016) within 30 days, with an explanation and the restriction end date. | S | T |
 | FR-ABU-021 | The system shall automatically flag accounts for review on: hitting quotas on `P-55` consecutive days, staff-linked status with more than `P-56` requests per week, or `P-57` reports from distinct pharmacies within 7 days. | S | T |
 | FR-ABU-030 | The system shall let a patient report a pharmacy for a reservation or response (categories: said available but was not, refused to honour reservation, rude/other) with optional text. | S | T |
 | FR-ABU-031 | The system shall let staff report a request (categories: suspected probing, suspected drug-seeking, other) without seeing the patient's identity. | S | T |
@@ -958,14 +961,14 @@ All B2B requirements apply only while the B2B feature flag is on (FR-ADM-030). O
 
 ## 6. Domain requirements
 
-Domain requirements come from the application domain of community pharmacy practice, medicine supply and the pilot jurisdiction (Sommerville §4.1.3). Items marked **(TBC)** depend on regulation that must be confirmed with the competent health authority and the Iraqi Pharmacists Syndicate before the pilot (TBD-01). In those cases the requirement states the conservative behaviour.
+Domain requirements come from the application domain of community pharmacy practice, medicine supply and the pilot jurisdiction (Sommerville §4.1.3). Items marked **(TBC)** depend on regulation that must be confirmed with the competent health authority and pharmacists' syndicate of the pilot region before the pilot (TBD-01). For the Sulaymaniyah pilot these are the Kurdistan Region's health authority and pharmacists' syndicate, which are separate from the federal Iraqi bodies. In those cases the requirement states the conservative behaviour.
 
 | ID | Domain requirement | Rationale | Pri | Ver |
 |---|---|---|---|---|
-| DR-01 | Only pharmacies holding a valid pharmacy licence, with a responsible pharmacist registered with the pharmacists' syndicate, shall participate. Verification evidence shall be checked by a human administrator before activation. **(TBC: exact licence fields and authorities in the pilot governorate.)** | Legal practice of pharmacy | M | I, T |
+| DR-01 | Only pharmacies holding a valid pharmacy licence, with a responsible pharmacist registered with the pharmacists' syndicate, shall participate. Verification evidence shall be checked by a human administrator before activation. **(TBC: exact licence fields and issuing authorities in Sulaymaniyah governorate.)** | Legal practice of pharmacy | M | I, T |
 | DR-02 | The system shall not sell, order, dispense or arrange delivery of medicines. It conveys availability information and records a pharmacy's voluntary hold. Every sale and dispensing happens in person at the pharmacy under the pharmacist's professional responsibility. | Keeps the system outside regulated online sale | M | I |
 | DR-03 | A reservation shall not waive any prescription requirement. Prescription-only (Rx) products shall be labelled as such to patients, and the patient shall be told that a valid prescription must be presented at pickup. | Dispensing law; patient safety | M | T |
-| DR-04 | Narcotic, psychotropic and other controlled medicines on the national control schedules shall be excluded from patient requests, alternatives, B2B listings and wanted posts. The controlled list is maintained by administrators from the official schedules. **(TBC: source schedule.)** | Diversion and drug-seeking risk; special legal regimes | M | T |
+| DR-04 | Narcotic, psychotropic and other controlled medicines on the national control schedules shall be excluded from patient requests, alternatives, B2B listings and wanted posts. The controlled list is maintained by administrators from the official schedules. Products that the health authority restricts by instruction without formally scheduling them (for example pregabalin, where restricted) are also flagged controlled, on the advice of pilot pharmacists. **(TBC: source schedule and restriction instructions.)** | Diversion and drug-seeking risk; special legal regimes | M | T |
 | DR-05 | Pharmacies shall communicate with patients only in reply to an explicit patient request. The system shall provide no promotional push, paid ranking or advertising channel. **(TBC: pharmacy advertising rules.)** | Health-professional advertising restrictions; trust | M | I |
 | DR-06 | An *alternative* offered by a pharmacy shall be a therapeutic equivalent: same active ingredient(s), same strength per ingredient, same dosage form and same route as the requested product. | Patient safety; the system makes no clinical judgement | M | T |
 | DR-06b | Products flagged *narrow therapeutic index / no brand switching* (e.g., certain antiepileptics, levothyroxine, warfarin, ciclosporin — the list is clinician-maintained) shall show a warning on any alternative, advising the patient to consult the prescriber or pharmacist before switching brands. | Brand switching can be clinically significant for these drugs | S | T |
@@ -1032,7 +1035,7 @@ An **invariant** is a condition that must hold in every reachable system state. 
 | BR-01 | A pharmacy's response to a line is *positive* if its status is `AVAILABLE`, `PARTIAL` or `ALTERNATIVE`. |
 | BR-02 | A *broken* reservation is one cancelled by the pharmacy after confirmation (`CANCELLED_BY_PHARMACY`), excluding cancellations because the pharmacy was suspended by an administrator. `DECLINED` and `LAPSED` are recorded separately as *unconfirmed*. |
 | BR-03 | Reservation honour rate = collected ÷ (collected + broken), over the window. `EXPIRED` (patient no-show), `CANCELLED_BY_PATIENT` and `NOT_DISPENSED` (DR-17) are excluded. |
-| BR-04 | Response rate = broadcasts answered before the request left `OPEN` ÷ broadcasts delivered (sent or visible on dashboard). |
+| BR-04 | Response rate = broadcasts answered while the request was answerable (`OPEN` or `SATISFIED`, FR-REQ-044) ÷ broadcasts delivered (sent or visible on dashboard). |
 | BR-05 | Response latency = time of the first response from the pharmacy minus time the broadcast was sent to its first target. |
 | BR-06 | Discovery latency (RQ1) = time of the first positive response minus `opened_at`. |
 | BR-07 | Remaining shelf life (days) = expiry date (DR-07) − current date in `Asia/Baghdad`. |
@@ -1067,12 +1070,12 @@ stateDiagram-v2
 | DRAFT | submit | FR-REQ-010 passes; E ≠ ∅ | OPEN | Patient | compute E; broadcasts; `expires_at` set; quota counted |
 | DRAFT | submit | E = ∅ | DRAFT | Patient | offer expansion (FR-REQ-024) |
 | OPEN | expand | expansions < `P-02b` | OPEN | Patient | broadcast to E′; extend TTL (FR-REQ-032) |
-| OPEN | last line reserved | — | SATISFIED | System | update broadcasts "satisfied" |
+| OPEN | last line reserved | — | SATISFIED | System | broadcast messages unchanged (FR-REQ-043) |
 | SATISFIED | reservation ends uncollected | now < `expires_at` | OPEN | System | lines reselectable; patient notified |
-| OPEN / SATISFIED | close | — | CLOSED | Patient | broadcasts marked closed; active reservations continue |
+| OPEN / SATISFIED | close | — | CLOSED | Patient | broadcasts marked closed (C.5); active reservations continue |
 | OPEN / SATISFIED | cancel | patient confirms | CANCELLED | Patient | active reservations → `CANCELLED_BY_PATIENT`; pharmacies notified |
-| OPEN / SATISFIED | TTL | ever reserved | CLOSED | Scheduler | broadcasts marked closed |
-| OPEN | TTL | never reserved | EXPIRED | Scheduler | broadcasts marked expired |
+| OPEN / SATISFIED | TTL | ever reserved | CLOSED | Scheduler | broadcasts marked closed (C.5) |
+| OPEN | TTL | never reserved | EXPIRED | Scheduler | broadcasts marked closed (C.5; same text as `CLOSED`) |
 
 #### 7.3.2 Response (per request line × pharmacy)
 
@@ -1227,19 +1230,19 @@ Non-functional requirements are classified following Sommerville (product, organ
 
 | ID | Requirement (fit criterion) | Pri | Ver |
 |---|---|---|---|
-| NFR-PERF-01 | From a patient submitting a request to the system issuing send calls to every notification target of every pharmacy in E (\|E\| ≤ `P-24`): p95 ≤ 5 s and p99 ≤ 10 s at design load. Time spent inside Telegram is excluded. | M | T (load test) |
+| NFR-PERF-01 | Broadcast dispatch, with \|E\| ≤ `P-24`. (a) From a patient submitting a request to its broadcasts being committed and visible on every eligible pharmacy's dashboard: p95 ≤ 5 s and p99 ≤ 10 s at design load. (b) Reservation alerts: send calls issued p95 ≤ 5 s at design load. (c) First-ring Telegram send calls: p95 ≤ 5 s while the offered Telegram load is ≤ 20 messages/s, and p95 ≤ 60 s at the design peak (Telegram's free-tier limits, SAD §15.4.2). Time spent inside Telegram is excluded. | M | T (load test) |
 | NFR-PERF-02 | From a staff response being accepted by the server to it appearing on the patient's open response screen: p95 ≤ 3 s. | M | T |
 | NFR-PERF-03 | Catalogue search: server time p95 ≤ 300 ms for a catalogue of 20,000 products. End to end on a 4G connection: p95 ≤ 1 s. | M | T |
 | NFR-PERF-04 | Other API operations at design load: reads p95 ≤ 500 ms, writes p95 ≤ 800 ms. | M | T |
 | NFR-PERF-05 | Patient PWA on a mid-range Android device with "Slow 4G" emulation: Largest Contentful Paint ≤ 3 s on first visit and ≤ 1.5 s on repeat visits. Initial JavaScript ≤ 250 KB compressed. | S | T |
 | NFR-PERF-06 | Time-based transitions (TTL, `confirm_by`, `expires_at`, `respond_by`, `handover_by`, pause end) take effect within 60 s of their due time, and are applied as if at their due time for any operation attempted after it (no late acceptance). | M | T |
-| NFR-PERF-07 | Telegram message edits after a response or request closure are issued within 5 s (p95). | S | T |
+| NFR-PERF-07 | Telegram message edits after a response are issued within 5 s (p95) under normal load. Edits after request closure are best-effort and may be delayed under load; correctness does not depend on them, because the server rejects answers to closed requests (UC-16 ext. 3a). | S | T |
 
 #### 8.1.2 Capacity and scalability (CAP)
 
 | ID | Requirement | Pri | Ver |
 |---|---|---|---|
-| NFR-CAP-01 | Design load (10× the expected pilot volume): 100 pharmacies, 300 staff, 5,000 patients, 1,000 requests/day, peak 60 requests/min, 2,000 concurrent patient sessions. | M | A, T |
+| NFR-CAP-01 | Design load: 100 pharmacies, 300 staff, 5,000 patients, 1,000 requests/day, peak 60 requests/min, 2,000 concurrent patient sessions. This is at least 10× the expected pilot volume. The pilot involves at least 15 pharmacies and at least 100 paired search tasks over four weeks plus organic requests, i.e. tens of requests per day at most (Chapter 1, O1). | M | A, T |
 | NFR-CAP-02 | The system shall scale to 10× design load by adding instances, without changes to functional behaviour. Application processes hold no session state. | S | A |
 | NFR-CAP-03 | The system shall respect Telegram Bot API rate limits under peak load by queueing and pacing sends, never dropping a broadcast silently (FR-NOT-011). | M | T |
 
@@ -1249,7 +1252,7 @@ Non-functional requirements are classified following Sommerville (product, organ
 |---|---|---|---|
 | NFR-AVL-01 | Monthly availability of patient and staff functions ≥ 99.5%, excluding planned maintenance announced 24 h ahead and held between 02:00 and 05:00 `Asia/Baghdad`. | M | A (monitoring) |
 | NFR-REL-01 | No committed state transition shall be lost. Recovery point objective (RPO) ≤ 15 min; recovery time objective (RTO) ≤ 4 h. | M | T (restore drill) |
-| NFR-REL-02 | Encrypted backups daily (plus continuous write-ahead-log archiving), retained 30 days. A restore test is performed and documented monthly during the pilot. | M | I |
+| NFR-REL-02 | Encrypted backups daily (plus continuous write-ahead-log archiving), retained 30 days, stored in a second region under a separate account from the primary. A restore test is performed and documented monthly during the pilot. | M | I |
 | NFR-REL-03 | Inbound Telegram updates, push subscriptions and all client write operations shall be processed idempotently (idempotency keys or natural keys). Duplicate delivery never changes outcome. | M | T |
 | NFR-REL-04 | If Telegram is unreachable, all staff functions remain available on the dashboard and messages are queued for retry (FR-NOT-012). If the SMS gateway is unreachable, existing sessions remain valid. | M | T |
 | NFR-REL-05 | Concurrency: 50 simultaneous attempts to reserve the same request line at different pharmacies result in exactly one success. 50 simultaneous acceptances that over-commit a listing never violate INV-12. | M | T |
@@ -1260,7 +1263,7 @@ Non-functional requirements are classified following Sommerville (product, organ
 
 | ID | Requirement | Pri | Ver |
 |---|---|---|---|
-| NFR-SEC-01 | The system shall meet OWASP Application Security Verification Standard (ASVS) Level 2, verified by checklist before the pilot. | M | I, T |
+| NFR-SEC-01 | The system shall meet OWASP Application Security Verification Standard (ASVS) **5.0.0** Level 2, verified by checklist before the pilot. Requirements are cited with the version prefix (`v5.0.0-x.y.z`). | M | I, T |
 | NFR-SEC-02 | All external traffic shall use TLS 1.2 or higher (1.3 preferred) with HSTS. Plain HTTP is redirected. | M | T |
 | NFR-SEC-03 | The database and backups shall be encrypted at rest. Patient phone numbers shall additionally be encrypted at field level, with a keyed blind index for lookup. | M | I |
 | NFR-SEC-04 | Staff passwords: ≥ 12 characters, checked against a breached-password list, hashed with Argon2id (or bcrypt cost ≥ 12). Passwords are never logged or e-mailed. | M | T, I |
@@ -1269,7 +1272,7 @@ Non-functional requirements are classified following Sommerville (product, organ
 | NFR-SEC-07 | No secret shall be committed to the repository. CI runs secret scanning on every push and blocks merges on findings. | M | I |
 | NFR-SEC-08 | CI shall scan dependencies and container images. No known critical vulnerability may remain unresolved for more than 7 days, or high for more than 30 days, in deployed code. | M | I |
 | NFR-SEC-09 | The application shall connect to the database with least-privilege roles. The audit table permits only INSERT and SELECT to application roles (FR-AUD-003). | M | I |
-| NFR-SEC-10 | Sessions: Secure, HttpOnly, SameSite cookies (or short-lived access tokens with rotating refresh tokens), with CSRF protection for cookie-based flows, and server-side revocation (FR-ACC-006, FR-PHA-032). | M | T |
+| NFR-SEC-10 | Sessions: Secure, HttpOnly, SameSite cookies (or short-lived access tokens with rotating refresh tokens), with CSRF protection for cookie-based flows, and server-side revocation (FR-ACC-006, FR-PHA-032). Session timeouts (idle / absolute): patient `P-29` / 180 days; staff 12 h / 7 days; administrator and researcher 30 min / 12 h. | M | T |
 | NFR-SEC-11 | All input is validated server-side against schemas, output is context-encoded, and a restrictive Content-Security-Policy is applied to web clients. | M | T |
 | NFR-SEC-12 | Uploaded files: type verified by content sniffing, size limited (`P-32`), malware-scanned, stored privately (not publicly addressable), served only to authorised users via short-lived signed URLs. | M | T |
 | NFR-SEC-13 | Administrator and Owner accounts require TOTP (FR-ACC-010). Administrative actions with destructive effect (suspension, parameter change, recall) require re-authentication within the last 15 min. | M | T |
@@ -1287,7 +1290,7 @@ Non-functional requirements are classified following Sommerville (product, organ
 | NFR-PRIV-04 | Application logs shall not contain phone numbers (masked to the last 2 digits), OTPs, tokens, coordinates, or medicine names associated with a patient identifier. | M | T, I |
 | NFR-PRIV-05 | Retention and pseudonymisation (§9.4) shall be enforced by scheduled jobs, with evidence of each run recorded. | M | T |
 | NFR-PRIV-06 | A data protection impact assessment (DPIA) shall be completed and approved by the supervisor (and the ethics committee where required) before the pilot. | M | I |
-| NFR-PRIV-07 | Patient locations shall not be sent to third-party geocoding services. If address search is offered, it searches a locally held gazetteer of districts and landmarks. Map tiles may come from a third-party provider (TBD-08). | S | I |
+| NFR-PRIV-07 | Patient locations shall not be sent to third-party geocoding services. If address search is offered, it searches a locally held gazetteer of districts and landmarks. Map tiles are served first-party from self-hosted OpenStreetMap data (PMTiles), so tile requests never reach a third party (ADR-0018). | S | I |
 | NFR-PRIV-08 | Research exports shall pass a re-identification check: no export contains a combination of quasi-identifiers (pharmacy code + exact timestamp + product) that is unique for patient-level rows unless timestamps are coarsened to ≥ 5 min. | S | A |
 
 #### 8.1.6 Usability and accessibility (USE, ACC)
@@ -1333,10 +1336,15 @@ Non-functional requirements are classified following Sommerville (product, organ
 | NFR-MNT-05 | The API specification shall be generated from or validated against the code in CI, so documentation cannot drift. | S | I |
 | NFR-MNT-06 | Significant design decisions shall be recorded as Architecture Decision Records (ADRs) in the repository. | M | I |
 | NFR-MNT-07 | Database schema changes shall be versioned migrations, applied automatically, reviewed in PRs, and tested for rollback on staging. | M | I |
-| NFR-OBS-01 | Logs shall be structured (JSON) with timestamp, level, service, correlation ID and pseudonymous actor ID. | M | I |
-| NFR-OBS-02 | The system shall expose metrics for: request rate, broadcast dispatch latency, Telegram send success/failure, queue depth, scheduler lag, API latency/error rate. | M | I |
-| NFR-OBS-03 | Alerts shall fire when: dispatch p95 > 10 s for 5 min, Telegram failure rate > 5% over 10 min, scheduler lag > 2 min, error rate > 2% over 5 min, or a backup fails. | S | T |
+| NFR-OBS-01 | Logs shall be structured (JSON) with timestamp, level, service, trace ID, span ID and pseudonymous actor ID. The trace ID is the correlation ID and is also stored on audit records and returned in error responses. | M | I |
+| NFR-OBS-02 | The system shall expose metrics for: request rate, broadcast dispatch latency, Telegram send success/failure, queue depth, scheduler lag, API latency/error rate, the age of each API instance's last `LISTEN` heartbeat, and telemetry export failures. Metric labels shall take values only from fixed sets defined in code. | M | I |
+| NFR-OBS-03 | Alerts shall fire when: dispatch p95 > 10 s for 5 min, Telegram failure rate > 5% over 10 min, scheduler lag > 2 min, error rate > 2% over 5 min, a backup fails, or an API instance's `LISTEN` heartbeat is older than 60 s (which shall also fail that instance's readiness check). | S | T |
 | NFR-OBS-04 | Each service exposes liveness and readiness endpoints. | M | T |
+| NFR-OBS-05 | Distributed tracing shall use W3C Trace Context. Requests from public clients and Telegram webhooks shall start a new trace on the server; a client-supplied trace context shall not be adopted. Trace context shall be propagated through the job queue (as a child span when the job is expected to start within 60 s, otherwise as a new trace with a link), through `NOTIFY` to live updates, and from a pharmacist's Telegram answer back to the trace that dispatched the broadcast (as a link). Fit criterion: one trace contains the submit request and every first-round send for 100% of requests in the trace-continuity test. | M | T |
+| NFR-OBS-06 | Logs, traces, metrics and error reports shall not contain personal data, credentials or secrets (including URLs containing the bot token), URL query strings, request or response bodies, SQL parameter values, coordinates or H3 cells, medicine or product names or identifiers, pharmacy identifiers, or per-pharmacy response outcomes. Internal record IDs shall not be used as metric labels. Fit criterion: an automated test with a sentinel token, phone number and medicine name finds none of them in any exported telemetry. | M | T |
+| NFR-OBS-07 | Logs, traces and error reports shall be deleted after `P-60` days; aggregate metrics shall be kept no longer than 13 months. Operational telemetry shall not be used as a source of research results (FR-RSH-013). | M | I |
+| NFR-OBS-08 | Telemetry export shall not block or fail user requests: with the telemetry pipeline unavailable, API latency shall still meet NFR-PERF-01(a), and dropped telemetry shall be counted. | M | T |
+| NFR-OBS-09 | Client applications shall not load third-party telemetry scripts. Client errors (and optionally Core Web Vitals) shall be reported to the platform's own endpoint under NFR-OBS-06. | S | I |
 
 ### 8.2 External requirements
 
@@ -1420,14 +1428,15 @@ erDiagram
 | ACCOUNT | id (opaque), kind {patient, staff, admin, researcher}, phone_e164 (encrypted) + blind index, language, state, staff_linked flag, created_at | INV-17 |
 | PHARMACY | id, legal_name, trade_names{ar,ckb,en}, licence_no, licence_expiry, syndicate_no, address, district, location (point), public_phone, state, notification_mode, price_sharing, paused_until | INV-16, INV-18, INV-21 |
 | PRODUCT | id, ingredients[(INN, strength, unit)], dosage_form, route, brand, manufacturer, pack_description, pack_size, rx_status, controlled, cold_chain, nti_flag, gtins[], atc, names/synonyms{ar,ckb,en}, status, equivalence_group_id | INV-09 |
-| REQUEST | id, public_ref, patient_id, cell_id, cell_centre, radius_km, expansions, state, opened_at, expires_at, urgent, note | INV-25, INV-26, INV-29 |
+| REQUEST | id, public_ref, patient_id, h3_cell (resolution `P-21`), cell_centre, radius_km, expansions, state, opened_at, expires_at, urgent, note | INV-25, INV-26, INV-29 |
 | REQUEST_LINE | id, request_id, product_id \| equivalence_group_id, quantity, line_state | INV-04, INV-23 |
 | BROADCAST | request_id, pharmacy_id, distance_band, sent_at, ring (0 = initial, 1..n = expansion) | INV-01, INV-02 (unique request_id + pharmacy_id) |
 | RESPONSE | id, request_line_id, pharmacy_id, status, quantity, alt_product_id, unit_price_iqd, staff_id, channel, responded_at, superseded_by | INV-05, INV-07 |
-| RESERVATION | id, request_id, pharmacy_id, state, pickup_code (hashed), created_at, confirm_by, confirmed_at, expires_at, ended_at, end_reason | INV-06, INV-15, INV-27, INV-28 |
+| RESERVATION | id, request_id, pharmacy_id, state, pickup_code_mac (HMAC, for lookup), pickup_code_enc (encrypted, for re-display), created_at, confirm_by, confirmed_at, expires_at, ended_at, end_reason | INV-06, INV-15, INV-27, INV-28 |
 | RESERVATION_LINE | reservation_id, request_line_id, product_id (requested or accepted alternative), quantity, collected_qty | INV-04, INV-05 |
 | LISTING | id, pharmacy_id, product_id, batch_no, expiry_date, listed_qty, available_qty, committed_qty, transferred_qty, unit_price_iqd \| negotiable, cold_chain_attested, state, auto_expire_on | INV-10, INV-12, INV-19 |
 | OFFER | id, listing_id \| wanted_answer_id, buyer_pharmacy_id, seller_pharmacy_id, quantity, counter_price, state, respond_by, accepted_at, handover_by, seller_confirmed_qty, buyer_confirmed_qty | INV-12, INV-13, INV-24 |
+| OTP_CHALLENGE | id, phone_bidx, otp_mac (HMAC; never stored in plain or as an unkeyed hash), expires_at, attempts, consumed_at | FR-ACC-002…004 |
 | AUDIT_RECORD | seq, ts_utc, actor_type, actor_pseudo_id, pharmacy_id, channel, action, entity_type, entity_id, before, after, correlation_id, prev_hash, hash | INV-14, FR-AUD-003/004 |
 | PARAMETER | key, value, allowed_range, live flag, changed_by, changed_at, reason | FR-ADM-020…022 |
 
@@ -1447,6 +1456,7 @@ erDiagram
 |---|---|---|
 | OTP records | 24 h | Deleted |
 | Patient request contents, responses, reservations | `P-19` days (default 90) | Patient link removed (pseudonymised); aggregate fields kept |
+| Pharmacy link on responses (which pharmacy answered what) | Until the pilot evaluation ends; long-term limit open (TBD-13) | Pharmacy replaced by a study code in research exports (FR-RSH-011) |
 | Patient account | Until deletion (FR-ACC-022) or 24 months of inactivity | Erased / pseudonymised within `P-18b` days |
 | Device fingerprints (if used) | `P-18c` days | Deleted |
 | Staff accounts | While active + 12 months | Pseudonymised |
@@ -1455,6 +1465,8 @@ erDiagram
 | Audit records | `P-18d` (default 2 years) | Deleted after integrity check |
 | Notification messages (content) | 30 days | Content deleted; delivery metadata kept |
 | Research exports | Per ethics protocol | Per protocol |
+| Logs, traces and error reports (held by the telemetry and error-tracking services) | `P-60` days (default 14) | Deleted by the services' retention settings (NFR-OBS-07) |
+| Aggregate operational metrics (no identifiers) | 13 months | Deleted |
 
 ### 9.5 Data quality
 
@@ -1485,16 +1497,17 @@ erDiagram
 |---|---|---|
 | IF-SW-01 | Telegram Bot API | Inbound updates by HTTPS webhook with secret-token verification (NFR-SEC-05). Outbound: send, edit and delete messages, answer callback queries. Callback data shall be opaque tokens within Telegram's 64-byte limit, mapped server-side to (action, entity, staff) and single-use where they change state. Respect rate-limit (HTTP 429, `retry_after`) responses. |
 | IF-SW-02 | SMS gateway (provider TBD-05) | HTTPS API for sending OTPs with delivery reports. Sender ID registered as required locally. The provider is swappable behind an adapter. Message text contains only the OTP and service name. |
-| IF-SW-03 | Map provider (TBD-08) | Raster/vector tiles for patient and staff maps. No patient coordinates sent except as tile requests for the viewed area. Attribution displayed. |
+| IF-SW-03 | Map tile service (ADR-0018) | Vector tiles from self-hosted OpenStreetMap data (PMTiles) served through the CDN for patient and staff maps. Tile requests stay first-party. OpenStreetMap attribution displayed (NFR-LEG-02). |
 | IF-SW-04 | Web Push services | Standard Web Push with VAPID authentication. Payloads encrypted per the Web Push standard and limited to non-identifying content (INV-20). |
 | IF-SW-05 | Object storage | S3-compatible private bucket for licence documents and listing photos. Server-side encryption. Access only via signed URLs (NFR-SEC-12). |
-| IF-SW-06 | Own HTTP API | REST/JSON over HTTPS, versioned (`/v1`), described in OpenAPI 3.x (NFR-PORT-03). Live updates via Server-Sent Events or WebSocket. Consistent error format (RFC 9457 *problem details*). |
+| IF-SW-06 | Own HTTP API | REST/JSON over HTTPS, versioned (`/v1`), described in OpenAPI 3.x (NFR-PORT-03). Live updates via Server-Sent Events (ADR-0012). Consistent error format (RFC 9457 *problem details*). |
+| IF-SW-07 | Telemetry and error tracking (ADR-0019; provider TBD-14) | OpenTelemetry traces and metrics exported as OTLP over HTTPS through an OpenTelemetry Collector; errors sent to an error-tracking service. Content limited by NFR-OBS-06; retention by NFR-OBS-07. Export is non-blocking (NFR-OBS-08). |
 
 ### 10.3 Hardware interfaces
 
 | ID | Requirement |
 |---|---|
-| IF-HW-01 | Device geolocation (browser Geolocation API) for setting the search location, used only with permission and immediately snapped (FR-REQ-006). |
+| IF-HW-01 | Device geolocation (browser Geolocation API) for setting the search location, used only with permission. The device converts the position to an H3 cell before anything is sent (FR-REQ-006). |
 | IF-HW-02 | Device camera for QR pickup scanning and GTIN barcode scanning on staff devices, optional (manual entry always available). |
 
 ### 10.4 Communication interfaces
@@ -1518,7 +1531,7 @@ Foreseeable changes (Sommerville §4.5). The requirements above are written so t
 | Stronger query privacy (e.g., private information retrieval, anonymous credentials) | Low–medium | Leakage evaluation tool (FR-RSH-020) provides the baseline for comparison |
 | Partial-pack quantities | Medium | TBD-06; quantities are typed per product pack today (DR-15) |
 | Multi-city / national scale; additional country codes | Medium | Service area polygon (`P-39`), country codes (`P-28`), scalability (NFR-CAP-02) |
-| Shortage surveillance dashboard for health authorities (aggregate unmet demand by product and district) | Medium | Aggregate metrics with small-cell suppression (FR-RSH-030); no individual data needed |
+| Shortage surveillance dashboard for health authorities (aggregate unmet demand by product and district) | Medium | Aggregate metrics with small-cell suppression (FR-RSH-030); no individual data needed. Must not reveal which pharmacies hold a product (INV-11, TBD-13) |
 | Patient-facing pharmacy ratings | Low | Reliability tier exists (FR-PHA-042); DR-05 would need review |
 | Payments, delivery, e-prescriptions | Low (regulated) | Out of scope (C-04, DR-02); would require new domain requirements and legal review |
 | Demand forecasting / AI features | Low | Must report macro metrics and beat naïve baselines (lesson from literature review [3]) |
@@ -1538,17 +1551,19 @@ Foreseeable changes (Sommerville §4.5). The requirements above are written so t
 | Usability | NFR-USE-01…03 with ≥ 5 staff and ≥ 8 patients per round | Usability study report |
 | Inspection | Documents, configuration and process requirements (NFR-ORG, NFR-PRIV) | Checklist sign-off |
 
-A requirement is *verified* when its stated method has produced passing evidence linked from the traceability matrix (`docs/srs/traceability.csv`, to be generated from test annotations).
+A requirement is *verified* when its stated method has produced passing evidence linked from the traceability matrix (`docs/traceability.csv`, to be generated from test annotations).
 
 ### 12.2 Traceability to research questions
 
-| Research question | Measured from | Requirements |
-|---|---|---|
-| RQ1 Discovery latency and fill rate | `opened_at`, first positive response, reservation outcomes | FR-REQ-012, FR-RSP-005, FR-RES-019, BR-06, FR-RSH-010 |
-| RQ2 Pharmacist responsiveness over time | Broadcast and response records, delivery outcomes | FR-REQ-022, FR-RSP-005, FR-NOT-011, FR-PHA-040, BR-04, BR-05 |
-| RQ3 Reservation reliability | Reservation transitions | FR-RES-006…020, BR-02, BR-03 |
-| RQ4 Inventory leakage | Abuse-control parameters, leakage tool | FR-ABU-001…012, FR-RSH-020…023, INV-11 |
-| RQ5 Near-expiry redistribution uptake | Listing and offer records | FR-B2B-001…035, FR-B2B-032 |
+Chapter 1 consolidates RQ1–RQ5 into three sub-questions. The SQ column gives the mapping.
+
+| Research question | SQ | Measured from | Requirements |
+|---|---|---|---|
+| RQ1 Discovery latency and fill rate | SQ1 | `opened_at`, first positive response, reservation outcomes | FR-REQ-012, FR-RSP-005, FR-RES-019, BR-06, FR-RSH-010 |
+| RQ2 Pharmacist responsiveness over time | SQ2 | Broadcast and response records, delivery outcomes | FR-REQ-022, FR-RSP-005, FR-NOT-011, FR-PHA-040, BR-04, BR-05 |
+| RQ3 Reservation reliability | SQ2 | Reservation transitions | FR-RES-006…020, BR-02, BR-03 |
+| RQ4 Inventory leakage | SQ3 | Abuse-control parameters, leakage tool | FR-ABU-001…012, FR-RSH-020…023, INV-11 |
+| RQ5 Near-expiry redistribution uptake | SQ2 | Listing and offer records | FR-B2B-001…035, FR-B2B-032 |
 
 ### 12.3 Use case to requirement traceability
 
@@ -1606,7 +1621,7 @@ Before each baseline, every requirement is reviewed against the ISO/IEC/IEEE 291
 | ATC code | Anatomical Therapeutic Chemical classification code (WHO). |
 | B2B | Business-to-business: pharmacy-to-pharmacy functions (listings, offers, wanted posts). |
 | Broadcast | The delivery of one request to one eligible pharmacy. One broadcast record exists per (request, pharmacy) (INV-02). |
-| Cell (location cell) | The grid square of side `P-21` to which a patient's chosen location is snapped (D-06). |
+| Cell (location cell) | The H3 hexagonal cell at resolution `P-21` that contains the patient's chosen location. It is computed on the patient's device (D-06). |
 | Cold chain | Storage and transport at 2–8 °C required by certain products. |
 | Distance band | Coarse distance range shown to pharmacies instead of a precise distance (`P-20`). |
 | Duty pharmacy | A pharmacy assigned to be open outside regular hours (night, Friday, holiday) under the local rota. |
@@ -1670,7 +1685,7 @@ Before each baseline, every requirement is reviewed against the ISO/IEC/IEEE 291
 | P-18d | Audit record retention | 2 | 1–7 | years | Live |
 | P-19 | Pseudonymisation of request data after | 90 | 30–365 | days | Live |
 | P-20 | Distance bands shown to staff | <1, 1–3, 3–5, 5–10, >10 | ordered list | km | Live |
-| P-21 | Location cell size | 500 | 250–1000 | m | Fixed |
+| P-21 | Location cell resolution (H3; resolution 8 averages 0.74 km²) | 8 | 7–9 | H3 resolution | Fixed |
 | P-22 | Reservation confirmation deadline | 10 | 3–30 | min | Fixed |
 | P-23 | Quantity per line | 1–10 | max 1–50 | packs | Live |
 | P-24 | Maximum pharmacies per broadcast round | 30 | 5–100 | count | Live |
@@ -1688,7 +1703,7 @@ Before each baseline, every requirement is reviewed against the ISO/IEC/IEEE 291
 | P-36 | Staff invitation validity | 72 | 1–168 | h | Fixed |
 | P-37 | Telegram link token validity | 15 | 5–60 | min | Fixed |
 | P-38 | Reliability tier thresholds | A: honour ≥ 95% and response ≥ 70%; B: honour ≥ 85%; C: otherwise; New: < 10 reservations | — | — | Live |
-| P-39 | Service area polygon | Pilot city boundary (TBD-10) | polygon | — | Live |
+| P-39 | Service area polygon | Sulaymaniyah city boundary (exact polygon: TBD-10) | polygon | — | Live |
 | P-40 | Maximum note length (request, listing) | 140 | 0–280 | chars | Live |
 | P-41 | Emergency notice text and number | TBD per language (TBD-11) | — | — | Live |
 | P-42 | Pickup code length | 6 | 6–10 | chars | Fixed |
@@ -1708,6 +1723,8 @@ Before each baseline, every requirement is reviewed against the ISO/IEC/IEEE 291
 | P-56 | Weekly requests by a staff-linked patient triggering a flag | 5 | 1–20 | count | Live |
 | P-57 | Reports from distinct pharmacies in 7 days triggering a flag | 3 | 1–10 | count | Live |
 | P-58 | Small-cell suppression threshold in aggregates | 5 | 3–20 | count | Live |
+| P-59 | Personal-chat broadcast targets per pharmacy (FR-NOT-001) | 2 | 1–10 | count | Live |
+| P-60 | Retention of logs, traces and error reports (NFR-OBS-07); must stay below `P-19` | 14 | 7–30 | days | Fixed |
 
 **Cross-parameter constraints** (validated by FR-ADM-020):
 - `P-03` + `P-02b` × `P-03b` ≤ `P-03max`.
@@ -1752,7 +1769,7 @@ Before each baseline, every requirement is reviewed against the ISO/IEC/IEEE 291
 ✅ {ref} answered "{status}" by {staff_first_name} at {hh:mm}
 ```
 
-**C.5 Request closed (edited in place)**
+**C.5 Request closed (edited in place; the same text for `CLOSED`, `EXPIRED` and `CANCELLED`, FR-REQ-043)**
 ```
 ⏹ {ref} is closed — no further answers needed.
 ```
@@ -1789,17 +1806,19 @@ Buyer: verified pharmacy · {district} · tier {tier}
 | ID | Issue | Owner | Needed by | Affects |
 |---|---|---|---|---|
 | TBD-01 | Confirm the regulatory basis: pharmacy licensing fields and authority; legality of answering availability queries and inter-pharmacy transfer of near-expiry stock; advertising rules; required transfer documentation. | Authors + supervisor | Before pilot design freeze | DR-01, DR-04, DR-05, DR-10, A-07 |
-| TBD-02 | Confirm the default Telegram content mode (standard vs minimal) after pharmacist interviews and DPIA. | Authors | Sprint 2 | D-03, FR-NOT-002 |
+| TBD-02 | Confirm the default Telegram content mode (standard vs minimal) after pharmacist interviews, the formative survey (Chapter 3 §3.3.3–3.3.4) and the DPIA. | Authors | Sprint 2 | D-03, FR-NOT-002 |
 | TBD-03 | Ethics approval route and consent texts. | Supervisor | Before pilot | FR-RSH-001…004, NFR-ETH |
-| TBD-04 | Hosting provider and region (latency vs data residency). | Authors | Design | OE-04, NFR-PRIV |
+| TBD-04 | Hosting provider and region. Criteria and recommendation are recorded in SAD §12.4 and ADR-0018: a European primary region with managed PostgreSQL/PostGIS and PITR, and backups in a second region and account, unless TBD-07 requires in-country storage. Open: the provider. | Authors | Design | OE-04, NFR-REL-02, NFR-PRIV |
 | TBD-05 | SMS provider for +964, and a fallback sign-in method if OTP delivery is unreliable (e.g., Telegram login for patients, with privacy review). | Authors | Sprint 1 | FR-ACC-002, A-08 |
 | TBD-06 | Whether partial packs or strips must be supported. | Pilot pharmacists | Before R2 | DR-15, FR-CAT-009 |
-| TBD-07 | Applicable personal data law and residency requirements. | Supervisor | Before pilot | NFR-LEG-01, NFR-PRIV |
-| TBD-08 | Map tile provider (self-hosted OSM vs commercial) and privacy terms. | Authors | Design | IF-SW-03, NFR-PRIV-07 |
+| TBD-07 | Applicable personal data law and residency requirements, including for the telemetry and error-tracking services (IF-SW-07). | Supervisor | Before pilot | NFR-LEG-01, NFR-PRIV |
+| TBD-08 | ~~Map tile provider.~~ **Resolved in v0.2.0:** self-hosted OpenStreetMap vector tiles (PMTiles), ADR-0018. | Authors | — | IF-SW-03, NFR-PRIV-07 |
 | TBD-09 | Source of catalogue master data and the controlled-substances list. | Authors + pharmacists | Sprint 1 | FR-CAT-001, DR-04, A-09 |
-| TBD-10 | Pilot city/area and service polygon. | Authors | Before pilot | P-39, A-04 |
+| TBD-10 | Pilot city decided: Sulaymaniyah. Open: the exact service polygon. | Authors | Before pilot | P-39, A-04 |
 | TBD-11 | Emergency number and wording per language. | Authors | Sprint 1 | P-41, DR-12 |
-| TBD-12 | Validate default parameter values (radius, TTL, hold, quotas) with pilot pharmacists and the formative survey. | Authors | Before pilot | Appendix B |
+| TBD-12 | Validate default parameter values (radius, TTL, hold, quotas) with pilot pharmacists and the formative survey, using the decision rules in Chapter 3 §3.3.3–3.3.4. Check `P-01` and `P-24` against pharmacy density in central Sulaymaniyah. | Authors | Before pilot | Appendix B |
+| TBD-13 | Operator-side leakage. The operational database links each response to its pharmacy, so over time the operator holds a partial stock map: an implicit directory. Decide how long that link is kept, when it is replaced by a study code, and who may query it. Telemetry must not recreate the link (NFR-OBS-06). | Authors + supervisor | Before pilot | §9.4, INV-11, FR-ABU-012, §11 (shortage dashboard) |
+| TBD-14 | Choose the telemetry backend and error-tracking service against the criteria in ADR-0019: OTLP support, EU region or TBD-07 residency, data processing agreement, retention ≤ `P-60`, pilot volume within a free or low tier. | Authors | Before pilot | IF-SW-07, NFR-OBS-05…07 |
 
 ## Appendix E. References
 
@@ -1807,10 +1826,12 @@ Buyer: verified pharmacy · {district} · tier {tier}
 2. ISO/IEC/IEEE 29148:2018, *Systems and software engineering — Life cycle processes — Requirements engineering*.
 3. ISO/IEC 25010, *Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model*.
 4. A. Cockburn, *Writing Effective Use Cases*. Addison-Wesley, 2000.
-5. OWASP, *Application Security Verification Standard (ASVS)*, current release, Level 2.
+5. OWASP, *Application Security Verification Standard (ASVS)*, version 5.0.0 (May 2025), Level 2.
 6. W3C, *Web Content Accessibility Guidelines (WCAG) 2.2*.
 7. *Conventional Commits 1.0.0*, conventionalcommits.org.
 8. *Semantic Versioning 2.0.0*, semver.org.
 9. IETF RFC 9457, *Problem Details for HTTP APIs*.
 10. Telegram, *Bot API documentation*, core.telegram.org/bots/api.
-11. Project literature review: [`docs/literature-review/literature-review.md`](../literature-review/literature-review.md) (research questions RQ1–RQ5, threat model, assumptions).
+11. Project literature review: [`literature-review.md`](literature-review.md) (research questions RQ1–RQ5, threat model, assumptions).
+12. Software Architecture Document `SAD-DAWA`: [`SAD.md`](SAD.md) and [`adr/`](adr/README.md).
+13. Chapter 1, Introduction: [`chapter1-introduction.md`](chapter1-introduction.md) (MRQ, SQ1–SQ3, objectives O1–O3).

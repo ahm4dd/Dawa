@@ -7,8 +7,8 @@
 | **Programme** | B.Sc. Computer Engineering — graduation research |
 | **Authors** | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | **Supervisor** | Dr. Bestoon Hussien |
-| **Document status** | v3 draft — rewrite of v2 after source verification (see [`REVIEW.md`](REVIEW.md)) |
-| **Last updated** | 2026-12-03 |
+| **Document status** | v3.1 draft — v3 aligned with the SRS, SAD and Chapter 1 (pilot city, Telegram stance, baselines, RQ→SQ mapping) |
+| **Last updated** | 2026-12-23 |
 
 > **Course task mapping.** §3 = Task 2 (comparison matrix) · §4 = Task 3 (synthesis) · §5 = Task 4 (gap) · §6 = Task 5 (problem definition A–E) · §7 = Task 6 (problem statement & assumptions).
 >
@@ -66,10 +66,12 @@
 | Patient location | Patient | Router; pharmacies, if exact coordinates are forwarded |
 | Identity of a pharmacy offloading near-expiry stock | Pharmacy | Router; buyer (unavoidable at physical handover) |
 
-**Adversaries considered** (scope to be confirmed, see A5 and A6 in §7):
+**Adversaries considered** (scope fixed in A5 and A6, §7.3):
 - an *honest-but-curious router or messaging provider*, which follows the protocol but records everything;
 - a *probing competitor*, which issues fake queries to map rivals' stock;
 - a *fake reserver*, which places holds it never collects.
+
+The honest-but-curious router sees every pharmacy's replies, so over time it could assemble a partial stock map: an implicit directory. The SRS limits how long that history stays linked to each pharmacy (SRS TBD-13). The quantitative leakage study (RQ4) models the probing competitor.
 
 ---
 
@@ -240,16 +242,16 @@ Privacy techniques are stronger. CANOE gives provable location privacy with boun
 Among the reviewed studies, every multi-pharmacy discovery system assumes that pharmacies disclose stock in advance [1], [2]. Privacy work protects locations [7] and message payloads [8], but not commercial inventory. Deployed systems outside this set already broadcast patient queries to several pharmacies, share stock automatically where pharmacies have integrated point-of-sale systems and agree to it, and trade near-expiry stock between pharmacies (§8). So the gap is **not** the idea of broadcasting a query. It is the absence of:
 
 1. **A leakage-bounded design.** No study defines, limits and measures how much inventory a query–response protocol reveals, to the router or to a probing competitor, while also protecting the patient's query and location.
-2. **Field evidence in low-integration markets.** No study reports pharmacist response rate, discovery latency and reservation reliability among independent pharmacies that lack automated stock feeds. We believe this describes community pharmacies in our pilot area in Iraq `[evidence needed: formative survey]`.
+2. **Field evidence in low-integration markets.** No study reports pharmacist response rate, discovery latency and reservation reliability among independent pharmacies that lack automated stock feeds. We believe this describes community pharmacies in our pilot area, Sulaymaniyah, in the Kurdistan Region of Iraq `[evidence needed: formative pharmacy survey, in progress; analysis plan in Chapter 3 §3.3]`.
 3. **Redistribution among competitors.** No study evaluates near-expiry redistribution between competing independent pharmacies in such a market, where trust and anonymity before handover matter.
 
-This matters because the dominant locator designs rely on stock disclosure and integration, and both may be unavailable in exactly the markets where shortages hurt most `[evidence needed]`. A prototype and pilot can measure discovery latency, fill rate, response rate, reservation honour rate and inventory leakage, and compare them against phone-based search and a centralized-directory baseline.
+This matters because the dominant locator designs rely on stock disclosure and integration, and both may be unavailable in exactly the markets where shortages hurt most `[evidence needed]`. A prototype and pilot can measure discovery latency, fill rate, response rate and reservation honour rate against phone-based search. Inventory leakage is measured in an offline simulation and compared with a centralized directory, which exposes all stock by construction. The directory is not piloted for latency, because that would require the pharmacies to publish their stock.
 
 ---
 
 ## 6. Structured problem definition (A–E)
 
-**A. Context.** Private outpatient pharmacy markets made up of independent, competing community pharmacies. Our pilot area is in Iraq `[confirm city/region]`. Patients search for scarce or chronic-disease medicines largely by phoning or visiting pharmacies one by one `[evidence needed]`. Slow-moving stock expires on shelves without visibility to other pharmacies.
+**A. Context.** Private outpatient pharmacy markets made up of independent, competing community pharmacies. Our pilot area is the city of Sulaymaniyah, in the Kurdistan Region of Iraq. The Kurdistan Region has its own health authority and pharmacists' syndicate, separate from the federal ones. Patients search for scarce or chronic-disease medicines largely by phoning or visiting pharmacies one by one `[evidence needed]`. Slow-moving stock expires on shelves without visibility to other pharmacies.
 
 **B. Known evidence.** Pharmacy locators exist but depend on pharmacies publishing stock to a central database or ledger [1], [2]. Inventory policy and optimisation work targets single hospitals [5], [6]. Geo-indistinguishability can protect a requester's location at a quantifiable utility cost [7]. Broker-blind pub/sub can keep an intermediary from reading message content [8]. Automating a manual notification relay shortened staff response time in a hospital ward [9].
 
@@ -258,8 +260,8 @@ This matters because the dominant locator designs rely on stock disclosure and i
 **D. Consequences.** Without such a mechanism, patients face delays and travel costs while searching [1], and pharmacies absorb losses from expired stock [5], [6]. Where pharmacies will not or cannot publish stock, centralized locators do not get adopted `[evidence needed]`.
 
 **E. Boundary.** This study covers the design, implementation and pilot evaluation of:
-1. a geospatial query router that broadcasts requests to pharmacies within a configurable radius (5 km in the pilot) and protects patient location;
-2. a one-click pharmacist responder (Telegram bot plus web page) with a time-limited reservation hold (2 h in the pilot);
+1. a geospatial query router that broadcasts requests to pharmacies within a configurable radius (default 5 km, SRS `P-01`) and protects patient location;
+2. a one-click pharmacist responder (Telegram bot plus web page) with a time-limited reservation hold (default 2 h, SRS `P-04`, confirmed against the formative survey);
 3. an anonymous-until-agreement near-expiry listing and matching module.
 
 Discovery is the primary contribution; redistribution is a secondary module evaluated on uptake and matches. Out of scope: payments, delivery, prescription verification and integration with pharmacy POS systems.
@@ -270,17 +272,19 @@ Discovery is the primary contribution; redistribution is a secondary module eval
 
 ### 7.1 Worked problem statement
 
-Independent community pharmacies need a way to connect patients to scarce medicines, and to redistribute near-expiry stock among themselves, without disclosing inventory in advance or keeping stock records synchronised [1], [2]. The literature leaves unresolved how much a query–response design leaks, and how well it performs (latency, fill rate, reliability) compared with centralized directories and phone-based search, under competitive outpatient conditions [2], [7], [8]. We will build a prototype and evaluate it in a pilot within one urban area (5 km radius, 2 h reservation hold), measuring both performance and leakage [7], [9].
+Independent community pharmacies need a way to connect patients to scarce medicines, and to redistribute near-expiry stock among themselves, without disclosing inventory in advance or keeping stock records synchronised [1], [2]. The literature leaves unresolved how much a query–response design leaks, and how well it performs (latency, fill rate, reliability) compared with centralized directories and phone-based search, under competitive outpatient conditions [2], [7], [8]. We will build a prototype and evaluate it in a pilot in Sulaymaniyah (default 5 km radius and 2 h reservation hold), measuring both performance and leakage [7], [9].
 
 ### 7.2 Research questions
 
 | RQ | Question | Primary metric(s) | Baseline(s) |
 |---|---|---|---|
-| RQ1 | How quickly and how often does reverse broadcast locate a requested medicine? | Time from query to first confirmed "yes"; fill rate | Phone-calling pharmacies; centralized directory (MedMaps-style) |
+| RQ1 | How quickly and how often does reverse broadcast locate a requested medicine? | Time from query to first confirmed "yes"; fill rate | Phone-calling pharmacies (paired search tasks) |
 | RQ2 | Do pharmacists keep responding over time? | Response rate; median response time; trend over pilot weeks | — |
 | RQ3 | Are reservations honoured? | Share of holds collected; share broken by over-the-counter sale | — |
-| RQ4 | How much inventory does the design leak? | Share of a pharmacy's stock inferable after *q* probing queries, with and without countermeasures | Centralized directory (full exposure) |
+| RQ4 | How much inventory does the design leak? | Share of a pharmacy's stock inferable after *q* probing queries, in excess of a prior-only (popularity) guess, with and without countermeasures | Prior-only adversary; centralized directory (full exposure, analytical) |
 | RQ5 | Is near-expiry redistribution taken up? | Listings, matches, value recovered | No-platform status quo |
+
+Chapter 1 consolidates these five questions into three sub-questions: SQ1 = RQ1; SQ2 = RQ2 + RQ3 + RQ5; SQ3 = RQ4. The SRS and SAD trace to both numberings.
 
 ### 7.3 Assumptions that restrict the conclusions
 
@@ -289,10 +293,10 @@ Independent community pharmacies need a way to connect patients to scarce medici
 | A1 | **Pharmacist responsiveness.** On-duty staff see Telegram or web alerts and answer accurately with one click, without significant notification fatigue. | Latency and fill rate overestimated; addressed partly by RQ2 |
 | A2 | **Reservation compliance.** A pharmacy that accepts a hold sets the item aside rather than selling it to a walk-in customer. | Fill rate overstates real availability; measured by RQ3 |
 | A3 | **Connectivity.** Mobile internet and Telegram Bot API delivery are stable and low-latency at participating pharmacies. | Latency results do not transfer to poorly connected areas |
-| A4 | **Density.** Enough participating pharmacies fall within the 5 km radius. | Results do not generalise to rural or sparse areas |
+| A4 | **Density.** Enough participating pharmacies fall within the 5 km radius. In dense central districts the opposite holds: the cap on pharmacies per round (SRS `P-24`), not the radius, limits reach. | Results do not generalise to rural or sparse areas |
 | A5 | **Participant behaviour.** Pilot participants do not probe competitors or place fake holds. Leakage under probing is evaluated separately and offline (RQ4). | Real-world leakage may exceed pilot observations |
-| A6 | **Channel and router trust.** The router operator and Telegram are honest-but-curious. Telegram bot chats are not end-to-end encrypted, so the bot carries only opaque request IDs and the drug name stays in our web endpoint `[design decision to confirm]`. | If the operator or provider is malicious, privacy guarantees reduce to policy rather than mechanism |
-| A7 | **Regulation.** Inter-pharmacy transfer or sale of near-expiry stock, and pharmacies answering availability queries, are permitted in the pilot jurisdiction `[to confirm with MoH / pharmacists' syndicate]`. | The redistribution module may be inapplicable as designed |
+| A6 | **Channel and router trust.** The router operator and Telegram are honest-but-curious. Telegram bot chats are not end-to-end encrypted. **Decided (SRS D-03):** by default, bot messages show the product, quantity and a distance band so pharmacists can answer with one tap. They never contain patient identity, contact data or coordinates (SRS INV-20). A pharmacy may switch to *minimal mode*, where the bot carries only an opaque reference and the drug name stays on our web endpoint. The default mode is re-checked against the formative survey and the DPIA (SRS TBD-02). | Telegram learns medicine demand per pharmacy, but not who asked. If the operator or provider is malicious, privacy guarantees reduce to policy rather than mechanism |
+| A7 | **Regulation.** Inter-pharmacy transfer or sale of near-expiry stock, and pharmacies answering availability queries, are permitted in the pilot jurisdiction `[to confirm with the Kurdistan Region's health authority and pharmacists' syndicate; SRS TBD-01]`. | The redistribution module may be inapplicable as designed (it is behind a feature flag) |
 | A8 | **Pilot representativeness.** Recruited pharmacies and patients resemble the wider market (no strong self-selection of tech-savvy participants). | Response and uptake rates are optimistic |
 
 ---

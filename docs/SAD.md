@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.1.0 (draft for supervisor review) |
+| Version | 0.1.2 (draft for supervisor review) |
 | Status | Draft |
-| Date | 2026-12-09 |
+| Date | 2026-12-24 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.1.0 (`docs/srs/SRS.md`) |
+| Realises | `SRS-DAWA` v0.2.1 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -18,6 +18,8 @@
 | Version | Date | Author(s) | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-09 | A. E. Tariq, L. B. Taha | Initial complete draft: drivers, views, stack, data, security, privacy, quality analysis, evaluation, ADR-0001…0018 |
+| 0.1.1 | 2026-12-23 | A. E. Tariq, L. B. Taha | Realigned with SRS v0.2.0: CR-01…CR-11 marked as applied; pilot volume assumption (AA-1) corrected; operator-side leakage added as R-13; closure messages no longer reveal whether a request was reserved; document links repaired |
+| 0.1.2 | 2026-12-24 | A. E. Tariq, L. B. Taha | Observability made precise (ADR-0019): server-generated trace IDs, trace propagation through jobs, `NOTIFY` and Telegram callbacks; telemetry content policy (no secrets, medicine or pharmacy identifiers); Collector and backend criteria; Sentry for errors only; telemetry retention `P-60`; `LISTEN` heartbeat; telemetry added to §14.2, threats T-12/T-23 and risks R-13/R-14; CR-12 |
 
 ### How to read this document
 
@@ -25,7 +27,7 @@
 |---|---|
 | The supervisor or an examiner | §1–§4 (drivers and strategy), §15 (quality analysis), §21 (evaluation, risks, change requests to the SRS) |
 | A developer starting work | §4, §6–§11, §17, then the ADRs in `adr/` |
-| Reviewing security or privacy | §13, §14, §10.3 (invariant enforcement), ADR-0009, ADR-0010, ADR-0015, ADR-0016 |
+| Reviewing security or privacy | §13, §14, §10.3 (invariant enforcement), ADR-0009, ADR-0010, ADR-0015, ADR-0016, ADR-0019 |
 | Planning the pilot | §12 (deployment), §18 (operations), §20 (roadmap) |
 
 ---
@@ -73,7 +75,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.1.0 — patient PWA, staff dashboard, Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.2.1 — patient PWA, staff dashboard, Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -101,7 +103,7 @@ Diagrams are Mermaid, rendered by GitHub (NFR-ORG-01). C4 diagrams are drawn as 
 flowchart LR
     LR["Literature review<br/>(problem, RQ1–RQ5)"] --> SRS["SRS-DAWA<br/>(what)"]
     SRS --> SAD["SAD-DAWA<br/>(how, why)"]
-    SAD --> ADR["ADR-0001…0018<br/>(one decision each)"]
+    SAD --> ADR["ADR-0001…0019<br/>(one decision each)"]
     SAD --> CODE["Code, schema,<br/>OpenAPI, tests"]
     SAD -. "CR-01…CR-11" .-> SRS
     CODE -. "fitness functions<br/>verify" .-> SAD
@@ -189,8 +191,8 @@ In addition to SRS A-01…A-09:
 
 | ID | Assumption | If false |
 |---|---|---|
-| AA-1 | Pilot volume is about one tenth of the design load (SRS NFR-CAP-01 defines design load as 10× pilot). | Capacity margins in §15.4 shrink; the scaling path in §19 applies earlier. |
-| AA-2 | Most pharmacies link **one** Telegram target (a group or one staff member's chat), not several personal chats. | Telegram message volume multiplies (§15.4.2); CR-05 proposes a cap. |
+| AA-1 | Pilot volume is at most one tenth of the design load (SRS NFR-CAP-01): at least 15 pharmacies and tens of requests per day at most. | Capacity margins in §15.4 shrink; the scaling path in §19 applies earlier. |
+| AA-2 | Most pharmacies link **one** Telegram target (a group or one staff member's chat), not several personal chats. | Telegram message volume multiplies (§15.4.2); SRS `P-59` caps personal-chat targets per pharmacy (CR-05). |
 | AA-3 | Cloudflare (or an equivalent CDN/WAF) is reachable from Iraqi mobile networks without blocking. | Fall back to the hosting provider's load balancer and rate limiting (§12.3). |
 | AA-4 | The team can obtain a managed PostgreSQL service with PostGIS and point-in-time recovery in the chosen region. | Self-managed PostgreSQL with pgBackRest; higher operational load (R-06). |
 
@@ -210,7 +212,7 @@ Principles turn the drivers into rules that resolve day-to-day design questions 
 | AP-06 | **Every external effect is idempotent and every inbound message may be duplicated.** | Telegram retries webhooks; mobile networks drop responses; workers crash mid-job (NFR-REL-03). | Idempotency keys, natural keys, de-duplication tables, at-least-once jobs with idempotent handlers. |
 | AP-07 | **Boring, mainstream technology; few of it.** | Hiring, documentation, longevity, examiner confidence (BG-2, BG-3). | Each new runtime dependency needs an ADR or a line in §8.4 with its alternative. |
 | AP-08 | **API first, contracts shared.** One versioned HTTP API serves all clients; its schema is the single source for validation and documentation. | NFR-PORT-03, NFR-MNT-05. | `packages/contracts` (zod) generates OpenAPI 3.1 and is imported by clients and server (ADR-0014). |
-| AP-09 | **Secure and observable by default.** Deny by default; every request has a correlation ID; personal data is redacted at the logger, not by discipline. | ASVS L2, NFR-PRIV-04, NFR-OBS-01. | Global auth guard with explicit `@Public()` opt-out; pino redaction paths; OpenTelemetry from day one. |
+| AP-09 | **Secure and observable by default.** Deny by default; every request has a server-generated trace ID that follows it through jobs and channels; personal data, secrets, medicine and pharmacy identifiers are kept out of telemetry by configuration and tests, not by discipline. | ASVS L2, NFR-PRIV-04, NFR-OBS-01…09. | Global auth guard with explicit `@Public()` opt-out; OpenTelemetry from day one with an attribute allowlist and a CI redaction test (ADR-0019). |
 | AP-10 | **Design for the pilot, leave room for the business.** Choose designs that are simple at pilot scale but have a known next step. | BG-2 versus BG-3. | Every "not now" in this document names its trigger and next step (§19). |
 
 ---
@@ -267,6 +269,7 @@ The patterns below recur throughout the design. Naming them gives developers a s
 | Security | **Hash chain with external anchoring** | Audit integrity (ADR-0016) |
 | Security | **Privacy by construction (type-level data minimisation)** | Message models without patient fields (INV-20) |
 | Operations | **Feature flags**; **health check / readiness gate**; **rolling deployment with automatic rollback** | §10.7, §12.5 |
+| Operations | **Distributed tracing across asynchronous boundaries**; **privacy-bounded telemetry** (OpenTelemetry → Collector → OTLP backend; Sentry for errors only) | §18, ADR-0019 |
 
 ---
 
@@ -289,7 +292,7 @@ flowchart TB
     WP[("Web Push services<br/>[External]<br/>Patient notifications.<br/>Sees: encrypted payload only")]
     CF[("Cloudflare<br/>[External]<br/>DNS, TLS, CDN, WAF, Turnstile.<br/>Sees: TLS-terminated traffic")]
     OBJ[("Object storage<br/>[External, S3 API]<br/>Licence documents, listing photos,<br/>map tiles, backups")]
-    OBS[("Error tracking and telemetry<br/>[External]<br/>Scrubbed errors, metrics, traces.<br/>Never: personal data")]
+    OBS[("Error tracking and telemetry<br/>[External]<br/>Scrubbed errors, metrics, traces.<br/>Never: personal data, secrets,<br/>medicine or pharmacy identifiers")]
 
     PAT -- "HTTPS (PWA)" --> CF
     STAFF -- "HTTPS (dashboard)" --> CF
@@ -338,7 +341,7 @@ flowchart TB
         TG[("Telegram Bot API")]
         SMS[("SMS gateway")]
         WP[("Web Push services")]
-        OBS[("Telemetry + Sentry")]
+        OBS[("OTel Collector → OTLP backend;<br/>Sentry (errors only)")]
     end
     OBJ[("Object storage<br/>[S3-compatible]")]
 
@@ -605,8 +608,8 @@ The apps sit behind sign-in, so server-side rendering brings no SEO benefit whil
 | TOTP | `otplib` | Latest stable | NFR-SEC-13 |
 | Images | `sharp` | Latest stable | Re-encode uploads, strip EXIF (FR-B2B-011) |
 | File type detection | `file-type` | Latest stable | Content sniffing (NFR-SEC-12) |
-| Logging | pino (`nestjs-pino`) | Latest stable | JSON logs with redaction (NFR-OBS-01, NFR-PRIV-04) |
-| Telemetry | OpenTelemetry SDK for Node; Sentry SDK | Latest stable | Traces, metrics, errors |
+| Logging | pino (`nestjs-pino`) with the OpenTelemetry pino instrumentation | Latest stable | JSON logs carrying `trace_id`/`span_id`; allowlist serializer and redaction (NFR-OBS-01, NFR-OBS-06) |
+| Telemetry | OpenTelemetry SDK for Node (HTTP, NestJS, `pg`, pino, undici instrumentations); OpenTelemetry Collector; OTLP backend (TBD-14); Sentry SDK for errors only | Latest stable | Traces and metrics through the Collector; errors to Sentry (ADR-0019) |
 | Front end | React **19**, Vite, TypeScript | Latest stable | Three web apps |
 | UI kit | Mantine | Latest stable major | Components with RTL support (C-05) |
 | Data fetching and routing | TanStack Query, TanStack Router | Latest stable | Cache, refetch on SSE events, type-safe routes |
@@ -1099,6 +1102,8 @@ Scheduled pg-boss jobs implement SRS §9.4; each run writes an evidence row (`jo
 | `retention.audit` | monthly | Verify the hash chain, then delete records older than `P-18d` and write a signed anchor of the new chain start (ADR-0016) |
 | `retention.staffAccounts` | monthly | Pseudonymise staff inactive more than 12 months |
 
+Logs, traces and error events live outside PostgreSQL, so no job deletes them. Their retention is set in the telemetry backend and in Sentry to `P-60` days (default 14), well below `P-19`, so telemetry cannot re-link requests that `retention.requestPseudonymise` has already pseudonymised (NFR-OBS-07). The setting is checked at each release (ADR-0019).
+
 ### 10.9 Backup and recovery
 
 | Requirement | Mechanism |
@@ -1404,7 +1409,7 @@ Likelihood (L) and impact (I) are rated H/M/L *after* the listed mitigations; th
 | T-09 | Staff actions | **R** — staff deny a cancellation or decline | Audit record per transition with actor, channel, Telegram user ID and correlation ID (FR-AUD-002) | L / M |
 | T-10 | Staff views, bot messages | **I** — patient identity reaches pharmacies | INV-03 and INV-20 by construction (§10.3) | L / H |
 | T-11 | Discovery API | **I** — competitor infers stock by probing | AC-01 controls; FD-5; evaluated by the simulator (§14.5) | M / M |
-| T-12 | Logs, errors, telemetry | **I** — personal data in logs | pino redaction of known paths plus pattern-based masking of phone-like strings; Sentry `beforeSend` scrubbing; problem details never include stack traces (NFR-PRIV-04) | L / M |
+| T-12 | Logs, errors, telemetry | **I** — personal data, medicine names (from URL queries or SQL parameters) or pharmacy-linked response data exported to the telemetry or error-tracking vendor | Content policy with attribute allowlist (ADR-0019): no query strings, headers, bodies, SQL parameters, medicine or pharmacy identifiers; pino serializer and redaction; Sentry `beforeSend`/`beforeBreadcrumb` scrubbing; Collector redaction as a second line; CI redaction test; retention `P-60`; problem details never include stack traces (NFR-PRIV-04, NFR-OBS-06) | L / M |
 | T-13 | Database | **I** — breach of database or backup | Encryption at rest; phone numbers field-encrypted with keys outside the database (ADR-0015); backups encrypted with a separate key; minimal data by design | L / H |
 | T-14 | Web clients | **I/E** — cross-site scripting steals data or acts as the user | React escaping; no `dangerouslySetInnerHTML` (lint rule); strict CSP without `unsafe-inline`; Trusted Types; HttpOnly cookies; user text rendered as text only | L / H |
 | T-15 | Public endpoints | **D** — floods | Cloudflare DDoS protection and rate limits; app-level per-account limits; quotas | M / M |
@@ -1415,7 +1420,7 @@ Likelihood (L) and impact (I) are rated H/M/L *after* the listed mitigations; th
 | T-20 | Database access | **E** — SQL injection | Parameterised queries only; lint rule bans `sql.raw()` with interpolated values; least-privilege roles limit blast radius | L / H |
 | T-21 | Uploads | **E/I** — malicious file, metadata leakage | Quarantine → sniff → re-encode → scan → private bucket; signed short-lived GET; EXIF stripped (§11.5) | L / M |
 | T-22 | Build pipeline | **E/T** — compromised dependency or CI action | Lockfile with integrity, Renovate review, OSV/Trivy scans, actions pinned by commit SHA, OIDC to cloud (no long-lived keys), SBOM per image | M / H |
-| T-23 | Bot token | **S/I** — token leaked from a log or repository | Secrets manager only; gitleaks in CI and pre-commit; rotation runbook (revoke via BotFather, update secret, re-register webhook) | L / H |
+| T-23 | Bot token | **S/I** — token leaked from a log, a repository, or telemetry (Bot API URLs contain the token, and HTTP client spans and error breadcrumbs record URLs) | Secrets manager only; gitleaks in CI and pre-commit; automatic outbound span suppressed for `api.telegram.org` and replaced by a manual span without the URL; breadcrumb scrubbing; CI redaction test with a sentinel token (ADR-0019); rotation runbook (revoke via BotFather, update secret, re-register webhook) | L / H |
 
 ### 13.5 Abuse cases
 
@@ -1486,7 +1491,7 @@ PostgreSQL row-level security was considered as an extra layer and **deferred**:
 | Backup encryption | Backups | AES-256 | Separate account / key | Yearly |
 | Database role passwords | DB access | SCRAM-SHA-256 | Secrets manager | Quarterly |
 
-**Why a MAC and not a hash for short codes.** A 6-digit OTP or a 6-character pickup code has at most about 10⁶ to 10⁹ possibilities; a plain hash could be reversed offline in seconds from a stolen database. An HMAC with a key held outside the database cannot. Pickup codes are also stored encrypted so the patient can see their code again on a new device (a refinement of SRS §9.2, CR-09).
+**Why a MAC and not a hash for short codes.** A 6-digit OTP or a 6-character pickup code has at most about 10⁶ to 10⁹ possibilities; a plain hash could be reversed offline in seconds from a stolen database. An HMAC with a key held outside the database cannot. Pickup codes are also stored encrypted so the patient can see their code again on a new device (now in SRS §9.2, CR-09).
 
 ### 13.8 Application security controls
 
@@ -1567,15 +1572,15 @@ The design follows Hoepman's eight privacy design strategies, each mapped to con
 
 ### 14.2 Who can see what
 
-| Data | Patient (self) | Responding pharmacy | Other pharmacies | Telegram | Operator / admin | Researcher | Push / SMS / Cloudflare |
-|---|---|---|---|---|---|---|---|
-| Phone number | ✓ | — | — | — | Encrypted; exact-match search only | — | SMS provider (OTP); Cloudflare at OTP request |
-| Exact location | Device only | — | — | — | — | — | — |
-| H3 cell | ✓ | Distance band only | — | Distance band (standard mode) | ✓ | Distance band | — |
-| Requested medicines | ✓ | Lines of requests broadcast to it | — | Lines (standard mode) or reference only (minimal mode) | ✓ (30 days for abuse handling) | Equivalence group / ATC (coarse mode) | Push: generic text in discreet mode |
-| Pharmacy responses | Own requests, capped `P-11` | Own | — | Own pharmacy's messages | ✓ | Pseudonymised | — |
-| Pharmacy stock level | — | Own | — | — | — | — | — |
-| B2B counterpart identity | — | After acceptance | — | — | ✓ | Study codes | — |
+| Data | Patient (self) | Responding pharmacy | Other pharmacies | Telegram | Operator / admin | Researcher | Push / SMS / Cloudflare | Telemetry / Sentry (ADR-0019) |
+|---|---|---|---|---|---|---|---|---|
+| Phone number | ✓ | — | — | — | Encrypted; exact-match search only | — | SMS provider (OTP); Cloudflare at OTP request | — |
+| Exact location | Device only | — | — | — | — | — | — | — |
+| H3 cell | ✓ | Distance band only | — | Distance band (standard mode) | ✓ | Distance band | — | — |
+| Requested medicines | ✓ | Lines of requests broadcast to it | — | Lines (standard mode) or reference only (minimal mode) | ✓ (30 days for abuse handling) | Equivalence group / ATC (coarse mode) | Push: generic text in discreet mode | — |
+| Pharmacy responses | Own requests, capped `P-11` | Own | — | Own pharmacy's messages | ✓ (pharmacy link retention: SRS TBD-13, R-13) | Pseudonymised | — | Aggregate counts only; no pharmacy identity |
+| Pharmacy stock level | — | Own | — | — | — | — | — | — |
+| B2B counterpart identity | — | After acceptance | — | — | ✓ | Study codes | — | — |
 
 The pharmacy column is guaranteed by construction (INV-03, INV-11); the Telegram column by the message-model types (INV-20); the "device only" location by client-side snapping (ADR-0010).
 
@@ -1595,7 +1600,7 @@ The pharmacy column is guaranteed by construction (INV-03, INV-11); the Telegram
 
 ### 14.4 Location privacy
 
-The browser converts the chosen point to an H3 cell with `h3-js` and sends only the cell index. The server derives the cell centre for distance calculations and never receives the original coordinates — a stronger property than FR-REQ-006's "snap and discard", because there is nothing to discard. The default resolution is **8**, whose hexagons average 0.737 km²; resolution 9 (0.105 km²) and 7 (5.16 km²) are the allowed alternatives. SRS parameter `P-21` (cell *size* 500 m, 250–1000 m) does not map exactly onto a hexagonal grid, so CR-01 proposes redefining it as an H3 resolution.
+The browser converts the chosen point to an H3 cell with `h3-js` and sends only the cell index. The server derives the cell centre for distance calculations and never receives the original coordinates, so there is nothing to discard (FR-REQ-006 as amended by CR-01). The default resolution is **8**, whose hexagons average 0.737 km²; resolution 9 (0.105 km²) and 7 (5.16 km²) are the allowed alternatives. SRS v0.2.0 defines `P-21` as this H3 resolution (CR-01); it was previously a square-cell size, which does not map onto a hexagonal grid.
 
 Effect on matching: the distance from the cell centre to any point in a resolution-8 cell is at most about one edge length (roughly half a kilometre), so a pharmacy just inside or outside the 5 km radius may be classified differently than with exact coordinates. This is small relative to the radius and is the deliberate price of not knowing where the patient is. The UI shows the cell and the radius before submission (FR-REQ-007), so the patient sees exactly what is used.
 
@@ -1705,6 +1710,7 @@ Six-part form: *source* → *stimulus* → *artefact* under *environment* → *r
 | QS-17 | Attacker obtains a full database dump | Data tier | No coordinates exist; phone numbers unreadable without the external key; codes not reversible | 0 plaintext phones, OTPs or coordinates in the dump | NFR-SEC-03, D-06 | Client snapping; envelope encryption; MACs |
 | QS-18 | Attacker posts crafted updates to the webhook | Notification | Rejected before any processing; security event | 100% rejected without valid secret | NFR-SEC-05 | Secret token; IP allow-list; token lookup |
 | QS-19 | Pharmacist receives a single-line broadcast | Telegram bot | Answer in ≤ 2 taps | Median ≤ 10 s from opening to accepted answer | NFR-USE-01 | Inline buttons; webhook reply with `answerCallbackQuery` |
+| QS-20 | On-call author → a broadcast is reported slow | Discovery, dispatcher, Telegram adapter; pilot | One trace shows submit → commit → every first-round send with its priority, wait in the bucket and Telegram outcome; timers and pharmacist answers appear as linked traces; no pharmacy or medicine identity in the trace | Cause located within 15 min; 100% of dispatch jobs carry trace context | NFR-OBS-05, NFR-OBS-06 | Context in job data; span links; manual Telegram span (ADR-0019) |
 
 ### 15.3 Tactics by quality attribute
 
@@ -1750,7 +1756,7 @@ Each broadcast creates one message per target, and each message receives at most
 
 What happens in the design-peak burst: with 100 pharmacies, each receives about 18 broadcasts per minute and reaches the hourly individual-message cap `P-12` (20) after roughly a minute; after that it gets digests every `P-47` minutes (FR-NOT-030). The burst is therefore bounded at about 100 × 20 = 2,000 individual sends plus their edits. At 25 messages/s, first-ring sends (priority 1) drain in about 80 s and edits follow. Reservation alerts (priority 0) are unaffected. The dashboard path shows every broadcast within the NFR-PERF-01 budget throughout.
 
-**Conclusion (R-01).** NFR-PERF-01 as written (send calls issued p95 ≤ 5 s *at design load*, which includes the 60/min peak) cannot be guaranteed on Telegram's free tier when every request reaches 30 pharmacies, whatever the architecture, because the limit is Telegram's. It is met comfortably at pilot volume and at the design average. The architecture mitigates the peak (priorities, caps applied before enqueue, best-effort edits, a parallel dashboard channel) and CR-02 proposes measurable targets that reflect the external limit. CR-05 proposes capping personal-chat targets per pharmacy, since τ multiplies load directly.
+**Conclusion (R-01).** NFR-PERF-01 as written (send calls issued p95 ≤ 5 s *at design load*, which includes the 60/min peak) cannot be guaranteed on Telegram's free tier when every request reaches 30 pharmacies, whatever the architecture, because the limit is Telegram's. It is met comfortably at pilot volume and at the design average. The architecture mitigates the peak (priorities, caps applied before enqueue, best-effort edits, a parallel dashboard channel) and SRS v0.2.0 splits NFR-PERF-01 into measurable targets that reflect the external limit (CR-02). Parameter `P-59` caps personal-chat targets per pharmacy, since τ multiplies load directly (CR-05).
 
 #### 15.4.3 Latency budgets
 
@@ -1774,6 +1780,8 @@ The 99.5% monthly target allows about 3.6 hours of unplanned downtime per month.
 | Cloudflare | Regional incident | Users cannot reach the service | External uptime check | Wait, or switch DNS to provider LB (runbook) | Minutes to hours |
 | Tunnel | Connector crash | None (two replicas) | Cloudflare health | Restart | Seconds |
 | Telegram | Outage / blocking | Staff use dashboard; alerts queued | Failure-rate alert (NFR-OBS-03) | Automatic retry; dashboard banner | — |
+| `LISTEN` connection (per API instance) | Silent drop | Dashboards on that instance stop updating while requests still succeed | Heartbeat age > 60 s (ADR-0019) | Readiness fails; platform replaces the instance; SSE clients reconnect | < 2 min |
+| Collector or telemetry backend | Outage | None for users; monitoring blind spot | Export-failure counter (daily digest); external uptime check still runs | Bounded queues drop data; restart Collector | — |
 | SMS gateway | Outage | New sign-ins blocked; existing sessions fine | Delivery-rate alert | Circuit breaker; provider switch | — |
 | Object storage | Outage | Uploads and document views fail; core flows unaffected | Error rate | Wait | — |
 | Region | Total loss | Full outage | External check | Restore in another region from cross-region backups | < 4 h (RTO) |
@@ -1810,7 +1818,11 @@ Deployment configuration (URLs, credentials, sizes) comes from environment varia
 
 ### 16.5 Logging, correlation and redaction
 
-Every inbound HTTP request, webhook and job gets a correlation ID (the W3C `traceparent` when present), stored in `AsyncLocalStorage` and attached to logs, audit rows, outbound calls and problem responses. Logs are JSON with `time, level, service, role, version, correlationId, actor (pseudonymous), module, event, durationMs` (NFR-OBS-01). The pseudonymous actor ID is an HMAC of the account ID with a logging key, so logs can be correlated without exposing account IDs. pino redaction removes known sensitive paths (`*.phone`, `*.otp`, `*.code`, `*.token`, `*.password`, `authorization`, `cookie`), and a final serializer masks any phone-like digit run as a safety net (NFR-PRIV-04). Medicine names are never logged together with an actor.
+**One identifier.** The correlation ID is the OpenTelemetry trace ID. Public requests and Telegram webhooks always start a new trace on our server. A `traceparent` sent by a client is recorded only as a span link and never adopted, so outsiders cannot choose our identifiers. The trace context is held in `AsyncLocalStorage`, written into job data and `NOTIFY` payloads, and attached to logs, audit rows (`correlation_id`) and problem responses (`instance`). §18.2 and ADR-0019 give the propagation rules.
+
+**Logs.** Logs are JSON with `time, level, service, role, version, trace_id, span_id, actor (pseudonymous), module, event, durationMs` (NFR-OBS-01). The pseudonymous actor ID is an HMAC of the account ID with a logging key, so logs can be correlated without exposing account IDs.
+
+**What is kept out.** A pino serializer drops fields outside an allowlist. Redaction removes known sensitive paths (`*.phone`, `*.otp`, `*.code`, `*.token`, `*.password`, `authorization`, `cookie`), and a final pass masks any phone-like digit run as a safety net (NFR-PRIV-04). Logs never contain URL query strings, request bodies, medicine or product identifiers, pharmacy identifiers or H3 cells (NFR-OBS-06). The same content policy applies to spans, metrics and error events (§18.2), and a CI test enforces it. Logs are kept `P-60` days (§10.8).
 
 ### 16.6 Audit trail (ADR-0016)
 
@@ -1947,14 +1959,56 @@ Branching, protection rules, commit format, versioning and the Definition of Don
 | OTP funnel | Sends, deliveries, verifications | Delivery ≥ 90% | Volume > 3× trailing median, or delivery < 70% (AC-02) |
 | Backup and restore | Job outcomes | Daily success; monthly restore drill | Any failure |
 | Audit chain | Verifier result | Valid | Any mismatch |
+| Live-update path | `LISTEN` heartbeat age per API instance | ≤ 30 s | > 60 s → readiness fails (automatic); > 3 replacements in 1 h → page |
+| Pharmacy response rate (pilot KPI) | Daily share of broadcasts answered (aggregate, no pharmacy identity) | ≥ 60% (SRS target) | < 35% on any day → daily digest, not a page (Chapter 4: below about 35% the platform is slower than phone search) |
+| Telemetry pipeline | Export failures; dropped spans | No sustained loss | Any loss over 1 h → daily digest |
 
-### 18.2 Telemetry
+### 18.2 Telemetry (ADR-0019)
 
-OpenTelemetry traces span HTTP → command → SQL → job → Telegram call, so one broadcast can be followed end to end. Metrics are exported in Prometheus/OTLP format: request rate and latency per route, dispatch latency, Telegram outcomes per error code, queue depth and age per queue, scheduler lag, DB pool usage, SSE connections, rate-limit hits, security events (NFR-OBS-02). Errors go to Sentry with personal-data scrubbing. A hosted free tier is sufficient for the pilot; no telemetry payload contains personal data.
+**Pipeline.** The OpenTelemetry Node SDK, loaded before the application, sends OTLP to an OpenTelemetry Collector container on each host. The Collector batches, applies a second redaction pass, samples and exports to one hosted OTLP backend (chosen under TBD-14: OTLP-native, EU region or as TBD-07 requires, processor agreement, retention ≤ `P-60`). Sentry receives errors only (`skipOpenTelemetrySetup: true`, tracing off), tagged with the trace ID. Exporters use bounded queues, so an unreachable Collector or backend drops data and never delays a request (NFR-OBS-08).
+
+**Traces.** Every public request and Telegram webhook starts a new trace on our server. Context is carried across the asynchronous path:
+
+| Boundary | Rule |
+|---|---|
+| HTTP → transaction → enqueue | Same trace; the W3C `traceparent` is written into the job's data in the same transaction |
+| Job expected to start within 60 s (dispatch sends, digests) | Child span of the enqueuing span, so one trace shows submit → commit → every first-round send |
+| Job scheduled later (deadline timers `P-22`, `P-03`, `P-04`; expansion rounds; long back-off retries; retention) | New trace with a span link to the originating trace |
+| `NOTIFY` → SSE push | `traceparent` in the `NOTIFY` payload; push span linked |
+| Telegram callback (pharmacist answer) | New trace linked to the dispatch trace stored on the broadcast row |
+| Outbound Telegram call | Manual span (method, status, error code, `retry_after`, priority); the automatic HTTP span for `api.telegram.org` is suppressed, so the token-bearing URL is never recorded |
+
+The `pg` instrumentation records parameterised SQL text, never parameter values.
+
+**Content policy.** Spans, logs, metrics and error events may carry route templates, command and job names, priorities, outcomes, error codes, durations, counts and versions. They never carry personal data, secrets, URL query strings, headers, bodies, SQL parameter values, coordinates or H3 cells, medicine or product identifiers, pharmacy identifiers, or per-pharmacy response outcomes (NFR-OBS-06). Opaque request, broadcast and reservation IDs may appear on spans and logs, never as metric labels. Enforcement: instrumentation settings, an allowlist span processor and log serializer, Collector redaction, and a blocking CI test with a sentinel token, phone number and medicine name.
+
+**Metrics.** OpenTelemetry semantic conventions where they exist, plus application metrics. Every label comes from a fixed set in code; the active-series budget is 5,000.
+
+| Metric | Type, unit | Labels |
+|---|---|---|
+| `http.server.request.duration` | Histogram, s | `http.route`, method, status class |
+| `dawa.dispatch.duration` (submit → dashboard; submit → Telegram send) | Histogram, s | priority, channel |
+| `dawa.telegram.calls` | Counter | method, outcome, error code |
+| `dawa.telegram.bucket.wait` | Histogram, s | bucket (global, chat, group), priority |
+| `dawa.jobs.queue.depth` / `dawa.jobs.queue.oldest_age` | Gauge / gauge, s | queue, priority |
+| `dawa.scheduler.lag` | Gauge, s | timer type |
+| `dawa.listen.heartbeat_age` | Gauge, s | instance |
+| `dawa.sse.connections` | Up-down counter | audience |
+| `db.client.connection.count` | Gauge | state |
+| `dawa.ratelimit.hits`, `dawa.security.events` | Counter | limiter / event type |
+| `dawa.otp.events` | Counter | stage (sent, delivered, verified) |
+| `dawa.discovery.funnel` | Counter | stage (opened, broadcast, answered, reserved, collected) |
+| `dawa.telemetry.export_failures` | Counter | signal |
+
+**Sampling and retention.** During the pilot (30–100 requests a day) all traces are kept. At design load the Collector keeps every trace with an error or slower than the QS-01 target, plus 10% of the rest. Logs, traces and Sentry events are kept `P-60` days (default 14); aggregate metrics up to 13 months (NFR-OBS-07).
+
+**Clients.** The PWA and dashboards load no third-party telemetry script (as with the self-hosted tiles, ADR-0018). Uncaught errors, and optionally Core Web Vitals, go to our own rate-limited `POST /v1/client-reports` under the same content policy (NFR-OBS-09).
+
+**Not a research source.** Operational telemetry includes non-consenting users and may be sampled, so no research result is computed from it. Research figures come only from the research store (ADR-0017, FR-RSH-013).
 
 ### 18.3 Dashboards and runbooks
 
-Dashboards: *Overview* (availability, errors, latency), *Discovery funnel* (requests opened → broadcasts → answers → reservations → collections, which are also the research metrics), *Channels* (Telegram, push, SMS), *Jobs and timers*, *Security*. Runbooks (in `docs/runbooks/`): Telegram outage; SMS outage or pumping attack; database restore; region loss; secret rotation (bot token, keys, DB passwords); Cloudflare bypass; dispatcher stuck; audit chain mismatch; data subject request; incident response.
+Dashboards: *Overview* (availability, errors, latency), *Discovery funnel* (requests opened → broadcasts → answers → reservations → collections; an operational view only, since research results come from the research store), *Channels* (Telegram, push, SMS), *Jobs and timers*, *Security*. Runbooks (in `docs/runbooks/`): Telegram outage; SMS outage or pumping attack; database restore; region loss; secret rotation (bot token, keys, DB passwords); Cloudflare bypass; dispatcher stuck; audit chain mismatch; data subject request; incident response.
 
 ### 18.4 Operating with two people
 
@@ -2023,6 +2077,8 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 | R-10 | OTP delivery to +964 unreliable or costly | — | M / H | Provider abstraction, delivery monitoring, Telegram Gateway fallback after privacy review (TBD-05) | Authors |
 | R-11 | DPIA rejects TLS termination at Cloudflare | — | L / M | Provider load balancer fallback path already designed (§12.2) | Authors |
 | R-12 | Two-person team cannot sustain on-call during the pilot | — | M / M | Simple architecture, actionable alerts only, runbooks, weekly rotation | Authors |
+| R-13 | The operator's response table links answers to pharmacies, so over time it forms a partial stock map. That weakens the claim that pharmacies need not publish stock | QS-11 | M / M | Telemetry is kept out of this risk by design: no pharmacy identifiers or per-pharmacy outcomes in logs, traces or metrics (ADR-0019). Retention and access limits on the pharmacy link (SRS TBD-13); study codes in exports; no "who holds X" query (INV-11); stated in the threat model and thesis | Authors + supervisor |
+| R-14 | No telemetry backend meets the criteria (OTLP, EU region or TBD-07 residency, processor agreement, retention ≤ `P-60`, pilot volume in a free or low tier) | — | L / M | The Collector keeps the backend swappable; fallback is Collector → local Prometheus for metrics, with logs kept on the host for `P-60` days (TBD-14) |
 
 ### 21.3 Sensitivity points
 
@@ -2059,7 +2115,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 
 ### 21.6 Change requests to the SRS
 
-These proposals keep the SRS and the architecture consistent. Each should be applied by PR to the SRS with a version bump (NFR-ORG-08) once the supervisor agrees.
+These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23) and CR-12 in SRS v0.2.1 (2026-12-24). Supervisor approval is still required; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
 
 | ID | SRS item | Proposed change | Reason |
 |---|---|---|---|
@@ -2074,6 +2130,7 @@ These proposals keep the SRS and the architecture consistent. Each should be app
 | CR-09 | §9.2 data dictionary | Pickup code stored as HMAC (lookup) + encrypted (re-display); OTP stored as HMAC | Short codes are brute-forceable if only hashed (§13.7) |
 | CR-10 | OE-01, FR-NOT-020 | Note that Web Push on iOS needs iOS 16.4+ and a Home Screen install; otherwise in-app and SSE only | Platform limit (R-08) |
 | CR-11 | NFR-PERF-07, FR-REQ-043 | Make closure edits best-effort under load (correctness is guaranteed by the server rejecting stale buttons); keep response edits at p95 ≤ 5 s under normal load | Telegram budget priority |
+| CR-12 | NFR-OBS-01, §9.4, Appendix B, §5.2, TBD-07, TBD-13 | Trace ID as correlation ID; new NFR-OBS-05…09 (tracing across asynchronous boundaries, telemetry content, retention, non-blocking export, first-party client reports); new parameter `P-60` (telemetry retention, default 14 days); new IF-SW-07 and TBD-14 (telemetry backend) | ADR-0019 |
 
 ### 21.7 Review record
 
@@ -2087,7 +2144,7 @@ These proposals keep the SRS and the architecture consistent. Each should be app
 | Privacy threats analysed (LINDDUN) and visibility documented | Yes — §14 |
 | Decisions recorded as ADRs | Yes — §22 (18 ADRs) |
 | Diagrams render and IDs resolve against the SRS | Checked by tooling before release of this version |
-| Open items needing the supervisor | CR-01…CR-11; TBD-04/07 hosting and residency; independent ATAM review |
+| Open items needing the supervisor | Approval of CR-01…CR-11 (applied in SRS v0.2.0) and CR-12 (applied in SRS v0.2.1); TBD-04/07 hosting and residency; TBD-13 operator-side leakage; TBD-14 telemetry backend; independent ATAM review |
 
 ---
 
@@ -2115,6 +2172,7 @@ Full records are in [`adr/`](adr/README.md), in MADR format.
 | [0016](adr/0016-hash-chained-audit-async-sealing.md) | Trigger-written audit with asynchronous hash-chain sealing and external anchors | Proposed |
 | [0017](adr/0017-research-store-shared-abuse-policy.md) | Separate research store and a shared abuse-policy package for the simulator | Proposed |
 | [0018](adr/0018-edge-hosting-self-hosted-tiles.md) | Cloudflare edge with tunnel, self-hosted map tiles, and hosting criteria | Proposed |
+| [0019](adr/0019-observability-opentelemetry-privacy-bounded.md) | Privacy-bounded observability: OpenTelemetry through a Collector, Sentry for errors only | Proposed |
 
 ADR-0001 is accepted; the others are *Proposed* until the supervisor review in §21.1, after which each becomes *Accepted* (or is revised) by PR.
 
@@ -2149,7 +2207,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.1.0, *Software Requirements Specification — Dawa*, `docs/srs/SRS.md`, 2026.
+1. `SRS-DAWA` v0.2.1, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.
@@ -2173,3 +2231,6 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 22. DatacenterDynamics, "AWS UAE outage after objects struck the data center," March 2026; Cybersecurity News, "AWS Middle East (UAE) Region Hit by Drone Strikes," 2026.
 23. Cloudflare, *Cloudflare Tunnel* and *Turnstile* documentation, https://developers.cloudflare.com.
 24. W3C, *Web Content Accessibility Guidelines (WCAG) 2.2*, 2023.
+25. W3C, *Trace Context*, W3C Recommendation, https://www.w3.org/TR/trace-context/.
+26. OpenTelemetry, *Documentation* (specification, semantic conventions, JavaScript SDK, Collector), https://opentelemetry.io/docs/.
+27. Sentry, *JavaScript SDK for Node.js* documentation (OpenTelemetry support), https://docs.sentry.io/platforms/javascript/guides/node/.

@@ -178,12 +178,15 @@ The ten-study IEEE-only set was a course constraint. For a paper it is too narro
 
 ## 8. Open items for the authors
 
+*Status updated 2026-12-23.*
+
+
 - [ ] Read [8] in full and confirm the SKUA numbers in the card
-- [ ] Decide the Telegram trust stance (§4.4) and update Assumption A6
+- [x] Decide the Telegram trust stance (§4.4) and update Assumption A6 — decided in SRS D-03 (standard mode without patient data; minimal mode per pharmacy); A6 updated
 - [ ] Decide whether [4] and [10] stay or get replaced (course rules permitting)
-- [ ] Run or plan the formative pharmacist survey (§4.5); replace the `[evidence needed]` markers
+- [ ] Run or plan the formative pharmacist survey (§4.5); replace the `[evidence needed]` markers — planned and collection in progress (Chapter 3 §3.3); markers stay until results are in
 - [ ] Check the remaining references in [5] before citing it
 - [ ] Read PharmZap, ApoApp, PharmaSwap and MEDLOC sources and write the "Positioning" paragraph
 - [ ] Confirm Iraqi / KRI regulation on inter-pharmacy transfer of near-expiry stock
-- [ ] Justify the 5 km radius and 2 h hold from local data, or make them experimental variables
+- [x] Justify the 5 km radius and 2 h hold from local data, or make them experimental variables — both are configurable defaults (SRS `P-01`, `P-04`); the hold is set by the survey decision rule in Chapter 3 §3.3.3, and the radius is checked against density (SRS TBD-12)
 - [ ] Confirm the Xplore author rendering for [2]

@@ -1,0 +1,7 @@
+scenario,requests_per_day,pharmacies,E,targets_per_pharmacy,peak_requests_per_hour,broadcasts_per_pharmacy_per_peak_hour,over_P12_cap,telegram_calls_per_s,telegram_budget_share
+Pilot (planned),30.0,15,15,1,4.285714285714286,4.285714285714286,False,0.03571428571428571,0.0014285714285714286
+"Pilot, busy day",100.0,15,15,1,14.285714285714286,14.285714285714286,False,0.11904761904761905,0.004761904761904762
+Design average,1000.0,100,30,1,142.85714285714286,42.85714285714286,True,2.3809523809523814,0.09523809523809526
+"Design average, 3 chats each",1000.0,100,30,3,142.85714285714286,42.85714285714286,True,7.142857142857144,0.28571428571428575
+Design burst minute (60/min),,100,30,1,,,,60.0,2.4
+"Design burst minute (60/min), 3 chats each",,100,30,3,,,,180.0,7.2
