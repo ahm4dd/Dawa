@@ -1,0 +1,9 @@
+95% CI half-width of mean response rate (t, 14 df), pp
+ ICC 0.1 2 weeks 170 requests: ±8.8
+ ICC 0.1 4 weeks 240 requests: ±8.7
+ ICC 0.2 2 weeks 170 requests: ±12.3
+ ICC 0.2 4 weeks 240 requests: ±12.2
+Power to detect a decline (per-pharmacy slope on log-odds, one-sample t)
+ OR/week 0.8 2wk 0.70 4wk 0.98 rate after 2wk 49%, 4wk 38%
+ OR/week 0.7 2wk 0.97 4wk 1.00 rate after 2wk 42%, 4wk 26%
+ OR/week 0.6 2wk 1.00 4wk 1.00 rate after 2wk 35%, 4wk 16%
