@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.1.2 (draft for supervisor review) |
+| Version | 0.3.0 (draft for supervisor review) |
 | Status | Draft |
-| Date | 2026-12-24 |
+| Date | 2026-12-25 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.2.1 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.4.0 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -20,6 +20,8 @@
 | 0.1.0 | 2026-12-09 | A. E. Tariq, L. B. Taha | Initial complete draft: drivers, views, stack, data, security, privacy, quality analysis, evaluation, ADR-0001…0018 |
 | 0.1.1 | 2026-12-23 | A. E. Tariq, L. B. Taha | Realigned with SRS v0.2.0: CR-01…CR-11 marked as applied; pilot volume assumption (AA-1) corrected; operator-side leakage added as R-13; closure messages no longer reveal whether a request was reserved; document links repaired |
 | 0.1.2 | 2026-12-24 | A. E. Tariq, L. B. Taha | Observability made precise (ADR-0019): server-generated trace IDs, trace propagation through jobs, `NOTIFY` and Telegram callbacks; telemetry content policy (no secrets, medicine or pharmacy identifiers); Collector and backend criteria; Sentry for errors only; telemetry retention `P-60`; `LISTEN` heartbeat; telemetry added to §14.2, threats T-12/T-23 and risks R-13/R-14; CR-12 |
+| 0.2.0 | 2026-12-25 | A. E. Tariq, L. B. Taha | Design review, CR-13…CR-24. Staff Web Push first, Telegram optional (ADR-0020); sign-in codes by WhatsApp or SMS, passkeys, account recovery (ADR-0021). Corrected: failed holds after expiry, quantity balance on ended listings, lock order for recalls and suspensions, audit deletion role, audit pseudonym keys (ADR-0016), server requests to push endpoints. New risks R-15…R-20, scenarios QS-21…QS-23, threats T-24…T-26; roadmap reordered; launch gates moved to SRS §12.5 |
+| 0.3.0 | 2026-12-25 | A. E. Tariq, L. B. Taha | Roadmap rebuilt around the release plan in SRS Appendix F: small prototype, reduced pilot in 16 weeks, two measured pilot weeks; §20.2 lists which containers and services the pilot leaves out (CR-25…CR-27) |
 
 ### How to read this document
 
@@ -27,7 +29,7 @@
 |---|---|
 | The supervisor or an examiner | §1–§4 (drivers and strategy), §15 (quality analysis), §21 (evaluation, risks, change requests to the SRS) |
 | A developer starting work | §4, §6–§11, §17, then the ADRs in `adr/` |
-| Reviewing security or privacy | §13, §14, §10.3 (invariant enforcement), ADR-0009, ADR-0010, ADR-0015, ADR-0016, ADR-0019 |
+| Reviewing security or privacy | §13, §14, §10.3 (invariant enforcement), ADR-0009, ADR-0010, ADR-0015, ADR-0016, ADR-0019, ADR-0021 |
 | Planning the pilot | §12 (deployment), §18 (operations), §20 (roadmap) |
 
 ---
@@ -75,7 +77,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.2.1 — patient PWA, staff dashboard, Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.4.0 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -136,7 +138,7 @@ Architectural drivers are the requirements that shape the structure. Most functi
 | Supervisor, examiners | Rigour, traceability, justified choices, honest risk analysis | §2.5, §15, §21, §22 |
 | Ethics committee | Data minimisation, consent, separation of research data | §14, NFR-ETH-03 |
 | Future maintainers / investors | Evolvability, standard technology, documented decisions | §8, §19, ADRs |
-| Telegram, SMS provider, map provider | Terms of service, rate limits | §11 |
+| Telegram, WhatsApp / SMS code provider, map provider | Terms of service, rate limits | §11 |
 
 ### 2.3 Key functional drivers
 
@@ -144,10 +146,10 @@ These use cases dominate the design because they combine concurrency, time, exte
 
 | Driver | Use cases | Why it is architecturally significant |
 |---|---|---|
-| FD-1 Reverse broadcast | UC-10, UC-14, UC-16 | Fan-out to up to 30 pharmacies within seconds (NFR-PERF-01) through a rate-limited third party; eligibility must be exact at the moment of broadcast (INV-01, INV-02, INV-30). |
+| FD-1 Reverse broadcast | UC-10, UC-14, UC-16 | Fan-out to up to 30 pharmacies within seconds (NFR-PERF-01), over push and, optionally, a rate-limited third party; eligibility must be exact at the moment of broadcast (INV-01, INV-02, INV-30). |
 | FD-2 Reservation race | UC-20, UC-21 | Many patients may compete for the same scarce stock; at most one active reservation per line (INV-04, NFR-REL-05). |
 | FD-3 Deadlines | UC-26, UC-27 | Ten kinds of deadline; each must take effect within 60 s and never be "late-accepted" (NFR-PERF-06, INV-06). |
-| FD-4 One-tap answers in Telegram | UC-16, UC-21 | Inbound callbacks are retried and replayed by Telegram; must be idempotent and authorised per staff member (FR-RSP-008, FR-NOT-007). |
+| FD-4 Two-tap answers from an alert | UC-16, UC-21 | The alert must reach a phone in a pocket (FR-NOT-015). Where Telegram is used, inbound callbacks are retried and replayed by Telegram; must be idempotent and authorised per staff member (FR-RSP-008, FR-NOT-007). |
 | FD-5 Leakage control | FR-ABU-*, UC-61 | The research novelty: quotas, caps and response visibility rules that limit what an adversary learns, evaluated offline (FR-RSH-020…023). |
 | FD-6 B2B accounting | UC-42…UC-44 | Listing quantities must balance under concurrent offers (INV-12). |
 
@@ -163,7 +165,7 @@ Ranked by business importance (H/M/L) and architectural difficulty (H/M/L). The 
 | Security at ASVS Level 2 | NFR-SEC-01…16 | H | M |
 | Timely, exact deadlines | NFR-PERF-06, INV-06 | H | M |
 | Availability 99.5%, RPO 15 min, RTO 4 h | NFR-AVL-01, NFR-REL-01/02 | H | M |
-| Graceful degradation when Telegram or SMS fail | NFR-REL-04 | H | M |
+| Graceful degradation when an alert or code channel fails or is blocked | NFR-REL-04 | H | M |
 | Channel-independent domain; R2 apps without back-end change | NFR-MNT-01, NFR-PORT-03 | M | M |
 | Live updates to patients ≤ 3 s | NFR-PERF-02, FR-RSP-020 | M | L |
 | Usable on low-end devices, RTL, three languages, offline pickup code | NFR-PERF-05, NFR-LOC-*, NFR-REL-07 | H | M |
@@ -176,7 +178,7 @@ Ranked by business importance (H/M/L) and architectural difficulty (H/M/L). The 
 |---|---|---|
 | C-01 | TypeScript on Node.js; React or Angular | Back end and front ends share one language and one set of schemas (§8). |
 | C-02 | Relational database with geospatial support | PostgreSQL + PostGIS (ADR-0004). |
-| C-03 | Telegram is the only third-party staff channel in R1; its limits apply | Paced, prioritised dispatcher (ADR-0011); capacity analysis (§15.4). |
+| C-03 | Telegram is the only third-party staff channel in R1 and is optional; its limits apply | First-party Web Push is primary (ADR-0020); Telegram behind a paced dispatcher (ADR-0011) |
 | C-04 | No payments | No payment component or PCI scope. |
 | C-05 | RTL scripts | Component library with first-class RTL (ADR-0013). |
 | C-06 | Two developers, one academic year | Modular monolith, one database, managed services (ADR-0002, ADR-0005). |
@@ -192,9 +194,10 @@ In addition to SRS A-01…A-09:
 | ID | Assumption | If false |
 |---|---|---|
 | AA-1 | Pilot volume is at most one tenth of the design load (SRS NFR-CAP-01): at least 15 pharmacies and tens of requests per day at most. | Capacity margins in §15.4 shrink; the scaling path in §19 applies earlier. |
-| AA-2 | Most pharmacies link **one** Telegram target (a group or one staff member's chat), not several personal chats. | Telegram message volume multiplies (§15.4.2); SRS `P-59` caps personal-chat targets per pharmacy (CR-05). |
+| AA-2 | Where Telegram is used, most pharmacies link **one** target (a group or one staff member's chat), not several personal chats. | Telegram message volume multiplies (§15.4.2); SRS `P-59` caps personal-chat targets per pharmacy (CR-05). |
 | AA-3 | Cloudflare (or an equivalent CDN/WAF) is reachable from Iraqi mobile networks without blocking. | Fall back to the hosting provider's load balancer and rate limiting (§12.3). |
 | AA-4 | The team can obtain a managed PostgreSQL service with PostGIS and point-in-time recovery in the chosen region. | Self-managed PostgreSQL with pgBackRest; higher operational load (R-06). |
+| AA-5 | Web Push reaches a locked mid-range Android phone within seconds, also overnight. | Battery-saving settings can delay it. Tested on every pilot device (SRS G1-09); install guide per phone brand; repeated reservation alerts (FR-NOT-016); a native app is the fallback (R-19). |
 
 ---
 
@@ -228,10 +231,11 @@ The architecture in one page. Each line links a driver to the approach and the d
 | Reliable side effects | **Transactional job enqueue** with pg-boss in the same transaction as the state change (the outbox pattern without a separate relay). | 0005 |
 | Deadlines | **Deadline-driven timers**: stored deadline + delayed job + one-minute reconciliation sweep + guarded transitions. | 0006 |
 | Persistence code | **Drizzle ORM** for typed queries and explicit locking; hand-reviewed SQL migrations for constraints and triggers; expand/contract changes. | 0008 |
-| Telegram limits and latency | **Prioritised, paced dispatcher**: a single leader-elected sender with global and per-chat token buckets; reservation alerts first; edits best-effort. Dashboard and SSE are a parallel, unlimited channel. | 0011 |
+| Staff alerts that no third party can switch off | **Installable staff web app with Web Push**, delivery receipts and a daily check alert; other channels are optional adapters. | 0020 |
+| Telegram limits and latency (optional channel) | **Prioritised, paced dispatcher**: a single leader-elected sender with global and per-chat token buckets; reservation alerts first; edits best-effort. Dashboard and SSE are a parallel, unlimited channel. | 0011 |
 | Live updates | **Server-Sent Events** fed by PostgreSQL `LISTEN/NOTIFY`; events carry IDs only and clients refetch. | 0012 |
 | Location privacy | **Client-side H3 snapping**: the browser converts coordinates to an H3 cell; the server never receives coordinates. | 0010 |
-| Authentication and sessions | **Opaque server-side sessions** in host-only `__Host-` cookies, one origin per audience (patient, staff, admin); OTP for patients, Argon2id + TOTP for staff. | 0009 |
+| Authentication and sessions | **Opaque server-side sessions** in host-only `__Host-` cookies, one origin per audience (patient, staff, admin); codes by WhatsApp or SMS plus optional passkeys for patients; Argon2id + TOTP, or a passkey, for all staff. | 0009, 0021 |
 | Personal data at rest | **Field-level envelope encryption** of phone numbers with a keyed blind index. | 0015 |
 | Audit integrity | **Trigger-written audit rows** in the same transaction, **hash-chained asynchronously** and anchored outside the database. | 0016 |
 | Clients | **React 19 + Vite PWA**, Mantine (RTL), TanStack Query/Router, i18next (ICU), MapLibre with self-hosted vector tiles. | 0013, 0018 |
@@ -256,7 +260,7 @@ The patterns below recur throughout the design. Naming them gives developers a s
 | Application | **Domain events → persisted jobs** | Side effects never run in memory only (§7.5) |
 | Integration | **Transactional outbox** (implemented by in-transaction enqueue) | pg-boss job rows commit with the state change (ADR-0005) |
 | Integration | **Idempotent receiver** | `Idempotency-Key`, `update_id` table, single-use callback tokens (§10.5) |
-| Integration | **Anti-corruption layer** | Channel adapters translate Telegram/SMS/Push models to and from domain commands (§11) |
+| Integration | **Anti-corruption layer** | Channel adapters translate Telegram/WhatsApp/SMS/Push models to and from domain commands (§11) |
 | Integration | **Retry with exponential back-off and jitter; dead-letter queue; circuit breaker** | Telegram, SMS, push (§11.2–§11.4) |
 | Integration | **Priority queue + token bucket rate limiter** | Telegram dispatcher (ADR-0011) |
 | Integration | **Leader election** | One active dispatcher via a PostgreSQL advisory lock (§11.2) |
@@ -287,9 +291,9 @@ flowchart TB
 
     SYS["Dawa platform<br/>[Software system]<br/>Reverse-broadcast medicine discovery,<br/>reservations and B2B redistribution"]
 
-    TG[("Telegram Bot API<br/>[External]<br/>Staff alerts and one-tap answers.<br/>Sees: product, qty, distance band.<br/>Never: patient data (INV-20)")]
-    SMS[("SMS gateway<br/>[External, TBD-05]<br/>OTP delivery.<br/>Sees: phone number + code")]
-    WP[("Web Push services<br/>[External]<br/>Patient notifications.<br/>Sees: encrypted payload only")]
+    TG[("Telegram Bot API<br/>[External, optional]<br/>Staff alerts and one-tap answers.<br/>Sees: product, qty, distance band.<br/>Never: patient data (INV-20)")]
+    SMS[("Code gateway<br/>[External, TBD-05]<br/>Sign-in codes by WhatsApp or SMS.<br/>Sees: phone number + code")]
+    WP[("Web Push services<br/>[External]<br/>Staff alerts, patient notifications.<br/>Sees: encrypted payload only")]
     CF[("Cloudflare<br/>[External]<br/>DNS, TLS, CDN, WAF, Turnstile.<br/>Sees: TLS-terminated traffic")]
     OBJ[("Object storage<br/>[External, S3 API]<br/>Licence documents, listing photos,<br/>map tiles, backups")]
     OBS[("Error tracking and telemetry<br/>[External]<br/>Scrubbed errors, metrics, traces.<br/>Never: personal data, secrets,<br/>medicine or pharmacy identifiers")]
@@ -300,17 +304,18 @@ flowchart TB
     ADM -- "HTTPS (admin console)" --> CF
     RES -- "HTTPS (research console)" --> CF
     CF --> SYS
-    STAFF <-- "Telegram apps" --> TG
-    SYS <-- "Bot API / webhook" --> TG
+    STAFF <-. "Telegram apps" .-> TG
+    SYS <-. "Bot API / webhook" .-> TG
     SYS -- "HTTPS API" --> SMS
-    SMS -- "SMS" --> PAT
+    SMS -- "WhatsApp / SMS" --> PAT
     SYS -- "VAPID / RFC 8291" --> WP
     WP -- "push" --> PAT
+    WP -- "push" --> STAFF
     SYS -- "S3 API, signed URLs" --> OBJ
     SYS -- "OTLP / HTTPS" --> OBS
 ```
 
-**Trust notes.** The operator and Telegram are honest-but-curious (A-06). Cloudflare terminates TLS and therefore sees request contents; this is accepted for the pilot because it removes the largest classes of attack (volumetric DoS, bots on OTP) and is recorded as privacy threat L-08 with its mitigation. No external system receives patient coordinates; the map tiles are self-hosted (ADR-0018), so even the tile requests stay with the operator.
+**Trust notes.** The operator and the messaging providers (Telegram, WhatsApp) are honest-but-curious (A-06). Cloudflare terminates TLS and therefore sees request contents; this is accepted for the pilot because it removes the largest classes of attack (volumetric DoS, bots on OTP) and is recorded as privacy threat L-08 with its mitigation. No external system receives patient coordinates; the map tiles are self-hosted (ADR-0018), so even the tile requests stay with the operator.
 
 ---
 
@@ -328,7 +333,7 @@ flowchart TB
 
     subgraph DAWA["Dawa platform"]
         PWA["Patient PWA<br/>[React 19, Vite, Workbox]<br/>app.dawa.example"]
-        SWEB["Staff dashboard<br/>[React 19, Vite]<br/>staff.dawa.example"]
+        SWEB["Staff dashboard (installable PWA)<br/>[React 19, Vite, Workbox]<br/>staff.dawa.example"]
         AWEB["Admin & research console<br/>[React 19, Vite]<br/>admin.dawa.example<br/>(access-restricted origin)"]
         API["API process<br/>[Node.js 26, NestJS]<br/>REST /v1, SSE, Telegram webhook"]
         WRK["Worker process<br/>[same image, role=worker]<br/>Jobs, timers, sweeps, retention,<br/>Telegram dispatcher (leader)"]
@@ -338,8 +343,8 @@ flowchart TB
     end
 
     subgraph EXT["Third-party services"]
-        TG[("Telegram Bot API")]
-        SMS[("SMS gateway")]
+        TG[("Telegram Bot API<br/>(optional)")]
+        SMS[("Code gateway<br/>(WhatsApp, SMS)")]
         WP[("Web Push services")]
         OBS[("OTel Collector → OTLP backend;<br/>Sentry (errors only)")]
     end
@@ -369,7 +374,7 @@ flowchart TB
 | Container | Responsibility | Technology | Scales by | State |
 |---|---|---|---|---|
 | Patient PWA | Sign-in, catalogue search, request builder with cell/radius map, live responses, reservations with offline pickup code, settings, consent | React 19, Vite, vite-plugin-pwa (Workbox), Mantine, TanStack Query/Router, i18next, MapLibre GL, h3-js | CDN | IndexedDB cache of own active reservations only |
-| Staff dashboard | Live board of broadcasts, answer controls, reservations, pickup verification (code/QR), pause, profile, hours, staff, Telegram linking, metrics, B2B | Same stack, separate build | CDN | None beyond session cookie |
+| Staff dashboard | Installable web app with push alerts and delivery receipts. Live board of broadcasts, answer controls, reservations, pickup verification (code/QR), pause, profile, hours, staff, Telegram linking, metrics, B2B | Same stack, separate build and service worker | CDN | None beyond session cookie and push subscription |
 | Admin & research console | Verification queue, catalogue, recalls, parameters, flags, sanctions, audit search, operations dashboard; research: consent stats, aggregates, exports, simulator runs | Same stack; served on a separate origin with access restriction (Cloudflare Access or IP allow-list) | CDN | None |
 | API process | HTTP API, authentication, authorisation, command handling, queries, SSE streams, Telegram webhook intake | Node.js 26 LTS, NestJS (Fastify adapter), Drizzle, zod | Horizontally (stateless, NFR-CAP-02) | None (sessions in DB) |
 | Worker process | pg-boss job handlers (notifications, timers, retention, exports, uploads), schedules and sweeps, Telegram dispatcher (single leader) | Same image, `ROLE=worker` | Horizontally for jobs; dispatcher is leader-elected | None |
@@ -392,14 +397,14 @@ The domain splits into eleven bounded contexts. Each is one NestJS module with i
 
 | Module | SRS scope | Type | Owns (aggregates) | Schema |
 |---|---|---|---|---|
-| **Identity & Access** | FR-ACC-* | Generic | Account, OtpChallenge, Session, StaffCredential, TotpSecret, RoleGrant | `identity` |
+| **Identity & Access** | FR-ACC-* | Generic | Account, OtpChallenge, Session, StaffCredential, TotpSecret, Passkey, RecoveryCode, RoleGrant | `identity` |
 | **Pharmacy** | FR-PHA-*, UC-30…34 | Supporting | Pharmacy (with OpeningIntervals, ScheduleExceptions, DutyPeriods), StaffMembership, NotificationTarget, VerificationCase, LinkToken | `pharmacy` |
-| **Catalogue** | FR-CAT-*, FR-ADM-040…043 | Supporting | Product, EquivalenceGroup, Recall, ProductSuggestion | `catalogue` |
+| **Catalogue** | FR-CAT-*, FR-ADM-040…044 | Supporting | Product, EquivalenceGroup, Recall, ProductSuggestion | `catalogue` |
 | **Discovery** | FR-REQ-*, FR-RSP-* | **Core** | Request (with RequestLines), Broadcast, Response | `discovery` |
 | **Reservation** | FR-RES-* | **Core** | Reservation (with ReservationLines, PickupCode) | `reservation` |
 | **Redistribution** | FR-B2B-* | Supporting | Listing, Offer, WantedPost, WantedAnswer, DealRating | `b2b` |
 | **Trust & Safety** | FR-ABU-* | **Core** | QuotaLedger, Report, Flag, Sanction; the `abuse-policy` rules | `trust` |
-| **Notification** | FR-NOT-* | Generic | OutboundMessage, Delivery, PushSubscription, ChannelThrottleState, TelegramUpdateLog, CallbackToken | `notify` |
+| **Notification** | FR-NOT-* | Generic | OutboundMessage, Delivery, PushSubscription, PushReceipt, ChannelThrottleState, TelegramUpdateLog, CallbackToken | `notify` |
 | **Administration** | FR-ADM-001…030 | Supporting | Parameter (versioned), FeatureFlag, ServiceArea, Announcement | `admin` |
 | **Audit** | FR-AUD-* | Generic | AuditRecord, AuditSeal, AuditAnchor | `audit` |
 | **Research** | FR-RSH-* | Supporting | Consent, ExportJob, ExportManifest, SimulationRun | `research` (+ research store) |
@@ -476,7 +481,7 @@ flowchart LR
     subgraph OUT["Driven adapters (infrastructure/)"]
         REPO["Drizzle repositories"]
         QUE["Job enqueuer (pg-boss)"]
-        CH["Channel gateways<br/>(Telegram, Push, SMS)"]
+        CH["Channel gateways<br/>(Push, Telegram, codes)"]
         CLK["Clock, ID, crypto"]
     end
     HTTP & TGIN & JOB --> CMD & QRY
@@ -585,7 +590,7 @@ The apps sit behind sign-in, so server-side rendering brings no SEO benefit whil
 | Live updates (ADR-0012) | **Server-Sent Events** | WebSocket; polling | Traffic is one-way (server → client); SSE works over plain HTTP through CDNs and proxies, reconnects automatically, and needs no extra protocol. Clients send commands over normal REST. Polling at ≤ 5 s (FR-RSP-020) would multiply request volume by ~10×. |
 | Sessions (ADR-0009) | **Opaque server-side sessions** in cookies | JWT access + refresh tokens | Immediate revocation (FR-ACC-006, FR-PHA-032, NFR-SEC-10) is trivial with a session table and hard with JWTs; no token in JavaScript reach; no signing-key management. The cost (one indexed lookup per request) is negligible at this scale. R2 native apps use the same opaque tokens in an `Authorization` header. |
 | Location grid (ADR-0010) | **H3 hexagonal cells, snapped in the browser** | Square grid in a local projection; geohash; server-side snapping | Snapping on the client means the server never receives raw coordinates — a stronger guarantee than "received then discarded" (FR-REQ-006, D-06). H3 has equal-area-ish cells with uniform neighbours and mature libraries for browser (`h3-js`) and database (`h3-pg`). Geohash cells are rectangles whose size varies with latitude. |
-| Authentication implementation | **In-house module on vetted primitives** (Argon2id via `@node-rs/argon2`, TOTP via `otplib`, `crypto.randomBytes`) | Keycloak; hosted identity (Auth0, Firebase Auth); auth libraries | Requirements are specific (phone OTP only for patients, blind-indexed phones, staff-linked detection INV-17, pharmacy-scoped roles). A separate identity server is another system to run and secure; hosted identity sends phone numbers to another processor. The risk of "rolling your own auth" is contained by using only standard primitives, following ASVS V6/V7, and requiring review by both authors (NFR-ORG-12). |
+| Authentication implementation | **In-house module on vetted primitives** (Argon2id via `@node-rs/argon2`, TOTP via `otplib`, passkeys via `@simplewebauthn/server`, `crypto.randomBytes`) | Keycloak; hosted identity (Auth0, Firebase Auth); auth libraries | Requirements are specific (phone codes and passkeys for patients, blind-indexed phones, staff-linked detection INV-17, pharmacy-scoped roles). A separate identity server is another system to run and secure; hosted identity sends phone numbers to another processor. The risk of "rolling your own auth" is contained by using only standard primitives, following ASVS V6/V7, and requiring review by both authors (NFR-ORG-12). |
 | Catalogue search | **PostgreSQL `pg_trgm`** on a normalised search key | Elasticsearch / OpenSearch; Meilisearch | 20,000 products (NFR-PERF-03) is small. Trigram similarity on a key normalised per FR-CAT-010 (Arabic and Kurdish letter folding, diacritics stripped) handles typos and mixed scripts. A search engine would be another stateful system. |
 | Maps (ADR-0018) | **MapLibre GL JS** with a self-hosted **PMTiles** extract of OpenStreetMap | Google Maps; Mapbox; hosted OSM tiles | No third party learns which area a patient views (NFR-PRIV-07, TBD-08); no per-load fees; one static file on object storage behind the CDN. OSM attribution displayed (NFR-LEG-02). |
 | Telegram library | **grammY** (API client and update types only) | node-telegram-bot-api; Telegraf; raw HTTP | TypeScript-first, maintained, typed Bot API. Its throttling plugin is *not* used: pacing is done by our own dispatcher because it must be global, prioritised and persistent (ADR-0011). |
@@ -606,6 +611,8 @@ The apps sit behind sign-in, so server-side rendering brings no SEO benefit whil
 | Telegram | grammY (client only) | Latest stable | Bot API calls and types |
 | Password hashing | `@node-rs/argon2` (Argon2id) | Latest stable | NFR-SEC-04 |
 | TOTP | `otplib` | Latest stable | NFR-SEC-13 |
+| Passkeys (WebAuthn) | `@simplewebauthn/server`, `@simplewebauthn/browser` | Latest stable | FR-ACC-010, FR-ACC-016 |
+| Web Push | `web-push` | Latest stable | FR-NOT-014 |
 | Images | `sharp` | Latest stable | Re-encode uploads, strip EXIF (FR-B2B-011) |
 | File type detection | `file-type` | Latest stable | Content sniffing (NFR-SEC-12) |
 | Logging | pino (`nestjs-pino`) with the OpenTelemetry pino instrumentation | Latest stable | JSON logs carrying `trace_id`/`span_id`; allowlist serializer and redaction (NFR-OBS-01, NFR-OBS-06) |
@@ -655,27 +662,31 @@ sequenceDiagram
     participant API as API
     participant DB as PostgreSQL
     participant W as Worker
-    participant SMS as SMS gateway
-    P->>CF: POST /api/v1/auth/otp {phone, turnstileToken}
+    participant SMS as Code gateway (WhatsApp, SMS)
+    P->>CF: POST /api/v1/auth/otp {phone, channel?, turnstileToken}
     CF->>CF: WAF + IP rate limit
     CF->>API: forward
     API->>API: verify Turnstile token, normalise to E.164, check P-28 country allow-list
     API->>DB: BEGIN, check per-number, per-IP and global OTP budgets (P-17d, P-17e)
     API->>DB: insert otp_challenge {phone_bidx, code_mac, expires_at, attempts=0}, supersede older ones
-    API->>DB: enqueue job sms.sendOtp (same transaction), COMMIT
+    API->>DB: enqueue job otp.send (same transaction), COMMIT
     API-->>P: 202 Accepted {challengeId, resendAfter}
-    W->>DB: fetch sms.sendOtp
+    W->>DB: fetch otp.send, pick channel from P-62 or the patient's choice
     W->>SMS: send "Dawa code: 123456"
     SMS-->>W: accepted {providerMsgId}
     P->>API: POST /api/v1/auth/otp/verify {challengeId, code}
     API->>DB: BEGIN, SELECT challenge FOR UPDATE
     API->>API: constant-time compare of MAC, check expiry and attempts (P-17b, P-17c)
-    API->>DB: mark used, upsert account by phone_bidx, create session {token_hash, audience=patient}
+    API->>DB: mark used, upsert account by phone_bidx, unlink old history if inactive > P-64, create session {token_hash, audience=patient}
     API->>DB: COMMIT (audit rows written by trigger)
     API-->>P: 200 Set-Cookie __Host-dawa_sid (Secure, HttpOnly, SameSite=Lax)
 ```
 
 Notes: the OTP itself is never stored, only an HMAC of it (§13.7). The response to step 1 is identical whether or not the number already has an account, which prevents account enumeration. SMS-pumping controls are described in AC-02 (§13.5).
+
+**Recycled numbers (FR-ACC-015).** Operators reassign unused numbers. If the account has been inactive for more than `P-64` days, step "mark used" also sets `patient_id = NULL` on its past requests and reservations in the same transaction, so a new holder of the number never sees them. Because `P-29` ≤ `P-64`, no old session can still be alive at that point. Sanctions stay with the number.
+
+**Passkeys.** Registration and sign-in follow WebAuthn with user verification required. The relying-party ID is the host of each audience, so a patient passkey cannot be used on the staff origin (ADR-0021).
 
 ### 9.2 Submit request and broadcast (UC-10, FD-1)
 
@@ -687,8 +698,9 @@ sequenceDiagram
     participant TS as Trust & Safety
     participant DB as PostgreSQL
     participant W as Worker (dispatcher leader)
-    participant TG as Telegram
-    participant S as Staff dashboards (SSE)
+    participant WP as Web Push service
+    participant TG as Telegram (optional)
+    participant S as Staff dashboards (SSE) and devices
     Note over P: Browser snaps location to an H3 cell. Coordinates never leave the device.
     P->>API: POST /api/v1/requests/{id}/submit (Idempotency-Key)
     API->>DB: BEGIN, insert idempotency key (or return stored result)
@@ -705,15 +717,20 @@ sequenceDiagram
     DB-->>S: NOTIFY, API pushes "new broadcast" event, dashboards refetch
     W->>DB: fetch notify.broadcast jobs by priority
     W->>W: re-check request OPEN and pharmacy open (FR-NOT-032), render model without patient fields
+    W->>WP: Web Push to each subscribed staff device (urgency high, TTL = time left)
+    WP-->>S: device shows the alert and returns a delivery receipt (FR-NOT-015)
+    Note over W,TG: Only if Telegram is enabled and linked
     W->>W: take tokens (global bucket and per-chat bucket)
     W->>TG: sendMessage with inline buttons (opaque callback tokens)
     TG-->>W: message_id
     W->>DB: record delivery {sent, message_id}
 ```
 
-If E is empty, the transaction stops before the state change and the request stays `DRAFT` without counting against quotas (FR-REQ-024). The dashboard path (steps 12–13) does not depend on Telegram at all, so a Telegram outage never hides a broadcast (FR-NOT-010, NFR-REL-04). NFR-PERF-01 is measured from step 1 to the last "send issued" in step 18; §15.4.2 analyses it at peak.
+If E is empty, the transaction stops before the state change and the request stays `DRAFT` without counting against quotas (FR-REQ-024). Neither the dashboard nor Web Push depends on Telegram, so an outage or block never hides a broadcast (FR-NOT-010, NFR-REL-04). NFR-PERF-01 is measured from submission to the commit, and to the last send call of each channel; §15.4.2 analyses the Telegram part at peak.
 
-### 9.3 One-tap response from Telegram (UC-16, FD-4)
+### 9.3 Answering a broadcast (UC-16, FD-4)
+
+**From the staff dashboard (primary).** Tapping the alert opens the request card; tapping an answer calls `POST /api/v1/broadcasts/{id}/responses` with an `Idempotency-Key`. The handler runs the same command, checks and inserts as below, with the actor taken from the session. The diagram shows the optional Telegram path, which has more steps because the actor must be resolved from the callback.
 
 ```mermaid
 sequenceDiagram
@@ -730,7 +747,7 @@ sequenceDiagram
     API->>DB: BEGIN, INSERT telegram_update(update_id) (duplicate: COMMIT and reply 200)
     API->>DB: resolve callback token (hash lookup), require unused and unexpired
     API->>DB: resolve from.id to linked active staff of that pharmacy (FR-NOT-007)
-    API->>DB: SELECT request FOR SHARE, require OPEN or SATISFIED and pharmacy in E (FR-RSP-010)
+    API->>DB: SELECT request FOR SHARE, require OPEN or SATISFIED, pharmacy in E and its broadcast not closed (FR-RSP-010, FR-REQ-044)
     API->>DB: INSERT response ... (partial unique index on current response, INV-05)
     API->>DB: mark token used, enqueue edit of this pharmacy's messages (priority 2)
     API->>DB: pg_notify(patient channel), COMMIT
@@ -750,10 +767,9 @@ sequenceDiagram
     participant API as API (Reservation)
     participant DB as PostgreSQL
     participant W as Worker
-    participant TG as Telegram
     actor ST as Staff
     P->>API: POST /api/v1/reservations {requestId, pharmacyId, lines} (Idempotency-Key)
-    API->>DB: BEGIN, lock order: patient FOR UPDATE, request FOR UPDATE, pharmacy FOR SHARE
+    API->>DB: BEGIN, lock order: products FOR SHARE, patient FOR UPDATE, request FOR UPDATE, pharmacy FOR SHARE
     API->>API: check request OPEN, pharmacy VERIFIED and open now (INV-28), P-09 quota (INV-29)
     API->>DB: read current positive responses for the lines (INV-27), check qty within response (INV-05)
     API->>DB: INSERT reservation PENDING_CONFIRMATION, confirm_by = now + P-22, pickup code (MAC + encrypted)
@@ -763,17 +779,16 @@ sequenceDiagram
         API->>DB: ROLLBACK
         API-->>P: 409 problem "line-already-reserved"
     else success
-        API->>DB: enqueue alert (priority 0) and timer reservation.lapse at confirm_by, COMMIT
+        API->>DB: enqueue alert on every channel (priority 0, repeated every P-67) and timer reservation.lapse at confirm_by, COMMIT
         API-->>P: 201 {state: PENDING_CONFIRMATION, confirmBy}
-        W->>TG: "Reservation R-7KQ2M: Set aside / Can't hold" (last 2 chars of code)
-        ST->>TG: taps "Set aside"
-        TG->>API: webhook callback
+        W->>ST: push alert "Reservation R-7KQ2M" (Telegram too, if used)
+        ST->>API: opens card, sees packs already promised (FR-RES-024), taps "Set aside"
         API->>DB: UPDATE reservation SET state=CONFIRMED, expires_at=now+P-04 WHERE id=$1 AND state=PENDING_CONFIRMATION AND confirm_by > now()
         API->>DB: enqueue patient push and timer reservation.expire at expires_at, COMMIT
     end
 ```
 
-The request row lock serialises all reservation attempts for one request, and the partial unique index is a second, independent guarantee. NFR-REL-05's test (50 parallel attempts, exactly one success) exercises both. A fixed lock order — patient → request → reservation → offer → listing → pharmacy (shared) — applies to every transaction in the system and prevents deadlocks; it is checked in code review and by the concurrency tests.
+The request row lock serialises all reservation attempts for one request, and the partial unique index is a second, independent guarantee. NFR-REL-05's test (50 parallel attempts, exactly one success) exercises both. A fixed lock order — product → patient → request → reservation → offer → listing → pharmacy — applies to every transaction in the system and prevents deadlocks (§10.5); it is checked in code review and by the concurrency tests.
 
 ### 9.5 Deadlines (UC-26, FD-3)
 
@@ -800,9 +815,17 @@ sequenceDiagram
 
 Three layers make deadlines exact: (1) guarded commands make late actions impossible; (2) a delayed job applies the transition and its side effects within seconds; (3) a one-minute sweep catches any job lost or delayed, bounding lateness to about 60 s. Handlers are idempotent, so a job and the sweep can both run safely.
 
+**A hold that fails after the request's time is up (FR-REQ-042, FR-REQ-045).** The hold (`P-04`) usually outlasts the request (`P-03`), so `request.expire` moves a request with an active reservation to `HOLDING` rather than to a final state. Answers stop at `broadcast.answer_until`, which was set from the original `expires_at`. When a decline, lapse or pharmacy cancellation ends that reservation, the same transaction locks the request, then the reservation, and:
+
+1. ends the reservation and releases its lines;
+2. if `reopen_count` < `P-66`, sets `state = 'OPEN'`, `expires_at = greatest(expires_at, now() + P-63)`, `reopen_count = reopen_count + 1`, and enqueues a new `request.expire`; otherwise closes the request;
+3. notifies the patient with the remaining positive responses.
+
+The same steps extend a request that is still `OPEN` or `SATISFIED` when the hold fails. In both cases `answer_until` of existing broadcasts stays as it was, so pharmacies learn nothing from a reopening or extension. A radius expansion moves `answer_until` of broadcasts that are still open, creates new ones, and never shortens `expires_at`. An older `request.expire` job finds `expires_at` in the future and does nothing.
+
 ### 9.6 Pickup verification (UC-23)
 
-Staff type or scan the code, or send `/pickup ABC123` to the bot. The API computes the HMAC of the normalised code and looks it up with `pharmacy_id` and `state = 'CONFIRMED'` (INV-15). Failed lookups count against `P-27` per staff member per 15 minutes in the rate-counter table; on the limit, lookups are refused and a security event is logged (NFR-SEC-14). Recording collection is a guarded update to `COLLECTED`, after which the partial unique index no longer covers the code, so it cannot be redeemed twice.
+Staff type or scan the code, or send `/pickup ABC123` to the bot. The API computes the HMAC of the normalised code and looks it up with `pharmacy_id` and `state = 'CONFIRMED'` (INV-15). Failed lookups count against `P-27` per staff member per 15 minutes in the rate-counter table; on the limit, lookups are refused and a security event is logged (NFR-SEC-14). Recording collection is a guarded update to `COLLECTED`, after which the partial unique index no longer covers the code, so it cannot be redeemed twice. If the product has been recalled since the reservation, staff must acknowledge the recall first (FR-ADM-044).
 
 ### 9.7 Accept a B2B offer (UC-43, FD-6)
 
@@ -878,6 +901,7 @@ erDiagram
         int radius_m
         int expansions
         int max_expansions "snapshot of P-02b"
+        int reopen_count "FR-REQ-045"
         text state
         timestamptz opened_at
         timestamptz expires_at "snapshot"
@@ -897,6 +921,7 @@ erDiagram
         int ring
         text distance_band
         timestamptz created_at
+        timestamptz answer_until "answers accepted before this"
     }
     RESPONSE {
         uuid id PK
@@ -955,22 +980,22 @@ SRS §7.1 requires the design to name the mechanism for each invariant. The *pri
 | INV-03 no patient identity to staff | **By construction**: staff-facing query handlers select from views that contain no patient columns; staff DTO schemas are `zod.strict()` | Contract tests assert forbidden field names never appear; property test renders random requests and scans output for phone-number patterns |
 | INV-04 one holding reservation per line | Partial unique index on `reservation_line(request_line_id) WHERE holds_line`; `holds_line` maintained by trigger from the reservation's state ⚡ | Request row `FOR UPDATE` serialises reservation attempts per request |
 | INV-05 one current response; reserved qty ≤ response qty | Partial unique index on `response(request_line_id, pharmacy_id) WHERE superseded_at IS NULL` ⚡; trigger on `reservation_line` insert compares quantity with the referenced current response | Command validation |
-| INV-06 deadlines fixed at creation | Deadlines stored as columns at creation with `param_version`; no code path recomputes them (only `expires_at` extension by FR-REQ-032 and FR-RES-013, which use snapshotted steps) | Unit tests change parameters mid-life and assert unchanged deadlines |
-| INV-07 amend only while open and unreserved | Guarded `UPDATE … WHERE request.state = 'OPEN' AND NOT EXISTS (holding reservation_line at this pharmacy)`; amend takes the request row `FOR SHARE`, which conflicts with reservation's `FOR UPDATE` ⚡ | Command validation |
+| INV-06 deadlines fixed at creation | Deadlines stored as columns at creation with `param_version`; no code path recomputes them (`expires_at` is extended only by FR-REQ-032, FR-REQ-045 and FR-RES-013, which use snapshotted steps) | Unit tests change parameters mid-life and assert unchanged deadlines |
+| INV-07 amend only while open and unreserved | Guarded `UPDATE … WHERE request.state = 'OPEN' AND broadcast.answer_until > now() AND NOT EXISTS (holding reservation_line at this pharmacy)`; amend takes the request row `FOR SHARE`, which conflicts with reservation's `FOR UPDATE` ⚡ | Command validation |
 | INV-08 terminal states final | `BEFORE UPDATE OF state` trigger checks `kernel.allowed_transition(entity, from, to)`; terminal states have no outgoing rows | Domain state machines in `domain/` |
 | INV-09 no controlled products | `BEFORE INSERT` triggers on `request_line`, `response` (alternative), `listing`, `wanted_post` call `catalogue.assert_product_allowed()` which reads the product `FOR SHARE` | Catalogue search never returns controlled products to patients |
 | INV-10 listing shelf life | `CHECK (expiry_date - created_local_date BETWEEN min_shelf_days AND max_shelf_days)` using snapshotted bounds; daily job + guarded update move listings to `EXPIRED` below `P-14` | Marketplace queries filter on `auto_expire_on > today` |
 | INV-11 no stock or holder-set exposure | **By construction**: no endpoint, view or export joins product → set of pharmacies except the patient's own request view (capped at `P-11` in SQL) and research exports | dependency-cruiser rule forbids Redistribution/Catalogue facades from exposing response data; ZAP + manual authorisation test (NFR-SEC-15) |
-| INV-12 listing quantities balance | `CHECK (listed_qty = available_qty + committed_qty + transferred_qty)` and non-negativity checks; all changes are single guarded `UPDATE`s ⚡ | Offer state machine |
+| INV-12 listing quantities balance | `CHECK (listed_qty = available_qty + committed_qty + transferred_qty)` and non-negativity checks; all changes are single guarded `UPDATE`s ⚡. Every decrease of `committed_qty` adds the same amount to `available_qty` or `transferred_qty`, whatever the listing's state | Offer state machine; new offers require `state = 'ACTIVE'`, so stock on an ended listing cannot be offered |
 | INV-13 B2B anonymity until acceptance | Counterpart details are read only through a query that joins on `offer.state IN ('ACCEPTED','COMPLETED',…)`; listing/offer DTOs carry no identity fields; notes pass the contact-data filter | Contract tests; photo re-encoding strips EXIF (FR-B2B-011) |
 | INV-14 exactly one audit record per transition | `AFTER INSERT OR UPDATE OF state` trigger on each core table writes the audit row in the same transaction; it raises if the transaction has not set the actor context (`SET LOCAL dawa.actor_*`) | Test counts audit rows per transition; ADR-0016 |
 | INV-15 pickup code unique, single use | Partial unique index on `reservation(pharmacy_id, pickup_code_mac) WHERE state IN ('PENDING_CONFIRMATION','CONFIRMED')`; redemption is a guarded update from `CONFIRMED` ⚡ | Lookup throttling (`P-27`) |
 | INV-16 exactly one owner | Partial unique index on `staff_membership(pharmacy_id) WHERE role = 'OWNER' AND active` (at most one) + deferred constraint trigger asserting exactly one at commit (at least one) | Ownership transfer is one command |
 | INV-17 patient xor staff | `account.kind` plus composite foreign keys `(account_id, kind)` from `patient_profile` (kind = patient) and `staff_profile` (kind = staff): a row in the wrong profile table cannot exist | `staff_linked` flag set by trigger when a patient's `phone_bidx` matches a staff account |
 | INV-18 licence uniqueness; protected fields | Partial unique index on `licence_no_norm WHERE state NOT IN ('REJECTED','DEACTIVATED')`; trigger blocks direct updates of licence, legal name and location outside the re-verification command (which sets a transaction flag) | Command validation |
-| INV-19 no recalled items in live B2B | Recall insert locks the product `FOR UPDATE` and withdraws affected listings/offers in the same transaction (FR-ADM-041); `assert_product_allowed()` also checks batch recalls | Daily consistency check job |
+| INV-19 no recalled items in live B2B | Recall insert locks the product first (`FOR NO KEY UPDATE`, §10.5) and withdraws affected listings/offers in the same transaction (FR-ADM-041); `assert_product_allowed()` also checks batch recalls | Daily consistency check job |
 | INV-20 no patient data in third-party messages | **By construction**: renderers accept only `*MessageModel` types with no patient fields; Notification may not import Identity's patient types (FF-01) | Output scanner in the dispatcher rejects any payload matching phone or coordinate patterns and raises an alert |
-| INV-21 only verified pharmacies act | Authorisation policy `requireActivePharmacy`; state-changing SQL joins `pharmacy.state IN ('VERIFIED','PENDING_CHANGE')` in its `WHERE` clause | Suspension cascades (FR-ADM-004) |
+| INV-21 only verified pharmacies act | Authorisation policy `requireActivePharmacy`; state-changing SQL joins `pharmacy.state IN ('VERIFIED','PENDING_CHANGE')` in its `WHERE` clause | Suspension or deactivation ends the pharmacy's reservations in the same transaction (§10.5, FR-ADM-004) |
 | INV-22 UTC storage, Baghdad calendar | `timestamptz` only (FF-05); `timezone = 'UTC'` on the role; single `BusinessCalendar` service | Tests around midnight and month ends |
 | INV-23 positive integer quantities, IQD integers | Column types and `CHECK`s | zod schemas (`int().positive()`) |
 | INV-24 no self-dealing | `CHECK (buyer_pharmacy_id <> seller_pharmacy_id)` | Marketplace hides own listings (FR-B2B-012) |
@@ -980,6 +1005,7 @@ SRS §7.1 requires the design to name the mechanism for each invariant. The *pri
 | INV-28 reserve only at open, verified pharmacy | Pharmacy row `FOR SHARE` + `BusinessCalendar.isOpenAt(now)` inside the reservation transaction ⚡ | UI marks "closed now" (FR-RSP-025) |
 | INV-29 patient concurrency quotas | Patient row `FOR UPDATE` before counting open requests / active reservations, so two parallel submissions cannot both pass ⚡ | Trust & Safety policy messages |
 | INV-30 no broadcast to own pharmacy | Eligibility query excludes pharmacies with an active staff member whose `phone_bidx` equals the patient's | Staff-linked quota `P-06s` |
+| INV-31 no patient link older than `P-19` | `retention.requestPseudonymise` sets the patient links to `NULL`; audit rows carry only a daily patient pseudonym whose key is destroyed after `P-19` days (ADR-0016) | Daily check query counts linked rows older than `P-19` (must be 0); alert if the job is late |
 
 ### 10.4 Key DDL excerpts
 
@@ -1007,6 +1033,7 @@ CREATE TABLE discovery.broadcast (
   ring         smallint NOT NULL CHECK (ring >= 0),
   distance_band text NOT NULL,
   created_at   timestamptz NOT NULL DEFAULT now(),
+  answer_until timestamptz NOT NULL,        -- = expires_at; not moved by FR-REQ-045; now() on close or cancel
   UNIQUE (request_id, pharmacy_id)
 );
 
@@ -1065,7 +1092,9 @@ CREATE CONSTRAINT TRIGGER staff_membership_owner_exists
 | Concern | Rule |
 |---|---|
 | Isolation level | `READ COMMITTED` (PostgreSQL default) plus explicit row locks and constraints. `SERIALIZABLE` is available through a `withSerializableRetry()` helper for rare multi-row checks, but no R1 path needs it; this avoids pervasive retry logic. |
-| Lock order | patient → request → reservation → offer → listing → pharmacy (shared). Any transaction that locks more than one of these follows the order. A handler that starts from a child row (for example a reservation timer that may move its request back to `OPEN`) first locks the parent request, then the child. |
+| Lock order | product → patient → request → reservation → offer → listing → pharmacy; several rows of one table in ID order. Any transaction that locks more than one of these follows the order. A handler that starts from a child row (for example a reservation timer that may reopen its request) first locks the parent request, then the child. |
+| Products | Every command that inserts a row naming a product (request line, alternative, reservation line, listing, wanted post) takes the product `FOR SHARE` as its **first** lock; the triggers of INV-09 and INV-19 then find it already held. A recall takes it `FOR NO KEY UPDATE`, so it waits for running commands and blocks new ones, without blocking foreign-key checks. |
+| Pharmacy suspension and deactivation | Commands take the pharmacy row last, `FOR SHARE`. The suspension transaction locks the affected requests, reservations, offers and listings in order, then the pharmacy `FOR UPDATE`, and reads the affected rows again. If a new one appeared in between, it rolls back and retries. After it commits, no new one can be created. |
 | Guarded transitions | Every state change is `UPDATE … SET state = $to WHERE id = $id AND state = $from [AND deadline > now()] RETURNING …`. Zero rows means "someone else got there first or the deadline passed"; the handler reports the current state. |
 | Optimistic concurrency for edits | Profile-like resources (pharmacy profile, hours, listings) carry a `version` integer; `PATCH` requires `If-Match`; mismatch → `412 Precondition Failed`. |
 | Idempotent writes | `Idempotency-Key` (UUID) header on every non-idempotent `POST`. The key row is inserted in the same transaction as the business change; a concurrent duplicate blocks on the key's unique index until the first commits, then returns the stored response. Same key with a different body → `422`. Keys expire after 24 h. |
@@ -1078,7 +1107,7 @@ CREATE CONSTRAINT TRIGGER staff_membership_owner_exists
 | Query | Index | Expected cost at design load |
 |---|---|---|
 | Eligible pharmacies within radius of the cell centre | GiST on `pharmacy.location` (`geography`), partial `WHERE state IN ('VERIFIED','PENDING_CHANGE')` | ≤ 100 rows scanned; sub-millisecond |
-| Patient's open requests / active reservations (quotas) | Partial indexes `request(patient_id) WHERE state IN ('OPEN','SATISFIED')`, `reservation(patient_id) WHERE state IN ('PENDING_CONFIRMATION','CONFIRMED')` | Index-only |
+| Patient's open requests / active reservations (quotas) | Partial indexes `request(patient_id) WHERE state IN ('OPEN','SATISFIED') AND reopen_count = 0`, `reservation(patient_id) WHERE state IN ('PENDING_CONFIRMATION','CONFIRMED')` | Index-only |
 | Staff live board | `broadcast(pharmacy_id, created_at DESC)` joined to open requests | ≤ a few hundred rows |
 | Overdue deadlines (sweeper) | Partial indexes on each deadline column `WHERE state IN (<active states>)` | Index range scan |
 | Catalogue search | GIN `gin_trgm_ops` on `product_name.search_key` per language | p95 well under 300 ms for 20k products (NFR-PERF-03) |
@@ -1095,14 +1124,17 @@ Scheduled pg-boss jobs implement SRS §9.4; each run writes an evidence row (`jo
 | Job | Schedule | Action |
 |---|---|---|
 | `retention.otp` | hourly | Delete OTP challenges older than 24 h |
-| `retention.requestPseudonymise` | daily 03:10 Baghdad | For requests closed more than `P-19` days ago: set `patient_id = NULL`, keep `pseudo_patient` (keyed hash with a yearly-rotated salt), drop `note`, coarsen `cell` to H3 resolution 7 |
+| `retention.requestPseudonymise` | daily 03:10 Baghdad | For requests ended more than `P-19` days ago: set the patient link to `NULL` on the request, its reservations, its notification records and reports about it, drop `note`, coarsen `cell` to H3 resolution 7. No per-patient pseudonym is kept, because whoever holds its key could rebuild the profile (INV-31) |
+| `retention.auditPatientKeys` | daily | Destroy the patient-pseudonym key of the day `P-19` days ago (FR-AUD-007) |
 | `retention.notificationContent` | daily | Null message bodies older than 30 days; keep delivery metadata |
 | `retention.deviceFingerprint` | daily | Delete fingerprints older than `P-18c` |
 | `retention.accountDeletion` | hourly | Complete deletions requested `P-18b` days ago (FR-ACC-022): erase phone, name, push subscriptions, sessions; pseudonymise history |
-| `retention.audit` | monthly | Verify the hash chain, then delete records older than `P-18d` and write a signed anchor of the new chain start (ADR-0016) |
+| `retention.audit` | monthly | Runs as the `audit_retention` role: verify the hash chain, write a signed anchor of the new chain start, then delete records older than `P-18d` (ADR-0016) |
 | `retention.staffAccounts` | monthly | Pseudonymise staff inactive more than 12 months |
 
 Logs, traces and error events live outside PostgreSQL, so no job deletes them. Their retention is set in the telemetry backend and in Sentry to `P-60` days (default 14), well below `P-19`, so telemetry cannot re-link requests that `retention.requestPseudonymise` has already pseudonymised (NFR-OBS-07). The setting is checked at each release (ADR-0019).
+
+**Backups.** A backup keeps deleted data and destroyed keys for up to 30 more days (NFR-REL-02). The privacy notice says so. After any restore, all retention jobs run before the system is opened to users.
 
 ### 10.9 Backup and recovery
 
@@ -1146,18 +1178,21 @@ Main resources (illustrative):
 
 | Resource | Operations | Actor |
 |---|---|---|
-| `/v1/auth/otp`, `/v1/auth/otp/verify`, `/v1/auth/staff/login`, `/v1/auth/totp`, `/v1/sessions` | sign-in, sign-out, list/revoke sessions | All |
+| `/v1/auth/otp`, `/v1/auth/otp/verify`, `/v1/auth/staff/login`, `/v1/auth/totp`, `/v1/auth/passkeys`, `/v1/auth/recovery`, `/v1/sessions` | sign-in, sign-out, list/revoke sessions | All |
 | `/v1/catalogue/search`, `/v1/catalogue/products/{id}` | search, detail | All signed-in |
 | `/v1/requests`, `/{id}/submit`, `/{id}/expand`, `/{id}/close`, `/{id}/cancel`, `/{id}/responses` | create draft, transitions, live responses | Patient (own) |
 | `/v1/reservations`, `/{id}/cancel` | create, cancel, view | Patient (own) |
 | `/v1/pharmacies/{id}/broadcasts`, `/v1/broadcasts/{id}/responses` | live board, answer | Staff (own pharmacy) |
 | `/v1/pharmacies/{id}/reservations`, `/{rid}/confirm`, `/decline`, `/collect`, `/cancel`, `/not-dispensed`, `/v1/pharmacies/{id}/pickup-lookup` | reservation handling | Staff |
 | `/v1/pharmacies`, `/{id}/profile`, `/hours`, `/exceptions`, `/staff`, `/telegram-links`, `/pause` | onboarding and management | Owner / staff |
+| `/v1/push/subscriptions`, `/{id}/test`, `/v1/push/receipts` | subscribe a device, test alert, delivery receipt | Patient (own), staff (own) |
 | `/v1/b2b/listings`, `/v1/b2b/offers`, `/v1/b2b/wanted` | marketplace | Pharmacist / Owner |
 | `/v1/admin/*` | verification, catalogue, recalls, parameters, flags, sanctions, audit | Admin (admin origin only) |
 | `/v1/research/*` | consent stats, aggregates, exports | Researcher (admin origin only) |
 
-### 11.2 Telegram Bot API (IF-SW-01)
+### 11.2 Telegram Bot API (IF-SW-01), optional
+
+This channel is behind a feature flag and is not needed for the pilot (ADR-0020). Telegram has been blocked in federal Iraq since November 2026, and the Kurdistan Region has passed the order to internet providers (SRS A-03). Its API still accepts messages for users who can no longer open the app, so successful sends prove nothing: only a tap by linked staff counts as evidence that the channel works (FR-NOT-015).
 
 **Inbound.** Updates arrive by webhook at `POST https://hooks.dawa.example/telegram/{random-path-segment}`, a dedicated hostname with no session audience. `setWebhook` is called with a `secret_token`, which Telegram echoes in the `X-Telegram-Bot-Api-Secret-Token` header; the API compares it in constant time and rejects mismatches (NFR-SEC-05). `allowed_updates` is limited to `message`, `callback_query` and `my_chat_member`. Bot **privacy mode stays on**, so in groups the bot receives only commands and replies to itself — it never sees pharmacists' other group conversation (data minimisation). Every update is de-duplicated by `update_id` inside the handling transaction.
 
@@ -1190,13 +1225,23 @@ flowchart LR
 
 Design rules: (1) limits are configured below Telegram's documented guidance (about one message per second per chat, 20 per minute per group, ~30 per second overall) because Telegram does not publish exact limits and they can change; (2) `retry_after` from a 429 is always honoured; (3) priority order puts reservation alerts first because a delayed hold costs the patient their medicine, while a delayed closure edit costs nothing — stale buttons are already rejected server-side; (4) the per-pharmacy hourly cap and digests (`P-12`, `P-47`, FR-NOT-030) are applied *before* enqueue, so they reduce load rather than queue it; (5) a closure edit is dropped if the message was already edited to its final state.
 
-### 11.3 SMS gateway (IF-SW-02)
+### 11.3 Code gateway: WhatsApp and SMS (IF-SW-02)
 
-An `OtpSender` port with one adapter per provider (TBD-05). The adapter sends only "Dawa code: NNNNNN" plus the app's domain-bound line for WebOTP autofill. Delivery reports arrive at a signed webhook. A circuit breaker opens after repeated failures; while open, the PWA tells users that sign-in codes are delayed and existing sessions keep working (NFR-REL-04). Cost controls are part of AC-02. As a fallback channel for TBD-05, Telegram's Gateway API can deliver verification codes through Telegram for a per-code fee; it needs a privacy review first, because Telegram would learn that a phone number uses Dawa.
+An `OtpSender` port with one adapter per provider and channel (ADR-0021, TBD-05). Channels are tried in the order of `P-62`. If no delivery report arrives, the patient can request a new code by the other channel after `P-17d` seconds; the system never sends one code by two channels, because each send costs money and widens interception. The SMS text is "Dawa code: NNNNNN" plus the app's domain-bound line for WebOTP autofill; WhatsApp uses an approved authentication template. Delivery reports arrive at a signed webhook. A circuit breaker per channel opens after repeated failures and moves traffic to the other channel. If both are open, the PWA tells users that codes are delayed; existing sessions and passkeys keep working (NFR-REL-04). Cost controls are part of AC-02 and apply across both channels.
 
 ### 11.4 Web Push (IF-SW-04)
 
-VAPID keys are in the secrets manager. Subscriptions are stored per session and deleted on `404/410` from the push service. Payloads are encrypted end to end to the browser (RFC 8291), so push services cannot read them; content still follows INV-20 and FR-NOT-021 (discreet mode hides medicine names). Pushes are coalesced per request (`P-46`). Web Push on iOS works only for a PWA added to the Home Screen and on iOS 16.4 or later; on older iOS (OE-01 allows iOS 15) the PWA relies on the open-page SSE stream and in-app notices (R-08).
+**Common.** VAPID keys are in the secrets manager. Subscriptions are deleted on `404/410` from the push service. Payloads are encrypted end to end to the browser (RFC 8291), so push services cannot read them; content still follows INV-20. A subscription endpoint is a URL supplied by the client, so the server sends only to an allow-list of known push-service hosts (T-26).
+
+**Staff (primary alert channel, ADR-0020).**
+
+- *Lifetime.* A staff subscription belongs to a staff membership and a device, not to a session, because staff sessions end after 12 idle hours and night alerts must still arrive. It is removed on sign-out, unlinking or removal from the pharmacy. If the device has no valid session, the alert names no medicine and asks the staff member to sign in (FR-NOT-014).
+- *Sending.* Urgency `high`, TTL equal to the time left, and a `Topic` per request so that an update replaces the earlier alert. Sends run as ordinary parallel worker jobs, with reservation alerts in their own queue. No global pacing is needed.
+- *Receipts.* On each push the service worker shows the alert and posts a single-use receipt token to `/v1/push/receipts`. Receipts set `last_confirmed_at` on the target.
+- *Check alert.* At each opening time the worker sends a visible "Alerts are working" notification, because browsers do not permit silent pushes reliably. A target without a receipt for `P-61` hours stops counting as working, the owner is told, and a pharmacy with no working target stops receiving broadcasts (FR-PHA-038).
+- *Limits.* On iOS, Web Push needs iOS 16.4 or later and a Home Screen install. Some Android phones delay pushes in battery-saving mode, so every pilot device is tested (SRS G1-09).
+
+**Patients.** Subscriptions are stored per session. Pushes are coalesced per request (`P-46`) and follow FR-NOT-021 (discreet mode hides medicine names). On older iOS (OE-01 allows iOS 15) the PWA relies on the open-page SSE stream and in-app notices (R-08).
 
 ### 11.5 Object storage and uploads (IF-SW-05)
 
@@ -1262,7 +1307,7 @@ flowchart LR
         BK[("Encrypted backups<br/>+ WAL archive")]
     end
     ANC[("Audit anchors<br/>separate private repo")]
-    EXT[("SMS gateway, Web Push,<br/>Sentry / telemetry")]
+    EXT[("Code gateway, Web Push,<br/>Sentry / telemetry")]
 
     USERS --> EDGE
     EDGE --> PAGES
@@ -1370,7 +1415,7 @@ flowchart LR
     end
     subgraph TB4["TB-4 Third parties"]
         TGX["Telegram"]
-        SMSX["SMS gateway"]
+        SMSX["Code gateway"]
         WPX["Push services"]
         OBSX["Telemetry"]
     end
@@ -1398,8 +1443,8 @@ Likelihood (L) and impact (I) are rated H/M/L *after* the listed mitigations; th
 
 | ID | Element / flow | Threat (STRIDE) | Mitigations | L / I residual |
 |---|---|---|---|---|
-| T-01 | Patient sign-in | **S** — account taken over via SIM swap or intercepted SMS | 5-minute single-use OTP, 5 attempts (`P-17*`); session list with "sign out everywhere"; no payment data or high-value actions in a patient account | L / M |
-| T-02 | Staff sign-in | **S** — credential stuffing, password spraying | Argon2id; breached-password check against an offline list (no third-party call); lockout `P-30/P-31`; Turnstile after failures; mandatory TOTP for Owner and Admin, offered to all staff | L / H |
+| T-01 | Patient sign-in | **S** — account taken over via SIM swap, intercepted SMS or a hijacked WhatsApp account | 5-minute single-use OTP, 5 attempts (`P-17*`); passkey as a stronger option (FR-ACC-016); new-device notice (FR-ACC-017); session list with "sign out everywhere"; history limited to 90 days; no payment data | L / M |
+| T-02 | Staff sign-in | **S** — credential stuffing, password spraying | Argon2id; breached-password check against an offline list (no third-party call); lockout `P-30/P-31`; Turnstile after failures; second factor or passkey mandatory for every staff account (FR-ACC-010); a phone code alone never resets a password (FR-ACC-011) | L / H |
 | T-03 | Telegram webhook | **S** — forged updates | Secret-token header (constant-time compare), unguessable webhook path, WAF allow-list of Telegram source ranges, `update_id` de-duplication | L / H |
 | T-04 | Telegram group | **S** — a non-staff group member taps a button | Actor authorised by `from.id` → linked active staff of that pharmacy on every callback (FR-NOT-007) | L / M |
 | T-05 | All HTTP flows | **T** — tampering in transit | TLS 1.3 at the edge, tunnel to origin, TLS to the database | L / H |
@@ -1421,6 +1466,9 @@ Likelihood (L) and impact (I) are rated H/M/L *after* the listed mitigations; th
 | T-21 | Uploads | **E/I** — malicious file, metadata leakage | Quarantine → sniff → re-encode → scan → private bucket; signed short-lived GET; EXIF stripped (§11.5) | L / M |
 | T-22 | Build pipeline | **E/T** — compromised dependency or CI action | Lockfile with integrity, Renovate review, OSV/Trivy scans, actions pinned by commit SHA, OIDC to cloud (no long-lived keys), SBOM per image | M / H |
 | T-23 | Bot token | **S/I** — token leaked from a log, a repository, or telemetry (Bot API URLs contain the token, and HTTP client spans and error breadcrumbs record URLs) | Secrets manager only; gitleaks in CI and pre-commit; automatic outbound span suppressed for `api.telegram.org` and replaced by a manual span without the URL; breadcrumb scrubbing; CI redaction test with a sentinel token (ADR-0019); rotation runbook (revoke via BotFather, update secret, re-register webhook) | L / H |
+| T-24 | Patient account | **I** — the new holder of a reassigned number sees the previous holder's medicine history | History is unlinked at an OTP sign-in after `P-64` inactive days (FR-ACC-015); history limited to `P-18a` | L / H |
+| T-25 | Account recovery | **S/E** — an attacker talks support into resetting a staff second factor or transferring a pharmacy | Identity check as strict as at enrolment (FR-ACC-019); two administrators and documents for ownership (FR-PHA-039); all sessions revoked; every recovery audited and notified | L / H |
+| T-26 | Web Push sender | **T/I** — a client registers an internal address as its push endpoint, so the server calls it (server-side request forgery) | HTTPS only; exact allow-list of push-service hosts, checked on subscription and on send; no redirects; response bodies ignored | L / M |
 
 ### 13.5 Abuse cases
 
@@ -1429,7 +1477,7 @@ Abuse cases describe misuse by people who are *allowed* to use the system. They 
 | ID | Abuser and goal | Controls | Detection |
 |---|---|---|---|
 | **AC-01** | **Competitor probing**: a pharmacy owner creates patient accounts and sends requests near a rival to learn what the rival stocks (inventory leakage, RQ SQ3) | Per-account quotas `P-06/P-07/P-08`; distinct products `P-53` and cells `P-54` per window; positive-response cap `P-11`; responses visible only to the requester; no "who has X" query exists; staff-linked accounts get `P-06s` and are never broadcast to their own pharmacy (INV-30); each new account costs a real +964 SIM | Flags `P-55…P-57`; staff reports "suspected probing" (FR-ABU-031); leakage simulator quantifies residual risk |
-| **AC-02** | **SMS pumping (toll fraud)**: an attacker triggers OTPs to premium or foreign numbers to earn a revenue share, running up the SMS bill | Country allow-list `+964` only (`P-28`); Turnstile on OTP request; per-number (`P-17e`), per-IP and **global hourly OTP budget** with a circuit breaker; provider-side spend cap and destination restrictions; no OTP resend without the wait (`P-17d`) | Alert when hourly OTP volume exceeds 3× the trailing median or the delivery-success rate falls (pumped numbers rarely complete sign-in) |
+| **AC-02** | **Code pumping (toll fraud)**: an attacker triggers SMS or WhatsApp codes to premium or foreign numbers to earn a revenue share, running up the SMS bill | Country allow-list `+964` only (`P-28`); Turnstile on OTP request; per-number (`P-17e`), per-IP and **global hourly OTP budget** with a circuit breaker; provider-side spend cap and destination restrictions; no OTP resend without the wait (`P-17d`) | Alert when hourly OTP volume exceeds 3× the trailing median or the delivery-success rate falls (pumped numbers rarely complete sign-in) |
 | **AC-03** | **Fake pharmacy** registers to harvest demand data or patient locations | Manual verification against licence documents and syndicate number (UC-50); unverified pharmacies receive nothing (INV-21); staff never see patient identity or exact location anyway (INV-03) | Verification audit; reports from patients |
 | **AC-04** | **Callback replay or forgery**: someone replays an old button press or crafts callback data | Opaque random tokens stored hashed; single-use for state changes; bound to pharmacy and entity; expiry; `update_id` de-duplication | Security event on unknown or reused token |
 | **AC-05** | **Curious insider (admin)** looks up a known person's requests | Admin search by exact phone only, request contents limited to 30 days (FR-ADM-006); every admin read of patient data audited; admin origin behind Access + TOTP; separation of duties (FR-ADM-003) | Monthly review of admin access logs by the other author |
@@ -1445,11 +1493,11 @@ Abuse cases describe misuse by people who are *allowed* to use the system. They 
 
 | Actor | Factors | Notes |
 |---|---|---|
-| Patient | Phone + SMS OTP (D-05) | Account created on first verification (FR-ACC-005); identical responses for new and existing numbers |
-| Assistant, Pharmacist | Username or phone + password (≥ 12 chars, breached-list check, Argon2id) + optional TOTP | Password reset through verified phone OTP (FR-ACC-011) |
-| Owner | Password + **mandatory TOTP** | Re-authentication for staff management and B2B acceptance |
-| Administrator | Cloudflare Access + password + **mandatory TOTP** | Re-authentication within 15 min for destructive actions (NFR-SEC-13) |
-| Researcher | Cloudflare Access + password + TOTP | Research console only |
+| Patient | Phone + code by WhatsApp or SMS, or a passkey (D-05) | Account created on first verification (FR-ACC-005); identical responses for new and existing numbers |
+| Assistant, Pharmacist | Username or phone + password (≥ 12 chars, breached-list check, Argon2id) + **mandatory TOTP**, or a passkey with user verification | Second factor remembered per device for `P-65` days. Password reset needs the phone OTP **and** the second factor or a recovery code (FR-ACC-011) |
+| Owner | As above | Re-authentication for staff management and B2B acceptance. Lost factor: FR-ACC-019 |
+| Administrator | Cloudflare Access + password + **mandatory TOTP**, or a passkey | Second factor at every sign-in. Re-authentication within 15 min for destructive actions (NFR-SEC-13) |
+| Researcher | Cloudflare Access + password + TOTP, or a passkey | Research console only |
 | Telegram user | Telegram identity (`from.id`) **bound** to a staff account by a one-time link token | The binding, not Telegram alone, grants authority; unlinking is immediate |
 
 **Sessions (ADR-0009).** A session token is 32 random bytes, sent only in a cookie named `__Host-dawa_sid` (`Secure`, `HttpOnly`, `Path=/`, no `Domain`, `SameSite=Lax`). The `__Host-` prefix makes the cookie host-only, so a patient's cookie on `app.` is never sent to `staff.` or `admin.`. The database stores `SHA-256(token)`, the audience (`patient`, `staff`, `admin`), the account, created/last-seen times and coarse device information. The API maps the request's host to an audience and rejects a session whose audience does not match. The token is rotated at sign-in and at every privilege change (TOTP step-up, role change). Timeouts:
@@ -1483,6 +1531,9 @@ PostgreSQL row-level security was considered as an extra layer and **deferred**:
 | MAC key | OTP and pickup-code MACs | HMAC-SHA256 | Secrets manager | Yearly (codes are short-lived) |
 | Session tokens | Sessions | 256-bit random; stored as SHA-256 | DB (hash only) | Per session |
 | Staff passwords | Authentication | Argon2id (memory ≥ 19 MiB, t ≥ 2, p = 1, per OWASP guidance) | DB (hash only) | On user change |
+| Passkeys | Sign-in | WebAuthn public keys only; private keys never leave the user's device | DB | On removal |
+| Recovery codes | Lost second factor | 80-bit random, single use, Argon2id | DB (hash only) | On use or re-enrolment |
+| Daily patient audit keys | Patient pseudonyms in the audit trail (FR-AUD-007) | HMAC-SHA256, one random 256-bit key per day | DB, wrapped by KEK, readable only by the audit trigger's owner | Daily; **destroyed after `P-19` days** |
 | TOTP secrets | Second factor | RFC 6238, SHA-1, 30 s, 6 digits; secret field-encrypted | DB (encrypted) | On re-enrolment |
 | Bot token, webhook secret | Telegram | — | Secrets manager | Runbook; at least yearly |
 | VAPID key pair | Web Push | ECDSA P-256 | Secrets manager | Rare (forces re-subscription) |
@@ -1502,7 +1553,7 @@ PostgreSQL row-level security was considered as an extra layer and **deferred**:
 | Security headers (web apps) | `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'` — the map uses MapLibre's CSP-compatible build (worker loaded from a file, not a `blob:` URL); if a library must inject a `<style>` element (for example UI-kit CSS variables), its exact hash is allowed rather than `'unsafe-inline'`, and the policy is verified by an end-to-end test that fails on any CSP violation report; `X-Content-Type-Options: nosniff`; `Referrer-Policy: no-referrer`; `Permissions-Policy: geolocation=(self), camera=(self)` (staff app only for camera); `Cross-Origin-Opener-Policy: same-origin` |
 | API responses | `Cache-Control: no-store` for personal data; problem details without internals |
 | Rate limiting (application) | Per-account and per-IP sliding windows in an `UNLOGGED` PostgreSQL table, cleaned every minute; separate limits for OTP, login, pickup lookup (`P-27`), search |
-| SSRF | No server-side fetch of user-supplied URLs exists; outbound HTTP goes only to configured hosts (Telegram, SMS, push services), enforced by an allow-list in the HTTP client |
+| SSRF | The only user-supplied URLs the server calls are Web Push endpoints, restricted to an allow-list of push-service hosts (T-26). All other outbound HTTP goes to configured hosts (code gateway, Telegram), enforced in the HTTP client |
 | Deserialisation | JSON only; no object deserialisation of untrusted data; body size limits (1 MB API, uploads via presigned URLs) |
 | Business-logic abuse | Quotas and caps in Trust & Safety; guarded state transitions; idempotency (§10.5) |
 | Error handling | Global exception filter maps domain errors to problem types; unexpected errors return a generic problem with a correlation ID and are reported to Sentry after scrubbing |
@@ -1512,7 +1563,7 @@ PostgreSQL row-level security was considered as an extra layer and **deferred**:
 | Area | Control |
 |---|---|
 | Network | Containers on a private network; no public ingress (tunnel); database reachable only from the private network; outbound egress restricted where the platform supports it |
-| Database roles | `migrator` (DDL, used only by the migration job); `app_api` and `app_worker` (DML on their schemas; `INSERT, SELECT` only on `audit.record`); `audit_sealer` (`INSERT` on `audit.seal`, `SELECT` on `audit.record`); `export_reader` (read-only on the views the exporter needs); `research_rw` (research DB only); `ops_readonly` (break-glass read access, audited) — NFR-SEC-09 |
+| Database roles | `migrator` (DDL, used only by the migration job); `app_api` and `app_worker` (DML on their schemas; `INSERT, SELECT` only on `audit.record`); `audit_sealer` (`INSERT` on `audit.seal`, `SELECT` on `audit.record`); `audit_retention` (`DELETE` on both audit tables only through a function that refuses rows younger than `P-18d`; used only by the `retention.audit` job); `export_reader` (read-only on the views the exporter needs); `research_rw` (research DB only); `ops_readonly` (break-glass read access, audited) — NFR-SEC-09 |
 | Containers | Distroless/slim base, non-root, read-only root filesystem, no shell in production image, image scanned and signed |
 | Patching | Managed DB minor versions applied automatically in the maintenance window; base images rebuilt weekly |
 | Access | Production access limited to the two authors with hardware-key or TOTP MFA on the cloud console and GitHub; break-glass procedure audited |
@@ -1536,7 +1587,7 @@ NFR-SEC-01 requires ASVS Level 2. Version 5.0.0, released in May 2025, is the cu
 | V3 Web Frontend Security | CSP, Trusted Types, `__Host-` cookies, COOP, no inline script, SRI unnecessary (self-hosted) | §13.6, §13.8 |
 | V4 API and Web Service | Same-origin API, content-type enforcement, schema validation, rate limits, OpenAPI | §11.1 |
 | V5 File Handling | Presigned uploads to quarantine, type sniffing, re-encoding, malware scan, private buckets, signed GETs | §11.5 |
-| V6 Authentication | OTP limits, Argon2id, breached-password check, lockout, TOTP, no enumeration | §9.1, §13.6 |
+| V6 Authentication | OTP limits, Argon2id, breached-password check, lockout, mandatory second factor for staff, passkeys, recovery with identity check, no enumeration. **Deviation for patients, see below** | §9.1, §13.6 |
 | V7 Session Management | Opaque tokens, hashed at rest, rotation, idle/absolute timeouts, revocation | §13.6 |
 | V8 Authorization | Policy layer, deny by default, SQL scoping, generated matrix tests | §13.6 |
 | V9 Self-contained Tokens | Not used for sessions (opaque by design); only outbound VAPID JWTs, generated by the library | ADR-0009 |
@@ -1548,6 +1599,8 @@ NFR-SEC-01 requires ASVS Level 2. Version 5.0.0, released in May 2025, is the cu
 | V15 Secure Coding and Architecture | Documented architecture and threat model, dependency management, SBOM, module boundaries | this document, §13.10 |
 | V16 Security Logging and Error Handling | Structured security events, redaction, alerts, generic errors | §13.11, §18 |
 | V17 WebRTC | Not applicable (no WebRTC) | — |
+
+**Documented deviation: patient sign-in.** `v5.0.0-6.3.3` asks for more than one factor at Level 2. Patients may sign in with a phone code alone, which is one factor. Reasons: many patients use old or shared phones, and a second factor would exclude the people the service is for. Mitigations: passkeys are offered as the stronger option (`v5.0.0-6.6.1`), accounts hold 90 days of history and no payment data, new-device sign-ins are notified, codes are rate-limited and short-lived, and recycled numbers are handled (T-24). The DPIA must accept this deviation before the pilot. Staff, administrators and researchers have no deviation.
 
 A per-requirement checklist (ASVS CSV filtered to L1+L2, with status and evidence links) will be kept in `docs/security/asvs-checklist.csv` and completed before the pilot.
 
@@ -1572,9 +1625,9 @@ The design follows Hoepman's eight privacy design strategies, each mapped to con
 
 ### 14.2 Who can see what
 
-| Data | Patient (self) | Responding pharmacy | Other pharmacies | Telegram | Operator / admin | Researcher | Push / SMS / Cloudflare | Telemetry / Sentry (ADR-0019) |
+| Data | Patient (self) | Responding pharmacy | Other pharmacies | Telegram (if enabled) | Operator / admin | Researcher | Push / SMS / Cloudflare | Telemetry / Sentry (ADR-0019) |
 |---|---|---|---|---|---|---|---|---|
-| Phone number | ✓ | — | — | — | Encrypted; exact-match search only | — | SMS provider (OTP); Cloudflare at OTP request | — |
+| Phone number | ✓ | — | — | — | Encrypted; exact-match search only | — | WhatsApp (Meta) or SMS provider (OTP); Cloudflare at OTP request | — |
 | Exact location | Device only | — | — | — | — | — | — | — |
 | H3 cell | ✓ | Distance band only | — | Distance band (standard mode) | ✓ | Distance band | — | — |
 | Requested medicines | ✓ | Lines of requests broadcast to it | — | Lines (standard mode) or reference only (minimal mode) | ✓ (30 days for abuse handling) | Equivalence group / ATC (coarse mode) | Push: generic text in discreet mode | — |
@@ -1588,15 +1641,16 @@ The pharmacy column is guaranteed by construction (INV-03, INV-11); the Telegram
 
 | ID | LINDDUN category | Threat | Mitigation | Residual |
 |---|---|---|---|---|
-| L-01 | **Linking** | The operator links a patient's requests over time into a health profile | Pseudonymisation after `P-19` days; history visible to the patient only for `P-18a`; admin access limited and audited | Low within 90 days by design (needed for abuse handling) |
+| L-01 | **Linking** | The operator links a patient's requests over time into a health profile | Patient link removed after `P-19` days (90), the same period the patient sees (`P-18a`); no lasting pseudonym; audit keys destroyed (INV-31); admin access limited and audited | Low within 90 days by design (needed for abuse handling) |
 | L-02 | **Identifying** | A pharmacy re-identifies a patient from a rare medicine + small area + time | Pharmacies see a distance band, not the cell; no names; cell area ~0.74 km² at H3 resolution 8 (§14.4); request time is visible but not the patient | Medium for very rare medicines in sparse areas; documented in the privacy notice |
 | L-03 | **Non-repudiation** | A patient cannot deny having sought a stigmatised medicine | Data minimised and pseudonymised on schedule; no patient-signed records; exports pseudonymised with discarded salts | Low |
 | L-04 | **Detecting** | Someone near the patient's phone learns of their condition from a notification | Discreet notification mode hides medicine names on the lock screen (FR-NOT-021); PWA shows no medicine names in its app badge | Low |
-| L-05 | **Data disclosure** | Telegram learns medicine demand per pharmacy | Standard mode shows products but no patient data (D-03); minimal mode available (TBD-02); bot privacy mode on in groups | Accepted (D-03) |
+| L-05 | **Data disclosure** | If enabled, Telegram learns medicine demand per pharmacy | Standard mode shows products but no patient data (D-03); minimal mode available (TBD-02); bot privacy mode on in groups | Accepted (D-03) |
 | L-06 | **Data disclosure** | Research data re-identified | Consent filter, keyed pseudonyms with discarded salts, coarsened timestamps (NFR-PRIV-08), small-cell suppression | Low |
 | L-07 | **Unawareness** | Users do not understand what pharmacies and Telegram see | Visibility matrix (§14.2) drives the privacy notice; in-app "who sees this?" link on the request screen | Low |
 | L-08 | **Data disclosure** | Cloudflare, as TLS terminator, can see request contents | Cloudflare acts as a processor under its data processing terms; payloads contain no coordinates and phone numbers only at the OTP step; recorded in the DPIA; replaceable by the provider load balancer if the DPIA rejects it | Accepted, with fallback |
 | L-09 | **Non-compliance** | Retention or consent not actually enforced | Scheduled jobs with evidence rows; consent version recorded; DPIA before pilot (NFR-PRIV-06) | Low |
+| L-10 | **Data disclosure** | Meta (WhatsApp) or the SMS provider learns that a phone number uses a medicine-finding service | The message holds only the code and the service name; the patient can choose the channel; a passkey avoids later codes; recorded in the privacy notice and DPIA | Accepted if the DPIA agrees |
 
 ### 14.4 Location privacy
 
@@ -1636,7 +1690,7 @@ Because production and the simulator call the **same functions** with the **same
 
 ### 14.6 DPIA inputs and data subject rights
 
-This document supplies the DPIA (NFR-PRIV-06) with: the data inventory and classification (§10.1, SRS §9.3), flows and recipients (§13.3, §14.2), retention and its enforcement (§10.8), security measures (§13), privacy risks with mitigations (§14.3), and processors (Telegram, SMS provider, push services, Cloudflare, hosting, telemetry).
+This document supplies the DPIA (NFR-PRIV-06) with: the data inventory and classification (§10.1, SRS §9.3), flows and recipients (§13.3, §14.2), retention and its enforcement (§10.8), security measures (§13), privacy risks with mitigations (§14.3), and processors (the code provider and WhatsApp, Telegram if enabled, push services, Cloudflare, hosting, telemetry).
 
 | Right | Implementation |
 |---|---|
@@ -1682,7 +1736,7 @@ flowchart LR
     MOD --> QS12["QS-12 add WhatsApp channel (M,M)"]
     MOD --> QS13["QS-13 add native apps (M,L)"]
     TST --> QS14["QS-14 invariant regression caught (M,M)"]
-    USE --> QS19["QS-19 one-tap answer (H,M)"]
+    USE --> QS19["QS-19 answer in two taps (H,M)"]
 ```
 
 ### 15.2 Quality attribute scenarios
@@ -1691,12 +1745,12 @@ Six-part form: *source* → *stimulus* → *artefact* under *environment* → *r
 
 | ID | Source → stimulus | Artefact, environment | Response | Measure | NFR | Tactics (§15.3) |
 |---|---|---|---|---|---|---|
-| QS-01 | Patient submits a request | Discovery + dispatcher, normal load | Eligibility computed, broadcasts committed, dashboards notified, Telegram sends issued | p95 ≤ 5 s, p99 ≤ 10 s from submit to last send issued | NFR-PERF-01 | Single transaction; low-latency job pickup; priority queue |
-| QS-02 | 60 requests/min, each reaching 30 pharmacies | Dispatcher, design peak | Dashboards updated at once; Telegram sends paced within limits; reservation alerts never wait behind broadcasts | Dashboard p95 ≤ 5 s; reservation alerts p95 ≤ 5 s; first-ring Telegram sends p95 ≤ 60 s (see §15.4.2 and CR-02) | NFR-PERF-01, NFR-CAP-03 | Priority classes; token buckets; caps and digests before enqueue |
+| QS-01 | Patient submits a request | Discovery + dispatcher, normal load | Eligibility computed, broadcasts committed, dashboards notified, push sends issued (and Telegram, if enabled) | p95 ≤ 5 s, p99 ≤ 10 s from submit to last send issued | NFR-PERF-01 | Single transaction; low-latency job pickup; priority queue |
+| QS-02 | 60 requests/min, each reaching 30 pharmacies | Dispatcher, design peak | Dashboards updated at once; Telegram sends paced within limits; reservation alerts never wait behind broadcasts | Dashboard p95 ≤ 5 s; reservation alerts p95 ≤ 5 s; push sends p95 ≤ 5 s; first-ring Telegram sends, if enabled, p95 ≤ 90 s (see §15.4.2, CR-13) | NFR-PERF-01, NFR-CAP-03 | Priority classes; token buckets; caps and digests before enqueue |
 | QS-03 | Staff answer accepted | Discovery → SSE → PWA, normal load | Patient's open response screen updates without refresh | p95 ≤ 3 s | NFR-PERF-02 | `NOTIFY` on commit; SSE; refetch |
-| QS-04 | 50 patients reserve the same line at different pharmacies simultaneously | Reservation, peak | Exactly one succeeds; others get a clear "already reserved" | 1 success / 50 in 100% of 1,000 test runs | NFR-REL-05, INV-04 | Row lock + partial unique index |
+| QS-04 | 50 parallel attempts to reserve the same request line at different pharmacies (one patient, many devices or retries) | Reservation, peak | Exactly one succeeds; others get a clear "already reserved" | 1 success / 50 in 100% of 1,000 test runs | NFR-REL-05, INV-04 | Row lock + partial unique index |
 | QS-05 | A reservation's `confirm_by` passes while the worker is down for 3 minutes | Reservation + timers | Staff confirmation attempted after the deadline is rejected; lapse applied within 60 s of the worker returning | 0 late acceptances; transition lag ≤ 60 s once workers run | NFR-PERF-06, INV-06 | Guarded commands; delayed jobs; sweeper |
-| QS-06 | Telegram API unreachable for 30 minutes | Notification, degraded | All staff functions work on the dashboard; sends queued and retried; owners see a banner | 0 lost broadcasts; dashboard unaffected | NFR-REL-04, FR-NOT-010/012 | Parallel channel; persistent queue; back-off |
+| QS-06 | Telegram API or one push service unreachable for 30 minutes | Notification, degraded | All staff functions work on the dashboard; sends queued and retried; owners see a banner | 0 lost broadcasts; dashboard unaffected | NFR-REL-04, FR-NOT-010/012 | Parallel channel; persistent queue; back-off |
 | QS-07 | Worker killed during a burst of sends | Worker, peak | Another worker takes the dispatcher lock; unfinished jobs retried | No lost message; no duplicate state change; a duplicate Telegram message is possible but rare and harmless | NFR-REL-03 | Leader election; at-least-once jobs; idempotent handlers |
 | QS-08 | Primary database host lost | Data tier | Restore from base backup + WAL in another region | RPO ≤ 15 min; RTO ≤ 4 h (rehearsed monthly) | NFR-REL-01/02 | WAL archiving; cross-region backups; IaC |
 | QS-09 | Patient reaches the counter with no signal | PWA, offline | Reservation, pickup code and QR display from local storage | Works in airplane mode after one online load | NFR-REL-07 | Service worker; IndexedDB persistence |
@@ -1709,8 +1763,11 @@ Six-part form: *source* → *stimulus* → *artefact* under *environment* → *r
 | QS-16 | Admin changes `P-04` while reservations are confirmed | Admin + Reservation | Existing deadlines unchanged; new reservations use the new value | 0 changed deadlines | INV-06, FR-ADM-021 | Snapshot columns; versioned parameter sets |
 | QS-17 | Attacker obtains a full database dump | Data tier | No coordinates exist; phone numbers unreadable without the external key; codes not reversible | 0 plaintext phones, OTPs or coordinates in the dump | NFR-SEC-03, D-06 | Client snapping; envelope encryption; MACs |
 | QS-18 | Attacker posts crafted updates to the webhook | Notification | Rejected before any processing; security event | 100% rejected without valid secret | NFR-SEC-05 | Secret token; IP allow-list; token lookup |
-| QS-19 | Pharmacist receives a single-line broadcast | Telegram bot | Answer in ≤ 2 taps | Median ≤ 10 s from opening to accepted answer | NFR-USE-01 | Inline buttons; webhook reply with `answerCallbackQuery` |
+| QS-19 | Pharmacist receives a single-line broadcast | Staff dashboard, from a push alert on a phone (also Telegram) | Answer in ≤ 2 taps | Median ≤ 10 s from opening the alert to accepted answer | NFR-USE-01 | Alert opens the request card; answer buttons on the card |
 | QS-20 | On-call author → a broadcast is reported slow | Discovery, dispatcher, Telegram adapter; pilot | One trace shows submit → commit → every first-round send with its priority, wait in the bucket and Telegram outcome; timers and pharmacist answers appear as linked traces; no pharmacy or medicine identity in the trace | Cause located within 15 min; 100% of dispatch jobs carry trace context | NFR-OBS-05, NFR-OBS-06 | Context in job data; span links; manual Telegram span (ADR-0019) |
+| QS-21 | A national block starts: Telegram accepts sends but no pharmacist sees them; or a phone stops receiving pushes | Notification, normal load | Targets without evidence of arrival stop counting as working; pharmacies with no other target leave the eligible set; owner and on-call author are told | Operations alert ≤ 60 min after receipts stop during opening hours; no broadcast sent only to a target silent for more than `P-61` h | FR-NOT-015, NFR-OBS-03 | Delivery receipts; check alert at opening time; evidence, not send success |
+| QS-22 | A pharmacy cancels a confirmed hold 90 minutes after the request was opened | Discovery + Reservation | Request reopens; patient sees the other positive responses and reserves again | Patient notified ≤ 5 s; ≥ `P-63` min to act; the next reservation succeeds | FR-REQ-045 | `HOLDING` state; reopening in the same transaction |
+| QS-23 | A recall and 50 parallel reservations and listings for the same product; a suspension during 50 parallel reservations | Catalogue, Reservation, Redistribution | Either the command completes before the recall or suspension and is then handled by it, or it is refused | 0 deadlocks; 0 live listings of the recalled product; 0 active reservations at the suspended pharmacy in 1,000 runs | INV-19, INV-21, NFR-REL-05 | Global lock order; product first; re-check after the pharmacy lock |
 
 ### 15.3 Tactics by quality attribute
 
@@ -1722,7 +1779,7 @@ Six-part form: *source* → *stimulus* → *artefact* under *environment* → *r
 | Privacy | Minimise; hide (client snapping, encryption); separate (research store); aggregate (bands, suppression); by-construction types for third-party messages |
 | Modifiability | Hexagonal modules; ports for every external system; published contracts; dependency rules enforced in CI; feature flags; expand/contract migrations |
 | Testability | Pure domain code; injectable `Clock`; in-memory adapters; Testcontainers for real PostgreSQL; fake Telegram server; deterministic IDs in tests |
-| Usability | One-tap Telegram flows; visible state and deadlines (NFR-USE-05); RTL-first components; offline pickup code; localised problem messages |
+| Usability | Answer from an alert in two taps; visible state and deadlines (NFR-USE-05); RTL-first components; offline pickup code; localised problem messages |
 
 ### 15.4 Capacity and performance model
 
@@ -1741,7 +1798,9 @@ A 2-vCPU PostgreSQL instance sustains thousands of short write transactions per 
 
 At pilot volume (about one tenth of design load, AA-1) storage is a few gigabytes per year after retention.
 
-#### 15.4.2 Telegram throughput — the binding constraint
+#### 15.4.2 Telegram throughput — the binding constraint of the optional channel
+
+This section applies only if Telegram is enabled. Web Push has no comparable published global limit, and a design-peak minute (60 requests × 30 pharmacies × 2–3 devices) is about 60–90 sends per second, which one worker process can issue in parallel; the load test confirms this (SRS G1-07).
 
 Telegram's Bot FAQ advises staying under about one message per second in a single chat, notes that bots cannot send more than 20 messages per minute to a group, and gives a free bulk-broadcast budget of about 30 messages per second; higher rates require paid broadcasts, which need at least 100,000 Stars and 100,000 monthly active users — out of reach for the pilot. The dispatcher is therefore configured at 25 messages/s globally.
 
@@ -1756,20 +1815,20 @@ Each broadcast creates one message per target, and each message receives at most
 
 What happens in the design-peak burst: with 100 pharmacies, each receives about 18 broadcasts per minute and reaches the hourly individual-message cap `P-12` (20) after roughly a minute; after that it gets digests every `P-47` minutes (FR-NOT-030). The burst is therefore bounded at about 100 × 20 = 2,000 individual sends plus their edits. At 25 messages/s, first-ring sends (priority 1) drain in about 80 s and edits follow. Reservation alerts (priority 0) are unaffected. The dashboard path shows every broadcast within the NFR-PERF-01 budget throughout.
 
-**Conclusion (R-01).** NFR-PERF-01 as written (send calls issued p95 ≤ 5 s *at design load*, which includes the 60/min peak) cannot be guaranteed on Telegram's free tier when every request reaches 30 pharmacies, whatever the architecture, because the limit is Telegram's. It is met comfortably at pilot volume and at the design average. The architecture mitigates the peak (priorities, caps applied before enqueue, best-effort edits, a parallel dashboard channel) and SRS v0.2.0 splits NFR-PERF-01 into measurable targets that reflect the external limit (CR-02). Parameter `P-59` caps personal-chat targets per pharmacy, since τ multiplies load directly (CR-05).
+**Conclusion (R-01).** On Telegram's free tier, no architecture can issue every first-ring send within 5 s at the design peak, because the limit is Telegram's. For that reason NFR-PERF-01 sets separate targets (CR-02): 5 s for the dashboard, Web Push and reservation alerts at design load, and 5 s for Telegram only up to 20 messages/s, with a looser target at the peak. The first of these is met with a large margin at pilot volume and at the design average. At the peak, the worst case above drains in about 80 s, so the earlier target of 60 s contradicted this section; SRS v0.3.0 sets it to 90 s (CR-13). `P-59` caps personal-chat targets per pharmacy, since τ multiplies load directly (CR-05).
 
 #### 15.4.3 Latency budgets
 
 | Path | Budget breakdown (normal load) | Target |
 |---|---|---|
-| Submit → last Telegram send issued (QS-01) | Network to edge and origin ≈ 0.2 s; transaction (quota, eligibility, inserts) ≈ 0.05 s; job pickup via pg-boss low-latency delivery ≤ 0.5 s; 30 sends at 25/s ≈ 1.2 s | ≈ 2 s typical vs p95 ≤ 5 s |
+| Submit → last send issued, Telegram path (QS-01) | Network to edge and origin ≈ 0.2 s; transaction (quota, eligibility, inserts) ≈ 0.05 s; job pickup via pg-boss low-latency delivery ≤ 0.5 s; 30 sends at 25/s ≈ 1.2 s | ≈ 2 s typical vs p95 ≤ 5 s |
 | Staff answer → patient screen (QS-03) | Webhook transaction ≈ 0.05 s; `NOTIFY` + SSE ≈ 0.05 s; refetch ≈ 0.3 s | ≈ 0.5 s vs p95 ≤ 3 s |
 | Catalogue search (NFR-PERF-03) | Trigram index over 20,000 products: tens of milliseconds | p95 ≤ 300 ms server |
 | PWA first load (QS-15) | App shell + React + Mantine + router + query + i18n within 250 KB compressed; **MapLibre (~200 KB compressed on its own) is loaded only on the request-builder route**; fonts subset per script | LCP ≤ 3 s on Slow 4G |
 
 ### 15.5 Availability analysis
 
-The 99.5% monthly target allows about 3.6 hours of unplanned downtime per month. Telegram, SMS and push are *not* in the availability chain for core functions, because each degrades to the dashboard or existing sessions (NFR-REL-04).
+The 99.5% monthly target allows about 3.6 hours of unplanned downtime per month. Telegram, the code gateway and push are *not* in the availability chain for core functions, because each degrades to the dashboard or existing sessions (NFR-REL-04). In practice, though, a pharmacist who gets no alert does not answer, so alert delivery is monitored by evidence of arrival, not by send success (FR-NOT-015).
 
 | Component | Failure mode | Effect | Detection | Recovery | Expected time |
 |---|---|---|---|---|---|
@@ -1779,14 +1838,17 @@ The 99.5% monthly target allows about 3.6 hours of unplanned downtime per month.
 | PostgreSQL primary (with standby) | Host failure | Brief outage | Provider | Automatic failover | 1–2 min |
 | Cloudflare | Regional incident | Users cannot reach the service | External uptime check | Wait, or switch DNS to provider LB (runbook) | Minutes to hours |
 | Tunnel | Connector crash | None (two replicas) | Cloudflare health | Restart | Seconds |
-| Telegram | Outage / blocking | Staff use dashboard; alerts queued | Failure-rate alert (NFR-OBS-03) | Automatic retry; dashboard banner | — |
+| Telegram (if enabled) | Outage | Alerts continue by Web Push; Telegram sends queued | Failure-rate alert (NFR-OBS-03) | Automatic retry; dashboard banner | — |
+| Telegram (if enabled) | Blocked for users while the API works | Staff who rely on it see nothing, although every send succeeds | No staff actions for 60 min in opening hours (NFR-OBS-03); target silent for `P-61` h | Target stops counting as working; owner told to use the staff app | ≤ 60 min to detect |
+| Web Push | Service outage, or a phone suppresses alerts | Staff see requests only on an open dashboard | Missing receipts per service (aggregate) and per target | Retry; owner told; dashboard-only mode while a dashboard is connected (FR-PHA-038) | Per device: next check alert |
 | `LISTEN` connection (per API instance) | Silent drop | Dashboards on that instance stop updating while requests still succeed | Heartbeat age > 60 s (ADR-0019) | Readiness fails; platform replaces the instance; SSE clients reconnect | < 2 min |
 | Collector or telemetry backend | Outage | None for users; monitoring blind spot | Export-failure counter (daily digest); external uptime check still runs | Bounded queues drop data; restart Collector | — |
-| SMS gateway | Outage | New sign-ins blocked; existing sessions fine | Delivery-rate alert | Circuit breaker; provider switch | — |
+| Code gateway | One channel fails | None: the other channel is used | Delivery-rate alert per channel | Circuit breaker | Seconds |
+| Code gateway | Both channels fail | New sign-ins blocked, except with a passkey; existing sessions fine | Delivery-rate alert | Provider switch | — |
 | Object storage | Outage | Uploads and document views fail; core flows unaffected | Error rate | Wait | — |
 | Region | Total loss | Full outage | External check | Restore in another region from cross-region backups | < 4 h (RTO) |
 
-The single database is the dominant risk to the target (R-02). With a provider-managed instance and no standby, typical monthly availability is in the same range as the target, so the standby is the first budget item after the pilot starts; until then the rehearsed restore keeps RTO within 4 h.
+The single database is the dominant risk to the target (R-02). With a provider-managed instance and no standby, typical monthly availability is in the same range as the target, so a standby is required before the public launch (NFR-OPR-06, SRS G2-06). During the pilot the rehearsed restore keeps RTO within 4 h.
 
 ---
 
@@ -1838,6 +1900,8 @@ flowchart LR
 ```
 
 Why asynchronous sealing: computing the chain inside each business transaction would serialise every state change in the system on a single "chain head" row. Instead, the trigger only *inserts* (no contention), and a single sealer chains rows in the order it sees them committed — uncommitted rows are invisible to it, so a row from a slow transaction is simply sealed in a later batch with a higher chain position. INV-14 (one record per transition, same transaction) is met by the trigger; FR-AUD-004 (hash chaining and verification) by the sealer and verifier; tampering by a database superuser is detected because the anchors live outside the database.
+
+**Unlinking patients without breaking the chain.** Rows are never edited, so a patient's identity must not be in them in a form that lasts. For patient actors the trigger writes `HMAC(key_of_day, account_id)` instead of the account ID. The same patient has the same pseudonym within one day, which is enough to investigate abuse, and a different one the next day. Within `P-19` days an administrator can compute a known account's pseudonyms day by day; this read is itself audited. After `P-19` days the day's key is destroyed, so nobody can link the row to an account, while the hash chain, computed over the stored pseudonym, still verifies. The audit row points to a request ID, but by then the request no longer points to a patient (§10.8).
 
 ### 16.7 Caching
 
@@ -1952,11 +2016,12 @@ Branching, protection rules, commit format, versioning and the Definition of Don
 | SLI | Source | SLO | Alert (NFR-OBS-03) |
 |---|---|---|---|
 | Availability of patient and staff APIs | External uptime checks + 5xx rate | ≥ 99.5% monthly | Error rate > 2% for 5 min |
-| Broadcast dispatch latency (submit → dashboard; submit → Telegram send) | Histograms per priority | QS-01 / QS-02 targets | p95 > 10 s for 5 min |
-| Telegram send success | Delivery outcomes | ≥ 95% over 10 min | Failure rate > 5% over 10 min |
+| Broadcast dispatch latency (submit → dashboard; submit → send, per channel) | Histograms per priority | QS-01 / QS-02 targets | p95 > 10 s for 5 min |
+| Alert send success, per channel | Delivery outcomes | ≥ 95% over 10 min | Failure rate > 5% over 10 min |
+| Alert arrival, per channel | Push receipts; actions by linked staff in Telegram | Push: ≥ 95% of alerts have a receipt within 60 s | No receipts or actions for 60 min in opening hours while sends succeed (silent block, QS-21) |
 | Scheduler lag | Oldest overdue deadline; job queue age | ≤ 60 s | Lag > 2 min |
 | Queue depth per priority | pg-boss metrics | P0 empty within 10 s | P0 backlog > 0 for 1 min |
-| OTP funnel | Sends, deliveries, verifications | Delivery ≥ 90% | Volume > 3× trailing median, or delivery < 70% (AC-02) |
+| OTP funnel, per channel | Sends, deliveries, verifications | Delivery ≥ 95% within 60 s (SRS G2-10) | Volume > 3× trailing median, or delivery < 70% (AC-02) |
 | Backup and restore | Job outcomes | Daily success; monthly restore drill | Any failure |
 | Audit chain | Verifier result | Valid | Any mismatch |
 | Live-update path | `LISTEN` heartbeat age per API instance | ≤ 30 s | > 60 s → readiness fails (automatic); > 3 replacements in 1 h → page |
@@ -1987,7 +2052,8 @@ The `pg` instrumentation records parameterised SQL text, never parameter values.
 | Metric | Type, unit | Labels |
 |---|---|---|
 | `http.server.request.duration` | Histogram, s | `http.route`, method, status class |
-| `dawa.dispatch.duration` (submit → dashboard; submit → Telegram send) | Histogram, s | priority, channel |
+| `dawa.dispatch.duration` (submit → dashboard; submit → send) | Histogram, s | priority, channel |
+| `dawa.push.sends`, `dawa.push.receipts` | Counter | push service, priority, outcome |
 | `dawa.telegram.calls` | Counter | method, outcome, error code |
 | `dawa.telegram.bucket.wait` | Histogram, s | bucket (global, chat, group), priority |
 | `dawa.jobs.queue.depth` / `dawa.jobs.queue.oldest_age` | Gauge / gauge, s | queue, priority |
@@ -1996,7 +2062,7 @@ The `pg` instrumentation records parameterised SQL text, never parameter values.
 | `dawa.sse.connections` | Up-down counter | audience |
 | `db.client.connection.count` | Gauge | state |
 | `dawa.ratelimit.hits`, `dawa.security.events` | Counter | limiter / event type |
-| `dawa.otp.events` | Counter | stage (sent, delivered, verified) |
+| `dawa.otp.events` | Counter | channel, stage (sent, delivered, verified) |
 | `dawa.discovery.funnel` | Counter | stage (opened, broadcast, answered, reserved, collected) |
 | `dawa.telemetry.export_failures` | Counter | signal |
 
@@ -2008,11 +2074,11 @@ The `pg` instrumentation records parameterised SQL text, never parameter values.
 
 ### 18.3 Dashboards and runbooks
 
-Dashboards: *Overview* (availability, errors, latency), *Discovery funnel* (requests opened → broadcasts → answers → reservations → collections; an operational view only, since research results come from the research store), *Channels* (Telegram, push, SMS), *Jobs and timers*, *Security*. Runbooks (in `docs/runbooks/`): Telegram outage; SMS outage or pumping attack; database restore; region loss; secret rotation (bot token, keys, DB passwords); Cloudflare bypass; dispatcher stuck; audit chain mismatch; data subject request; incident response.
+Dashboards: *Overview* (availability, errors, latency), *Discovery funnel* (requests opened → broadcasts → answers → reservations → collections; an operational view only, since research results come from the research store), *Channels* (push, Telegram, codes), *Jobs and timers*, *Security*. Runbooks (in `docs/runbooks/`): alert channel outage or silent block; code channel outage or pumping attack; lost second factor and ownership recovery; medicine recall; suspected patient harm; service shutdown; database restore; region loss; secret rotation (bot token, keys, DB passwords); Cloudflare bypass; dispatcher stuck; audit chain mismatch; data subject request; incident response.
 
 ### 18.4 Operating with two people
 
-Alerts go to an operations Telegram group *and* e-mail (if Telegram is the failing component, e-mail still arrives). Only symptoms that need action page anyone; everything else goes into a daily digest. During the pilot, one author is on call per week with a documented hand-over. The architecture's simplicity (two process types, one database, no broker) is itself the main operational mitigation.
+Alerts go to e-mail and to a push-based on-call tool that does not depend on Telegram or on Dawa itself. Only symptoms that need action page anyone; everything else goes into a daily digest. During the pilot, one author is on call per week with a documented hand-over. The architecture's simplicity (two process types, one database, no broker) is itself the main operational mitigation.
 
 ---
 
@@ -2022,15 +2088,17 @@ Each step names the signal that would trigger it, so growth is driven by evidenc
 
 | Trigger (measured) | Next step | Effort |
 |---|---|---|
-| Database standby affordable / pilot starts | Add a managed hot standby with automatic failover | Configuration |
+| Pilot passed, public launch planned | Add a managed hot standby with automatic failover (required by SRS G2-06) | Configuration |
+| Push alerts prove unreliable on staff phones (QS-21, SRS G1-09) | Android app for staff with native push behind the same API, brought forward from R2 | Medium |
 | Pool exhaustion or > 4 instances per role | PgBouncer (transaction mode) for the API pool; keep a direct connection for `LISTEN` | Small |
 | Read load from dashboards and metrics > 40% of DB | Read replica for research aggregates and admin dashboards | Small |
 | SSE fan-out across many instances | Redis pub/sub or a managed push service as the fan-out layer, keeping the event schema | Medium |
 | Telegram budget regularly saturated | Smaller first ring with adaptive expansion; message batching per pharmacy; consider additional channels | Medium |
 | Native apps (R2) | Same `/v1` API with opaque bearer tokens; FCM/APNs adapter behind the push port (INV-20 applies) | Medium |
-| Additional staff channel (WhatsApp) | New adapter behind the channel port (QS-12) | Medium |
+| Additional staff alert channel (WhatsApp) | New adapter behind the channel port (QS-12) | Medium |
 | POS / stock integration | An "auto-responder" client that answers broadcasts through the staff API with a responder credential; leakage controls unchanged because answers stay per request (SRS §11) | Medium |
-| Several cities | Service-area partitioning in parameters and dashboards; same deployment | Small |
+| Several cities | Service-area partitioning in parameters and dashboards; same deployment. For federal Iraq also a new regulatory check, because the authorities differ | Small |
+| Another country | Jurisdiction settings: currency, time zone, control schedule, regulator, price rules, languages, data residency. In R1 these are fixed to the pilot (SRS §11) | Medium |
 | National scale or regulated data | Extract Notification as a service first (clean boundary, async already), then consider splitting core modules along existing schemas | Large |
 | Stronger query privacy research | Private information retrieval or anonymous credentials evaluated against the simulator baseline | Research |
 | Defence in depth for multi-tenant data | PostgreSQL row-level security on pharmacy-scoped tables using the existing `SET LOCAL` actor context | Medium |
@@ -2039,19 +2107,59 @@ Each step names the signal that would trigger it, so growth is driven by evidenc
 
 ## 20. Delivery roadmap
 
-The plan builds a *walking skeleton* first — a thin end-to-end slice deployed to staging — and then thickens it. Must-priority requirements come before Should and Could (C-06).
+This document describes the architecture of the public launch (R1-L). It is reached in steps, and SRS Appendix F says which requirement belongs to which step. Each step uses the same modules, database and invariants, so later steps add to earlier ones and do not replace them.
 
-| Phase | Weeks | Content | Exit criteria |
+### 20.1 Phases until submission
+
+The dates assume submission on 31 May 2027. The authors expect May or June; the exact date is not confirmed (TBD-20).
+
+| Phase | Dates (weeks) | Content | Exit criteria |
 |---|---|---|---|
-| 0 Skeleton | 2 | Monorepo, CI with all gates, IaC for staging, health endpoints, migrations framework, auth guard and policy skeleton, fake Telegram, logging and tracing | A request goes browser → edge → API → DB → SSE back on staging; pipeline green |
-| 1 Foundations | 4 | Identity (OTP, staff auth, TOTP, sessions), catalogue and search, pharmacy onboarding and verification, Telegram linking, parameters and flags | UC-01, 05, 11, 30–33, 50, 52, 53 pass acceptance tests |
-| 2 Discovery core | 5 | Requests, eligibility, broadcasts, dispatcher with priorities, responses (web and bot), SSE, timers and sweeper, expansion | QS-01, QS-03, QS-05, QS-06, QS-18 demonstrated; INV-01/02/05/07/25/26/30 tests green |
-| 3 Reservation and safety | 4 | Reservations, confirmation, pickup, cancellations, Web Push, quotas and caps, reports, flags, sanctions | QS-04, QS-09, QS-10 demonstrated; NFR-REL-05 tests green |
-| 4 Operations and research | 3 | Admin console, audit sealing and anchors, retention jobs, research exports and store, aggregate metrics, leakage simulator | Restore drill passed; first simulator results |
-| 5 Hardening | 3 | Load tests at design load, ASVS L2 checklist, ZAP, authorisation tests, DPIA, translation review, usability tests, runbooks | Pilot readiness gate below |
-| 6 Redistribution | 3–4 | B2B listings, offers, handover, disputes, wanted posts (behind the feature flag, A-07) | INV-10/12/13/19/24 tests green; can start after pilot launch |
+| 0 Prototype | 28 Dec – 10 Jan (2) | One flow with invented pharmacies: pick a medicine, ask, answer live, reserve, confirm, pickup code. Role picker, no real data, not public | Shown to the supervisor and 2–3 pharmacists; feedback written down |
+| 1 Foundations | 11 – 31 Jan (3) | Staging and CI, migrations, invitations and passkeys, catalogue import and search, pharmacy data and opening hours by script, push alerts with receipts | Push arrives on five phone brands, locked, overnight; a pharmacist can sign in on their own phone |
+| 2 Ask and answer | 1 – 21 Feb (3) | Requests, eligibility without location, broadcasts, answers and corrections, live updates, pause, check alert, deadlines and sweeper | QS-01, QS-03, QS-05, QS-19, QS-21 demonstrated; tests of INV-01, 02, 05, 07, 25, 30 green |
+| 3 Reserve and collect | 22 Feb – 14 Mar (3) | Reservations, confirmation, hold, pickup, cancellations, reopening, patient updates | QS-04, QS-09, QS-10, QS-22 demonstrated; NFR-REL-05 green |
+| 4 Study and safety | 15 – 28 Mar (2) | Quotas and answer cap (`abuse-policy`), consent, export script, status page, scripts for suspension, recall and deletion | One full rehearsal of the pilot on staging gives a clean export; **feature freeze on 28 March** |
+| 5 Hardening | 29 Mar – 18 Apr (3) | Security checks, load at twice the pilot peak, restore drill, usability tests, translations, runbooks, installation at pharmacies | SRS launch gate 1, except the soft start |
+| 6a Soft start | 19 – 25 Apr (1) | 3–5 pharmacies; the others are installed | No open serious problem; gate 1 signed |
+| 6b Pilot | 26 Apr – 9 May (2) | All pharmacies, at least 100 paired search tasks | SRS D-13 |
+| 7 Analysis and writing | 10 – 30 May (3) | Frozen analysis scripts, results, discussion | Submission |
 
-**Pilot readiness gate:** ethics approval (NFR-ETH-01); DPIA approved (NFR-PRIV-06); ASVS L2 checklist complete with no open high findings; restore drill within RTO; load test report; translations reviewed by native speakers and a pharmacist (NFR-LOC-05); runbooks rehearsed; hosting and residency decision recorded (TBD-04/07).
+**Checkpoint on 29 March.** The pilot goes ahead only with the ethics approval, the authority's written answer, 15 pharmacies and a working flow on staging. If one is missing, the pilot waits. If it cannot finish by the deadline, the report rests on the pre-pilot results of Chapter 4 and on usability tests with the working system (R-16).
+
+**Reserve.** If the deadline is the end of June, keep these dates and use June as reserve. Do not fill it with features. The plan assumes that both authors can work on it steadily; their own examinations are not included, because the dates are not known.
+
+**If a phase is late,** cut in this order: correction of answers, status page, third language of the interface (after asking the pilot pharmacies which two they need). Do not cut the gates, the consent, the push receipts or the tests of the invariants.
+
+**Work that does not wait for code.** Ethics approval, the written answer of the health authority and the recruitment of pharmacies depend on other people and can take weeks. They start before Phase 1.
+
+### 20.2 What the pilot leaves out of this architecture
+
+| Element | In the pilot | Why |
+|---|---|---|
+| Code gateway (WhatsApp, SMS) | Not used; invitations instead (FR-ACC-025) | Removes registration, cost and a data processor |
+| Telegram and its dispatcher | Not used | Optional (ADR-0020) |
+| Map, tiles, H3 cells, PostGIS queries | Not used; every open pilot pharmacy is asked | At most 30 pharmacies in one city, so distance does not decide who is asked. No patient location is collected |
+| Object storage for uploads, malware scanner | Not used | No uploads; licences are checked on paper |
+| Administration and research consoles | Scripts and one status page | Two users, who are the authors |
+| Research store | Export files, encrypted and access-limited to the authors (NFR-ETH-03) | One export at the end |
+| Audit hash chain and patient key destruction | Append-only audit records only; everything is deleted after the pilot | Short life of the data |
+| Tracing backend | Logs, metrics, alerts and error reports | Low volume |
+| Redistribution module (B2B) | Not built | D-11 |
+
+What remains is the patient PWA, the staff PWA, one image with the `api` and `worker` roles, PostgreSQL, the edge, and Web Push. The multi-line data model, guarded transitions, lock order, deadline timers and channel port are built as described here from Phase 1, because adding them later would mean rewriting the core.
+
+### 20.3 After the pilot: towards the public launch
+
+Order of work, each item because the next depends on it or because the public cannot be served without it. No dates are given, because they depend on the pilot result and on who continues the project.
+
+1. **Decide** from the pilot whether to continue (SRS G2-01). Change the design where the pilot showed it wrong.
+2. **Work without the authors:** phone sign-in and recovery (needs the code provider), self-registration, administration screens.
+3. **Work across the whole city:** location cells, radius and expansion, distance bands, map.
+4. **Serve real prescriptions:** several medicines per request, partial quantities, alternatives with their safety warnings.
+5. **Protect at scale:** no-show rule, review queue, retention jobs, audit chain, tracing, load at design volume.
+6. **SRS launch gate 2,** including legal entity, funding, support, standby database and external security test. Then the public launch in Sulaymaniyah.
+7. **Separately, when their conditions are met:** B2B (written confirmation of the authority), Telegram (if pharmacies ask for it), other cities, native apps.
 
 ---
 
@@ -2065,8 +2173,8 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 
 | ID | Risk | Scenario | Likelihood / impact | Mitigation | Owner |
 |---|---|---|---|---|---|
-| R-01 | Telegram's free-tier limits make NFR-PERF-01 unattainable at the design peak | QS-02 | M / M | Priorities, caps before enqueue, best-effort edits, dashboard channel; CR-02, CR-05; measure in load test with the fake Telegram's rate limiter | Authors |
-| R-02 | Single database instance is a single point of failure | QS-08 | M / H | Managed service, cross-region WAL, rehearsed restore, standby as first budget item | Authors |
+| R-01 | If Telegram is enabled, its free-tier limits delay sends at the design peak | QS-02 | M / L | Priorities, caps before enqueue, best-effort edits, dashboard channel; CR-02, CR-05; measure in load test with the fake Telegram's rate limiter | Authors |
+| R-02 | Single database instance is a single point of failure | QS-08 | M / H | Managed service, cross-region WAL, rehearsed restore, standby required before the public launch (SRS G2-06) | Authors |
 | R-03 | In-house authentication has a flaw | QS-10 | L / H | Standard primitives only, ASVS V6/V7 checklist, dual review, ZAP, authorisation tests | Authors |
 | R-04 | pg-boss maintenance stalls or a defect blocks progress | QS-01 | L / M | Jobs behind a `JobEnqueuer` port; Graphile Worker is a drop-in alternative on the same database | Authors |
 | R-05 | Hosting region becomes unavailable (conflict, provider failure) or violates residency rules | QS-08 | M / H | Cross-region backups, IaC, portable images; decision criteria in §12.4 | Authors + supervisor |
@@ -2074,11 +2182,18 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 | R-07 | Sybil accounts defeat quotas and leakage is higher than acceptable | QS-11 | M / M | Simulator quantifies; staff-linked controls; device signals (FR-ABU-006); results reported honestly in the thesis | Researchers |
 | R-08 | Web Push unavailable on older iOS or uninstalled PWAs | QS-03 | H / L | SSE on open page; in-app notices; install prompts; CR-10 | Authors |
 | R-09 | Patient bundle exceeds 250 KB (map library) | QS-15 | M / M | Lazy-load map route; FF-06 budget | Authors |
-| R-10 | OTP delivery to +964 unreliable or costly | — | M / H | Provider abstraction, delivery monitoring, Telegram Gateway fallback after privacy review (TBD-05) | Authors |
+| R-10 | Codes to +964 are unreliable, costly or not approved: SMS sender names must be registered per operator, and WhatsApp may require a registered business | — | M / H | Two channels behind one port, passkeys, delivery test per operator before the public launch (SRS G2-10), not needed for the pilot (SRS D-14); registration started early (TBD-05) | Authors |
 | R-11 | DPIA rejects TLS termination at Cloudflare | — | L / M | Provider load balancer fallback path already designed (§12.2) | Authors |
 | R-12 | Two-person team cannot sustain on-call during the pilot | — | M / M | Simple architecture, actionable alerts only, runbooks, weekly rotation | Authors |
 | R-13 | The operator's response table links answers to pharmacies, so over time it forms a partial stock map. That weakens the claim that pharmacies need not publish stock | QS-11 | M / M | Telemetry is kept out of this risk by design: no pharmacy identifiers or per-pharmacy outcomes in logs, traces or metrics (ADR-0019). Retention and access limits on the pharmacy link (SRS TBD-13); study codes in exports; no "who holds X" query (INV-11); stated in the threat model and thesis | Authors + supervisor |
-| R-14 | No telemetry backend meets the criteria (OTLP, EU region or TBD-07 residency, processor agreement, retention ≤ `P-60`, pilot volume in a free or low tier) | — | L / M | The Collector keeps the backend swappable; fallback is Collector → local Prometheus for metrics, with logs kept on the host for `P-60` days (TBD-14) |
+| R-14 | No telemetry backend meets the criteria (OTLP, EU region or TBD-07 residency, processor agreement, retention ≤ `P-60`, pilot volume in a free or low tier) | — | L / M | The Collector keeps the backend swappable; fallback is Collector → local Prometheus for metrics, with logs kept on the host for `P-60` days (TBD-14) | Authors |
+| R-15 | Telegram is blocked in the Kurdistan Region, as it is in federal Iraq since November 2026 | QS-21 | H / L | Not needed: Web Push is primary and Telegram optional (ADR-0020). Impact was high before this change | Authors |
+| R-16 | The pilot does not fit before submission: 16 weeks for the reduced build, by two people who also study | — | M / H | Reduced pilot (SRS Appendix F), feature freeze on 28 March, checkpoint on 29 March, June as reserve; the pre-pilot results of Chapter 4 stand on their own if the pilot moves | Authors + supervisor |
+| R-17 | The health authority refuses or does not answer. The Kurdistan health ministry has publicly warned against buying medicines online | — | M / H | Ask early and in writing, explain that nothing is sold or delivered (DR-02); no pilot without an answer (SRS G1-03) | Authors + supervisor |
+| R-18 | Too few pharmacies take part or answer, so requests fail and patients leave | — | M / H | Recruit in clusters so that one area is well covered; training; response-rate monitoring; coverage target before the public launch (TBD-19) | Authors |
+| R-19 | Web Push is delayed or suppressed by battery saving on some Android phones, or staff do not install the app | QS-21 | M / H | Receipts, check alert, repeated reservation alerts, device test at every pharmacy (SRS G1-09); staff Android app as fallback (§19) | Authors |
+| R-20 | No legal entity, funding or support after the pilot | — | M / H | Public launch blocked until solved (SRS G2-03…05); otherwise a planned shutdown (NFR-OPR-05) | Authors |
+| R-21 | The two-week pilot overstates success, because pharmacists are still curious, and invited patients are friendlier than the public | — | M / M | Soft-start data left out; daily trend reported; optional extension (SRS D-13); limitation stated in the report; no claim about long-term use | Authors |
 
 ### 21.3 Sensitivity points
 
@@ -2090,6 +2205,8 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 | SP-04 | pg-boss pickup interval / low-latency delivery | Dispatch latency vs database load | Tune in load test |
 | SP-05 | Sealer interval | Freshness of the audit chain vs load | 10 s is ample |
 | SP-06 | Session idle timeouts | Security vs staff convenience | Staff 12 h matches a shift |
+| SP-07 | `P-61` (evidence window of a target) | Missed requests vs pharmacies wrongly left out | Too short excludes quiet pharmacies, too long hides a block |
+| SP-08 | `P-63`, `P-66` (reopening) | Patient recovery after a failed hold vs length of a request | Chosen by judgement; review with pilot data |
 
 ### 21.4 Trade-offs
 
@@ -2098,10 +2215,12 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 | TO-01 | Privacy vs one-tap usability for Telegram content | Standard mode shows products and distance band, no patient data; minimal mode per pharmacy (D-03, TBD-02) |
 | TO-02 | Strong consistency vs availability | One database, strong consistency; a DB outage is a service outage, mitigated by managed HA later (R-02) |
 | TO-03 | Simplicity vs headroom | No Redis/broker; known next steps (§19) |
-| TO-04 | Security vs friction | TOTP mandatory only for Owner/Admin; Turnstile only on OTP and after failed logins |
+| TO-04 | Security vs friction | Second factor for all staff, but remembered per device for 30 days (`P-65`); patients may use a phone code alone (deviation in §13.12); Turnstile only on codes and after failed logins |
 | TO-05 | Latency vs resilience in hosting | European primary with cross-region backups recommended over Gulf regions (§12.4) |
 | TO-06 | Exact matching vs location privacy | Cell-centre distance; ≤ ~0.5 km error at the radius edge (§14.4) |
 | TO-07 | Asynchronous audit sealing vs immediate chain | Async sealing avoids global serialisation; integrity gap of ≤ 10 s before a row is chained |
+| TO-08 | Alert reach vs independence | Telegram was easier for pharmacists to start with, but a third party or a government can switch it off. Web Push needs an install step and is less reliable on some phones, but is ours to measure and fix (ADR-0020) |
+| TO-09 | Patient history vs privacy | 90 days, so a patient cannot look up older requests, and the operator cannot either (D-12) |
 
 ### 21.5 Non-risks
 
@@ -2115,7 +2234,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 
 ### 21.6 Change requests to the SRS
 
-These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23) and CR-12 in SRS v0.2.1 (2026-12-24). Supervisor approval is still required; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
+These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25). CR-25 and CR-27 choose the features of the first version, which the supervisor has left to the authors. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
 
 | ID | SRS item | Proposed change | Reason |
 |---|---|---|---|
@@ -2131,20 +2250,36 @@ These proposals keep the SRS and the architecture consistent. **Status:** CR-01�
 | CR-10 | OE-01, FR-NOT-020 | Note that Web Push on iOS needs iOS 16.4+ and a Home Screen install; otherwise in-app and SSE only | Platform limit (R-08) |
 | CR-11 | NFR-PERF-07, FR-REQ-043 | Make closure edits best-effort under load (correctness is guaranteed by the server rejecting stale buttons); keep response edits at p95 ≤ 5 s under normal load | Telegram budget priority |
 | CR-12 | NFR-OBS-01, §9.4, Appendix B, §5.2, TBD-07, TBD-13 | Trace ID as correlation ID; new NFR-OBS-05…09 (tracing across asynchronous boundaries, telemetry content, retention, non-blocking export, first-party client reports); new parameter `P-60` (telemetry retention, default 14 days); new IF-SW-07 and TBD-14 (telemetry backend) | ADR-0019 |
+| CR-13 | D-02, C-03, A-03, §5.7, FR-PHA-034…038, FR-NOT-014…016, NFR-PERF-01, NFR-USE-01, NFR-REL-04, `P-61`, `P-67` | Staff web app with Web Push becomes the primary channel; Telegram optional behind a flag; a target counts as working only on evidence of arrival; Telegram peak target 60 → 90 s | Telegram block (R-15); a blocked app accepts sends silently; the 60 s target contradicted §15.4.2 |
+| CR-14 | D-05, A-08, FR-ACC-002, INV-20, IF-SW-02, TBD-05, `P-62` | Codes by WhatsApp or SMS through one gateway | SMS alone is hard to set up in Iraq (R-10) |
+| CR-15 | FR-ACC-010, 011, 016…019, FR-PHA-039, NFR-SEC-13, `P-65` | Second factor or passkey for all staff; no reset by phone code alone; recovery codes; recovery with identity check; ownership recovery; passkeys for patients | ASVS v5.0.0-6.3.3, 6.4.3, 6.4.4, 6.6.1; INV-16 had no answer to a lost owner |
+| CR-16 | FR-ACC-015, `P-64` | Unlink history when a number returns after long inactivity | Reassigned numbers exposed medicine history (T-24) |
+| CR-17 | FR-REQ-040…045, FR-RSP-022, INV-06, INV-07, INV-29, §7.3.1, `P-63`, `P-66` | New state `HOLDING`; request reopens after a pharmacy fails a hold; FR-RSP-022 raised to Must | A hold (120 min) outlasts its request (60 min), so the promised fallback to other pharmacies was impossible |
+| CR-18 | INV-12, FR-B2B-029, FR-ADM-041, 042, 044, §7.3.5 | Quantity always returns to available, also on ended listings; `RESOLVED` counted; recalls reach active and recent reservations | Cancelling an offer on an ended listing violated INV-12 and would have been rejected by the database |
+| CR-19 | INV-21, FR-ADM-004, FR-PHA-010, §7.3.3 | Suspension, licence expiry and deactivation cancel pending and confirmed reservations and reopen the requests | INV-21 and §7.3.3 contradicted each other |
+| CR-20 | `P-18a`, D-12, FR-AUD-002, 003, 007, INV-31, §9.4 | Patient history 90 days (was 365); audit pseudonym keys destroyed after `P-19`; separate deletion role for audit | History outlived the patient link by 275 days; audit records could re-link patients for two years; no role could delete audit records |
+| CR-21 | D-10, FR-ACC-009, DR-21 | Adults only; requests for others allowed without collecting details | Consent of minors |
+| CR-22 | §6.1, NFR-SAF-01…03 | Hazard analysis, incident assessment, pharmacist check of the catalogue | No safety analysis existed |
+| CR-23 | §1.2, §12.5, D-11, NFR-OPR-01…06, TBD-15…20 | Release stages, launch gates, operation requirements; B2B off during the pilot | Needed to go live |
+| CR-24 | FR-RES-024, FR-NOT-016, DR-14 | Show packs already promised; repeat unanswered reservation alerts; price display off until price rules are confirmed | One pack could be promised twice; official price stickers |
+| CR-25 | §1.2, §1.3, Appendix F, §12.5 | Every functional requirement assigned to a stage; "Must" means the public launch; gates 1 and 2 refer to the assignment | The pilot was the whole of R1 without B2B, about 21 weeks of work |
+| CR-26 | D-13, NFR-CAP-01, TBD-15 | One soft-start week and two measured weeks instead of four weeks | Two weeks give nearly the same precision for the response rate; the number of paired tasks decides SQ1. Needs changes to objective O2 (Chapter 1) and Chapter 3 |
+| CR-27 | D-14, FR-ACC-025, TBD-05 | Pilot accounts by personal invitation, without patient phone numbers | Removes the code provider from the critical path and reduces personal data |
 
 ### 21.7 Review record
 
 | Check | Result |
 |---|---|
 | Every ASR in §2.4 has at least one scenario and an approach | Yes — §15.2 |
-| Every invariant has a named mechanism | Yes — §10.3 (30/30) |
-| Every external interface in SRS §10.2 has a design | Yes — §11 (IF-SW-01…06) |
+| Every invariant has a named mechanism | Yes — §10.3 (31/31) |
+| Every external interface in SRS §10.2 has a design | Yes — §11, §18.2 (IF-SW-01…07) |
 | Every constraint C-01…C-08 respected | Yes — §2.5 |
-| Security covers ASVS 5.0 chapters V1–V17 | Yes — §13.12 (V9, V10, V17 not applicable or limited) |
+| Security covers ASVS 5.0 chapters V1–V17 | Yes — §13.12 (V9, V10, V17 not applicable or limited; one documented deviation for patient sign-in) |
 | Privacy threats analysed (LINDDUN) and visibility documented | Yes — §14 |
-| Decisions recorded as ADRs | Yes — §22 (18 ADRs) |
-| Diagrams render and IDs resolve against the SRS | Checked by tooling before release of this version |
-| Open items needing the supervisor | Approval of CR-01…CR-11 (applied in SRS v0.2.0) and CR-12 (applied in SRS v0.2.1); TBD-04/07 hosting and residency; TBD-13 operator-side leakage; TBD-14 telemetry backend; independent ATAM review |
+| Decisions recorded as ADRs | Yes — §22 (21 ADRs) |
+| IDs resolve against the SRS | Checked by script for this version |
+| Database rules tried on a real PostgreSQL instance | **No.** The DDL and lock order were reviewed by reading only; they are proven in Phases 1–4 |
+| Open items needing the supervisor | Approval of CR-01…CR-24 (applied in the SRS); wording of objective O2 for the two-week pilot (CR-26); TBD-01 regulation; TBD-15 research scope; TBD-20 dates; TBD-04/07 hosting and residency; TBD-13 operator-side leakage; TBD-14 telemetry backend; independent ATAM review |
 
 ---
 
@@ -2173,6 +2308,8 @@ Full records are in [`adr/`](adr/README.md), in MADR format.
 | [0017](adr/0017-research-store-shared-abuse-policy.md) | Separate research store and a shared abuse-policy package for the simulator | Proposed |
 | [0018](adr/0018-edge-hosting-self-hosted-tiles.md) | Cloudflare edge with tunnel, self-hosted map tiles, and hosting criteria | Proposed |
 | [0019](adr/0019-observability-opentelemetry-privacy-bounded.md) | Privacy-bounded observability: OpenTelemetry through a Collector, Sentry for errors only | Proposed |
+| [0020](adr/0020-staff-web-push-primary-channel.md) | Staff web app with Web Push as the primary alert channel; Telegram optional | Proposed |
+| [0021](adr/0021-sign-in-codes-passkeys-recovery.md) | Sign-in codes by WhatsApp or SMS, passkeys, and account recovery | Proposed |
 
 ADR-0001 is accepted; the others are *Proposed* until the supervisor review in §21.1, after which each becomes *Accepted* (or is revised) by PR.
 
@@ -2207,7 +2344,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.2.1, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.4.0, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.
