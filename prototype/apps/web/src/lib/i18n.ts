@@ -31,6 +31,14 @@ export async function startI18n(): Promise<void> {
       interpolation: { escapeValue: false },
     })
   applyToPage(language)
+
+  // The demo page shows several screens at once. All of them follow one language choice.
+  window.addEventListener('storage', ({ key, newValue }) => {
+    if (key === STORAGE_KEY && isLanguage(newValue)) {
+      applyToPage(newValue)
+      void i18next.changeLanguage(newValue)
+    }
+  })
 }
 
 export interface Texts {

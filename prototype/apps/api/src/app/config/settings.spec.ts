@@ -13,6 +13,11 @@ describe('settings', () => {
     expect(settings.dataDir).toMatch(/prototype\/\.data\/database$/u)
   })
 
+  it('can keep the data in memory, for tests', () => {
+    expect(readSettings({ DATA_DIR: 'memory' }).dataDir).toBeUndefined()
+    expect(readSettings({ DATA_DIR: '/tmp/x' }).dataDir).toBe('/tmp/x')
+  })
+
   it('rejects a port that is not a number', () => {
     expect(() => readSettings({ PORT: 'abc' })).toThrow('PORT')
   })

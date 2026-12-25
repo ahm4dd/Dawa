@@ -23,10 +23,10 @@ export function Page({ title, connected, wide = false, children }: PageProps): R
           {t('app.demo')}
         </Text>
       </Box>
-      <Container size={wide ? 'xl' : 'xs'} py="md" component="main">
-        <Stack gap="md">
+      <Container {...(wide ? { fluid: true } : { size: 'xs' })} py="md" component="main">
+        <Stack gap="lg">
           <Group justify="space-between" wrap="nowrap">
-            <Title order={1} size="h3">
+            <Title order={1} size="h4">
               {title}
             </Title>
             <NativeSelect
