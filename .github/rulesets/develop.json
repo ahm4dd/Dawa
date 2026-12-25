@@ -58,6 +58,10 @@
           {
             "context": "API tests (PostgreSQL 18 and embedded)",
             "integration_id": 15368
+          },
+          {
+            "context": "Browser tests (three languages)",
+            "integration_id": 15368
           }
         ]
       }

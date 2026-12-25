@@ -10,7 +10,9 @@ export async function assertPortIsFree(port: number, host: string): Promise<void
     probe.once('error', (error: NodeJS.ErrnoException) => {
       reject(
         error.code === 'EADDRINUSE'
-          ? new Error(`Port ${port} is in use. Is the demo already running? Or choose another PORT.`)
+          ? new Error(
+              `Port ${port} is in use. Is the demo already running? Or choose another PORT.`,
+            )
           : error,
       )
     })

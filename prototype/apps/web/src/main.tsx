@@ -1,6 +1,6 @@
 import '@fontsource-variable/noto-sans-arabic'
 import '@mantine/core/styles.css'
-import { createTheme, DirectionProvider, MantineProvider } from '@mantine/core'
+import { Button, createTheme, DirectionProvider, MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
@@ -13,7 +13,17 @@ const theme = createTheme({
   primaryColor: 'cyan',
   primaryShade: 9,
   defaultRadius: 'md',
-  fontFamily: "system-ui, 'Noto Sans Arabic Variable', sans-serif",
+  // Our own font first, so that every phone shows the same letters and widths.
+  fontFamily: "'Noto Sans Arabic Variable', system-ui, sans-serif",
+  components: {
+    // Long words wrap instead of being cut off.
+    Button: Button.extend({
+      styles: {
+        root: { height: 'auto', minHeight: 'var(--button-height)', paddingBlock: 4 },
+        label: { whiteSpace: 'normal', textAlign: 'center' },
+      },
+    }),
+  },
 })
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
 
