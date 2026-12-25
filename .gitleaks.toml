@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Citation keys in the bibliography export look like API keys"
+paths = ['''^docs/references\.ris$''']

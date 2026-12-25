@@ -1,5 +1,24 @@
 # Private working notes for the researchers (not part of the thesis)
 RESEARCH-GUIDE.md
 
+# Local reference copy of oNo500/nestjs-boilerplate; read it, never import it
+nestjs-boilerplate/
+
 # Python bytecode
 __pycache__/
+
+# Node
+node_modules/
+dist/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# Local settings and data
+.env
+.env.local
+.data/
+
+# Browser tests
+playwright-report/
+test-results/

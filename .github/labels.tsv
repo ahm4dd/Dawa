@@ -1,0 +1,24 @@
+type: feature	1d76db	New behaviour
+type: bug	d73a4a	Behaviour differs from the SRS or an ADR
+type: docs	0075ca	Documents only
+type: chore	c5def5	Tooling, configuration, dependencies
+type: requirement	5319e7	Change to a requirement in the SRS
+type: epic	3e4b9e	Large piece of work, split into issues
+module: catalogue	bfd4f2	Medicines (FR-CAT)
+module: pharmacy	bfd4f2	Pharmacies and staff (FR-PHA)
+module: request	bfd4f2	Requests and answers (FR-REQ, FR-RSP)
+module: reservation	bfd4f2	Reservations and pickup (FR-RES)
+module: notification	bfd4f2	Alerts (FR-NOT)
+module: account	bfd4f2	Sign-in and accounts (FR-ACC)
+module: research	bfd4f2	Study, consent, export (FR-RSH)
+module: web	bfd4f2	User interface and languages
+module: repo	bfd4f2	Repository, CI, standards
+priority: P0	b60205	A guarantee the design relies on is broken
+priority: P1	d93f0b	Needed for the current stage
+priority: P2	fbca04	Improvement for the current stage
+priority: P3	0e8a16	Nice to have
+stage: prototype	c2e0c6	Demo with invented data
+stage: pilot	c2e0c6	R1-P, SRS Appendix F
+stage: launch	c2e0c6	R1-L, SRS Appendix F
+stage: later	c2e0c6	Optional or after R1
+status: blocked	000000	Waiting for a person or another issue
