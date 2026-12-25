@@ -1,0 +1,31 @@
+name: Requirement change
+description: A change to the SRS (NFR-ORG-08).
+labels: ['type: requirement']
+body:
+  - type: input
+    id: ids
+    attributes:
+      label: Requirement IDs
+      placeholder: FR-REQ-012, P-03
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Current text and proposed text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What we learned, and from whom.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Stage in Appendix F, chapters of the report, and who has to agree.
+    validations:
+      required: true

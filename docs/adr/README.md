@@ -25,6 +25,8 @@ Decisions for Dawa, in [MADR](https://adr.github.io/madr/) format (ADR-0001). Ea
 | [0019](0019-observability-opentelemetry-privacy-bounded.md) | Privacy-bounded observability: OpenTelemetry through a Collector, Sentry for errors only | Proposed |
 | [0020](0020-staff-web-push-primary-channel.md) | Staff web app with Web Push as the primary alert channel; Telegram optional | Proposed |
 | [0021](0021-sign-in-codes-passkeys-recovery.md) | Sign-in codes by WhatsApp or SMS, passkeys, and account recovery | Proposed |
+| [0022](0022-toolchain-oxlint-dependabot.md) | oxlint, oxfmt, Dependabot and CI-side commit checks | Proposed |
+| [0023](0023-prototype-folder-embedded-postgresql.md) | Prototype in its own folder, with embedded PostgreSQL | Proposed |
 
 ## Template
 

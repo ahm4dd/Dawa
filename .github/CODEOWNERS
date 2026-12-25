@@ -1,0 +1,4 @@
+# Any one listed owner can approve. The last matching pattern wins.
+# SRS NFR-ORG-12: security-sensitive paths need both authors to read the change;
+# GitHub can only require one approval, so the pull request template asks for the second.
+*       @ahm4dd @lawand2233

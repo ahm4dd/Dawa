@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.3.0 (draft for supervisor review) |
+| Version | 0.3.1 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-25 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.4.0 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.4.1 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -22,6 +22,7 @@
 | 0.1.2 | 2026-12-24 | A. E. Tariq, L. B. Taha | Observability made precise (ADR-0019): server-generated trace IDs, trace propagation through jobs, `NOTIFY` and Telegram callbacks; telemetry content policy (no secrets, medicine or pharmacy identifiers); Collector and backend criteria; Sentry for errors only; telemetry retention `P-60`; `LISTEN` heartbeat; telemetry added to §14.2, threats T-12/T-23 and risks R-13/R-14; CR-12 |
 | 0.2.0 | 2026-12-25 | A. E. Tariq, L. B. Taha | Design review, CR-13…CR-24. Staff Web Push first, Telegram optional (ADR-0020); sign-in codes by WhatsApp or SMS, passkeys, account recovery (ADR-0021). Corrected: failed holds after expiry, quantity balance on ended listings, lock order for recalls and suspensions, audit deletion role, audit pseudonym keys (ADR-0016), server requests to push endpoints. New risks R-15…R-20, scenarios QS-21…QS-23, threats T-24…T-26; roadmap reordered; launch gates moved to SRS §12.5 |
 | 0.3.0 | 2026-12-25 | A. E. Tariq, L. B. Taha | Roadmap rebuilt around the release plan in SRS Appendix F: small prototype, reduced pilot in 16 weeks, two measured pilot weeks; §20.2 lists which containers and services the pilot leaves out (CR-25…CR-27) |
+| 0.3.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | Toolchain (ADR-0022) and prototype folder with embedded PostgreSQL (ADR-0023); CR-28 |
 
 ### How to read this document
 
@@ -77,7 +78,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.4.0 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.4.1 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -601,7 +602,7 @@ The apps sit behind sign-in, so server-side rendering brings no SEO benefit whil
 |---|---|---|---|
 | Runtime | Node.js | **26 LTS** (Active LTS since October 2026; end of life April 2029). Node 24 LTS is the fallback if a dependency lags. | Server runtime |
 | Language | TypeScript | Latest stable; `strict: true`, `noUncheckedIndexedAccess` | All code (C-01) |
-| Server framework | NestJS + Fastify adapter | Latest stable major at Sprint 1, then minor/patch via Renovate | HTTP, DI, modules, guards |
+| Server framework | NestJS + Fastify adapter | Latest stable major at Sprint 1, then minor/patch via Dependabot | HTTP, DI, modules, guards |
 | Validation and contracts | zod | Latest stable | Shared request/response schemas; OpenAPI generation |
 | Persistence | Drizzle ORM + drizzle-kit; node-postgres (`pg`) driver | Latest stable | Typed SQL, migrations |
 | Database | PostgreSQL | **18** | System of record |
@@ -627,12 +628,12 @@ The apps sit behind sign-in, so server-side rendering brings no SEO benefit whil
 | QR | `qrcode` (render), `@zxing/browser` (scan) | Latest stable | Pickup code (FR-RES-005, IF-HW-02) |
 | Monorepo | pnpm workspaces + Turborepo | Latest stable | Builds, caching |
 | Testing | Vitest, Testcontainers (`postgis/postgis` image), fast-check, Supertest, Playwright, k6, axe-core, OWASP ZAP | Latest stable | §17.3 |
-| Quality gates | ESLint (typescript-eslint), Prettier, dependency-cruiser, commitlint, Husky | Latest stable | NFR-MNT-04, NFR-ORG-04 |
-| Supply chain | Renovate, OSV-Scanner, Trivy, gitleaks, Syft (CycloneDX SBOM), cosign (optional) | Latest stable | NFR-SEC-07/08 |
+| Quality gates | oxlint, oxfmt, dependency-cruiser, convention check in CI (ADR-0022) | Latest stable | NFR-MNT-04, NFR-ORG-04 |
+| Supply chain | Dependabot, OSV-Scanner, Trivy, gitleaks, Syft (CycloneDX SBOM), cosign (optional) | Latest stable | NFR-SEC-07/08 |
 | Containers | Distroless or `node:26-slim` base, non-root user | Pinned by digest | NFR-PORT-04 |
 | Edge | Cloudflare (DNS, CDN, WAF, rate limiting, Turnstile, Access) | Service | §12.3 |
 
-All versions are pinned by the lockfile and image digest. Renovate opens grouped weekly PRs; security updates are merged within the NFR-SEC-08 windows (critical ≤ 7 days, high ≤ 30 days).
+All versions are pinned by the lockfile and image digest. Dependabot opens grouped monthly PRs; security updates are merged within the NFR-SEC-08 windows (critical ≤ 7 days, high ≤ 30 days).
 
 ### 8.4 Technologies deliberately not used in R1
 
@@ -1464,7 +1465,7 @@ Likelihood (L) and impact (I) are rated H/M/L *after* the listed mitigations; th
 | T-19 | API | **E** — mass assignment raises role or changes protected fields | `zod.strict()` schemas reject unknown fields; role and protected-field changes only through dedicated commands with policies | L / H |
 | T-20 | Database access | **E** — SQL injection | Parameterised queries only; lint rule bans `sql.raw()` with interpolated values; least-privilege roles limit blast radius | L / H |
 | T-21 | Uploads | **E/I** — malicious file, metadata leakage | Quarantine → sniff → re-encode → scan → private bucket; signed short-lived GET; EXIF stripped (§11.5) | L / M |
-| T-22 | Build pipeline | **E/T** — compromised dependency or CI action | Lockfile with integrity, Renovate review, OSV/Trivy scans, actions pinned by commit SHA, OIDC to cloud (no long-lived keys), SBOM per image | M / H |
+| T-22 | Build pipeline | **E/T** — compromised dependency or CI action | Lockfile with integrity, Dependabot review, OSV/Trivy scans, actions pinned by commit SHA, OIDC to cloud (no long-lived keys), SBOM per image | M / H |
 | T-23 | Bot token | **S/I** — token leaked from a log, a repository, or telemetry (Bot API URLs contain the token, and HTTP client spans and error breadcrumbs record URLs) | Secrets manager only; gitleaks in CI and pre-commit; automatic outbound span suppressed for `api.telegram.org` and replaced by a manual span without the URL; breadcrumb scrubbing; CI redaction test with a sentinel token (ADR-0019); rotation runbook (revoke via BotFather, update secret, re-register webhook) | L / H |
 | T-24 | Patient account | **I** — the new holder of a reassigned number sees the previous holder's medicine history | History is unlinked at an OTP sign-in after `P-64` inactive days (FR-ACC-015); history limited to `P-18a` | L / H |
 | T-25 | Account recovery | **S/E** — an attacker talks support into resetting a staff second factor or transferring a pharmacy | Identity check as strict as at enrolment (FR-ACC-019); two administrators and documents for ownership (FR-PHA-039); all sessions revoked; every recovery audited and notified | L / H |
@@ -1570,7 +1571,7 @@ PostgreSQL row-level security was considered as an extra layer and **deferred**:
 
 ### 13.10 Secure development lifecycle and supply chain
 
-Threat model reviewed at each release (this section is its first version); security requirements traced to ASVS (§13.12); both authors review security-sensitive paths (NFR-ORG-12); CI runs gitleaks, OSV-Scanner, Trivy (filesystem and image), ESLint security rules, dependency-cruiser, and generates a CycloneDX SBOM per image; third-party GitHub Actions pinned to commit SHAs; deployment credentials obtained by GitHub OIDC federation, never stored; Renovate grouped updates reviewed weekly; a ZAP baseline scan runs against staging on every `develop` deploy and blocks the release on high findings (NFR-SEC-15).
+Threat model reviewed at each release (this section is its first version); security requirements traced to ASVS (§13.12); both authors review security-sensitive paths (NFR-ORG-12); CI runs gitleaks, OSV-Scanner, Trivy (filesystem and image), oxlint rules, dependency-cruiser, and generates a CycloneDX SBOM per image; third-party GitHub Actions pinned to commit SHAs; deployment credentials obtained by GitHub OIDC federation, never stored; Dependabot grouped updates reviewed monthly, security updates at once; a ZAP baseline scan runs against staging on every `develop` deploy and blocks the release on high findings (NFR-SEC-15).
 
 ### 13.11 Security monitoring and incident response
 
@@ -1952,7 +1953,7 @@ dawa/
 
 ### 17.2 Conventions
 
-TypeScript `strict` everywhere; ESLint (typescript-eslint, security and React rules) and Prettier with zero warnings (NFR-MNT-04); file and folder names in kebab-case; one command handler per use case named after it (`SubmitRequestHandler`); tests named after the requirement they verify (`INV-04 one holding reservation per line`, `FR-RES-010 lapses at confirm_by`) so that NFR-MNT-03 can be checked by a script; Conventional Commits with module scopes (NFR-ORG-04).
+TypeScript `strict` everywhere; oxlint and oxfmt with zero warnings (NFR-MNT-04); file and folder names in kebab-case; one command handler per use case named after it (`SubmitRequestHandler`); tests named after the requirement they verify (`INV-04 one holding reservation per line`, `FR-RES-010 lapses at confirm_by`) so that NFR-MNT-03 can be checked by a script; Conventional Commits with module scopes (NFR-ORG-04).
 
 ### 17.3 Testing strategy
 
@@ -1989,7 +1990,7 @@ Fitness functions are automated checks that keep the code faithful to this archi
 
 ```mermaid
 flowchart LR
-    PR["Pull request<br/>feat/42-…"] --> L["Install (frozen lockfile)<br/>lint, format, typecheck,<br/>commitlint"]
+    PR["Pull request<br/>feat/42-…"] --> L["Install (frozen lockfile)<br/>lint, format, typecheck,<br/>conventions"]
     L --> U["Unit tests<br/>+ coverage gates"]
     U --> I["Integration, invariant,<br/>concurrency tests<br/>(Testcontainers PostGIS)"]
     I --> F["Fitness functions<br/>FF-01…FF-08"]
@@ -2234,7 +2235,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 
 ### 21.6 Change requests to the SRS
 
-These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25). CR-25 and CR-27 choose the features of the first version, which the supervisor has left to the authors. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
+These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25) and CR-28 in SRS v0.4.1 (2026-12-26). CR-25 and CR-27 choose the features of the first version, which the supervisor has left to the authors. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
 
 | ID | SRS item | Proposed change | Reason |
 |---|---|---|---|
@@ -2265,6 +2266,7 @@ These proposals keep the SRS and the architecture consistent. **Status:** CR-01�
 | CR-25 | §1.2, §1.3, Appendix F, §12.5 | Every functional requirement assigned to a stage; "Must" means the public launch; gates 1 and 2 refer to the assignment | The pilot was the whole of R1 without B2B, about 21 weeks of work |
 | CR-26 | D-13, NFR-CAP-01, TBD-15 | One soft-start week and two measured weeks instead of four weeks | Two weeks give nearly the same precision for the response rate; the number of paired tasks decides SQ1. Needs changes to objective O2 (Chapter 1) and Chapter 3 |
 | CR-27 | D-14, FR-ACC-025, TBD-05 | Pilot accounts by personal invitation, without patient phone numbers | Removes the code provider from the critical path and reduces personal data |
+| CR-28 | NFR-ORG-03, NFR-ORG-04 | One author may merge a pull request without the second approval; more commit scopes; commit messages checked in CI only | Two people, one of whom may be away; scopes for code that belongs to no single module; ADR-0022 |
 
 ### 21.7 Review record
 
@@ -2310,6 +2312,8 @@ Full records are in [`adr/`](adr/README.md), in MADR format.
 | [0019](adr/0019-observability-opentelemetry-privacy-bounded.md) | Privacy-bounded observability: OpenTelemetry through a Collector, Sentry for errors only | Proposed |
 | [0020](adr/0020-staff-web-push-primary-channel.md) | Staff web app with Web Push as the primary alert channel; Telegram optional | Proposed |
 | [0021](adr/0021-sign-in-codes-passkeys-recovery.md) | Sign-in codes by WhatsApp or SMS, passkeys, and account recovery | Proposed |
+| [0022](adr/0022-toolchain-oxlint-dependabot.md) | oxlint, oxfmt, Dependabot and CI-side commit checks | Proposed |
+| [0023](adr/0023-prototype-folder-embedded-postgresql.md) | Prototype in its own folder, with embedded PostgreSQL | Proposed |
 
 ADR-0001 is accepted; the others are *Proposed* until the supervisor review in §21.1, after which each becomes *Accepted* (or is revised) by PR.
 
@@ -2344,7 +2348,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.4.0, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.4.1, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.
