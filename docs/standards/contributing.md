@@ -28,6 +28,8 @@ This page turns SRS §8.3 (NFR-ORG-01…12) into daily steps. The practices are 
 
 The rulesets ask for one approval from the other author. Ahmed can merge a pull request without it, because one person cannot approve their own work and the project must not stop when the other author is away. Direct pushes to `main` and `develop` are blocked for everyone. Whoever merges alone asks the other author to read the change afterwards.
 
+**The bypass also skips failed checks.** Before using it, run `gh pr checks <number>` and read the result. Never merge with a failed or running check. This happened once, in pull request 20.
+
 Changes to sign-in, audit or the research export are read by both authors **before** the merge (NFR-ORG-12).
 
 ## AI assistance
