@@ -6,6 +6,8 @@ const environment = z.object({
   NODE_ENV: z.string().default('development'),
   HOST: z.string().default('0.0.0.0'),
   PORT: z.coerce.number().int().min(0).max(65_535).default(4000),
+  /** `memory` forgets everything when the server stops. The browser tests use it. */
+  DATA_DIR: z.string().optional(),
   DATABASE_URL: z
     .string()
     .optional()
@@ -32,7 +34,7 @@ const inPrototype = (path: string): string =>
   fileURLToPath(new URL(`../../../../../${path}`, import.meta.url))
 
 export function readSettings(env: NodeJS.ProcessEnv): Settings {
-  const { NODE_ENV, HOST, PORT, DATABASE_URL } = environment.parse(env)
+  const { NODE_ENV, HOST, PORT, DATA_DIR, DATABASE_URL } = environment.parse(env)
   if (NODE_ENV === 'production') {
     throw new Error(
       'The prototype has no sign-in: anyone can choose any role. It must not run in production (ADR-0023).',
@@ -42,6 +44,6 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings {
     host: HOST,
     port: PORT,
     databaseUrl: DATABASE_URL,
-    dataDir: inPrototype('.data/database'),
+    dataDir: DATA_DIR === 'memory' ? undefined : (DATA_DIR ?? inPrototype('.data/database')),
   })
 }

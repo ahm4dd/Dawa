@@ -42,8 +42,9 @@ AI tools may help with code and documents. The person who opens the pull request
 | Conventions | Branch, title, commits and issue link |
 | Code | Lint, format, types, dependency rules, unit tests, build, no known high or critical vulnerability |
 | API tests | The same tests on PostgreSQL 18 and on the embedded database |
+| Browser tests | One patient and two pharmacies finish the flow at 360 px, in each language |
 
-The last two are skipped when a pull request changes only documents.
+The last three are skipped when a pull request changes only documents.
 
 ## Settings kept in the repository
 
