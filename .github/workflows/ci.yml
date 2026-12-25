@@ -53,3 +53,97 @@ jobs:
 
       - name: Documents agree with each other
         run: python3 .github/scripts/check-docs.py
+
+  changes:
+    name: Find changed parts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Pull requests that change only documents skip the code jobs. A skipped job counts as passed.
+      - id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          code=true
+          if git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null &&
+            git diff --quiet "$BASE_SHA...HEAD" -- prototype .github/workflows/ci.yml; then
+            code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  code:
+    name: Code (lint, types, dependencies, unit tests, build)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: prototype
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: prototype/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: prototype/.nvmrc
+          check-latest: true
+          cache: pnpm
+          cache-dependency-path: prototype/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm format:check
+      - name: Types, dependency rules, unit tests and build
+        run: pnpm turbo run typecheck deps test build
+      - name: Known vulnerabilities, high and critical (NFR-SEC-08)
+        run: pnpm audit --audit-level high
+
+  api:
+    name: API tests (PostgreSQL 18 and embedded)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: prototype
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: dawa
+          POSTGRES_PASSWORD: dawa
+          POSTGRES_DB: dawa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U dawa -d dawa"
+          --health-interval 2s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: prototype/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: prototype/.nvmrc
+          check-latest: true
+          cache: pnpm
+          cache-dependency-path: prototype/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: On the embedded database
+        run: pnpm test:api
+      - name: On PostgreSQL 18
+        env:
+          TEST_DATABASE_URL: postgres://dawa:dawa@localhost:5432/dawa
+        run: pnpm test:api

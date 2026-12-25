@@ -1,0 +1,78 @@
+// src/dependency-rules.spec.ts proves that every rule still fires, with one
+// deliberate violation per rule in dependency-fixtures/.
+
+/** Matches packages by their folder, or by their name if they cannot be resolved. */
+const pkg = (...names) => {
+  const any = names.join('|')
+  return `(^|/)node_modules/(${any})(/|$)|^(${any})(/|$)`
+}
+const DATABASE = [
+  pkg('@dawa/database', 'drizzle-orm', 'pg', '@electric-sql/pglite'),
+  '(^|/)packages/database/',
+]
+const CONTRACTS = [pkg('@dawa/contracts', 'zod'), '(^|/)packages/contracts/']
+const NOT_TESTS = '\\.spec\\.ts$'
+
+/** @type {import('dependency-cruiser').IConfiguration} */
+export default {
+  forbidden: [
+    {
+      name: 'no-circular',
+      severity: 'error',
+      comment: 'Files that need each other belong together or need a third one.',
+      from: {},
+      to: { circular: true },
+    },
+    {
+      name: 'module-boundary',
+      severity: 'error',
+      comment: 'A module uses another module only through its index.ts (SAD §17.1).',
+      from: { path: '^src/modules/([^/]+)/' },
+      to: {
+        path: '^src/modules/([^/]+)/',
+        pathNot: ['^src/modules/$1/', '^src/modules/[^/]+/index\\.ts$'],
+      },
+    },
+    {
+      name: 'platform-no-modules',
+      severity: 'error',
+      comment: 'app/ and shared-kernel/ serve the modules and do not know them.',
+      from: { path: '^src/(app|shared-kernel)/', pathNot: '^src/app/app\\.module\\.ts$' },
+      to: { path: '^src/modules/' },
+    },
+    {
+      name: 'domain-is-plain-typescript',
+      severity: 'error',
+      comment: 'Domain code uses only itself and the shared kernel: no NestJS, database or Node.',
+      from: { path: '^src/modules/[^/]+/domain/', pathNot: NOT_TESTS },
+      to: {
+        pathNot: ['^src/modules/$1/domain/', '^src/modules/[^/]+/domain/', '^src/shared-kernel/'],
+      },
+    },
+    {
+      name: 'database-only-in-infrastructure',
+      severity: 'error',
+      comment: 'Other layers use a repository, so rules can be read without SQL.',
+      from: { path: '^src/modules/[^/]+/(domain|application|interface)/' },
+      to: { path: DATABASE },
+    },
+    {
+      name: 'contracts-only-in-interface',
+      severity: 'error',
+      comment: 'The shape of the web API must not reach into the rules.',
+      from: { path: '^src/modules/[^/]+/(domain|application|infrastructure)/' },
+      to: { path: CONTRACTS },
+    },
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    preserveSymlinks: true,
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: 'tsconfig.json' },
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default', 'types'],
+      mainFields: ['main', 'types'],
+    },
+  },
+}

@@ -1,0 +1,116 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { mkdir } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+
+import * as schema from './schema/index.ts'
+
+import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
+
+const migrationsFolder = fileURLToPath(new URL('../migrations', import.meta.url))
+
+export type Executor = PgDatabase<PgQueryResultHKT, typeof schema>
+type Handler = (payload: string) => void
+export type StopListening = () => Promise<void>
+
+export interface DatabaseOptions {
+  /** A PostgreSQL server. Without it, the embedded database is used. */
+  readonly url?: string | undefined
+  /** Folder of the embedded database. Without it, data live in memory only. */
+  readonly dataDir?: string | undefined
+}
+
+/** What differs between the two databases. */
+interface Connection {
+  readonly kind: 'embedded' | 'postgresql'
+  readonly root: Executor
+  readonly listen: (channel: string, handler: Handler) => Promise<StopListening>
+  readonly close: () => Promise<void>
+}
+
+/** One database, whether it is embedded or a PostgreSQL server (ADR-0023). */
+export class Database {
+  readonly kind: Connection['kind']
+  readonly #connection: Connection
+  readonly #active = new AsyncLocalStorage<Executor>()
+
+  constructor(connection: Connection) {
+    this.kind = connection.kind
+    this.#connection = connection
+  }
+
+  /** The transaction this code runs in, or the plain connection outside one. */
+  get current(): Executor {
+    return this.#active.getStore() ?? this.#connection.root
+  }
+
+  /** Runs `work` in one transaction. A nested call joins the outer transaction. */
+  async transaction<T>(work: () => Promise<T>): Promise<T> {
+    if (this.#active.getStore()) return work()
+    return this.#connection.root.transaction(async (tx) => this.#active.run(tx, work))
+  }
+
+  /** Calls `handler` for every NOTIFY on `channel`, after the sender has committed. */
+  async listen(channel: string, handler: Handler): Promise<StopListening> {
+    return this.#connection.listen(channel, handler)
+  }
+
+  async close(): Promise<void> {
+    await this.#connection.close()
+  }
+}
+
+/** Opens the database and brings it to the newest migration. */
+export async function openDatabase(options: DatabaseOptions = {}): Promise<Database> {
+  return new Database(
+    options.url ? await connectToServer(options.url) : await openEmbedded(options.dataDir),
+  )
+}
+
+async function openEmbedded(dataDir?: string): Promise<Connection> {
+  const [{ PGlite }, { drizzle }, { migrate }] = await Promise.all([
+    import('@electric-sql/pglite'),
+    import('drizzle-orm/pglite'),
+    import('drizzle-orm/pglite/migrator'),
+  ])
+  if (dataDir) await mkdir(dataDir, { recursive: true })
+  const client = await PGlite.create(dataDir ?? 'memory://')
+  const root = drizzle(client, { schema, casing: 'snake_case' })
+  await migrate(root, { migrationsFolder })
+  return {
+    kind: 'embedded',
+    root,
+    listen: async (channel, handler) => client.listen(channel, handler),
+    close: async () => client.close(),
+  }
+}
+
+async function connectToServer(url: string): Promise<Connection> {
+  const [{ default: pg }, { drizzle }, { migrate }] = await Promise.all([
+    import('pg'),
+    import('drizzle-orm/node-postgres'),
+    import('drizzle-orm/node-postgres/migrator'),
+  ])
+  const pool = new pg.Pool({ connectionString: url, max: 10 })
+  // The server may close an idle connection; the pool then opens a new one.
+  pool.on('error', () => {})
+  const root = drizzle(pool, { schema, casing: 'snake_case' })
+  await migrate(root, { migrationsFolder })
+  return {
+    kind: 'postgresql',
+    root,
+    async listen(channel, handler) {
+      const client = new pg.Client({ connectionString: url })
+      await client.connect()
+      client.on('notification', (message) => {
+        if (message.channel === channel) handler(message.payload ?? '')
+      })
+      // Without this connection nobody gets live updates: stop loudly, do not go quiet.
+      client.on('error', (error) => {
+        throw error
+      })
+      await client.query(`LISTEN ${client.escapeIdentifier(channel)}`)
+      return async () => client.end()
+    },
+    close: async () => pool.end(),
+  }
+}
