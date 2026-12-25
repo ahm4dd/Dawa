@@ -10,7 +10,7 @@ This is the graduation research project of Ahmed Emad Tariq and Lawand Bestoon T
 |---|---|
 | [`docs/`](docs/README.md) | Report chapters, requirements (SRS), architecture (SAD), decisions (ADRs), [how we work](docs/standards/contributing.md) |
 | [`analysis/`](analysis/README.md) | Python scripts behind the results in Chapter 4 |
-| `prototype/` | All application code. Added by the next pull requests |
+| [`prototype/`](prototype/) | All application code |
 | `report/` | Word version of the report |
 
 ## Stages

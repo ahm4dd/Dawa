@@ -1,0 +1,76 @@
+packages:
+  - apps/*
+  - packages/*
+
+engineStrict: true
+
+# Supply-chain protection: nothing younger than 24 hours, no git or tarball
+# sub-dependencies, and only the listed packages may run install scripts.
+minimumReleaseAge: 1440
+blockExoticSubdeps: true
+strictDepBuilds: true
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
+  '@nestjs/core': false
+  '@tanstack/react-router': false
+
+# The only place with version numbers. Packages use "catalog:".
+catalog:
+  # Tools
+  turbo: ^2.11.14
+  oxlint: ^1.97.0
+  oxfmt: ^0.82.0
+  '@infra-x/code-quality': ^0.7.0
+  dependency-cruiser: ^18.9.1
+  # TypeScript 7 checks types (`tsc`). The TypeScript 6 API stays under its own
+  # name for tools that import it, such as the Nest CLI.
+  typescript: npm:@typescript/typescript6@^6.0.2
+  typescript7: npm:typescript@^7.0.2
+  '@types/node': ^26.6.11
+
+  # API
+  '@nestjs/common': ^12.6.3
+  '@nestjs/core': ^12.6.3
+  '@nestjs/platform-fastify': ^12.6.3
+  '@nestjs/testing': ^12.6.3
+  '@nestjs/cli': ^12.0.15
+  '@nestjs/schematics': ^12.0.17
+  fastify: ^5.12.0
+  '@fastify/static': ^10.1.10
+  reflect-metadata: ^0.2.2
+  rxjs: ^7.8.2
+  zod: ^4.6.7
+  '@swc/cli': ^0.8.2
+  '@swc/core': ^1.16.30
+  unplugin-swc: ^2.0.0
+
+  # Database
+  drizzle-orm: ~0.45.4
+  '@electric-sql/pglite': ^0.6.0
+  pg: ^8.23.1
+  '@types/pg': ^8.23.1
+
+  # Web
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  '@types/react': ^19.3.3
+  '@types/react-dom': ^19.3.0
+  '@mantine/core': ^9.9.0
+  '@mantine/hooks': ^9.9.0
+  '@tanstack/react-query': ^5.108.7
+  '@tanstack/react-router': ^1.150.0
+  i18next: ^27.0.0
+  react-i18next: ^18.0.0
+  i18next-icu: ^2.7.0
+  intl-messageformat: ^12.0.0
+  '@fontsource-variable/noto-sans-arabic': ^5.2.0
+  qrcode: ^1.5.4
+  '@types/qrcode': ^1.5.6
+  vite: ^8.4.2
+  '@vitejs/plugin-react': ^6.3.1
+
+  # Tests
+  vitest: ^5.1.2
+  '@vitest/coverage-v8': ^5.1.2
+  '@playwright/test': 1.66.0

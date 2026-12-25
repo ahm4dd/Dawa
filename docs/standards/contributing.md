@@ -40,8 +40,10 @@ AI tools may help with code and documents. The person who opens the pull request
 |---|---|
 | Standards | No secrets in the history; workflows are valid; the convention checker works; SRS, SAD and ADRs agree and every functional requirement has one stage |
 | Conventions | Branch, title, commits and issue link |
+| Code | Lint, format, types, dependency rules, unit tests, build, no known high or critical vulnerability |
+| API tests | The same tests on PostgreSQL 18 and on the embedded database |
 
-The code checks are added with the code.
+The last two are skipped when a pull request changes only documents.
 
 ## Settings kept in the repository
 

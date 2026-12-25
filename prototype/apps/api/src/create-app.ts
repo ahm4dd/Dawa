@@ -1,0 +1,52 @@
+import { access } from 'node:fs/promises'
+import { join } from 'node:path'
+
+import fastifyStatic from '@fastify/static'
+import { NestFactory } from '@nestjs/core'
+import { FastifyAdapter } from '@nestjs/platform-fastify'
+
+import { AppModule } from '@/app/app.module.js'
+
+import type { Settings } from '@/app/config/settings.js'
+import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+
+/** Everything may come only from this server; the demo page shows the other pages in frames. */
+const SECURITY_HEADERS = {
+  'content-security-policy':
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+}
+
+export async function createApp(settings: Settings): Promise<NestFastifyApplication> {
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule.with(settings),
+    new FastifyAdapter({ bodyLimit: 16 * 1024, forceCloseConnections: true }),
+    { logger: ['error', 'warn'], abortOnError: false },
+  )
+  app.enableShutdownHooks()
+  const server = app.getHttpAdapter().getInstance()
+  server.addHook('onRequest', async (_request, reply) => {
+    reply.headers(SECURITY_HEADERS)
+  })
+  await serveWebApp(app, settings.webRoot)
+  return app
+}
+
+/** The built web app and the API share one address, so a phone needs only one link. */
+async function serveWebApp(app: NestFastifyApplication, webRoot: string): Promise<void> {
+  const built = await access(join(webRoot, 'index.html')).then(
+    () => true,
+    () => false,
+  )
+  if (!built) return
+  const server = app.getHttpAdapter().getInstance()
+  await server.register(fastifyStatic, { root: webRoot, wildcard: false })
+  // Pages exist only in the browser, so every other address gets the same file.
+  server.get('/*', async (request, reply) => {
+    if (request.url.startsWith('/v1/')) {
+      return reply.callNotFound()
+    }
+    return reply.sendFile('index.html')
+  })
+}
