@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.4.1 (draft for supervisor review) |
+| Version | 0.4.2 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-25 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -25,6 +25,7 @@
 | 0.3.0 | 2026-12-25 | A. E. Tariq, L. B. Taha | Design review (change requests CR-13…CR-24 in SAD §21.6, pending supervisor approval). **Channels:** staff web app with its own push alerts is the primary staff channel, Telegram is optional (D-02). **Sign-in:** codes by WhatsApp or SMS, passkeys, second factor for all staff, account recovery, protection against recycled numbers. **Corrections:** failed holds after the request closes (`HOLDING` state), quantity balance on ended listings (INV-12), suspension rules (INV-21), history and pseudonymisation period aligned at 90 days, audit records no longer re-link patients. **Launch:** release stages, adult-only use, hazard analysis (§6.1), operations requirements (§8.1.10), launch gates (§12.5), new TBD-15…20 |
 | 0.4.0 | 2026-12-25 | A. E. Tariq, L. B. Taha | Release plan (CR-25…CR-27; the supervisor has left the choice of features to the authors): Appendix F assigns every functional requirement to the prototype, the pilot, the public launch or later. Pilot shortened from four weeks to one soft-start week plus two measured weeks (D-13). Pilot patients and staff join by personal invitation, without phone numbers (D-14, FR-ACC-025). "Must" now means required for the public launch |
 | 0.4.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | Development process matched to the repository (CR-28): merge without the second approval in NFR-ORG-03, more commit scopes and checks in CI only in NFR-ORG-04 |
+| 0.4.2 | 2026-12-26 | A. E. Tariq, L. B. Taha | Prototype scope as the authors confirmed it (CR-29): closing and cancelling a request (FR-REQ-040) moves to the pilot; reduced forms of the prototype listed in F.3 |
 
 ### Approval
 
@@ -2009,15 +2010,15 @@ Each requirement appears once, at the first stage that needs it. Later stages in
 
 | Stage | Count | Requirements (`FR-<module>-nnn`) |
 |---|---|---|
-| Prototype | 21 | **REQ** 001, 002, 004, 012, 020, 040, 044 · **RSP** 001, 002, 004, 020, 023 · **RES** 001, 005…008, 011, 018, 019 · **NOT** 010 |
-| Pilot, built | 84 | **ACC** 006, 008…010, 013, 020, 024, 025 · **PHA** 005, 017, 020…023, 036…038 · **CAT** 001, 005, 008…012 · **REQ** 010, 011, 016, 022, 024, 041…043, 045 · **RSP** 005, 007, 009…013, 021, 022, 024, 025 · **RES** 002, 004, 009, 010, 012, 015, 017, 020…024 · **NOT** 001, 003…005, 011…016, 020, 021, 032 · **ABU** 001…004, 010…012 · **ADM** 008, 021 · **AUD** 001…003 · **RSH** 001…003 |
+| Prototype | 20 | **REQ** 001, 002, 004, 012, 020, 044 · **RSP** 001, 002, 004, 020, 023 · **RES** 001, 005…008, 011, 018, 019 · **NOT** 010 |
+| Pilot, built | 85 | **ACC** 006, 008…010, 013, 020, 024, 025 · **PHA** 005, 017, 020…023, 036…038 · **CAT** 001, 005, 008…012 · **REQ** 010, 011, 016, 022, 024, 040…043, 045 · **RSP** 005, 007, 009…013, 021, 022, 024, 025 · **RES** 002, 004, 009, 010, 012, 015, 017, 020…024 · **NOT** 001, 003…005, 011…016, 020, 021, 032 · **ABU** 001…004, 010…012 · **ADM** 008, 021 · **AUD** 001…003 · **RSH** 001…003 |
 | Pilot, by script or by hand | 53 | **ACC** 014, 019, 021…023 · **PHA** 001…004, 006, 008…010, 015, 016, 018, 030, 032, 033 · **CAT** 003, 004, 006, 007 · **ABU** 021, 030, 031, 033, 034, 040 · **ADM** 002…005, 007, 020, 022, 024, 030, 040, 042, 044 · **AUD** 005, 006 · **RSH** 004, 010…014, 020…023 |
 | Public launch | 51 | **ACC** 001…005, 011, 012, 015…018 · **PHA** 007, 019, 031, 039…041 · **CAT** 002, 014 · **REQ** 003, 005…008, 015, 021, 023, 030…033 · **RSP** 003, 006, 026 · **RES** 003, 014, 016 · **NOT** 022, 030, 031, 033 · **ABU** 005, 020, 032 · **ADM** 001, 006, 023 · **AUD** 004, 007 · **RSH** 015, 030 |
 | Later or optional | 53 | **ACC** 007 · **PHA** 034, 035, 042 · **CAT** 013, 020…022 · **REQ** 013, 014 · **RSP** 008 · **RES** 013 · **NOT** 002, 006…008 · **ABU** 006 · **ADM** 025, 041, 043 · **B2B** 001…012, 020…035, 040…044 |
 
 **By script or by hand** means that the result of the requirement must still be achieved in the pilot, but a tested script or a written procedure produces it instead of a screen. Scripts that change data run through the same commands as the application, so the invariants and the audit records still apply, and the other author reviews each run.
 
-### F.3 Reduced forms in the pilot
+### F.3 Reduced forms in the pilot and the prototype
 
 | Requirement | Reduced form in the pilot |
 |---|---|
@@ -2034,6 +2035,18 @@ Each requirement appears once, at the first stage that needs it. Later stages in
 | FR-ABU-003 | Same product within `P-08` minutes; location is not used |
 | FR-ACC-014 | The authors do not invite pharmacy staff as patients |
 | FR-AUD-006, INV-31 | All operational pilot data, audit records included, are deleted within `P-19` days after the pilot. Only the pseudonymised research export is kept |
+
+The prototype reduces these further:
+
+| Requirement | Reduced form in the prototype |
+|---|---|
+| FR-REQ-001, FR-REQ-020 | No sign-in; a role picker. All three demo pharmacies are asked |
+| FR-REQ-002, FR-REQ-004 | One of twelve medicines from a fixed list |
+| FR-REQ-012, FR-RES-006, FR-RES-008 | The deadlines are stored; nothing happens when they pass |
+| FR-RSP-004 | No distance, note, reference or remaining time |
+| FR-RES-007 | "Set aside" only. "Can't hold" comes with the pilot |
+| FR-RES-011 | Status and code; no countdown and no QR code of the pickup code |
+| FR-RES-019 | The full reserved quantity is collected |
 
 ### F.4 Quality requirements in the pilot
 

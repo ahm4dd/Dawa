@@ -10,8 +10,12 @@ This is the graduation research project of Ahmed Emad Tariq and Lawand Bestoon T
 |---|---|
 | [`docs/`](docs/README.md) | Report chapters, requirements (SRS), architecture (SAD), decisions (ADRs), [how we work](docs/standards/contributing.md) |
 | [`analysis/`](analysis/README.md) | Python scripts behind the results in Chapter 4 |
-| [`prototype/`](prototype/) | All application code |
+| [`prototype/`](prototype/README.md) | All application code |
 | `report/` | Word version of the report |
+
+## See the prototype
+
+With Node 26.15 and pnpm 12, in `prototype/`: `pnpm install`, then `pnpm demo`, then open <http://localhost:4000/demo>. The [prototype guide](prototype/README.md) has a two-minute script and explains how to use phones.
 
 ## Stages
 

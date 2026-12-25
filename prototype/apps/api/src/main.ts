@@ -8,5 +8,5 @@ const app = await createApp(settings)
 await app.listen(settings.port, settings.host)
 
 process.stdout.write(
-  `\n  Dawa prototype (invented data only)\n  Open http://localhost:${settings.port}\n\n`,
+  `\n  Dawa prototype (invented data only)\n  Open http://localhost:${settings.port}/demo\n\n`,
 )

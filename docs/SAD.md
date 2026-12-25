@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.3.1 (draft for supervisor review) |
+| Version | 0.3.2 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-25 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.4.1 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.4.2 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -23,6 +23,7 @@
 | 0.2.0 | 2026-12-25 | A. E. Tariq, L. B. Taha | Design review, CR-13…CR-24. Staff Web Push first, Telegram optional (ADR-0020); sign-in codes by WhatsApp or SMS, passkeys, account recovery (ADR-0021). Corrected: failed holds after expiry, quantity balance on ended listings, lock order for recalls and suspensions, audit deletion role, audit pseudonym keys (ADR-0016), server requests to push endpoints. New risks R-15…R-20, scenarios QS-21…QS-23, threats T-24…T-26; roadmap reordered; launch gates moved to SRS §12.5 |
 | 0.3.0 | 2026-12-25 | A. E. Tariq, L. B. Taha | Roadmap rebuilt around the release plan in SRS Appendix F: small prototype, reduced pilot in 16 weeks, two measured pilot weeks; §20.2 lists which containers and services the pilot leaves out (CR-25…CR-27) |
 | 0.3.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | Toolchain (ADR-0022) and prototype folder with embedded PostgreSQL (ADR-0023); CR-28 |
+| 0.3.2 | 2026-12-26 | A. E. Tariq, L. B. Taha | §20.1 lists where the prototype differs from this architecture; CR-29 |
 
 ### How to read this document
 
@@ -78,7 +79,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.4.1 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.4.2 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -2134,6 +2135,17 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 
 **Work that does not wait for code.** Ethics approval, the written answer of the health authority and the recruitment of pharmacies depend on other people and can take weeks. They start before Phase 1.
 
+**The prototype and this architecture.** The code in `prototype/` follows the module boundaries, the multi-line data model, the guarded transitions, the lock order and the live updates described here. The database enforces INV-02, 04, 05, 08, 15, 25 and 27 as in §10.3. It differs in the points below; each one must be closed in the phase named, before real people use the system.
+
+| Element | In the prototype | Closed in phase |
+|---|---|---|
+| Identity | A random ID in the browser; the pharmacy is part of the address | 1 |
+| Applications | One web application for all roles; one process with no worker | 1 |
+| `Idempotency-Key` (§10.5) | Not used. Buttons are disabled while a call runs, and constraints stop second answers and reservations, but a repeated request is possible | 2 |
+| Audit records (INV-14) | None | 2 |
+| Deadlines | Stored, not acted on | 2 and 3 |
+| Pickup code (INV-15) | Stored as plain text; wrong codes are not limited (`P-27`) | 3 |
+
 ### 20.2 What the pilot leaves out of this architecture
 
 | Element | In the pilot | Why |
@@ -2235,7 +2247,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 
 ### 21.6 Change requests to the SRS
 
-These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25) and CR-28 in SRS v0.4.1 (2026-12-26). CR-25 and CR-27 choose the features of the first version, which the supervisor has left to the authors. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
+These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1 and CR-29 in SRS v0.4.2 (both 2026-12-26). CR-25 and CR-27 choose the features of the first version, which the supervisor has left to the authors. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
 
 | ID | SRS item | Proposed change | Reason |
 |---|---|---|---|
@@ -2267,6 +2279,7 @@ These proposals keep the SRS and the architecture consistent. **Status:** CR-01�
 | CR-26 | D-13, NFR-CAP-01, TBD-15 | One soft-start week and two measured weeks instead of four weeks | Two weeks give nearly the same precision for the response rate; the number of paired tasks decides SQ1. Needs changes to objective O2 (Chapter 1) and Chapter 3 |
 | CR-27 | D-14, FR-ACC-025, TBD-05 | Pilot accounts by personal invitation, without patient phone numbers | Removes the code provider from the critical path and reduces personal data |
 | CR-28 | NFR-ORG-03, NFR-ORG-04 | One author may merge a pull request without the second approval; more commit scopes; commit messages checked in CI only | Two people, one of whom may be away; scopes for code that belongs to no single module; ADR-0022 |
+| CR-29 | SRS F.2, F.3 (FR-REQ-040, FR-RES-007) | Closing and cancelling a request moves from the prototype to the pilot; reduced forms of the prototype listed | The authors confirmed the exact prototype flow on 2026-12-26 |
 
 ### 21.7 Review record
 
@@ -2348,7 +2361,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.4.1, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.4.2, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.

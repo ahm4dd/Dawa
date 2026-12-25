@@ -1,0 +1,78 @@
+# Dawa prototype
+
+Shows one idea: a patient asks pharmacies for a medicine, they answer, the patient reserves it and collects it with a code. Everything in it is invented: the pharmacies, the patients and the requests.
+
+**It is not a real service.** There is no sign-in, so anyone who can open it can choose any role. Use it only on your own network, never with real people's data. It refuses to start with `NODE_ENV=production`.
+
+## Start
+
+You need Node 26.15 or newer and pnpm 12.
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm demo
+```
+
+Then open <http://localhost:4000/demo>. No Docker, database or internet is needed. Stop it with `Ctrl+C`. The data stay in `.data/`; **Reset demo** clears them.
+
+### With phones
+
+1. Connect the laptop and the phones to the same Wi-Fi.
+2. Scan the codes at the bottom of the demo page: one phone as the patient, others as pharmacies.
+
+If a phone cannot open the page:
+
+- University and café networks often block devices from reaching each other. Share a hotspot from one phone and connect the laptop and the other phones to it.
+- The page offers another address if the laptop has several. Try that one.
+- A firewall on the laptop may block port 4000.
+
+## Show it in two minutes
+
+| Step | Who                      | What to do                                             | What to say                                     |
+| ---- | ------------------------ | ------------------------------------------------------ | ----------------------------------------------- |
+| 1    | Patient                  | Choose _Insulin glargine_, 2 packs, **Ask pharmacies** | "Today I would phone or visit them one by one." |
+| 2    | Pharmacies               | The request appears by itself                          | "They see the medicine, not who is asking."     |
+| 3    | Pharmacy 1 and 2         | **Available**, **Not available**                       | "One tap. Nobody has to publish a stock list."  |
+| 4    | Patient                  | **Reserve**                                            | "Only I see who has it."                        |
+| 5    | Pharmacy 1               | **Set aside**                                          | "Now I know it is waiting for me."              |
+| 6    | Patient, then Pharmacy 1 | Read out the code. Type it, **Check**, **Collected**   | "The code works once, only at this pharmacy."   |
+
+Press **Reset demo** before the next person.
+
+Someone may ask why pharmacy 3 still sees the request. That is on purpose: other pharmacies must not find out that it was reserved elsewhere (FR-REQ-043).
+
+**With pharmacists:** let them finish the survey before they see the demo, or the demo changes their answers. Write down what they say, without names.
+
+## Not included
+
+Sign-in, searching, time limits, cancelling, "Can't hold", alerts on a locked phone, map, prices, administration, hosting. The deadlines are stored but nothing happens when they pass. [SRS Appendix F](../docs/SRS.md) says when each feature comes.
+
+The prototype does not show that the system is fast on a server, that alerts arrive, or that it is secure. The pilot has to show that.
+
+## Correct a translation
+
+All texts are in [`packages/i18n/src/messages.ts`](packages/i18n/src/messages.ts), with the three languages side by side. Change only the text between the quotes and keep the parts in `{braces}`. Then run `pnpm test`. Kurdish and Arabic are drafts until a native speaker and a pharmacist have read them.
+
+## For developers
+
+| Command             | What it does                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`          | Server on port 4000 and web app on <http://localhost:5173>, both reload on changes                           |
+| `pnpm check`        | Everything CI checks, except PostgreSQL 18 and the browser tests                                             |
+| `pnpm test:browser` | Browser tests. Needs `pnpm build` first, and once `pnpm --filter @dawa/web exec playwright install chromium` |
+| `pnpm format`       | Formats all files                                                                                            |
+
+To use real PostgreSQL, see [`docker-compose.yml`](docker-compose.yml).
+
+| Folder               | Content                                                                |
+| -------------------- | ---------------------------------------------------------------------- |
+| `apps/api`           | NestJS server. `modules/` holds the business code, `app/` the platform |
+| `apps/web`           | React app. `features/` has one folder per audience                     |
+| `packages/contracts` | Shapes of all requests and answers, used by both sides                 |
+| `packages/database`  | SQL migrations and the connection to either database                   |
+| `packages/i18n`      | All texts                                                              |
+
+Rules for working on it are in [`AGENTS.md`](../AGENTS.md) and [How we work](../docs/standards/contributing.md).

@@ -21,3 +21,9 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Wait until @nestjs/platform-fastify and i18next-icu accept the next major version.
+      - dependency-name: '@fastify/static'
+        update-types: ['version-update:semver-major']
+      - dependency-name: intl-messageformat
+        update-types: ['version-update:semver-major']
