@@ -63,7 +63,7 @@ catalog:
   i18next: ^27.0.0
   react-i18next: ^18.0.0
   i18next-icu: ^2.7.0
-  intl-messageformat: ^12.0.0
+  intl-messageformat: ^13.0.0
   '@fontsource-variable/noto-sans-arabic': ^5.2.0
   qrcode: ^1.5.4
   '@types/qrcode': ^1.5.6
