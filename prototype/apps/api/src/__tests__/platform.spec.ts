@@ -60,7 +60,7 @@ describe('platform', () => {
   })
 
   it('brings a database change to an open browser stream', async () => {
-    const stream = await openStream(`${server.url}/v1/live`)
+    const stream = await openStream(`${server.url}/v1/streams/public`)
     expect(await stream.next()).toBe('changed')
     await server.app.get(LiveService).publishToEveryone('reset')
     expect(await stream.next()).toBe('reset')

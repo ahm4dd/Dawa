@@ -19,7 +19,7 @@ export class ProblemFilter implements ExceptionFilter {
     const instance = `urn:uuid:${randomUUID()}`
     const known = describe(error)
     // The cause of an unexpected error stays in the log and never reaches the browser.
-    if (known.status >= 500) this.#logger.error(instance, error instanceof Error ? error.stack : '')
+    if (known.status >= 500) this.#logger.error(instance, reason(error))
     const body: Problem = {
       type: `https://dawa.example/problems/${known.code}`,
       title: known.code,
@@ -43,6 +43,12 @@ function describe(error: unknown): Known {
   if (status === 404) return { status, code: 'not-found' }
   if (status >= 400 && status < 500) return { status, code: 'request-invalid' }
   return { status: 500, code: 'unexpected' }
+}
+
+/** The database driver's own error, not the wrapper, whose text contains the query values. */
+function reason(error: unknown): string | undefined {
+  if (!(error instanceof Error)) return String(error)
+  return error.cause instanceof Error ? error.cause.stack : error.stack
 }
 
 /** Fastify puts the status on its own errors, for example for malformed JSON. */

@@ -50,6 +50,14 @@
           {
             "context": "Conventions (branch, title, commits, issue)",
             "integration_id": 15368
+          },
+          {
+            "context": "Code (lint, types, dependencies, unit tests, build)",
+            "integration_id": 15368
+          },
+          {
+            "context": "API tests (PostgreSQL 18 and embedded)",
+            "integration_id": 15368
           }
         ]
       }

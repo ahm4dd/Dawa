@@ -8,6 +8,13 @@
       "when": 1798200000000,
       "tag": "0000_catalogue_and_pharmacies",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798203600000,
+      "tag": "0001_requests_and_reservations",
+      "breakpoints": true
     }
   ]
 }

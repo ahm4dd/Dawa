@@ -19,11 +19,14 @@ export default defineConfig({
     'oxc/no-map-spread': 'off',
   },
   overrides: [
+    { files: ['**/__tests__/people.ts'], rules: { 'max-classes-per-file': 'off' } },
     {
       files: ['**/*.spec.ts'],
       rules: {
         // Tests start with the rule they prove, for example "INV-04 …".
         'vitest/prefer-lowercase-title': 'off',
+        // Counts `?.` and `??`, which strict array types need, as conditions.
+        'vitest/no-conditional-in-test': 'off',
       },
     },
     {

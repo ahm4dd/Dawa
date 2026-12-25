@@ -2,6 +2,7 @@ import { Database, openDatabase } from '@dawa/database'
 import { Global, Module } from '@nestjs/common'
 
 import { Settings } from '@/app/config/settings.js'
+import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type { OnApplicationShutdown } from '@nestjs/common'
 
@@ -14,8 +15,15 @@ import type { OnApplicationShutdown } from '@nestjs/common'
       useFactory: async (settings: Settings) =>
         openDatabase({ url: settings.databaseUrl, dataDir: settings.dataDir }),
     },
+    {
+      provide: Transactions,
+      inject: [Database],
+      useFactory: (database: Database): Transactions => ({
+        run: async (work) => database.transaction(work),
+      }),
+    },
   ],
-  exports: [Database],
+  exports: [Database, Transactions],
 })
 export class DatabaseModule implements OnApplicationShutdown {
   constructor(private readonly database: Database) {}

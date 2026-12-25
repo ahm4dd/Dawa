@@ -1,0 +1,42 @@
+import { integer, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+
+export const discovery = pgSchema('discovery')
+
+const time = () => timestamp({ withTimezone: true })
+
+export const request = discovery.table('request', {
+  id: uuid().primaryKey().defaultRandom(),
+  patientId: uuid().notNull(),
+  state: text({ enum: ['DRAFT', 'OPEN', 'SATISFIED'] })
+    .notNull()
+    .default('DRAFT'),
+  createdAt: time().notNull().defaultNow(),
+  submittedAt: time(),
+  expiresAt: time(),
+})
+
+export const requestLine = discovery.table('request_line', {
+  id: uuid().primaryKey().defaultRandom(),
+  requestId: uuid().notNull(),
+  productId: uuid().notNull(),
+  quantity: integer().notNull(),
+})
+
+export const broadcast = discovery.table('broadcast', {
+  id: uuid().primaryKey().defaultRandom(),
+  requestId: uuid().notNull(),
+  pharmacyId: uuid().notNull(),
+  createdAt: time().notNull().defaultNow(),
+  answerUntil: time().notNull(),
+})
+
+export const response = discovery.table('response', {
+  id: uuid().primaryKey().defaultRandom(),
+  requestId: uuid().notNull(),
+  requestLineId: uuid().notNull(),
+  pharmacyId: uuid().notNull(),
+  status: text({ enum: ['AVAILABLE', 'UNAVAILABLE'] }).notNull(),
+  quantity: integer(),
+  createdAt: time().notNull().defaultNow(),
+  supersededAt: time(),
+})

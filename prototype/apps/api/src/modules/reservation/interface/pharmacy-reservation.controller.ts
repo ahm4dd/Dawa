@@ -1,0 +1,56 @@
+import { pickupBody } from '@dawa/contracts'
+import { Controller, Get, HttpCode, Post } from '@nestjs/common'
+
+import { IdParam, JsonBody } from '@/app/http/input.js'
+import { ReservationService } from '@/modules/reservation/application/reservation.service.js'
+
+import type { Done, PharmacyReservation, Pickup, PickupBody } from '@dawa/contracts'
+
+@Controller('v1/pharmacies/:pharmacyId')
+export class PharmacyReservationController {
+  constructor(private readonly reservations: ReservationService) {}
+
+  @Get('reservations')
+  async list(@IdParam('pharmacyId') pharmacyId: string): Promise<PharmacyReservation[]> {
+    const views = await this.reservations.listForPharmacy(pharmacyId)
+    return views.map(({ id, medicine, packs, state, reservedAt }) => ({
+      id,
+      medicine,
+      packs,
+      state: state === 'CONFIRMED' ? 'confirmed' : 'pending',
+      reservedAt: reservedAt.toISOString(),
+    }))
+  }
+
+  @Post('reservations/:reservationId/confirm')
+  @HttpCode(200)
+  async confirm(
+    @IdParam('pharmacyId') pharmacyId: string,
+    @IdParam('reservationId') reservationId: string,
+  ): Promise<Done> {
+    await this.reservations.confirm(pharmacyId, reservationId)
+    return { done: true }
+  }
+
+  /** A POST, so that the code does not end up in an address or a log. */
+  @Post('pickup-lookup')
+  @HttpCode(200)
+  async lookUp(
+    @IdParam('pharmacyId') pharmacyId: string,
+    @JsonBody(pickupBody) body: PickupBody,
+  ): Promise<Pickup> {
+    const { id, medicine, packs } = await this.reservations.lookUp(pharmacyId, body.code)
+    return { reservationId: id, medicine, packs }
+  }
+
+  @Post('reservations/:reservationId/collect')
+  @HttpCode(200)
+  async collect(
+    @IdParam('pharmacyId') pharmacyId: string,
+    @IdParam('reservationId') reservationId: string,
+    @JsonBody(pickupBody) body: PickupBody,
+  ): Promise<Done> {
+    await this.reservations.collect(pharmacyId, reservationId, body.code)
+    return { done: true }
+  }
+}

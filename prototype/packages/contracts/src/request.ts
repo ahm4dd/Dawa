@@ -1,0 +1,44 @@
+import { medicine } from './medicine.ts'
+import { z } from './zod.ts'
+
+export const pharmacyRef = z.strictObject({ id: z.uuid(), number: z.int() })
+export const pharmacyList = z.array(pharmacyRef)
+export type PharmacyRef = z.infer<typeof pharmacyRef>
+
+/** P-23. */
+export const packs = z.int().min(1).max(10)
+
+/** The prototype asks for one medicine at a time (SRS Appendix F.1). */
+export const askBody = z.strictObject({ medicineId: z.uuid(), packs })
+export type AskBody = z.infer<typeof askBody>
+
+export const created = z.strictObject({ id: z.uuid() })
+export type Created = z.infer<typeof created>
+
+/** What the patient sees. Only positive answers name a pharmacy. */
+export const patientRequest = z.strictObject({
+  id: z.uuid(),
+  medicine,
+  packs,
+  askedAt: z.iso.datetime(),
+  progress: z.strictObject({ asked: z.int(), answered: z.int() }),
+  offers: z.array(z.strictObject({ pharmacy: pharmacyRef })),
+})
+export const patientRequestList = z.array(patientRequest)
+export type PatientRequest = z.infer<typeof patientRequest>
+
+export const answer = z.enum(['available', 'unavailable'])
+export type Answer = z.infer<typeof answer>
+export const answerBody = z.strictObject({ answer })
+export type AnswerBody = z.infer<typeof answerBody>
+
+/** What a pharmacy sees. INV-03: strict, so nothing about the patient can be added by accident. */
+export const pharmacyRequest = z.strictObject({
+  id: z.uuid(),
+  medicine,
+  packs,
+  askedAt: z.iso.datetime(),
+  answer: answer.nullable(),
+})
+export const pharmacyRequestList = z.array(pharmacyRequest)
+export type PharmacyRequest = z.infer<typeof pharmacyRequest>

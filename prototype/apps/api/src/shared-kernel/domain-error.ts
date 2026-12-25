@@ -1,8 +1,12 @@
-/** Every business error the server can return, with its HTTP status. */
+/** Every business error the server can return, with its HTTP status. The web app translates the code. */
 export const ERRORS = {
   'request-invalid': 400,
   'not-found': 404,
-  'action-not-allowed': 409,
+  'code-unknown': 404,
+  'already-answered': 409,
+  'already-reserved': 409,
+  'not-offered': 409,
+  'wrong-state': 409,
 } as const
 
 export type ErrorCode = keyof typeof ERRORS
