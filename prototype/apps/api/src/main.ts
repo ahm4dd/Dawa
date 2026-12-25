@@ -1,9 +1,11 @@
 import 'reflect-metadata'
+import { assertPortIsFree } from '@/app/config/port.js'
 import { readSettings } from '@/app/config/settings.js'
 
 import { createApp } from './create-app.js'
 
 const settings = readSettings(process.env)
+await assertPortIsFree(settings.port, settings.host)
 const app = await createApp(settings)
 await app.listen(settings.port, settings.host)
 
