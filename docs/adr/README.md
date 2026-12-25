@@ -23,6 +23,8 @@ Decisions for Dawa, in [MADR](https://adr.github.io/madr/) format (ADR-0001). Ea
 | [0017](0017-research-store-shared-abuse-policy.md) | Separate research store and a shared abuse-policy package for the simulator | Proposed |
 | [0018](0018-edge-hosting-self-hosted-tiles.md) | Cloudflare edge with tunnel, self-hosted map tiles, and hosting criteria | Proposed |
 | [0019](0019-observability-opentelemetry-privacy-bounded.md) | Privacy-bounded observability: OpenTelemetry through a Collector, Sentry for errors only | Proposed |
+| [0020](0020-staff-web-push-primary-channel.md) | Staff web app with Web Push as the primary alert channel; Telegram optional | Proposed |
+| [0021](0021-sign-in-codes-passkeys-recovery.md) | Sign-in codes by WhatsApp or SMS, passkeys, and account recovery | Proposed |
 
 ## Template
 

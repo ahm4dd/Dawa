@@ -22,7 +22,7 @@ SRS §7.1 lists 30 invariants that must hold under concurrency, retries and part
 
 ## Decision outcome
 
-**Chosen: option 1**, with the full mapping in SAD §10.3. Default isolation `READ COMMITTED`; explicit row locks in a fixed order (patient → request → reservation → offer → listing → pharmacy shared); every state change is a guarded `UPDATE … WHERE state = $from … RETURNING`. Invariants about *what crosses a boundary* (INV-03, INV-11, INV-13, INV-20) are enforced *by construction*: the types, views and schemas that cross the boundary have no field that could carry the forbidden data.
+**Chosen: option 1**, with the full mapping in SAD §10.3. Default isolation `READ COMMITTED`; explicit row locks in a fixed order (product → patient → request → reservation → offer → listing → pharmacy; details for products, recalls and suspensions in SAD §10.5); every state change is a guarded `UPDATE … WHERE state = $from … RETURNING`. Invariants about *what crosses a boundary* (INV-03, INV-11, INV-13, INV-20) are enforced *by construction*: the types, views and schemas that cross the boundary have no field that could carry the forbidden data.
 
 ### Consequences
 

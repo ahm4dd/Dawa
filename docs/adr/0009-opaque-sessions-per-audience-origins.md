@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-09
-- **Relates to:** NFR-SEC-10, NFR-SEC-13, FR-ACC-006, FR-PHA-032, ASVS V3/V7, SAD §13.6
+- **Relates to:** NFR-SEC-10, NFR-SEC-13, FR-ACC-006, FR-PHA-032, ASVS V3/V7, SAD §13.6, ADR-0021
 
 ## Context and problem statement
 
