@@ -12,7 +12,7 @@ import type { ReactNode } from 'react'
 
 export function StartPage(): ReactNode {
   const { t } = useTexts()
-  const { connected } = useLive('/v1/live')
+  const { connected } = useLive('/v1/streams/public')
   const medicines = useQuery({
     queryKey: ['medicines'],
     queryFn: async () => get('/v1/medicines', medicineList),

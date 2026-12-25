@@ -1,0 +1,94 @@
+import { randomInt } from 'node:crypto'
+
+import { Injectable } from '@nestjs/common'
+
+import { LiveService } from '@/app/live/live.service.js'
+import { RequestService } from '@/modules/discovery/index.js'
+import { ReservationRepository } from '@/modules/reservation/application/reservation.repository.js'
+import { createPickupCode, readPickupCode } from '@/modules/reservation/domain/pickup-code.js'
+import { DEADLINES, minutesAfter } from '@/shared-kernel/deadlines.js'
+import { DomainError } from '@/shared-kernel/domain-error.js'
+import { Transactions } from '@/shared-kernel/transactions.js'
+
+import type {
+  NewReservation,
+  PatientReservationView,
+  PharmacyReservationView,
+} from '@/modules/reservation/application/reservation.repository.js'
+
+const CODE_ATTEMPTS = 5
+
+@Injectable()
+export class ReservationService {
+  constructor(
+    private readonly reservations: ReservationRepository,
+    private readonly requests: RequestService,
+    private readonly transactions: Transactions,
+    private readonly live: LiveService,
+  ) {}
+
+  /** The patient reserves what one pharmacy has offered. */
+  async reserve(patientId: string, requestId: string, pharmacyId: string): Promise<string> {
+    return this.transactions.run(async () => {
+      const offers = await this.requests.takeOffers(requestId, patientId, pharmacyId)
+      const confirmBy = minutesAfter(new Date(), DEADLINES.confirm)
+      const id = await this.#createWithFreeCode({ requestId, patientId, pharmacyId, confirmBy })
+      await this.reservations.addLines(id, requestId, offers)
+      await this.#tell(patientId, pharmacyId)
+      return id
+    })
+  }
+
+  async listForPatient(patientId: string): Promise<PatientReservationView[]> {
+    return this.reservations.listForPatient(patientId)
+  }
+
+  async listForPharmacy(pharmacyId: string): Promise<PharmacyReservationView[]> {
+    return this.reservations.listActiveForPharmacy(pharmacyId)
+  }
+
+  /** The pharmacy has put the medicine aside. */
+  async confirm(pharmacyId: string, reservationId: string): Promise<void> {
+    await this.transactions.run(async () => {
+      const now = new Date()
+      const expiresAt = minutesAfter(now, DEADLINES.hold)
+      const patientId = await this.reservations.confirm(pharmacyId, reservationId, now, expiresAt)
+      if (!patientId) throw new DomainError('wrong-state', 'This reservation is not waiting')
+      await this.#tell(patientId, pharmacyId)
+    })
+  }
+
+  /** Finds the reservation that belongs to a code. The same answer for every kind of wrong code. */
+  async lookUp(pharmacyId: string, typed: string): Promise<PharmacyReservationView> {
+    const code = readPickupCode(typed)
+    const found = code && (await this.reservations.findByCode(pharmacyId, code))
+    if (!found) throw new DomainError('code-unknown', 'No confirmed reservation has this code here')
+    return found
+  }
+
+  /** The patient has the medicine. The code is needed again, so it works exactly once. */
+  async collect(pharmacyId: string, reservationId: string, typed: string): Promise<void> {
+    await this.transactions.run(async () => {
+      const code = readPickupCode(typed)
+      const patientId =
+        code && (await this.reservations.collect(pharmacyId, reservationId, code, new Date()))
+      if (!patientId) throw new DomainError('code-unknown', 'This code cannot be used here')
+      await this.#tell(patientId, pharmacyId)
+    })
+  }
+
+  async #createWithFreeCode(input: Omit<NewReservation, 'pickupCode'>): Promise<string> {
+    for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt += 1) {
+      const id = await this.reservations.create({
+        ...input,
+        pickupCode: createPickupCode(randomInt),
+      })
+      if (id) return id
+    }
+    throw new Error('No free pickup code found')
+  }
+
+  async #tell(patientId: string, pharmacyId: string): Promise<void> {
+    await this.live.publish([`patient:${patientId}`, `pharmacy:${pharmacyId}`])
+  }
+}

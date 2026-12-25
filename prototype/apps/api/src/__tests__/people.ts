@@ -1,0 +1,125 @@
+import { randomUUID } from 'node:crypto'
+
+import {
+  created,
+  done,
+  medicineList,
+  patientRequestList,
+  patientReservationList,
+  pharmacyList,
+  pharmacyRequestList,
+  pharmacyReservationList,
+  pickup,
+} from '@dawa/contracts'
+
+import type { TestServer } from './server.js'
+import type { Answer, Medicine, ZodType } from '@dawa/contracts'
+
+/** What came back: every answer is checked against the contract, as SAD §11.1 asks. */
+export interface Refusal {
+  readonly status: number
+  readonly code: string
+}
+
+type Headers = Record<string, string>
+
+class Caller {
+  constructor(
+    protected readonly server: TestServer,
+    private readonly headers: Headers = {},
+  ) {}
+
+  protected async get<T>(path: string, shape: ZodType<T>): Promise<T> {
+    const response = await fetch(this.server.url + path, { headers: this.headers })
+    return shape.parse(await response.json())
+  }
+
+  async send(path: string, body: unknown = {}): Promise<Response> {
+    return fetch(this.server.url + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...this.headers },
+      body: JSON.stringify(body),
+    })
+  }
+
+  protected async post<T>(path: string, body: unknown, shape: ZodType<T>): Promise<T> {
+    const response = await this.send(path, body)
+    const answer: unknown = await response.json()
+    if (!response.ok) throw new Error(JSON.stringify(answer))
+    return shape.parse(answer)
+  }
+}
+
+export class Patient extends Caller {
+  readonly id: string
+
+  constructor(server: TestServer) {
+    const id = randomUUID()
+    super(server, { 'x-demo-patient': id })
+    this.id = id
+  }
+
+  ask = async (medicine: Medicine, packs = 1): Promise<string> =>
+    (await this.post('/v1/requests', { medicineId: medicine.id, packs }, created)).id
+
+  requests = async () => this.get('/v1/requests', patientRequestList)
+
+  reserve = async (requestId: string, pharmacy: Pharmacy): Promise<string> =>
+    (await this.post('/v1/reservations', { requestId, pharmacyId: pharmacy.id }, created)).id
+
+  reservations = async () => this.get('/v1/reservations', patientReservationList)
+}
+
+export class Pharmacy extends Caller {
+  readonly path: string
+
+  constructor(
+    server: TestServer,
+    readonly id: string,
+  ) {
+    super(server)
+    this.path = `/v1/pharmacies/${id}`
+  }
+
+  board = async () => this.get(`${this.path}/broadcasts`, pharmacyRequestList)
+  reservations = async () => this.get(`${this.path}/reservations`, pharmacyReservationList)
+
+  /** Answers the newest request. */
+  answer = async (answer: Answer): Promise<void> => {
+    const [newest] = await this.board()
+    await this.post(`${this.path}/broadcasts/${newest?.id}/responses`, { answer }, done)
+  }
+
+  setAside = async (reservationId: string): Promise<void> => {
+    await this.post(`${this.path}/reservations/${reservationId}/confirm`, {}, done)
+  }
+
+  lookUp = async (code: string) => this.post(`${this.path}/pickup-lookup`, { code }, pickup)
+
+  collect = async (reservationId: string, code: string): Promise<void> => {
+    await this.post(`${this.path}/reservations/${reservationId}/collect`, { code }, done)
+  }
+}
+
+export async function refusal(response: Promise<Response> | Response): Promise<Refusal> {
+  const { status, code } = (await (await response).json()) as Refusal
+  return { status, code }
+}
+
+export async function sampleData(
+  server: TestServer,
+): Promise<{ medicines: Medicine[]; pharmacies: [Pharmacy, Pharmacy, Pharmacy] }> {
+  const read = async <T>(path: string, shape: ZodType<T>): Promise<T> =>
+    shape.parse(await (await fetch(server.url + path)).json())
+  const medicines = await read('/v1/medicines', medicineList)
+  const [one, two, three] = await read('/v1/pharmacies', pharmacyList)
+  if (!one || !two || !three) throw new Error('Expected three sample pharmacies')
+  return {
+    medicines,
+    pharmacies: [
+      new Pharmacy(server, one.id),
+      new Pharmacy(server, two.id),
+      new Pharmacy(server, three.id),
+    ],
+  }
+}

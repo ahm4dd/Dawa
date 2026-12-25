@@ -3,6 +3,9 @@ import { APP_FILTER } from '@nestjs/core'
 
 import { CatalogueModule } from '@/modules/catalogue/index.js'
 import { DemoModule } from '@/modules/demo/index.js'
+import { DiscoveryModule } from '@/modules/discovery/index.js'
+import { PharmacyModule } from '@/modules/pharmacy/index.js'
+import { ReservationModule } from '@/modules/reservation/index.js'
 
 import { SettingsModule } from './config/settings.module.js'
 import { DatabaseModule } from './database/database.module.js'
@@ -22,6 +25,9 @@ export class AppModule {
         DatabaseModule,
         LiveModule,
         CatalogueModule,
+        PharmacyModule,
+        DiscoveryModule,
+        ReservationModule,
         DemoModule,
       ],
       providers: [{ provide: APP_FILTER, useClass: ProblemFilter }],
