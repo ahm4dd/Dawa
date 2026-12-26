@@ -1,8 +1,10 @@
 import { Global, Module } from '@nestjs/common'
 
+import { CatalogueModule } from '@/modules/catalogue/index.js'
 import { DiscoveryModule } from '@/modules/discovery/index.js'
 import { OpenReservations, PharmacyModule } from '@/modules/pharmacy/index.js'
 
+import { ReservationViews } from './application/reservation-views.js'
 import { ReservationRepository } from './application/reservation.repository.js'
 import { ReservationService } from './application/reservation.service.js'
 import { DrizzleReservationRepository } from './infrastructure/drizzle-reservation.repository.js'
@@ -15,10 +17,11 @@ import { PharmacyReservationController } from './interface/pharmacy-reservation.
  */
 @Global()
 @Module({
-  imports: [DiscoveryModule, PharmacyModule],
+  imports: [CatalogueModule, DiscoveryModule, PharmacyModule],
   controllers: [PatientReservationController, PharmacyReservationController],
   providers: [
     ReservationService,
+    ReservationViews,
     { provide: ReservationRepository, useClass: DrizzleReservationRepository },
     { provide: OpenReservations, useExisting: ReservationService },
   ],

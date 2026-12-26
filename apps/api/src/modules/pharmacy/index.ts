@@ -7,6 +7,6 @@ export type { NewPharmacy, RegisteredPharmacy } from './application/licence.repo
 export { OpenReservations } from './application/open-reservations.js'
 export { REASONS } from './domain/licence.js'
 export { PharmacyDirectory } from './application/pharmacy-directory.js'
-export type { KnownPharmacy, OpenCard, PharmacyCard } from './application/pharmacy-directory.js'
+export type { KnownPharmacy, OpenCard } from './application/pharmacy-directory.js'
 export { toPharmacyDetails } from './interface/pharmacy-details.js'
 export { PharmacyModule } from './pharmacy.module.js'

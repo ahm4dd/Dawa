@@ -44,10 +44,10 @@ export abstract class PharmacyDirectory {
   abstract lockActive(pharmacyId: string): Promise<boolean>
   /** At this moment. After `lockActive`, that cannot change before the transaction ends (INV-28). */
   abstract isOpen(pharmacyId: string): Promise<boolean>
-  /** The current period and those of the coming week, for each of these pharmacies. */
-  abstract openings(
+  /** With the current period and those of the coming week, and whether it takes part (INV-21). */
+  abstract cards(
     pharmacyIds: readonly string[],
-  ): Promise<ReadonlyMap<string, readonly Opening[]>>
+  ): Promise<ReadonlyMap<string, OpenCard & { readonly isActive: boolean }>>
   abstract find(pharmacyId: string): Promise<OwnPharmacy | undefined>
   /** False if there is no such pharmacy. */
   abstract setPause(member: Member, pause: Pause): Promise<boolean>

@@ -1,1 +1,1 @@
-import '@dawa/database/identity'
+import '@dawa/database/catalogue'

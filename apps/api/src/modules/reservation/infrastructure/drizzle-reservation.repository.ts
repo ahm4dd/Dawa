@@ -1,6 +1,4 @@
 import { Database } from '@dawa/database'
-import { product } from '@dawa/database/catalogue'
-import { pharmacy, pharmacyCard } from '@dawa/database/pharmacy'
 import { reservation, reservationLine } from '@dawa/database/reservation'
 import { Injectable } from '@nestjs/common'
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
@@ -10,10 +8,10 @@ import type {
   DeclineReason,
   NewReservation,
   Owner,
-  PatientEndedView,
-  PatientReservationView,
-  PharmacyEndedView,
-  PharmacyReservationView,
+  PatientEndedRow,
+  PatientRow,
+  OverRow,
+  ActiveRow,
   ReservationRepository,
 } from '@/modules/reservation/application/reservation.repository.js'
 import type { Member } from '@/shared-kernel/actor.js'
@@ -32,16 +30,6 @@ const endedAt = sql<Date>`${reservation.endedAt}`.mapWith(reservation.endedAt)
 const overAt = sql<Date>`coalesce(${reservation.endedAt}, ${reservation.collectedAt})`.mapWith(
   reservation.endedAt,
 )
-
-const medicine = {
-  id: product.id,
-  name: product.name,
-  strength: product.strength,
-  form: product.form,
-  // Medicines from before the official list have none.
-  officialForm: sql<string>`coalesce(${product.officialForm}, '')`,
-  route: sql<string>`coalesce(${product.route}, '')`,
-}
 
 @Injectable()
 export class DrizzleReservationRepository implements ReservationRepository {
@@ -62,12 +50,12 @@ export class DrizzleReservationRepository implements ReservationRepository {
       .values(offers.map((offer) => ({ ...offer, reservationId, requestId })))
   }
 
-  async listForPatient(patientId: string): Promise<PatientReservationView[]> {
+  async listForPatient(patientId: string): Promise<PatientRow[]> {
     return this.database.current
       .select({
         id: reservation.id,
         requestId: reservation.requestId,
-        pharmacy: pharmacyCard,
+        pharmacyId: reservation.pharmacyId,
         state: stateIn(LIVE),
         pickupCode: reservation.pickupCode,
         reservedAt: reservation.createdAt,
@@ -75,47 +63,44 @@ export class DrizzleReservationRepository implements ReservationRepository {
         collectedAt: reservation.collectedAt,
       })
       .from(reservation)
-      .innerJoin(pharmacy, eq(pharmacy.id, reservation.pharmacyId))
       .where(and(eq(reservation.patientId, patientId), inArray(reservation.state, LIVE)))
       .orderBy(desc(reservation.createdAt))
       .limit(20)
   }
 
-  async listActiveForPharmacy(pharmacyId: string): Promise<PharmacyReservationView[]> {
+  async listActiveForPharmacy(pharmacyId: string): Promise<ActiveRow[]> {
     return this.#activeWhere(eq(reservation.pharmacyId, pharmacyId))
   }
 
-  async listEndedForPatient(patientId: string): Promise<PatientEndedView[]> {
+  async listEndedForPatient(patientId: string): Promise<PatientEndedRow[]> {
     return this.database.current
       .select({
         id: reservation.id,
         requestId: reservation.requestId,
-        pharmacy: { id: pharmacy.id, number: pharmacy.number },
+        pharmacyId: reservation.pharmacyId,
         state: stateIn(ENDED),
         reservedAt: reservation.createdAt,
         setAsideAt: reservation.confirmedAt,
         endedAt,
       })
       .from(reservation)
-      .innerJoin(pharmacy, eq(pharmacy.id, reservation.pharmacyId))
       .where(and(eq(reservation.patientId, patientId), inArray(reservation.state, ENDED)))
       .orderBy(desc(reservation.endedAt))
       .limit(20)
   }
 
   // Never select the patient, the request or the pickup code here (INV-03).
-  async listEndedForPharmacy(pharmacyId: string): Promise<PharmacyEndedView[]> {
+  async listEndedForPharmacy(pharmacyId: string): Promise<OverRow[]> {
     return this.database.current
       .select({
         id: reservation.id,
-        medicine,
+        medicineId: reservationLine.productId,
         packs: reservationLine.quantity,
         state: stateIn(OVER),
         endedAt: overAt,
       })
       .from(reservation)
       .innerJoin(reservationLine, eq(reservationLine.reservationId, reservation.id))
-      .innerJoin(product, eq(product.id, reservationLine.productId))
       .where(and(eq(reservation.pharmacyId, pharmacyId), inArray(reservation.state, OVER)))
       .orderBy(desc(overAt))
       .limit(20)
@@ -136,7 +121,7 @@ export class DrizzleReservationRepository implements ReservationRepository {
     return row?.requestId
   }
 
-  async findByCode(pharmacyId: string, code: string): Promise<PharmacyReservationView | undefined> {
+  async findByCode(pharmacyId: string, code: string): Promise<ActiveRow | undefined> {
     const [row] = await this.#activeWhere(
       and(
         eq(reservation.pharmacyId, pharmacyId),
@@ -241,18 +226,17 @@ export class DrizzleReservationRepository implements ReservationRepository {
   }
 
   // Never select the patient or the pickup code here (INV-03).
-  async #activeWhere(condition: SQL | undefined): Promise<PharmacyReservationView[]> {
+  async #activeWhere(condition: SQL | undefined): Promise<ActiveRow[]> {
     return this.database.current
       .select({
         id: reservation.id,
-        medicine,
+        medicineId: reservationLine.productId,
         packs: reservationLine.quantity,
         state: stateIn(ACTIVE),
         reservedAt: reservation.createdAt,
       })
       .from(reservation)
       .innerJoin(reservationLine, eq(reservationLine.reservationId, reservation.id))
-      .innerJoin(product, eq(product.id, reservationLine.productId))
       .where(and(inArray(reservation.state, ACTIVE), condition))
       .orderBy(asc(reservation.createdAt))
   }

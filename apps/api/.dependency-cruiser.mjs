@@ -22,8 +22,6 @@ const CONTEXT_MAP = {
   reservation: ['identity', 'catalogue', 'pharmacy', 'discovery'],
 }
 const tables = (module) => `(^|/)database/src/schema/${module}\\.ts$`
-/** These read tables of others since the prototype (issue 69). Do not add to them. */
-const READS_OTHERS = ['discovery', 'reservation']
 const NOT_TESTS = '\\.spec\\.ts$'
 
 /** @type {import('dependency-cruiser').IConfiguration} */
@@ -83,18 +81,8 @@ export default {
       name: 'own-tables-only',
       severity: 'error',
       comment: 'Only a module itself reads and writes its tables (SAD §7.3). SQL text is not seen.',
-      from: { path: `^src/modules/(?!(?:demo|${READS_OTHERS.join('|')})/)([^/]+)/` },
+      from: { path: `^src/modules/(?!demo/)([^/]+)/` },
       to: { path: tables('[^/]+'), pathNot: tables('$1') },
-    },
-    {
-      name: 'own-tables-only',
-      severity: 'error',
-      comment: 'The known exceptions: tables of the catalogue and of pharmacies (issue 69).',
-      from: { path: `^src/modules/(${READS_OTHERS.join('|')})/` },
-      to: {
-        path: tables('[^/]+'),
-        pathNot: ['$1', 'catalogue', 'pharmacy'].map((each) => tables(each)),
-      },
     },
     {
       name: 'sign-in-package-behind-ports',

@@ -3,6 +3,7 @@ import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
 import { Allow, PatientId } from '@/app/access/allow.js'
 import { IdParam, JsonBody } from '@/app/http/input.js'
+import { RequestViews } from '@/modules/discovery/application/request-views.js'
 import { RequestService } from '@/modules/discovery/application/request.service.js'
 import { toPharmacyDetails } from '@/modules/pharmacy/index.js'
 
@@ -11,7 +12,10 @@ import type { AskBody, Created, Done, PatientRequest } from '@dawa/contracts'
 @Controller('v1/requests')
 @Allow('requests.manage')
 export class PatientRequestController {
-  constructor(private readonly requests: RequestService) {}
+  constructor(
+    private readonly requests: RequestService,
+    private readonly views: RequestViews,
+  ) {}
 
   @Post()
   async ask(@PatientId() patientId: string, @JsonBody(askBody) body: AskBody): Promise<Created> {
@@ -20,7 +24,7 @@ export class PatientRequestController {
 
   @Get()
   async list(@PatientId() patientId: string): Promise<PatientRequest[]> {
-    const views = await this.requests.listForPatient(patientId)
+    const views = await this.views.listForPatient(patientId)
     return views.map((view) => ({
       id: view.id,
       medicine: view.medicine,

@@ -9,7 +9,7 @@ import { daysLeft } from './drizzle-licence.repository.js'
 
 import type {
   KnownPharmacy,
-  Opening,
+  OpenCard,
   OwnPharmacy,
   PharmacyDirectory,
 } from '@/modules/pharmacy/application/pharmacy-directory.js'
@@ -63,19 +63,24 @@ export class DrizzlePharmacyDirectory implements PharmacyDirectory {
     return found.length > 0
   }
 
-  async openings(pharmacyIds: readonly string[]): Promise<ReadonlyMap<string, readonly Opening[]>> {
+  async cards(
+    pharmacyIds: readonly string[],
+  ): Promise<ReadonlyMap<string, OpenCard & { readonly isActive: boolean }>> {
     if (pharmacyIds.length === 0) return new Map()
     const rows = await this.database.current
-      .select({ id, openings: openingsNow })
+      .select({ ...pharmacyCard, isActive: pharmacyIsActive, openings: openingsNow })
       .from(pharmacy)
       .where(inArray(id, [...new Set(pharmacyIds)]))
     return new Map(
       rows.map((row) => [
         row.id,
-        row.openings.map(({ from, until }) => ({
-          from: from === null ? null : new Date(from),
-          until: until === null ? null : new Date(until),
-        })),
+        {
+          ...row,
+          openings: row.openings.map(({ from, until }) => ({
+            from: from === null ? null : new Date(from),
+            until: until === null ? null : new Date(until),
+          })),
+        },
       ]),
     )
   }

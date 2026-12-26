@@ -1,17 +1,5 @@
-import type { Form } from '@/modules/catalogue/index.js'
 import type { AnswerStatus, RequestState } from '@/modules/discovery/domain/request.js'
-import type { KnownPharmacy, PharmacyCard } from '@/modules/pharmacy/index.js'
 import type { Member } from '@/shared-kernel/actor.js'
-
-export interface AskedMedicine {
-  readonly id: string
-  readonly name: string
-  readonly strength: string
-  readonly form: Form
-  /** Empty if the source does not say. */
-  readonly officialForm: string
-  readonly route: string
-}
 
 export interface NewRequest {
   readonly patientId: string
@@ -22,18 +10,18 @@ export interface NewRequest {
   readonly expiresAt: Date
 }
 
-export interface PatientRequestView<Card = PharmacyCard> {
+export interface PatientRow {
   readonly id: string
-  readonly medicine: AskedMedicine
+  readonly medicineId: string
   readonly packs: number
   readonly askedAt: Date
-  readonly asked: number
-  readonly answered: number
-  readonly offers: readonly { readonly pharmacy: Card; readonly answeredAt: Date }[]
-  readonly withdrawn: readonly {
-    readonly pharmacy: KnownPharmacy
+  readonly askedPharmacies: readonly string[]
+  /** The oldest first, also those that were taken back. */
+  readonly answers: readonly {
+    readonly pharmacyId: string
+    readonly status: AnswerStatus
     readonly answeredAt: Date
-    readonly withdrawnAt: Date
+    readonly withdrawnAt: Date | null
   }[]
   /** Pharmacies can answer until then. */
   readonly answersUntil: Date
@@ -45,9 +33,9 @@ export interface PatientRequestView<Card = PharmacyCard> {
   readonly ended: boolean
 }
 
-export interface BoardEntry {
+export interface BoardRow {
   readonly id: string
-  readonly medicine: AskedMedicine
+  readonly medicineId: string
   readonly packs: number
   readonly askedAt: Date
   readonly answer: AnswerStatus | null
@@ -80,8 +68,8 @@ export interface Offer {
 export abstract class RequestRepository {
   /** Creates the request, sends it to the pharmacies and opens it. */
   abstract open(request: NewRequest): Promise<string>
-  abstract listForPatient(patientId: string, maxOffers: number): Promise<PatientRequestView[]>
-  abstract listForPharmacy(pharmacyId: string): Promise<BoardEntry[]>
+  abstract listForPatient(patientId: string): Promise<PatientRow[]>
+  abstract listForPharmacy(pharmacyId: string): Promise<BoardRow[]>
   abstract findAsked(broadcastId: string, pharmacyId: string): Promise<AskedLine | undefined>
   /** Like `findAsked`, but locks the request as `lockState` does. */
   abstract lockAsked(

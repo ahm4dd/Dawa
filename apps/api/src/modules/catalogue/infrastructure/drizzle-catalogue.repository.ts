@@ -1,7 +1,7 @@
 import { Database } from '@dawa/database'
 import { product, productName } from '@dawa/database/catalogue'
 import { Injectable } from '@nestjs/common'
-import { and, asc, desc, eq, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 
 import { LONG } from '@/modules/catalogue/domain/search.js'
 
@@ -9,6 +9,7 @@ import type {
   CatalogueMedicine,
   CatalogueRepository,
   Form,
+  MedicineCard,
 } from '@/modules/catalogue/application/catalogue.repository.js'
 import type { SQL } from 'drizzle-orm'
 
@@ -22,6 +23,16 @@ const offered = and(eq(product.status, 'active'), eq(product.controlled, false))
 const spellings = sql<string[]>`ARRAY(
   SELECT n.name FROM ${productName} n WHERE n.product_id = ${product}.id AND n.name <> ${product}.name
 )`
+
+const card = {
+  id: product.id,
+  name: product.name,
+  strength: product.strength,
+  form: product.form,
+  // Medicines from before the official list have none.
+  officialForm: sql<string>`coalesce(${product.officialForm}, '')`,
+  route: sql<string>`coalesce(${product.route}, '')`,
+}
 
 const contains = (word: string): SQL => {
   const pattern = `%${word.replaceAll(/[\\%_]/gu, String.raw`\$&`)}%`
@@ -41,12 +52,7 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
   async find(words: readonly string[], form?: Form): Promise<CatalogueMedicine[]> {
     return this.database.current
       .select({
-        id: product.id,
-        name: product.name,
-        strength: product.strength,
-        officialForm: sql<string>`coalesce(${product.officialForm}, '')`,
-        route: sql<string>`coalesce(${product.route}, '')`,
-        form: product.form,
+        ...card,
         spellings,
       })
       .from(product)
@@ -57,6 +63,15 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
         asc(product.strength),
         asc(product.id),
       )
+  }
+
+  async cards(medicineIds: readonly string[]): Promise<ReadonlyMap<string, MedicineCard>> {
+    if (medicineIds.length === 0) return new Map()
+    const rows = await this.database.current
+      .select(card)
+      .from(product)
+      .where(inArray(product.id, [...new Set(medicineIds)]))
+    return new Map(rows.map((row) => [row.id, row]))
   }
 
   async isOffered(medicineId: string): Promise<boolean> {

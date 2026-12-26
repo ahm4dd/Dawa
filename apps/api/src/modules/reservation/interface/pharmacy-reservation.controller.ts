@@ -3,6 +3,7 @@ import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
 import { ActingMember, Allow } from '@/app/access/allow.js'
 import { IdParam, JsonBody } from '@/app/http/input.js'
+import { ReservationViews } from '@/modules/reservation/application/reservation-views.js'
 import { ReservationService } from '@/modules/reservation/application/reservation.service.js'
 
 import { ENDED_STATES } from './ended-states.js'
@@ -26,11 +27,14 @@ const REASONS = {
 @Controller('v1/pharmacies/:pharmacyId')
 @Allow('pharmacy.serve')
 export class PharmacyReservationController {
-  constructor(private readonly reservations: ReservationService) {}
+  constructor(
+    private readonly reservations: ReservationService,
+    private readonly views: ReservationViews,
+  ) {}
 
   @Get('reservations')
   async list(@IdParam('pharmacyId') pharmacyId: string): Promise<PharmacyReservation[]> {
-    const views = await this.reservations.listForPharmacy(pharmacyId)
+    const views = await this.views.listForPharmacy(pharmacyId)
     return views.map(({ id, medicine, packs, state, reservedAt }) => ({
       id,
       medicine,
@@ -42,7 +46,7 @@ export class PharmacyReservationController {
 
   @Get('reservations/ended')
   async listEnded(@IdParam('pharmacyId') pharmacyId: string): Promise<PharmacyEndedReservation[]> {
-    const views = await this.reservations.listEndedForPharmacy(pharmacyId)
+    const views = await this.views.listEndedForPharmacy(pharmacyId)
     return views.map(({ id, medicine, packs, state, endedAt }) => ({
       id,
       medicine,
