@@ -343,6 +343,12 @@ test('NFR-REL-03 a lost answer asks nobody twice', async ({ browser }) => {
   await patient.unroute('**/v1/requests')
   await button(patient, 'Ask pharmacies').click()
   await expect(patient.locator('.left')).toBeVisible()
-  const [own] = await Promise.all([patient.waitForResponse('**/v1/requests'), patient.reload()])
-  expect(await own.json()).toHaveLength(1)
+  let own: unknown
+  await patient.route('**/v1/requests', async (route) => {
+    const response = await route.fetch()
+    own = await response.json()
+    return route.fulfill({ response })
+  })
+  await patient.reload()
+  await expect.poll(() => own).toHaveLength(1)
 })
