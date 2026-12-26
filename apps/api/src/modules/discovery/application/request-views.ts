@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 
 import { CatalogueService } from '@/modules/catalogue/index.js'
 import { RequestRepository } from '@/modules/discovery/application/request.repository.js'
-import { MAX_VISIBLE_OFFERS } from '@/modules/discovery/domain/request.js'
+import { MAX_VISIBLE_OFFERS, seenAndWithdrawn } from '@/modules/discovery/domain/request.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { known } from '@/shared-kernel/known.js'
 
@@ -65,11 +65,12 @@ export class RequestViews {
           .filter(({ isOffer }) => isOffer)
           .slice(0, MAX_VISIBLE_OFFERS)
           .map(({ pharmacy, answeredAt }) => ({ pharmacy, answeredAt })),
-        withdrawn: answers.flatMap(({ pharmacyId, status, answeredAt, withdrawnAt }) => {
-          if (status !== 'AVAILABLE' || !withdrawnAt) return []
-          const { id, number } = known(pharmacies, pharmacyId)
-          return [{ pharmacy: { id, number }, answeredAt, withdrawnAt }]
-        }),
+        withdrawn: seenAndWithdrawn(answers.filter(({ status }) => status === 'AVAILABLE')).map(
+          ({ pharmacyId, answeredAt, withdrawnAt }) => {
+            const { id, number } = known(pharmacies, pharmacyId)
+            return { pharmacy: { id, number }, answeredAt, withdrawnAt }
+          },
+        ),
       }
     })
   }

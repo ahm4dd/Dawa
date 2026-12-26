@@ -7,6 +7,31 @@ export type AnswerStatus = 'AVAILABLE' | 'UNAVAILABLE'
 /** P-11: the patient never sees more, so nobody can collect a list of holders (INV-11). */
 export const MAX_VISIBLE_OFFERS = 5
 
+interface PositiveAnswer {
+  readonly withdrawnAt: Date | null
+}
+
+/**
+ * The answers taken back that the patient had seen. An answer is seen as soon as fewer than
+ * `MAX_VISIBLE_OFFERS` older ones stand before it, and they can only become fewer. So the last
+ * moment decides. The others say that somebody had the medicine whom the patient never saw (INV-11).
+ *
+ * A pharmacy that was suspended still counts here, although its offer is hidden. So in rare cases
+ * the patient is not told about an answer that was taken back, but never about one too many.
+ */
+export function seenAndWithdrawn<Answer extends PositiveAnswer>(
+  oldestFirst: readonly Answer[],
+): (Answer & { readonly withdrawnAt: Date })[] {
+  return oldestFirst.flatMap((answer, index) => {
+    const { withdrawnAt } = answer
+    if (!withdrawnAt) return []
+    const before = oldestFirst
+      .slice(0, index)
+      .filter((older) => !older.withdrawnAt || older.withdrawnAt >= withdrawnAt)
+    return before.length < MAX_VISIBLE_OFFERS ? [{ ...answer, withdrawnAt }] : []
+  })
+}
+
 /** `inTime` is false once the time to answer is over, also if the patient got more time. */
 interface Asked {
   readonly state: RequestState
