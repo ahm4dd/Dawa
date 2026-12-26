@@ -7,7 +7,7 @@ const time = () => timestamp({ withTimezone: true })
 export const request = discovery.table('request', {
   id: uuid().primaryKey().defaultRandom(),
   patientId: uuid().notNull(),
-  state: text({ enum: ['DRAFT', 'OPEN', 'SATISFIED'] })
+  state: text({ enum: ['DRAFT', 'OPEN', 'SATISFIED', 'CLOSED'] })
     .notNull()
     .default('DRAFT'),
   createdAt: time().notNull().defaultNow(),

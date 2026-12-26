@@ -12,9 +12,9 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
   constructor(private readonly database: Database) {}
 
   async list(): Promise<CatalogueMedicine[]> {
-    const { id, name, strength, form } = product
+    const { id, name, strength, form, searchCkb, searchAr } = product
     return this.database.current
-      .select({ id, name, strength, form })
+      .select({ id, name, strength, form, searchCkb, searchAr })
       .from(product)
       .orderBy(asc(product.position))
   }

@@ -1,5 +1,8 @@
 import 'reflect-metadata'
 import { randomUUID } from 'node:crypto'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { Database } from '@dawa/database'
 import pg from 'pg'
@@ -18,15 +21,29 @@ export interface TestServer {
   stop(): Promise<void>
 }
 
-/** A server on a free port with an empty database of its own. */
-export async function startServer(): Promise<TestServer> {
-  const own = serverUrl ? await createDatabase(serverUrl) : undefined
+/** Where a server keeps its data. The server drops it when it stops. */
+export interface Store {
+  readonly url?: string
+  readonly dataDir?: string
+  readonly drop: () => Promise<void>
+}
+
+/** An empty database on the server, or an empty folder for the embedded one. */
+export async function createStore(): Promise<Store> {
+  if (serverUrl) return createDatabase(serverUrl)
+  const dataDir = await mkdtemp(join(tmpdir(), 'dawa-test-'))
+  return { dataDir, drop: async () => rm(dataDir, { recursive: true, force: true }) }
+}
+
+/** A server on a free port with an empty database of its own, or with the data in `store`. */
+export async function startServer(store?: Store): Promise<TestServer> {
+  const own = store ?? (serverUrl ? await createDatabase(serverUrl) : undefined)
   const app = await createApp(
     new Settings({
       host: '127.0.0.1',
       port: 0,
       databaseUrl: own?.url,
-      dataDir: undefined,
+      dataDir: own?.dataDir,
       webRoot: '/nowhere',
     }),
   )
@@ -42,7 +59,7 @@ export async function startServer(): Promise<TestServer> {
   }
 }
 
-async function createDatabase(base: string): Promise<{ url: string; drop: () => Promise<void> }> {
+async function createDatabase(base: string): Promise<Store> {
   const name = `test_${randomUUID().replaceAll('-', '')}`
   const run = async (statement: string): Promise<void> => {
     const client = new pg.Client({ connectionString: base })

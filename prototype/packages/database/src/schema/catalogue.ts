@@ -8,4 +8,6 @@ export const product = catalogue.table('product', {
   name: text().notNull(),
   strength: text().notNull(),
   form: text({ enum: ['tablet', 'capsule', 'inhaler', 'pen', 'sachet', 'syrup'] }).notNull(),
+  searchCkb: text().array().notNull().default([]),
+  searchAr: text().array().notNull().default([]),
 })

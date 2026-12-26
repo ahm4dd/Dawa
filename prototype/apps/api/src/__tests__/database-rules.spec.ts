@@ -75,10 +75,41 @@ describe('rules the database keeps by itself', () => {
     ).toContain('inv05_one_current_response')
   })
 
-  it('INV-08 states never go back or skip a step', async () => {
-    expect(await refused(change('discovery.request', requestId, 'OPEN'))).toContain('INV-08')
+  it('INV-08 states never skip a step', async () => {
+    expect(await refused(change('discovery.request', requestId, 'CLOSED'))).toContain('INV-08')
+    expect(await refused(change('discovery.request', requestId, 'DRAFT'))).toContain('INV-08')
     expect(await refused(change('reservation.reservation', reservationId, 'COLLECTED'))).toContain(
       'INV-08',
+    )
+  })
+
+  it('INV-07 an answer cannot be replaced while a reservation needs it', async () => {
+    const replace = sql`
+      UPDATE discovery.response SET superseded_at = now() WHERE pharmacy_id = ${one.id}`
+    expect(await refused(replace)).toContain('INV-07')
+  })
+
+  it('FR-RSP-012 a given answer cannot be rewritten', async () => {
+    const rewrite = sql`
+      UPDATE discovery.response SET status = 'UNAVAILABLE', quantity = NULL
+      WHERE pharmacy_id = ${two.id}`
+    expect(await refused(rewrite)).toContain('FR-RSP-012')
+  })
+
+  it('FR-RES-007 a declined reservation needs a reason', async () => {
+    expect(
+      await refused(sql`
+        UPDATE reservation.reservation SET state = 'DECLINED', ended_at = now()
+        WHERE id = ${reservationId}`),
+    ).toContain('reservation_declined_check')
+  })
+
+  it('FR-PHA-020 a pause cannot end before it starts, or without a start', async () => {
+    expect(
+      await refused(sql`UPDATE pharmacy.pharmacy SET paused_at = now(), paused_until = now()`),
+    ).toContain('pharmacy_pause_check')
+    expect(await refused(sql`UPDATE pharmacy.pharmacy SET paused_until = now()`)).toContain(
+      'pharmacy_pause_check',
     )
   })
 
@@ -104,5 +135,18 @@ describe('rules the database keeps by itself', () => {
 
   it('INV-04 a medicine is held by one reservation, although pharmacy two offered it', async () => {
     expect(await refused(lineFrom(two, 2))).toContain('inv04_one_holder')
+  })
+
+  it('INV-04 INV-08 an ended reservation gives the medicine free and stays ended', async () => {
+    const end = sql`
+      UPDATE reservation.reservation SET state = 'CANCELLED_BY_PATIENT', ended_at = now()
+      WHERE id = ${reservationId}`
+    expect(await refused(end)).toBe('accepted')
+    expect(await refused(lineFrom(two, 2))).toBe('accepted')
+    for (const state of ['PENDING_CONFIRMATION', 'CONFIRMED', 'COLLECTED', 'DECLINED']) {
+      expect(await refused(change('reservation.reservation', reservationId, state))).toContain(
+        'INV-08',
+      )
+    }
   })
 })

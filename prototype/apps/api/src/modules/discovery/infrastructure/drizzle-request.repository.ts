@@ -2,13 +2,14 @@ import {
   broadcast,
   Database,
   pharmacy,
+  pharmacyCard,
   product,
   request,
   requestLine,
   response,
 } from '@dawa/database'
 import { Injectable } from '@nestjs/common'
-import { and, asc, count, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
 import { DomainError } from '@/shared-kernel/domain-error.js'
 
@@ -21,6 +22,7 @@ import type {
   RequestRepository,
 } from '@/modules/discovery/application/request.repository.js'
 import type { AnswerStatus, RequestState } from '@/modules/discovery/domain/request.js'
+import type { SQL } from 'drizzle-orm'
 
 const medicine = {
   id: product.id,
@@ -29,6 +31,8 @@ const medicine = {
   form: product.form,
 }
 const current = isNull(response.supersededAt)
+/** All that a list may say about the state of a request. */
+const closed = sql<boolean>`${request.state} = 'CLOSED'`
 
 @Injectable()
 export class DrizzleRequestRepository implements RequestRepository {
@@ -67,6 +71,7 @@ export class DrizzleRequestRepository implements RequestRepository {
         medicine,
         packs: requestLine.quantity,
         askedAt: request.createdAt,
+        closed,
       })
       .from(request)
       .innerJoin(requestLine, eq(requestLine.requestId, request.id))
@@ -87,8 +92,7 @@ export class DrizzleRequestRepository implements RequestRepository {
         .select({
           requestId: response.requestId,
           status: response.status,
-          id: pharmacy.id,
-          number: pharmacy.number,
+          pharmacy: pharmacyCard,
         })
         .from(response)
         .innerJoin(pharmacy, eq(pharmacy.id, response.pharmacyId))
@@ -104,12 +108,13 @@ export class DrizzleRequestRepository implements RequestRepository {
         offers: own
           .filter(({ status }) => status === 'AVAILABLE')
           .slice(0, maxOffers)
-          .map(({ id, number }) => ({ id, number })),
+          .map((answer) => answer.pharmacy),
       }
     })
   }
 
   // Never select the patient, the request ID or the request state here (INV-03, FR-REQ-043).
+  // A request can be closed only while nothing is reserved, so `closed` gives nothing away.
   async listForPharmacy(pharmacyId: string): Promise<BoardEntry[]> {
     return this.database.current
       .select({
@@ -118,8 +123,10 @@ export class DrizzleRequestRepository implements RequestRepository {
         packs: requestLine.quantity,
         askedAt: broadcast.createdAt,
         answer: response.status,
+        closed,
       })
       .from(broadcast)
+      .innerJoin(request, eq(request.id, broadcast.requestId))
       .innerJoin(requestLine, eq(requestLine.requestId, broadcast.requestId))
       .innerJoin(product, eq(product.id, requestLine.productId))
       .leftJoin(
@@ -136,7 +143,27 @@ export class DrizzleRequestRepository implements RequestRepository {
   }
 
   async findAsked(broadcastId: string, pharmacyId: string): Promise<AskedLine | undefined> {
-    const [row] = await this.database.current
+    const [row] = await this.#asked(eq(broadcast.id, broadcastId), pharmacyId).for('share')
+    return row
+  }
+
+  async lockAsked(
+    asked: { broadcastId: string } | { requestId: string },
+    pharmacyId: string,
+  ): Promise<AskedLine | undefined> {
+    const which =
+      'broadcastId' in asked
+        ? eq(broadcast.id, asked.broadcastId)
+        : eq(broadcast.requestId, asked.requestId)
+    const [row] = await this.#asked(which, pharmacyId)
+    // Locks the request alone: also locking the joined rows would break the lock order. Only
+    // the state can have changed since the first query.
+    const state = row && (await this.lockState(row.requestId))
+    return state && { ...row, state }
+  }
+
+  #asked(which: SQL, pharmacyId: string) {
+    return this.database.current
       .select({
         requestId: request.id,
         patientId: request.patientId,
@@ -147,9 +174,7 @@ export class DrizzleRequestRepository implements RequestRepository {
       .from(broadcast)
       .innerJoin(request, eq(request.id, broadcast.requestId))
       .innerJoin(requestLine, eq(requestLine.requestId, request.id))
-      .where(and(eq(broadcast.id, broadcastId), eq(broadcast.pharmacyId, pharmacyId)))
-      .for('share')
-    return row
+      .where(and(which, eq(broadcast.pharmacyId, pharmacyId)))
   }
 
   async addAnswer(line: AskedLine, pharmacyId: string, status: AnswerStatus): Promise<boolean> {
@@ -167,11 +192,38 @@ export class DrizzleRequestRepository implements RequestRepository {
     return added.length > 0
   }
 
-  async lockState(requestId: string, patientId: string): Promise<RequestState | undefined> {
+  async currentAnswer(line: AskedLine, pharmacyId: string): Promise<AnswerStatus | undefined> {
+    const [row] = await this.database.current
+      .select({ status: response.status })
+      .from(response)
+      .where(
+        and(eq(response.requestLineId, line.lineId), eq(response.pharmacyId, pharmacyId), current),
+      )
+    return row?.status
+  }
+
+  async replaceAnswer(line: AskedLine, pharmacyId: string, status: AnswerStatus): Promise<void> {
+    await this.database.current
+      .update(response)
+      .set({ supersededAt: sql`now()` })
+      .where(
+        and(eq(response.requestLineId, line.lineId), eq(response.pharmacyId, pharmacyId), current),
+      )
+    if (!(await this.addAnswer(line, pharmacyId, status))) {
+      throw new Error('The answer was not replaced')
+    }
+  }
+
+  async lockState(requestId: string, patientId?: string): Promise<RequestState | undefined> {
     const [row] = await this.database.current
       .select({ state: request.state })
       .from(request)
-      .where(and(eq(request.id, requestId), eq(request.patientId, patientId)))
+      .where(
+        and(
+          eq(request.id, requestId),
+          patientId === undefined ? undefined : eq(request.patientId, patientId),
+        ),
+      )
       .for('update')
     return row?.state
   }
@@ -198,13 +250,37 @@ export class DrizzleRequestRepository implements RequestRepository {
   }
 
   async markSatisfied(requestId: string): Promise<void> {
-    const changed = await this.database.current
-      .update(request)
-      .set({ state: 'SATISFIED' })
-      .where(and(eq(request.id, requestId), eq(request.state, 'OPEN')))
-      .returning({ id: request.id })
-    if (changed.length === 0) {
+    if (!(await this.#move(requestId, 'OPEN', 'SATISFIED'))) {
       throw new DomainError('already-reserved', 'This request already has a reservation')
     }
+  }
+
+  async markOpenAgain(requestId: string): Promise<void> {
+    if (!(await this.#move(requestId, 'SATISFIED', 'OPEN'))) {
+      throw new Error('A request with a reservation was not SATISFIED')
+    }
+  }
+
+  async markClosed(requestId: string): Promise<void> {
+    if (!(await this.#move(requestId, 'OPEN', 'CLOSED'))) {
+      throw new DomainError('wrong-state', 'The request is not open')
+    }
+  }
+
+  async #move(requestId: string, from: RequestState, to: RequestState): Promise<boolean> {
+    const changed = await this.database.current
+      .update(request)
+      .set({ state: to })
+      .where(and(eq(request.id, requestId), eq(request.state, from)))
+      .returning({ id: request.id })
+    return changed.length > 0
+  }
+
+  async askedPharmacies(requestId: string): Promise<string[]> {
+    const rows = await this.database.current
+      .select({ id: broadcast.pharmacyId })
+      .from(broadcast)
+      .where(eq(broadcast.requestId, requestId))
+    return rows.map(({ id }) => id)
   }
 }

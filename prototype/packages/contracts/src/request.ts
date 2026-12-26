@@ -1,9 +1,6 @@
 import { medicine } from './medicine.ts'
+import { pharmacyDetails } from './pharmacy.ts'
 import { z } from './zod.ts'
-
-export const pharmacyRef = z.strictObject({ id: z.uuid(), number: z.int() })
-export const pharmacyList = z.array(pharmacyRef)
-export type PharmacyRef = z.infer<typeof pharmacyRef>
 
 /** P-23. */
 export const packs = z.int().min(1).max(10)
@@ -22,7 +19,9 @@ export const patientRequest = z.strictObject({
   packs,
   askedAt: z.iso.datetime(),
   progress: z.strictObject({ asked: z.int(), answered: z.int() }),
-  offers: z.array(z.strictObject({ pharmacy: pharmacyRef })),
+  offers: z.array(z.strictObject({ pharmacy: pharmacyDetails })),
+  /** The patient has closed it: no more answers or reservations. */
+  closed: z.boolean(),
 })
 export const patientRequestList = z.array(patientRequest)
 export type PatientRequest = z.infer<typeof patientRequest>
@@ -39,6 +38,8 @@ export const pharmacyRequest = z.strictObject({
   packs,
   askedAt: z.iso.datetime(),
   answer: answer.nullable(),
+  /** The same for every pharmacy that was asked. Says nothing about reservations (FR-REQ-043). */
+  closed: z.boolean(),
 })
 export const pharmacyRequestList = z.array(pharmacyRequest)
 export type PharmacyRequest = z.infer<typeof pharmacyRequest>

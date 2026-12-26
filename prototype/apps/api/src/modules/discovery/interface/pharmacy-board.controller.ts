@@ -6,6 +6,8 @@ import { RequestService } from '@/modules/discovery/application/request.service.
 
 import type { AnswerBody, Done, PharmacyRequest } from '@dawa/contracts'
 
+const STATUS = { available: 'AVAILABLE', unavailable: 'UNAVAILABLE' } as const
+
 @Controller('v1/pharmacies/:pharmacyId/broadcasts')
 export class PharmacyBoardController {
   constructor(private readonly requests: RequestService) {}
@@ -13,12 +15,13 @@ export class PharmacyBoardController {
   @Get()
   async list(@IdParam('pharmacyId') pharmacyId: string): Promise<PharmacyRequest[]> {
     const entries = await this.requests.listForPharmacy(pharmacyId)
-    return entries.map(({ id, medicine, packs, askedAt, answer }) => ({
+    return entries.map(({ id, medicine, packs, askedAt, answer, closed }) => ({
       id,
       medicine,
       packs,
       askedAt: askedAt.toISOString(),
       answer: answer && (answer === 'AVAILABLE' ? 'available' : 'unavailable'),
+      closed,
     }))
   }
 
@@ -29,8 +32,19 @@ export class PharmacyBoardController {
     @IdParam('broadcastId') broadcastId: string,
     @JsonBody(answerBody) body: AnswerBody,
   ): Promise<Done> {
-    const status = body.answer === 'available' ? 'AVAILABLE' : 'UNAVAILABLE'
-    await this.requests.answer(pharmacyId, broadcastId, status)
+    await this.requests.answer(pharmacyId, broadcastId, STATUS[body.answer])
+    return { done: true }
+  }
+
+  /** A route of its own: a second answer by mistake stays refused (INV-05). */
+  @Post(':broadcastId/responses/change')
+  @HttpCode(200)
+  async change(
+    @IdParam('pharmacyId') pharmacyId: string,
+    @IdParam('broadcastId') broadcastId: string,
+    @JsonBody(answerBody) body: AnswerBody,
+  ): Promise<Done> {
+    await this.requests.changeAnswer(pharmacyId, broadcastId, STATUS[body.answer])
     return { done: true }
   }
 }

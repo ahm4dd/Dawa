@@ -1,6 +1,10 @@
 import type { Offer } from '@/modules/discovery/index.js'
+import type { KnownPharmacy, PharmacyCard } from '@/modules/pharmacy/index.js'
 
-export type ReservationState = 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'COLLECTED'
+/** Reservations that count. The others have ended without collection. */
+export type LiveState = 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'COLLECTED'
+export type EndedState = 'DECLINED' | 'CANCELLED_BY_PATIENT'
+export type DeclineReason = 'OUT_OF_STOCK' | 'CANNOT_HOLD' | 'OTHER'
 
 export interface ReservedMedicine {
   readonly id: string
@@ -20,8 +24,8 @@ export interface NewReservation {
 export interface PatientReservationView {
   readonly id: string
   readonly requestId: string
-  readonly pharmacy: { readonly id: string; readonly number: number }
-  readonly state: ReservationState
+  readonly pharmacy: PharmacyCard
+  readonly state: LiveState
   readonly pickupCode: string
 }
 
@@ -33,17 +37,39 @@ export interface PharmacyReservationView {
   readonly reservedAt: Date
 }
 
+export interface PatientEndedView {
+  readonly id: string
+  readonly requestId: string
+  readonly pharmacy: KnownPharmacy
+  readonly state: EndedState
+  readonly endedAt: Date
+}
+
+export interface PharmacyEndedView {
+  readonly id: string
+  readonly medicine: ReservedMedicine
+  readonly packs: number
+  readonly state: EndedState
+  readonly endedAt: Date
+}
+
+/** Whose reservation it has to be. */
+export type Owner = { readonly patientId: string } | { readonly pharmacyId: string }
+
 export abstract class ReservationRepository {
   /** Undefined if the pickup code is already in use at this pharmacy (INV-15). */
   abstract create(reservation: NewReservation): Promise<string | undefined>
   abstract addLines(reservationId: string, requestId: string, offers: Offer[]): Promise<void>
   abstract listForPatient(patientId: string): Promise<PatientReservationView[]>
   abstract listActiveForPharmacy(pharmacyId: string): Promise<PharmacyReservationView[]>
+  abstract listEndedForPatient(patientId: string): Promise<PatientEndedView[]>
+  abstract listEndedForPharmacy(pharmacyId: string): Promise<PharmacyEndedView[]>
+  abstract requestOf(reservationId: string, owner: Owner): Promise<string | undefined>
   abstract findByCode(
     pharmacyId: string,
     code: string,
   ): Promise<PharmacyReservationView | undefined>
-  /** Both changes happen only from the right state, and return the patient to tell. */
+  /** All changes happen only from the right state, and return whom to tell. */
   abstract confirm(
     pharmacyId: string,
     reservationId: string,
@@ -56,4 +82,12 @@ export abstract class ReservationRepository {
     code: string,
     at: Date,
   ): Promise<string | undefined>
+  abstract decline(
+    pharmacyId: string,
+    reservationId: string,
+    reason: DeclineReason,
+    at: Date,
+  ): Promise<string | undefined>
+  /** Returns the pharmacy. */
+  abstract cancel(patientId: string, reservationId: string, at: Date): Promise<string | undefined>
 }

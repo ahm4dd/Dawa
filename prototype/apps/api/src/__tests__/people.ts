@@ -3,17 +3,21 @@ import { randomUUID } from 'node:crypto'
 import {
   created,
   done,
+  medicine as medicineShape,
   medicineList,
+  patientEndedReservationList,
   patientRequestList,
   patientReservationList,
+  pharmacyEndedReservationList,
   pharmacyList,
+  pharmacyProfile,
   pharmacyRequestList,
   pharmacyReservationList,
   pickup,
 } from '@dawa/contracts'
 
 import type { TestServer } from './server.js'
-import type { Answer, Medicine, ZodType } from '@dawa/contracts'
+import type { Answer, DeclineBody, Medicine, PauseBody, ZodType } from '@dawa/contracts'
 
 /** What came back: every answer is checked against the contract, as SAD §11.1 asks. */
 export interface Refusal {
@@ -53,8 +57,7 @@ class Caller {
 export class Patient extends Caller {
   readonly id: string
 
-  constructor(server: TestServer) {
-    const id = randomUUID()
+  constructor(server: TestServer, id: string = randomUUID()) {
     super(server, { 'x-demo-patient': id })
     this.id = id
   }
@@ -67,7 +70,16 @@ export class Patient extends Caller {
   reserve = async (requestId: string, pharmacy: Pharmacy): Promise<string> =>
     (await this.post('/v1/reservations', { requestId, pharmacyId: pharmacy.id }, created)).id
 
+  close = async (requestId: string): Promise<void> => {
+    await this.post(`/v1/requests/${requestId}/close`, {}, done)
+  }
+
   reservations = async () => this.get('/v1/reservations', patientReservationList)
+  ended = async () => this.get('/v1/reservations/ended', patientEndedReservationList)
+
+  cancel = async (reservationId: string): Promise<void> => {
+    await this.post(`/v1/reservations/${reservationId}/cancel`, {}, done)
+  }
 }
 
 export class Pharmacy extends Caller {
@@ -83,11 +95,35 @@ export class Pharmacy extends Caller {
 
   board = async () => this.get(`${this.path}/broadcasts`, pharmacyRequestList)
   reservations = async () => this.get(`${this.path}/reservations`, pharmacyReservationList)
+  ended = async () => this.get(`${this.path}/reservations/ended`, pharmacyEndedReservationList)
+  profile = async () => this.get(`${this.path}/profile`, pharmacyProfile)
 
   /** Answers the newest request. */
   answer = async (answer: Answer): Promise<void> => {
     const [newest] = await this.board()
     await this.post(`${this.path}/broadcasts/${newest?.id}/responses`, { answer }, done)
+  }
+
+  /** Changes the answer to the newest request. */
+  change = async (answer: Answer): Promise<void> => {
+    await this.post(await this.changePath(), { answer }, done)
+  }
+
+  changePath = async (): Promise<string> => {
+    const [newest] = await this.board()
+    return `${this.path}/broadcasts/${newest?.id}/responses/change`
+  }
+
+  pause = async (minutes: PauseBody['minutes']): Promise<void> => {
+    await this.post(`${this.path}/pause`, { minutes }, done)
+  }
+
+  resume = async (): Promise<void> => {
+    await this.post(`${this.path}/resume`, {}, done)
+  }
+
+  decline = async (reservationId: string, reason: DeclineBody['reason']): Promise<void> => {
+    await this.post(`${this.path}/reservations/${reservationId}/decline`, { reason }, done)
   }
 
   setAside = async (reservationId: string): Promise<void> => {
@@ -115,7 +151,8 @@ export async function sampleData(
   const [one, two, three] = await read('/v1/pharmacies', pharmacyList)
   if (!one || !two || !three) throw new Error('Expected three sample pharmacies')
   return {
-    medicines,
+    // Everywhere else a medicine comes without its spellings.
+    medicines: medicines.map((each) => medicineShape.parse(each)),
     pharmacies: [
       new Pharmacy(server, one.id),
       new Pharmacy(server, two.id),

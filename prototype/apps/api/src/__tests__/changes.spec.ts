@@ -1,0 +1,490 @@
+import { sql } from 'drizzle-orm'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
+import { Patient, refusal, sampleData } from './people.js'
+import { openStream, startServer } from './server.js'
+
+import type { Pharmacy } from './people.js'
+import type { TestServer } from './server.js'
+import type { Medicine } from '@dawa/contracts'
+
+const WRONG_STATE = { status: 409, code: 'wrong-state' }
+const NOT_FOUND = { status: 404, code: 'not-found' }
+const UNKNOWN = '00000000-0000-4000-8000-000000000000'
+
+let server: TestServer
+let insulin: Medicine
+let one: Pharmacy
+let two: Pharmacy
+let three: Pharmacy
+let patient: Patient
+
+const reset = async () => fetch(`${server.url}/v1/demo/reset`, { method: 'POST' })
+
+beforeAll(async () => {
+  server = await startServer()
+  const { medicines, pharmacies } = await sampleData(server)
+  insulin = medicines[0] as Medicine
+  ;[one, two, three] = pharmacies
+})
+beforeEach(async () => {
+  await reset()
+  patient = new Patient(server)
+})
+afterAll(async () => server.stop())
+
+/** Pharmacies one and two have it, and the patient has reserved it at pharmacy one. */
+async function reserved(): Promise<{ requestId: string; id: string }> {
+  const requestId = await patient.ask(insulin, 2)
+  await one.answer('available')
+  await two.answer('available')
+  return { requestId, id: await patient.reserve(requestId, one) }
+}
+
+async function rows<T>(query: ReturnType<typeof sql>): Promise<T[]> {
+  const result = (await server.database.current.execute(query)) as unknown as { rows: T[] }
+  return result.rows
+}
+
+/** Every body that this pharmacy can read. */
+async function readsOf(pharmacy: Pharmacy): Promise<string> {
+  const paths = ['broadcasts', 'reservations', 'reservations/ended', 'profile']
+  const bodies = await Promise.all(
+    paths.map(async (path) => (await fetch(`${server.url}${pharmacy.path}/${path}`)).text()),
+  )
+  return bodies.join('\n')
+}
+
+/** Every body that this patient can read. */
+async function readsOfPatient({ id }: Patient): Promise<string> {
+  const paths = ['requests', 'reservations', 'reservations/ended', 'pharmacies', 'medicines']
+  const bodies = await Promise.all(
+    paths.map(async (path) =>
+      (await fetch(`${server.url}/v1/${path}`, { headers: { 'x-demo-patient': id } })).text(),
+    ),
+  )
+  return bodies.join('\n')
+}
+
+describe('the patient cancels a reservation', () => {
+  it('FR-RES-017 FR-REQ-041 before it is set aside, and reserves somewhere else', async () => {
+    const { requestId, id } = await reserved()
+    await patient.cancel(id)
+    expect(await patient.reservations()).toEqual([])
+    expect(await patient.ended()).toMatchObject([
+      { id, requestId, state: 'cancelled', pharmacy: { id: one.id, number: 1 } },
+    ])
+    expect(await one.reservations()).toEqual([])
+    expect(await one.ended()).toMatchObject([
+      { id, medicine: insulin, packs: 2, state: 'cancelled' },
+    ])
+    expect(await patient.reserve(requestId, two)).not.toBe(id)
+    expect(await patient.reservations()).toMatchObject([{ requestId, state: 'pending' }])
+  })
+
+  it('FR-RES-017 INV-15 after it is set aside, and the code stops working', async () => {
+    const { requestId, id } = await reserved()
+    await one.setAside(id)
+    const [confirmed] = await patient.reservations()
+    const code = confirmed?.pickupCode ?? ''
+    expect(await one.lookUp(code)).toMatchObject({ reservationId: id })
+
+    await patient.cancel(id)
+    const unknown = { status: 404, code: 'code-unknown' }
+    expect(await refusal(one.send(`${one.path}/pickup-lookup`, { code }))).toEqual(unknown)
+    expect(await refusal(one.send(`${one.path}/reservations/${id}/collect`, { code }))).toEqual(
+      unknown,
+    )
+    // Pharmacy one still has it, so the patient may come back.
+    await patient.reserve(requestId, one)
+  })
+
+  it('INV-08 only once, not after collection, and only the own one', async () => {
+    const { id } = await reserved()
+    const cancel = `/v1/reservations/${id}/cancel`
+    expect(await refusal(new Patient(server).send(cancel))).toEqual(NOT_FOUND)
+    expect(await refusal(patient.send(`/v1/reservations/${UNKNOWN}/cancel`))).toEqual(NOT_FOUND)
+    await patient.cancel(id)
+    expect(await refusal(patient.send(cancel))).toEqual(WRONG_STATE)
+    for (const [path, body] of [
+      ['confirm', {}],
+      ['decline', { reason: 'other' }],
+    ] as const) {
+      const attempt = one.send(`${one.path}/reservations/${id}/${path}`, body)
+      expect(await refusal(attempt)).toEqual(WRONG_STATE)
+    }
+
+    const second = await reserved()
+    await one.setAside(second.id)
+    const [confirmed] = await patient.reservations()
+    await one.collect(second.id, confirmed?.pickupCode ?? '')
+    expect(await refusal(patient.send(`/v1/reservations/${second.id}/cancel`))).toEqual(WRONG_STATE)
+  })
+})
+
+describe('the patient closes a request', () => {
+  it('FR-REQ-040 FR-REQ-043 every pharmacy sees the same, and nothing more happens', async () => {
+    const requestId = await patient.ask(insulin)
+    await one.answer('available')
+    await patient.close(requestId)
+    expect(await patient.requests()).toMatchObject([{ id: requestId, closed: true }])
+    for (const pharmacy of [one, two, three]) {
+      expect(await pharmacy.board()).toMatchObject([{ closed: true }])
+    }
+
+    const [entry] = await two.board()
+    const late = two.send(`${two.path}/broadcasts/${entry?.id}/responses`, { answer: 'available' })
+    expect(await refusal(late)).toEqual(WRONG_STATE)
+    const change = one.send(await one.changePath(), { answer: 'unavailable' })
+    expect(await refusal(change)).toEqual(WRONG_STATE)
+    const reserve = patient.send('/v1/reservations', { requestId, pharmacyId: one.id })
+    expect(await refusal(reserve)).toEqual(WRONG_STATE)
+    expect(await refusal(patient.send(`/v1/requests/${requestId}/close`))).toEqual(WRONG_STATE)
+  })
+
+  it('FR-REQ-040 not while something is reserved or after it is collected', async () => {
+    const { requestId, id } = await reserved()
+    const close = `/v1/requests/${requestId}/close`
+    const taken = { status: 409, code: 'already-reserved' }
+    expect(await refusal(patient.send(close))).toEqual(taken)
+    await one.setAside(id)
+    const [confirmed] = await patient.reservations()
+    await one.collect(id, confirmed?.pickupCode ?? '')
+    expect(await refusal(patient.send(close))).toEqual(taken)
+  })
+
+  it('FR-REQ-040 also after a cancelled reservation, but nobody else can', async () => {
+    const { requestId, id } = await reserved()
+    await patient.cancel(id)
+    const stranger = new Patient(server).send(`/v1/requests/${requestId}/close`)
+    expect(await refusal(stranger)).toEqual(NOT_FOUND)
+    await patient.close(requestId)
+    expect(await patient.requests()).toMatchObject([{ closed: true }])
+  })
+
+  it('FR-REQ-043 no pharmacy can tell a reservation elsewhere from a waiting request', async () => {
+    const { id } = await reserved()
+    const waiting = await three.board()
+    expect(waiting).toMatchObject([{ answer: null, closed: false }])
+    await one.setAside(id)
+    expect(await three.board()).toEqual(waiting)
+    await patient.cancel(id)
+    expect(await three.board()).toEqual(waiting)
+  })
+})
+
+describe('the pharmacy cannot hold it', () => {
+  it.each(['out-of-stock', 'cannot-hold', 'other'] as const)(
+    'FR-RES-007 FR-RES-009 because of %s: no longer offered, and the request opens again',
+    async (reason) => {
+      const { requestId, id } = await reserved()
+      await one.decline(id, reason)
+      expect(await rows(sql`SELECT decline_reason FROM reservation.reservation`)).toEqual([
+        { decline_reason: reason.toUpperCase().replaceAll('-', '_') },
+      ])
+      expect(await patient.reservations()).toEqual([])
+      expect(await patient.ended()).toMatchObject([{ id, requestId, state: 'declined' }])
+      expect(await patient.requests()).toMatchObject([
+        { progress: { answered: 2 }, offers: [{ pharmacy: { id: two.id } }], closed: false },
+      ])
+      expect(await one.board()).toMatchObject([{ answer: 'unavailable' }])
+      expect(await one.ended()).toMatchObject([{ id, state: 'declined' }])
+
+      const again = patient.send('/v1/reservations', { requestId, pharmacyId: one.id })
+      expect(await refusal(again)).toEqual({ status: 409, code: 'not-offered' })
+      await patient.reserve(requestId, two)
+    },
+  )
+
+  it('FR-RES-007 only its own, only while pending, and only with a known reason', async () => {
+    const { id } = await reserved()
+    const path = `reservations/${id}/decline`
+    const body = { reason: 'other' }
+    expect(await refusal(two.send(`${two.path}/${path}`, body))).toEqual(WRONG_STATE)
+    for (const bad of [{}, { reason: 'too expensive' }, { ...body, note: 'x' }]) {
+      const attempt = one.send(`${one.path}/${path}`, bad)
+      expect(await refusal(attempt)).toEqual({ status: 400, code: 'request-invalid' })
+    }
+    await one.setAside(id)
+    expect(await refusal(one.send(`${one.path}/${path}`, body))).toEqual(WRONG_STATE)
+    expect(await patient.reservations()).toMatchObject([{ state: 'confirmed' }])
+  })
+})
+
+describe('the pharmacy changes its answer', () => {
+  it('FR-RSP-011 FR-RSP-013 in both directions, while the request is open', async () => {
+    const requestId = await patient.ask(insulin, 2)
+    await one.answer('unavailable')
+    await one.change('available')
+    expect(await patient.requests()).toMatchObject([
+      { progress: { answered: 1 }, offers: [{ pharmacy: { id: one.id } }] },
+    ])
+    await one.change('unavailable')
+    expect(await patient.requests()).toMatchObject([{ progress: { answered: 1 }, offers: [] }])
+    const reserve = patient.send('/v1/reservations', { requestId, pharmacyId: one.id })
+    expect(await refusal(reserve)).toEqual({ status: 409, code: 'not-offered' })
+  })
+
+  it('FR-RSP-012 the old answers stay as history, and the same answer again is no change', async () => {
+    await patient.ask(insulin, 2)
+    await one.answer('available')
+    await one.change('unavailable')
+    await one.change('unavailable')
+    expect(
+      await rows(sql`
+        SELECT status, quantity, superseded_at IS NOT NULL AS old
+        FROM discovery.response ORDER BY created_at`),
+    ).toEqual([
+      { status: 'AVAILABLE', quantity: 2, old: true },
+      { status: 'UNAVAILABLE', quantity: null, old: false },
+    ])
+  })
+
+  it('INV-07 not while the medicine is reserved here, but again after that', async () => {
+    const { id } = await reserved()
+    const path = await one.changePath()
+    expect(await refusal(one.send(path, { answer: 'unavailable' }))).toEqual(WRONG_STATE)
+    await one.setAside(id)
+    expect(await refusal(one.send(path, { answer: 'unavailable' }))).toEqual(WRONG_STATE)
+    await patient.cancel(id)
+    await one.change('unavailable')
+    expect(await one.board()).toMatchObject([{ answer: 'unavailable' }])
+  })
+
+  it('INV-07 not while the request is satisfied, without saying why', async () => {
+    await reserved()
+    const elsewhere = await two.send(await two.changePath(), { answer: 'unavailable' })
+    const here = await one.send(await one.changePath(), { answer: 'unavailable' })
+    const { instance: _a, ...first } = (await elsewhere.json()) as Record<string, unknown>
+    const { instance: _b, ...second } = (await here.json()) as Record<string, unknown>
+    expect(first).toEqual(second)
+    expect(JSON.stringify(first)).not.toMatch(/reserv/iu)
+  })
+
+  it('FR-RSP-010 only if it was asked and has answered', async () => {
+    await patient.ask(insulin)
+    const path = await one.changePath()
+    expect(await refusal(one.send(path, { answer: 'available' }))).toEqual(WRONG_STATE)
+    const foreign = path.replace(one.id, two.id)
+    expect(await refusal(two.send(foreign, { answer: 'available' }))).toEqual(NOT_FOUND)
+  })
+})
+
+describe('the pharmacy pauses', () => {
+  it.each([15, 30, 60] as const)('FR-PHA-020 FR-PHA-023 for %i minutes', async (minutes) => {
+    const before = Date.now()
+    await one.pause(minutes)
+    const { pause } = await one.profile()
+    const left = Date.parse(pause?.until ?? '') - before
+    expect(left).toBeGreaterThanOrEqual(minutes * 60_000)
+    expect(left).toBeLessThan(minutes * 60_000 + 10_000)
+    await one.resume()
+    expect((await one.profile()).pause).toBeNull()
+  })
+
+  it('FR-PHA-020 until resumed, and refuses other lengths', async () => {
+    await one.pause(15)
+    await one.pause(null)
+    expect((await one.profile()).pause).toEqual({ until: null })
+    for (const body of [{}, { minutes: 20 }, { minutes: '15' }]) {
+      expect(await refusal(one.send(`${one.path}/pause`, body))).toEqual({
+        status: 400,
+        code: 'request-invalid',
+      })
+    }
+    for (const path of ['pause', 'resume']) {
+      const attempt = one.send(`/v1/pharmacies/${UNKNOWN}/${path}`, { minutes: 15 })
+      expect(await refusal(attempt)).toEqual(NOT_FOUND)
+    }
+  })
+
+  it('FR-PHA-022 INV-01 gets no new requests, but still reservations and old requests', async () => {
+    const requestId = await patient.ask(insulin)
+    await one.answer('available')
+    await one.pause(null)
+
+    const other = new Patient(server)
+    await other.ask(insulin)
+    expect(await one.board()).toHaveLength(1)
+    expect(await two.board()).toHaveLength(2)
+    expect(await other.requests()).toMatchObject([{ progress: { asked: 2 } }])
+
+    const id = await patient.reserve(requestId, one)
+    expect(await one.reservations()).toMatchObject([{ id }])
+    await one.setAside(id)
+    // Requests that were missed do not arrive later.
+    await one.resume()
+    expect(await one.board()).toHaveLength(1)
+  })
+
+  it('FR-PHA-021 a pause ends by itself', async () => {
+    await one.pause(15)
+    await server.database.current.execute(sql`
+      UPDATE pharmacy.pharmacy
+      SET paused_at = now() - interval '16 minutes', paused_until = now() - interval '1 minute'
+      WHERE id = ${one.id}`)
+    expect((await one.profile()).pause).toBeNull()
+    await patient.ask(insulin)
+    expect(await one.board()).toHaveLength(1)
+  })
+
+  it('FR-REQ-024 if all are paused, the request is refused and nothing is stored', async () => {
+    for (const pharmacy of [one, two, three]) await pharmacy.pause(30)
+    const attempt = await patient.send('/v1/requests', { medicineId: insulin.id, packs: 1 })
+    const body = await attempt.text()
+    expect(JSON.parse(body)).toMatchObject({ status: 409, code: 'no-pharmacy-available' })
+    expect(body).not.toMatch(/pause/iu)
+    expect(await patient.requests()).toEqual([])
+    expect(await rows(sql`SELECT id FROM discovery.request`)).toEqual([])
+  })
+
+  it('a reset of the demo ends every pause', async () => {
+    await one.pause(null)
+    await reset()
+    expect((await one.profile()).pause).toBeNull()
+  })
+})
+
+describe('details of a pharmacy', () => {
+  it('FR-RSP-021 the patient sees address, hours and phone with an offer', async () => {
+    const requestId = await patient.ask(insulin)
+    await one.answer('available')
+    const [request] = await patient.requests()
+    const { pause: _pause, ...details } = await one.profile()
+    expect(request?.offers).toEqual([{ pharmacy: details }])
+    expect(details).toMatchObject({ number: 1, hours: { opens: '08:00', closes: '22:00' } })
+    for (const text of Object.values(details.address)) expect(text).not.toBe('')
+
+    await patient.reserve(requestId, one)
+    expect(await patient.reservations()).toMatchObject([{ pharmacy: details }])
+  })
+
+  it('no real pharmacy: nobody can dial the numbers', async () => {
+    for (const pharmacy of [one, two, three]) {
+      const { phone, address } = await pharmacy.profile()
+      expect(phone).toMatch(/^\+964 000 000 000\d$/u)
+      expect(address.en).toMatch(/Example|Test/u)
+    }
+    const unknown = fetch(`${server.url}/v1/pharmacies/${UNKNOWN}/profile`)
+    expect(await refusal(unknown)).toEqual(NOT_FOUND)
+  })
+})
+
+describe('privacy', () => {
+  it('INV-03 no new answer gives a pharmacy the patient, the request ID or the code', async () => {
+    const { requestId, id } = await reserved()
+    await one.setAside(id)
+    const [confirmed] = await patient.reservations()
+    const code = confirmed?.pickupCode ?? 'missing'
+    const seen: string[] = [await readsOf(one)]
+    await patient.cancel(id)
+    seen.push(await readsOf(one), await readsOf(two))
+    const second = await patient.reserve(requestId, two)
+    const actions = [
+      await two.send(`${two.path}/reservations/${second}/decline`, { reason: 'other' }),
+      await one.send(await one.changePath(), { answer: 'unavailable' }),
+      await one.send(await one.changePath(), { answer: 'available' }),
+      await one.send(`${one.path}/pause`, { minutes: 15 }),
+      await one.send(`${one.path}/resume`),
+    ]
+    for (const action of actions) seen.push(await action.text())
+    await patient.close(requestId)
+    seen.push(await readsOf(one), await readsOf(two), await readsOf(three))
+
+    const all = seen.join('\n')
+    expect(all).toContain('"state":"cancelled"')
+    expect(all).toContain('"state":"declined"')
+    expect(all).toContain('"closed":true')
+    for (const secret of [patient.id, requestId, code, 'patient', 'CANCELLED_BY']) {
+      expect(all).not.toContain(secret)
+    }
+  })
+
+  it('INV-11 no pharmacy learns what another one answered, holds or declined', async () => {
+    const { id } = await reserved()
+    await one.decline(id, 'out-of-stock')
+    const seen = await readsOf(three)
+    for (const hidden of [one.id, two.id, 'declined', 'available"', 'progress', 'offers']) {
+      expect(seen).not.toContain(hidden)
+    }
+  })
+
+  it('INV-11 a stranger sees no answer, no ended reservation and no holder', async () => {
+    const { id } = await reserved()
+    await one.decline(id, 'out-of-stock')
+    const stranger = new Patient(server)
+    expect(await stranger.requests()).toEqual([])
+    expect(await stranger.ended()).toEqual([])
+    const list = await (await fetch(`${server.url}/v1/pharmacies`)).json()
+    expect(list).toEqual(
+      [one, two, three].map(({ id: own }, index) => ({ id: own, number: index + 1 })),
+    )
+    const profile = await (await fetch(`${server.url}${one.path}/profile`)).text()
+    expect(profile).not.toContain(insulin.id)
+  })
+
+  it('INV-11 the patient sees details only of pharmacies that have it', async () => {
+    await patient.ask(insulin)
+    await one.answer('available')
+    await two.answer('unavailable')
+    const seen = await readsOfPatient(patient)
+    expect(seen).toContain('+964 000 000 0001')
+    expect(seen).not.toContain('+964 000 000 0002')
+    await one.change('unavailable')
+    expect(await readsOfPatient(patient)).not.toContain('+964')
+  })
+
+  it('FR-PHA-022 nothing tells a patient who is paused', async () => {
+    await patient.ask(insulin)
+    await one.answer('available')
+    const before = await readsOfPatient(patient)
+    await one.pause(60)
+    expect(await readsOfPatient(patient)).toBe(before)
+    expect(before).not.toMatch(/pause/iu)
+  })
+})
+
+/** A stream that has already said hello. */
+async function freshStream(path: string) {
+  const stream = await openStream(`${server.url}/v1/streams/${path}`)
+  expect(await stream.next()).toBe('changed')
+  return stream
+}
+
+describe('live updates', () => {
+  it('FR-RSP-020 FR-NOT-010 every change reaches the right people and nobody else', async () => {
+    /** Runs `step` on fresh streams. Whoever is not named must hear the reset first. */
+    const heardBy = async (step: () => Promise<unknown>): Promise<string[]> => {
+      const streams = await Promise.all([
+        freshStream(`patient?patient=${patient.id}`),
+        freshStream(`pharmacy/${one.id}`),
+        freshStream(`pharmacy/${two.id}`),
+        freshStream(`pharmacy/${three.id}`),
+      ])
+      await step()
+      await server.database.current.execute(sql`SELECT pg_notify('dawa_live', 'reset *')`)
+      const first = await Promise.all(streams.map(async ({ next }) => next()))
+      for (const stream of streams) stream.close()
+      return ['patient', 'one', 'two', 'three'].filter((_, index) => first[index] === 'changed')
+    }
+
+    let id = ''
+    const requestId = await patient.ask(insulin)
+    await one.answer('available')
+    expect(await heardBy(async () => one.change('unavailable'))).toEqual(['patient', 'one'])
+    await one.change('available')
+    id = await patient.reserve(requestId, one)
+    expect(await heardBy(async () => patient.cancel(id))).toEqual(['patient', 'one'])
+    id = await patient.reserve(requestId, one)
+    expect(await heardBy(async () => one.decline(id, 'other'))).toEqual(['patient', 'one'])
+    expect(await heardBy(async () => patient.close(requestId))).toEqual([
+      'patient',
+      'one',
+      'two',
+      'three',
+    ])
+    expect(await heardBy(async () => one.pause(15))).toEqual(['one'])
+    expect(await heardBy(async () => patient.ask(insulin))).toEqual(['patient', 'two', 'three'])
+    expect(await heardBy(async () => one.resume())).toEqual(['one'])
+  })
+})
