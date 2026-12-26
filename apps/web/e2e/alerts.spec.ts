@@ -259,3 +259,24 @@ test('the tabs grow into the pack counter and back, as one piece of glass', asyn
   await expect(page.locator('.tabs__tab').first()).toBeVisible()
   await expect(chosen).toBeFocused()
 })
+
+test('a very long medicine name does not make what floats large', async ({ browser }) => {
+  const [patient, one] = await Promise.all([
+    open(browser, '/patient', 'en'),
+    open(browser, '/pharmacy/1', 'en'),
+  ])
+  await pick(patient, '10.0% T-Lysyal')
+  await patient.getByRole('button', { name: 'Ask pharmacies' }).click()
+  await one.getByRole('button', { name: 'Available', exact: true }).click()
+  await patient.getByRole('button', { name: 'Reserve' }).click()
+  await expect(one.locator('.running')).toBeVisible()
+  await expect(one.locator('.alert__about')).toBeVisible()
+  await tab(patient, 'Find').click()
+  await expect(patient.locator('.running')).toBeVisible()
+  const floating = [
+    one.locator('.running'),
+    one.locator('.alert__about'),
+    patient.locator('.running'),
+  ]
+  for (const each of floating) expect((await each.boundingBox())?.height).toBeLessThan(100)
+})

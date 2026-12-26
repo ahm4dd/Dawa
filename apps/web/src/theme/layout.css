@@ -525,6 +525,16 @@
   font-weight: 650;
 }
 
+/* Some official names fill half a screen. What floats stays small; a touch opens the whole name. */
+.alert__text > bdi,
+.running__text bdi,
+.entry strong > bdi {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 /* ---------- Pack counter ---------- */
 
 .dock {
