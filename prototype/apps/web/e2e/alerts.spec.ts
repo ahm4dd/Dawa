@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-import { atRest, expectContrast, expectToFit, open, sizesAfterClick } from './helpers'
+import { atRest, expectContrast, expectToFit, open, sizesAfterClick, tab } from './helpers'
 
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 test.beforeEach(async ({ request }) => {
   await request.post('/v1/demo/reset')
@@ -77,7 +77,7 @@ test('FR-NOT-020 the patient hears of an answer on every page, and sound can be 
     open(browser, '/pharmacy/2', 'en'),
   ])
   await ask(patient, 'Metformin')
-  await patient.getByRole('link', { name: 'Settings' }).click()
+  await tab(patient, 'Settings').click()
   const notes = await listenTo(patient)
   // A "no" is counted and not announced (FR-RSP-009).
   await two.getByRole('button', { name: 'Not available' }).click()
@@ -90,7 +90,7 @@ test('FR-NOT-020 the patient hears of an answer on every page, and sound can be 
   await patient.getByRole('switch', { name: 'Sound' }).click()
   await notice.getByRole('link').click()
   await patient.getByRole('button', { name: 'Reserve' }).click()
-  await one.getByRole('link', { name: 'Reserved' }).first().click()
+  await tab(one, 'Reserved').click()
   await one.getByRole('button', { name: 'Set aside', exact: true }).click()
   await expect(patient.getByTestId('pickup-code')).toBeVisible()
   expect(await notes()).toBe(6)
@@ -104,7 +104,7 @@ test('FR-NOT-020 the patient hears of an answer on every page, and sound can be 
   await expect(story.nth(3)).toContainText('Demo Pharmacy 1 set it aside for you')
   await expect(story.nth(3)).toContainText('just now')
   const code = (await patient.getByTestId('pickup-code').textContent()) ?? ''
-  await patient.getByRole('link', { name: 'Activity' }).click()
+  await tab(patient, 'Activity').click()
   await expect(patient.locator('.entry')).toContainText('Ready at Demo Pharmacy 1')
   await expect(patient.locator('.entry')).toContainText(code)
 })
@@ -120,8 +120,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await patient.getByRole('button', { name: 'Reserve' }).click()
     await expect(one.locator('.alert')).toBeVisible()
     await expectContrast(one)
-    await patient.getByRole('link', { name: 'Find', exact: true }).click()
-    await one.getByRole('link', { name: 'Reserved' }).first().click()
+    await tab(patient, 'Find').click()
+    await tab(one, 'Reserved').click()
     await one.getByRole('button', { name: 'Set aside', exact: true }).click()
     await expect(patient.locator('.alert')).toBeVisible()
     await expectContrast(patient)
@@ -131,7 +131,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect.poll(async () => patient.evaluate(() => scrollY)).toBe(0)
     await patient.locator('.timeline').scrollIntoViewIfNeeded()
     await expectContrast(patient)
-    await patient.getByRole('link', { name: 'Activity' }).click()
+    await tab(patient, 'Activity').click()
     await expect(patient.locator('.entry')).toBeVisible()
     await expectContrast(patient)
   })
@@ -143,16 +143,16 @@ test('every page loads, however many tabs are open', async ({ browser }) => {
   const paths = ['/pharmacy/1', '/pharmacy/2', '/pharmacy/3', '/patient', '/pharmacy/1', '/demo']
   const tabs: Page[] = []
   for (const path of paths) {
-    const tab = await first.context().newPage()
-    await tab.goto(path)
-    await expect(tab.locator('h1')).toBeVisible()
-    tabs.push(tab)
+    const other = await first.context().newPage()
+    await other.goto(path)
+    await expect(other.locator('h1')).toBeVisible()
+    tabs.push(other)
   }
   // Closing a tab does not end the connection of the others.
   await tabs[0]?.close()
   await ask(tabs[3] as Page, 'Metformin')
-  for (const tab of [tabs[1], tabs[2], tabs[4]]) {
-    await expect((tab as Page).getByRole('button', { name: 'Not available' })).toBeVisible()
+  for (const other of [tabs[1], tabs[2], tabs[4]]) {
+    await expect((other as Page).getByRole('button', { name: 'Not available' })).toBeVisible()
   }
 })
 
@@ -176,8 +176,7 @@ test('several notices form a deck that unfolds, and each can be closed', async (
   ])
   // What a page finds when it opens is not news.
   await expect(one.getByText('No requests yet')).toBeVisible()
-  const tab = (name: string): Locator => one.locator('.tabs').getByRole('link', { name })
-  await tab('Pharmacy').click()
+  await tab(one, 'Pharmacy').click()
   await ask(first, 'Metformin')
   await expect(one.locator('.alert')).toHaveCount(1)
   await ask(second, 'Warfarin')
@@ -207,10 +206,10 @@ test('several notices form a deck that unfolds, and each can be closed', async (
   await expect(one.getByRole('button', { name: 'All notices' })).toHaveCount(0)
 
   // Whoever cancels takes the notice of the reservation away with it.
-  await tab('Requests').click()
+  await tab(one, 'Requests').click()
   await one.getByRole('button', { name: 'Available', exact: true }).first().click()
   await one.getByRole('button', { name: 'Available', exact: true }).first().click()
-  await tab('Pharmacy').click()
+  await tab(one, 'Pharmacy').click()
   for (const patient of [first, second]) {
     await patient.getByRole('button', { name: 'Reserve: Demo Pharmacy 1' }).click()
   }

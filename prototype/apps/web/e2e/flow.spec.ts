@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import { languages, messagesIn } from '@dawa/i18n'
 import { expect, test } from '@playwright/test'
 
-import { atRest, expectToFit, open, SCREENSHOTS } from './helpers'
+import { atRest, expectToFit, open, SCREENSHOTS, tab } from './helpers'
 
 import type { MessageKey } from '@dawa/i18n'
 import type { Page } from '@playwright/test'
@@ -58,10 +58,7 @@ for (const language of languages) {
     // 4. Reserve and set aside
     await patient.getByRole('button', { name: text('patient.reserve') }).click()
     await expect(patient.getByText(text('patient.pending'))).toBeVisible()
-    await one
-      .locator('.tabs')
-      .getByRole('link', { name: text('staff.reservations') })
-      .click()
+    await tab(one, text('staff.reservations')).click()
     await shot(one, '4-reserved')
     await one.getByRole('button', { name: text('staff.setAside'), exact: true }).click()
 
