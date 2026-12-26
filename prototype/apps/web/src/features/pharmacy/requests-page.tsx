@@ -6,7 +6,8 @@ import { MedicineName } from '@/components/medicine-name'
 import { Page } from '@/components/page'
 import { RollingNumber } from '@/components/rolling-number'
 import { Section } from '@/components/section'
-import { time } from '@/lib/format'
+import { SilenceNotice } from '@/components/sound-switch'
+import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
 
 import { AnsweredRow } from './answered-row'
@@ -28,6 +29,7 @@ export function RequestsPage(): ReactNode {
     <Page title={t('staff.requests')}>
       <p className="soft lead">{t('pharmacy.name', { number })}</p>
       <PauseNotice pharmacyId={id} />
+      <SilenceNotice />
       <ErrorNotice error={requests.error} />
       {requests.isPending ? <Loader aria-label={t('app.loading')} /> : null}
       {requests.data?.length === 0 ? (
@@ -62,7 +64,7 @@ export function RequestsPage(): ReactNode {
               <article key={requestId} className="row enter">
                 <MedicineName medicine={medicine}>
                   <span className="soft">
-                    {t('packs.count', { packs })} · {time(askedAt)}
+                    {t('packs.count', { packs })} · <When at={askedAt} />
                   </span>
                   <span className="verdict">{t('staff.closed')}</span>
                 </MedicineName>

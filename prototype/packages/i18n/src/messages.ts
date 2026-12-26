@@ -22,6 +22,43 @@ export const messages = {
     ar: 'انقطع الاتصال. تجري إعادة المحاولة…',
   },
 
+  'time.now': { en: 'just now', ckb: 'هەر ئێستا', ar: 'الآن' },
+  'time.minutes': {
+    en: '{minutes} min ago',
+    ckb: 'پێش {minutes} خولەک',
+    ar: '{minutes, plural, one {قبل دقيقة} two {قبل دقيقتين} few {قبل {minutes} دقائق} other {قبل {minutes} دقيقة}}',
+  },
+
+  'sound.title': { en: 'Sound', ckb: 'دەنگ', ar: 'الصوت' },
+  'sound.staff': {
+    en: 'For new requests and reservations. A reservation rings again every 2 minutes until you answer it.',
+    ckb: 'بۆ داواکاریی نوێ و دانراوەکان. دانراوێک هەر ٢ خولەک جارێک زەنگ لێ دەداتەوە تا وەڵامی دەدەیتەوە.',
+    ar: 'للطلبات الجديدة والحجوزات. يتكرر رنين الحجز كل دقيقتين حتى ترد عليه.',
+  },
+  'sound.patient': {
+    en: 'When a pharmacy has your medicine or sets it aside. It works while this page is open.',
+    ckb: 'کاتێک دەرمانخانەیەک دەرمانەکەتی هەبێت یان بۆت دابنێت. تەنها کاتێک ئەم پەڕەیە کراوە بێت کار دەکات.',
+    ar: 'عندما يتوفر دواؤك في صيدلية أو تضعه جانبًا. يعمل ما دامت هذه الصفحة مفتوحة.',
+  },
+  'sound.blocked': {
+    en: 'This page is silent until you touch it once.',
+    ckb: 'ئەم پەڕەیە بێدەنگە تا جارێک دەستی لێ دەدەیت.',
+    ar: 'هذه الصفحة صامتة حتى تلمسها مرة واحدة.',
+  },
+  'sound.allow': { en: 'Turn on sound', ckb: 'دەنگ بکەرەوە', ar: 'تشغيل الصوت' },
+
+  'news.request': { en: 'New request', ckb: 'داواکاریی نوێ', ar: 'طلب جديد' },
+  'news.reserved': {
+    en: 'Reserved. Please set it aside.',
+    ckb: 'نەخۆشێک داوای کرد. تکایە دایبنێ.',
+    ar: 'تم حجزه. يرجى وضعه جانبًا.',
+  },
+  'news.cancelled': {
+    en: 'The patient cancelled. You can put it back.',
+    ckb: 'نەخۆشەکە هەڵیوەشاندەوە. دەتوانیت بیگەڕێنیتەوە شوێنی خۆی.',
+    ar: 'ألغى المريض الحجز. يمكنك إعادته إلى مكانه.',
+  },
+
   'settings.title': { en: 'Settings', ckb: 'ڕێکخستنەکان', ar: 'الإعدادات' },
   'settings.appearance': { en: 'Appearance', ckb: 'ڕووکار', ar: 'المظهر' },
   'settings.auto': { en: 'Automatic', ckb: 'خۆکار', ar: 'تلقائي' },
@@ -169,11 +206,6 @@ export const messages = {
     ckb: 'پرسیار لە {asked} دەرمانخانە کرا، {answered} وەڵامیان دایەوە',
     ar: 'عدد الصيدليات التي سُئلت: {asked}، وعدد التي أجابت: {answered}',
   },
-  'patient.waiting': {
-    en: 'Waiting for answers…',
-    ckb: 'چاوەڕوانی وەڵامین…',
-    ar: 'في انتظار الإجابات…',
-  },
   'patient.available': {
     en: 'These pharmacies have it',
     ckb: 'ئەم دەرمانخانانە هەیانە',
@@ -242,6 +274,68 @@ export const messages = {
     ckb: 'دانانەکەت لە {pharmacy} هەڵوەشاندەوە.',
     ar: 'ألغيت الحجز في {pharmacy}.',
   },
+  'patient.history': { en: 'What happened', ckb: 'چی ڕوویدا', ar: 'ما الذي حدث' },
+  'patient.keepOpen': {
+    en: 'Keep this page open to hear when a pharmacy has it.',
+    ckb: 'ئەم پەڕەیە بە کراوەیی بهێڵەوە، تا گوێت لێ بێت کاتێک دەرمانخانەیەک هەیەتی.',
+    ar: 'أبقِ هذه الصفحة مفتوحة لتسمع عندما يتوفر في صيدلية.',
+  },
+  'event.asked': {
+    en: 'You asked {count} pharmacies',
+    ckb: 'پرسیارت لە {count} دەرمانخانە کرد',
+    ar: 'عدد الصيدليات التي سألتها: {count}',
+  },
+  'event.offer': { en: '{pharmacy} has it', ckb: '{pharmacy} هەیەتی', ar: 'متوفر في {pharmacy}' },
+  'event.withdrawn': {
+    en: '{pharmacy} no longer has it',
+    ckb: '{pharmacy} چیتر نییەتی',
+    ar: 'لم يعد متوفرًا في {pharmacy}',
+  },
+  'event.reserved': {
+    en: 'You reserved it at {pharmacy}',
+    ckb: 'داوات کرد {pharmacy} بۆت دابنێت',
+    ar: 'حجزته في {pharmacy}',
+  },
+  'event.ready': {
+    en: '{pharmacy} set it aside for you',
+    ckb: '{pharmacy} بۆی دانایت',
+    ar: 'وضعته {pharmacy} جانبًا لك',
+  },
+  'event.collected': {
+    en: 'You collected it at {pharmacy}',
+    ckb: 'لە {pharmacy} وەرتگرت',
+    ar: 'استلمته من {pharmacy}',
+  },
+  'status.offers': {
+    en: '{count} pharmacies have it',
+    ckb: '{count} دەرمانخانە هەیانە',
+    ar: 'عدد الصيدليات التي يتوفر فيها: {count}',
+  },
+  'status.pending': {
+    en: 'Waiting for {pharmacy} to set it aside',
+    ckb: 'چاوەڕوانیت {pharmacy} بۆت دابنێت',
+    ar: 'في انتظار أن تضعه {pharmacy} جانبًا',
+  },
+  'status.ready': {
+    en: 'Ready at {pharmacy}',
+    ckb: 'لە {pharmacy} ئامادەیە',
+    ar: 'جاهز في {pharmacy}',
+  },
+  'legend.yes': {
+    en: '{count, plural, one {{count} has it} other {{count} have it}}',
+    ckb: '{count} هەیەتی',
+    ar: 'متوفر: {count}',
+  },
+  'legend.no': {
+    en: '{count} not available',
+    ckb: '{count} نییەتی',
+    ar: 'غير متوفر: {count}',
+  },
+  'legend.waiting': {
+    en: '{count} still to answer',
+    ckb: '{count} هێشتا وەڵامی نەداوەتەوە',
+    ar: 'لم تُجب بعد: {count}',
+  },
   'patient.again': {
     en: 'Ask for another medicine',
     ckb: 'پرسیار بۆ دەرمانێکی تر بکە',
@@ -284,7 +378,13 @@ export const messages = {
     ar: 'لا يمكن وضعه جانبًا الآن',
   },
   'staff.otherReason': { en: 'Other reason', ckb: 'هۆکاری تر', ar: 'سبب آخر' },
-  'staff.ended': { en: 'Ended', ckb: 'کۆتایی هاتووەکان', ar: 'المنتهية' },
+  'staff.ended': { en: 'Earlier', ckb: 'پێشتر', ar: 'سابقًا' },
+  'staff.handedOver': { en: 'Handed over', ckb: 'بە نەخۆشەکە درا', ar: 'تم التسليم' },
+  'staff.waitingToSetAside': {
+    en: '{count, plural, one {{count} reservation} other {{count} reservations}} to set aside',
+    ckb: '{count} دانراو پێویستە دابنرێت',
+    ar: 'حجوزات بانتظار وضعها جانبًا: {count}',
+  },
   'staff.cancelled': {
     en: 'Cancelled by the patient',
     ckb: 'نەخۆشەکە هەڵیوەشاندەوە',

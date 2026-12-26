@@ -7,18 +7,20 @@ import { TabBar } from '@/components/tab-bar'
 import { useTexts } from '@/lib/i18n'
 import { useLive } from '@/lib/use-live'
 
-import { isRunning, STEP_TEXTS, stepOf } from './request-state'
-import { patientStream, useOwnActivity } from './use-patient'
+import { PatientAlerts } from './patient-alerts'
+import { isRunning, statusOf, stepOf } from './request-state'
+import { patientTopic, useOwnActivity } from './use-patient'
 
 import type { ReactNode } from 'react'
 
 export function PatientApp(): ReactNode {
   const { t } = useTexts()
-  const { connected, round } = useLive(patientStream)
+  const { connected, round } = useLive(patientTopic)
   return (
     <Frame connected={connected}>
       <Outlet key={round} />
       <Running />
+      <PatientAlerts />
       <TabBar
         label={t('patient.title')}
         tabs={[
@@ -39,7 +41,7 @@ function Running(): ReactNode {
   if (!newest || pathname.startsWith('/patient/activity')) return null
   const step = stepOf(newest.request, newest.reservation)
   if (!isRunning(step)) return null
-  const { id, medicine, progress } = newest.request
+  const { id, medicine } = newest.request
   return (
     <Link
       to="/patient/activity/$requestId"
@@ -53,7 +55,7 @@ function Running(): ReactNode {
         <strong>
           <bdi>{medicine.name}</bdi>
         </strong>
-        <span role="status">{t(STEP_TEXTS[step], progress)}</span>
+        <span role="status">{statusOf(newest, t)}</span>
       </span>
     </Link>
   )

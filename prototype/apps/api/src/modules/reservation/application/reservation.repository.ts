@@ -27,6 +27,9 @@ export interface PatientReservationView {
   readonly pharmacy: PharmacyCard
   readonly state: LiveState
   readonly pickupCode: string
+  readonly reservedAt: Date
+  readonly setAsideAt: Date | null
+  readonly collectedAt: Date | null
 }
 
 export interface PharmacyReservationView {
@@ -42,6 +45,8 @@ export interface PatientEndedView {
   readonly requestId: string
   readonly pharmacy: KnownPharmacy
   readonly state: EndedState
+  readonly reservedAt: Date
+  readonly setAsideAt: Date | null
   readonly endedAt: Date
 }
 
@@ -49,7 +54,7 @@ export interface PharmacyEndedView {
   readonly id: string
   readonly medicine: ReservedMedicine
   readonly packs: number
-  readonly state: EndedState
+  readonly state: EndedState | 'COLLECTED'
   readonly endedAt: Date
 }
 

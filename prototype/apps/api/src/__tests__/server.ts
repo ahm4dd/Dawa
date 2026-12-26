@@ -36,7 +36,7 @@ export async function createStore(): Promise<Store> {
 }
 
 /** A server on a free port with an empty database of its own, or with the data in `store`. */
-export async function startServer(store?: Store): Promise<TestServer> {
+export async function startServer(store?: Store, webRoot = '/nowhere'): Promise<TestServer> {
   const own = store ?? (serverUrl ? await createDatabase(serverUrl) : undefined)
   const app = await createApp(
     new Settings({
@@ -44,7 +44,7 @@ export async function startServer(store?: Store): Promise<TestServer> {
       port: 0,
       databaseUrl: own?.url,
       dataDir: own?.dataDir,
-      webRoot: '/nowhere',
+      webRoot,
     }),
   )
   await app.listen(0, '127.0.0.1')
@@ -73,7 +73,7 @@ async function createDatabase(base: string): Promise<Store> {
   return { url: url.href, drop: async () => run(`DROP DATABASE ${name} WITH (FORCE)`) }
 }
 
-/** Reads a live stream the way a browser does. `next()` gives the next event that is not a heartbeat. */
+/** Reads a live stream the way a browser does. `next()` gives the next event, without its topic. */
 export async function openStream(
   address: string,
 ): Promise<{ next: () => Promise<string>; close: () => void }> {
@@ -89,7 +89,7 @@ export async function openStream(
         if (end !== -1) {
           const message = buffer.slice(0, end)
           buffer = buffer.slice(end + 2)
-          const data = /^data: (.+)$/mu.exec(message)?.[1]
+          const data = /^data: (\w+) /mu.exec(message)?.[1]
           if (data) return data
           continue
         }
@@ -107,7 +107,7 @@ export async function openStream(
  * the answer, and a stream that the test opens next would hear it.
  */
 export async function resetDemo(url: string): Promise<void> {
-  const everyone = await openStream(`${url}/v1/streams/public`)
+  const everyone = await openStream(`${url}/v1/streams`)
   await fetch(`${url}/v1/demo/reset`, { method: 'POST' })
   while ((await everyone.next()) !== 'reset');
   everyone.close()

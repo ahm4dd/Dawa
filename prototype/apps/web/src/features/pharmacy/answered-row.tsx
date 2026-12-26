@@ -1,7 +1,7 @@
 import { ChoiceMenu } from '@/components/choice-menu'
 import { ErrorNotice } from '@/components/error-notice'
 import { MedicineName } from '@/components/medicine-name'
-import { time } from '@/lib/format'
+import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
 
 import { useChangeAnswer } from './use-pharmacy'
@@ -23,7 +23,7 @@ export function AnsweredRow({ pharmacyId, request }: AnsweredRowProps): ReactNod
     <article className="row answered enter">
       <MedicineName medicine={medicine}>
         <span className="soft">
-          {t('packs.count', { packs })} · {time(askedAt)}
+          {t('packs.count', { packs })} · <When at={askedAt} />
         </span>
         <span className="verdict" data-good={answer === 'available'}>
           <ChoiceMenu

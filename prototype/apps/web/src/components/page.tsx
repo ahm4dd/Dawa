@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { useTexts } from '@/lib/i18n'
+import { useGlide } from '@/lib/use-glide'
 
 import { Icon } from './icon'
 
@@ -18,8 +19,9 @@ interface PageProps {
 /** One screen: its title and its content. */
 export function Page({ title, back, aside, children }: PageProps): ReactNode {
   const { t } = useTexts()
+  const page = useGlide()
   return (
-    <main className="page">
+    <main ref={page} className="page">
       <header className="page__head">
         {back ? (
           <Link to={back} className="round round--plain" aria-label={t('app.back')}>

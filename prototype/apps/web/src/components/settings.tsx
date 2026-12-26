@@ -9,6 +9,7 @@ import { useCalm } from '@/lib/use-calm'
 import { ChoiceMenu } from './choice-menu'
 import { Icon } from './icon'
 import { Sheet } from './sheet'
+import { SoundSwitch } from './sound-switch'
 
 import type { MessageKey } from '@dawa/i18n'
 import type { MantineColorScheme } from '@mantine/core'
@@ -26,8 +27,14 @@ export function LanguageMenu(): ReactNode {
   )
 }
 
+interface SettingsProps {
+  readonly steps: readonly MessageKey[]
+  /** When this role hears something. */
+  readonly soundHint: MessageKey
+}
+
 /** The settings that every role has. They stay on this device. */
-export function Settings({ steps }: { readonly steps: readonly MessageKey[] }): ReactNode {
+export function Settings({ steps, soundHint }: SettingsProps): ReactNode {
   const { t } = useTexts()
   const { colorScheme, setColorScheme } = useMantineColorScheme()
   const [calm, setCalm] = useCalm()
@@ -56,6 +63,7 @@ export function Settings({ steps }: { readonly steps: readonly MessageKey[] }): 
             }))}
           />
         </div>
+        <SoundSwitch hint={soundHint} />
         <Switch
           className="row"
           labelPosition="left"

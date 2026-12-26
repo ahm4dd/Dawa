@@ -6,14 +6,15 @@ import { Lens } from './lens'
 import type { ReactNode } from 'react'
 
 interface FrameProps {
-  readonly connected: boolean
+  /** Left out where the page itself needs no live updates. */
+  readonly connected?: boolean
   /** How the page uses a wide screen. */
   readonly layout?: 'phone' | 'work' | 'wide'
   readonly children: ReactNode
 }
 
 /** Around every page: the notice that nothing here is real, and the state of the connection. */
-export function Frame({ connected, layout = 'phone', children }: FrameProps): ReactNode {
+export function Frame({ connected = true, layout = 'phone', children }: FrameProps): ReactNode {
   const { t } = useTexts()
   return (
     <div className="frame" data-layout={layout}>

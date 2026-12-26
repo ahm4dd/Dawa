@@ -24,7 +24,7 @@ const PICTURES = [
 
 export function StartPage(): ReactNode {
   const { t } = useTexts()
-  const { connected } = useLive('/v1/streams/public')
+  const { connected } = useLive(null)
   const pharmacies = usePharmacies()
   return (
     <Frame connected={connected}>

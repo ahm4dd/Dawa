@@ -4,7 +4,7 @@ import { ErrorNotice } from '@/components/error-notice'
 import { GlassMenu } from '@/components/glass-menu'
 import { MedicineName } from '@/components/medicine-name'
 import { Quantity } from '@/components/quantity'
-import { time } from '@/lib/format'
+import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
 
 import { useDecline, useSetAside } from './use-pharmacy'
@@ -35,7 +35,9 @@ export function ReservationCard({ pharmacyId, reservation }: ReservationCardProp
       <MedicineName medicine={reservation.medicine} size={72} />
       <div className="card__facts">
         <Quantity packs={reservation.packs} size={44} />
-        <span className="soft">{time(reservation.reservedAt)}</span>
+        <span className="soft">
+          <When at={reservation.reservedAt} />
+        </span>
       </div>
       <div className="pair">
         <Button size="lg" disabled={isBusy} onClick={() => setAside.mutate()}>

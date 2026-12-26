@@ -6,13 +6,14 @@ import { Icon } from '@/components/icon'
 import { MedicinePicture } from '@/components/medicine-picture'
 import { Page } from '@/components/page'
 import { Section } from '@/components/section'
-import { time } from '@/lib/format'
+import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
 
-import { isRunning, STEP_TEXTS, stepOf } from './request-state'
+import { happeningsOf } from './happenings'
+import { isRunning, statusOf, stepOf } from './request-state'
 import { useOwnActivity } from './use-patient'
 
-import type { PatientRequest, PatientReservation } from '@dawa/contracts'
+import type { Activity } from './happenings'
 import type { ReactNode } from 'react'
 
 export function ActivityPage(): ReactNode {
@@ -38,7 +39,7 @@ export function ActivityPage(): ReactNode {
         <Section title={t('patient.now')}>
           <div className="rows">
             {running.map((each) => (
-              <Entry key={each.request.id} {...each} />
+              <Entry key={each.request.id} activity={each} />
             ))}
           </div>
         </Section>
@@ -47,7 +48,7 @@ export function ActivityPage(): ReactNode {
         <Section title={t('patient.earlier')}>
           <div className="rows">
             {earlier.map((each) => (
-              <Entry key={each.request.id} {...each} />
+              <Entry key={each.request.id} activity={each} />
             ))}
           </div>
         </Section>
@@ -56,27 +57,31 @@ export function ActivityPage(): ReactNode {
   )
 }
 
-interface EntryProps {
-  readonly request: PatientRequest
-  readonly reservation: PatientReservation | undefined
-}
-
-function Entry({ request, reservation }: EntryProps): ReactNode {
+/** One request: what it is, where it stands, and when something last happened. */
+function Entry({ activity }: { readonly activity: Activity }): ReactNode {
   const { t } = useTexts()
-  const { id, medicine, packs, askedAt, progress } = request
+  const { request, reservation } = activity
+  const { id, medicine, packs } = request
+  const last = happeningsOf(activity).findLast(({ at }) => at)
   return (
     <Link className="row entry" to="/patient/activity/$requestId" params={{ requestId: id }}>
-      <MedicinePicture medicine={medicine} />
+      <MedicinePicture medicine={medicine} size={52} />
       <span className="named__text">
         <strong>
           <bdi>{medicine.name}</bdi>
         </strong>
-        <span>{t(STEP_TEXTS[stepOf(request, reservation)], progress)}</span>
+        <span className="entry__status" data-step={stepOf(request, reservation)}>
+          {statusOf(activity, t)}
+        </span>
         <span className="soft">
-          {t('packs.count', { packs })} · {time(askedAt)}
+          {t('packs.count', { packs })} · <When at={last?.at ?? request.askedAt} />
         </span>
       </span>
-      <Icon name="next" size={20} />
+      {reservation?.pickupCode ? (
+        <bdi className="entry__code">{reservation.pickupCode}</bdi>
+      ) : (
+        <Icon name="next" size={20} />
+      )}
     </Link>
   )
 }

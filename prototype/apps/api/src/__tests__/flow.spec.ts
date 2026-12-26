@@ -75,9 +75,9 @@ describe('the whole flow', () => {
 
   it('FR-RSP-020 FR-NOT-010 tells the right people live at every step', async () => {
     const [forPatient, forOne, forTwo] = await Promise.all([
-      openStream(`${server.url}/v1/streams/patient?patient=${patient.id}`),
-      openStream(`${server.url}/v1/streams/pharmacy/${one.id}`),
-      openStream(`${server.url}/v1/streams/pharmacy/${two.id}`),
+      openStream(`${server.url}/v1/streams?topic=patient:${patient.id}`),
+      openStream(`${server.url}/v1/streams?topic=pharmacy:${one.id}`),
+      openStream(`${server.url}/v1/streams?topic=pharmacy:${two.id}`),
     ])
     await hears(forPatient, forOne, forTwo)
 

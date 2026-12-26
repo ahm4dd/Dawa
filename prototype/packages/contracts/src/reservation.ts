@@ -14,6 +14,9 @@ export const patientReservation = z.strictObject({
   state: z.enum(['pending', 'confirmed', 'collected']),
   /** Only while the reservation is confirmed (INV-15). */
   pickupCode: z.string().nullable(),
+  reservedAt: z.iso.datetime(),
+  setAsideAt: z.iso.datetime().nullable(),
+  collectedAt: z.iso.datetime().nullable(),
 })
 export const patientReservationList = z.array(patientReservation)
 export type PatientReservation = z.infer<typeof patientReservation>
@@ -26,6 +29,8 @@ export const patientEndedReservation = z.strictObject({
   requestId: z.uuid(),
   pharmacy: pharmacyRef,
   state: endedState,
+  reservedAt: z.iso.datetime(),
+  setAsideAt: z.iso.datetime().nullable(),
   endedAt: z.iso.datetime(),
 })
 export const patientEndedReservationList = z.array(patientEndedReservation)
@@ -42,12 +47,12 @@ export const pharmacyReservation = z.strictObject({
 export const pharmacyReservationList = z.array(pharmacyReservation)
 export type PharmacyReservation = z.infer<typeof pharmacyReservation>
 
-/** What the pharmacy can put back on the shelf. INV-03: strict. */
+/** What is over: handed over, or to be put back on the shelf. INV-03: strict. */
 export const pharmacyEndedReservation = z.strictObject({
   id: z.uuid(),
   medicine,
   packs,
-  state: endedState,
+  state: z.enum([...endedState.options, 'collected']),
   endedAt: z.iso.datetime(),
 })
 export const pharmacyEndedReservationList = z.array(pharmacyEndedReservation)

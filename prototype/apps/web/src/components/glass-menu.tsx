@@ -1,4 +1,4 @@
-import { Menu, useDirection } from '@mantine/core'
+import { Menu } from '@mantine/core'
 
 import { Lens } from './lens'
 
@@ -10,22 +10,22 @@ interface GlassMenuProps {
   readonly children: ReactNode
 }
 
-/** A glass panel that grows out of its button. It replaces the select box of the browser. */
+/**
+ * A glass panel that grows out of its button and shrinks back into it until nothing is left.
+ * It replaces the select box of the browser.
+ */
 export function GlassMenu({ target, children }: GlassMenuProps): ReactNode {
-  const { dir } = useDirection()
   return (
     <Menu
       position="bottom-end"
       offset={8}
       classNames={{ dropdown: 'glass menu', item: 'menu__item' }}
       transitionProps={{
-        duration: 320,
-        exitDuration: 160,
-        timingFunction: 'var(--soft)',
+        duration: 380,
+        exitDuration: 260,
         transition: {
-          in: { transform: 'scale(1)' },
-          out: { transform: 'scale(0.2)' },
-          common: { transformOrigin: dir === 'rtl' ? 'top left' : 'top right' },
+          in: { transform: 'scale(1)', transitionTimingFunction: 'var(--soft)' },
+          out: { transform: 'scale(0)', transitionTimingFunction: 'var(--away)' },
           transitionProperty: 'transform',
         },
       }}

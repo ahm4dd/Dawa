@@ -4,7 +4,7 @@ For everyone who changes a screen in [`prototype/apps/web`](../../prototype/apps
 
 ## The idea
 
-**Content is solid, controls are glass.** Lists and cards lie on a calm ground. Only what floats above them is glass: tabs, menus, sheets, the pack counter. Apple gives the [same rule](https://developer.apple.com/design/human-interface-guidelines/materials.md) for its Liquid Glass.
+**Content is solid, controls are glass.** Lists and cards lie on a calm ground. Only what floats above them is glass: tabs, menus, sheets, notices, the pack counter. Apple gives the [same rule](https://developer.apple.com/design/human-interface-guidelines/materials.md) for its Liquid Glass.
 
 | Rule | Reason |
 |---|---|
@@ -16,6 +16,9 @@ For everyone who changes a screen in [`prototype/apps/web`](../../prototype/apps
 | Colour is never the only sign | Add a word or a sign, such as ✓ |
 | Controls stay where they are | Only the pack counter takes the place of the tabs, while a medicine is chosen |
 | What the pharmacist needs next appears in the same place | No scrolling at the counter |
+| What the person can do next is visible without scrolling | Pictures and numbers get smaller to make room for it |
+| A notice never says something that stands nowhere else | It leaves after 8 seconds, and people miss it |
+| Rising notes are good news, falling notes are not. Only a reservation repeats | A pharmacist knows without looking whether it is urgent |
 
 ## Themes
 
@@ -24,6 +27,7 @@ There are two, light and dark, with the same names in `tokens.css`. Use the name
 ## Movement
 
 - Use `--soft` for things that arrive, and `--spring` for things that were touched.
+- Use `--away` for things that leave. They get smaller until nothing is left; nothing disappears at once.
 - Move only position, size and opacity.
 - Do not fade an element that is glass: while it fades, the browser cannot show what is behind it. Move or scale it.
 - "Fewer effects" and the setting of the device for less motion switch all of it off.

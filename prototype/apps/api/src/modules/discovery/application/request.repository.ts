@@ -1,5 +1,5 @@
 import type { AnswerStatus, RequestState } from '@/modules/discovery/domain/request.js'
-import type { PharmacyCard } from '@/modules/pharmacy/index.js'
+import type { KnownPharmacy, PharmacyCard } from '@/modules/pharmacy/index.js'
 
 export interface AskedMedicine {
   readonly id: string
@@ -24,7 +24,12 @@ export interface PatientRequestView {
   readonly askedAt: Date
   readonly asked: number
   readonly answered: number
-  readonly offers: readonly PharmacyCard[]
+  readonly offers: readonly { readonly pharmacy: PharmacyCard; readonly answeredAt: Date }[]
+  readonly withdrawn: readonly {
+    readonly pharmacy: KnownPharmacy
+    readonly answeredAt: Date
+    readonly withdrawnAt: Date
+  }[]
   readonly closed: boolean
 }
 

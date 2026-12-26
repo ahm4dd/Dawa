@@ -6,6 +6,18 @@
   }
 }
 
+@keyframes drop-in {
+  from {
+    transform: translateY(-160%) scale(0.7);
+  }
+}
+
+@keyframes lift-out {
+  to {
+    transform: translateY(-160%) scale(0.7);
+  }
+}
+
 @keyframes pop {
   from {
     opacity: 0;

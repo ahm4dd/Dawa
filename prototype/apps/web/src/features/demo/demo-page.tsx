@@ -13,7 +13,6 @@ import { Section } from '@/components/section'
 import { LanguageMenu } from '@/components/settings'
 import { get, post } from '@/lib/api'
 import { useTexts } from '@/lib/i18n'
-import { useLive } from '@/lib/use-live'
 import { usePharmacies } from '@/lib/use-pharmacies'
 
 import { QrCode } from './qr-code'
@@ -26,7 +25,6 @@ const PHONE = { width: 390, height: 780 }
 /** For the laptop: every screen side by side, and a code that opens each one on a phone. */
 export function DemoPage(): ReactNode {
   const { t } = useTexts()
-  const { connected } = useLive('/v1/streams/public')
   const pharmacies = usePharmacies()
   const reset = useMutation({ mutationFn: async () => post('/v1/demo/reset', done) })
   const screens = [
@@ -37,7 +35,7 @@ export function DemoPage(): ReactNode {
     })),
   ]
   return (
-    <Frame connected={connected} layout="wide">
+    <Frame layout="wide">
       <Page
         title={t('demo.title')}
         aside={

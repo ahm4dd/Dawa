@@ -25,11 +25,16 @@ import type { SQL } from 'drizzle-orm'
 const ACTIVE = ['PENDING_CONFIRMATION', 'CONFIRMED'] as const
 const LIVE = [...ACTIVE, 'COLLECTED'] as const
 const ENDED = ['DECLINED', 'CANCELLED_BY_PATIENT'] as const
+const OVER = [...ENDED, 'COLLECTED'] as const
 
 /** The state, for queries that ask only for these states. */
 const stateIn = <S extends string>(_states: readonly S[]) => sql<S>`${reservation.state}`
 /** The database sets it for every ended reservation (`reservation_ended_check`). */
 const endedAt = sql<Date>`${reservation.endedAt}`.mapWith(reservation.endedAt)
+/** A collected reservation has the time of the collection instead. */
+const overAt = sql<Date>`coalesce(${reservation.endedAt}, ${reservation.collectedAt})`.mapWith(
+  reservation.endedAt,
+)
 
 const medicine = {
   id: product.id,
@@ -65,6 +70,9 @@ export class DrizzleReservationRepository implements ReservationRepository {
         pharmacy: pharmacyCard,
         state: stateIn(LIVE),
         pickupCode: reservation.pickupCode,
+        reservedAt: reservation.createdAt,
+        setAsideAt: reservation.confirmedAt,
+        collectedAt: reservation.collectedAt,
       })
       .from(reservation)
       .innerJoin(pharmacy, eq(pharmacy.id, reservation.pharmacyId))
@@ -84,6 +92,8 @@ export class DrizzleReservationRepository implements ReservationRepository {
         requestId: reservation.requestId,
         pharmacy: { id: pharmacy.id, number: pharmacy.number },
         state: stateIn(ENDED),
+        reservedAt: reservation.createdAt,
+        setAsideAt: reservation.confirmedAt,
         endedAt,
       })
       .from(reservation)
@@ -100,14 +110,14 @@ export class DrizzleReservationRepository implements ReservationRepository {
         id: reservation.id,
         medicine,
         packs: reservationLine.quantity,
-        state: stateIn(ENDED),
-        endedAt,
+        state: stateIn(OVER),
+        endedAt: overAt,
       })
       .from(reservation)
       .innerJoin(reservationLine, eq(reservationLine.reservationId, reservation.id))
       .innerJoin(product, eq(product.id, reservationLine.productId))
-      .where(and(eq(reservation.pharmacyId, pharmacyId), inArray(reservation.state, ENDED)))
-      .orderBy(desc(reservation.endedAt))
+      .where(and(eq(reservation.pharmacyId, pharmacyId), inArray(reservation.state, OVER)))
+      .orderBy(desc(overAt))
       .limit(20)
   }
 

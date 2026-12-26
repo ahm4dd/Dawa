@@ -1,3 +1,8 @@
+import { randomUUID } from 'node:crypto'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { medicineList } from '@dawa/contracts'
 import { firstValueFrom, take, toArray } from 'rxjs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -9,6 +14,9 @@ import { openStream, startServer } from './server.js'
 import type { TestServer } from './server.js'
 
 const expectedKind = process.env['TEST_DATABASE_URL'] ? 'postgresql' : 'embedded'
+
+const a = `pharmacy:${randomUUID()}` as const
+const c = `pharmacy:${randomUUID()}` as const
 
 let server: TestServer
 beforeAll(async () => {
@@ -31,40 +39,74 @@ describe('platform', () => {
   it('tells a listener only after the commit, and only about its own topic', async () => {
     const live = server.app.get(LiveService)
     const heard: string[] = []
-    const subscription = live.stream('pharmacy:a').subscribe(({ data }) => heard.push(String(data)))
-    const finished = firstValueFrom(live.stream('pharmacy:a').pipe(take(2), toArray()))
-    expect(heard).toEqual(['changed'])
+    const subscription = live.stream([a]).subscribe(({ data }) => heard.push(String(data)))
+    const finished = firstValueFrom(live.stream([a]).pipe(take(2), toArray()))
+    expect(heard).toEqual(['changed *'])
 
     await server.database.transaction(async () => {
-      await live.publish(['pharmacy:a', 'pharmacy:b'])
+      await live.publish([a, `pharmacy:${randomUUID()}`])
       expect(heard).toHaveLength(1)
     })
     await finished
     subscription.unsubscribe()
-    expect(heard).toEqual(['changed', 'changed'])
+    expect(heard).toEqual(['changed *', `changed ${a}`])
   })
 
   it('tells nobody when the transaction fails', async () => {
     const live = server.app.get(LiveService)
     const heard: string[] = []
-    const subscription = live.stream('pharmacy:c').subscribe(({ data }) => heard.push(String(data)))
+    const subscription = live.stream([c]).subscribe(({ data }) => heard.push(String(data)))
     await expect(
       server.database.transaction(async () => {
-        await live.publish(['pharmacy:c'])
+        await live.publish([c])
         throw new Error('undo')
       }),
     ).rejects.toThrow('undo')
-    await live.publish(['pharmacy:c'], 'reset')
-    await expect.poll(() => heard).toEqual(['changed', 'reset'])
+    await live.publish([c], 'reset')
+    await expect.poll(() => heard).toEqual(['changed *', `reset ${c}`])
     subscription.unsubscribe()
   })
 
   it('brings a database change to an open browser stream', async () => {
-    const stream = await openStream(`${server.url}/v1/streams/public`)
+    const stream = await openStream(`${server.url}/v1/streams`)
     expect(await stream.next()).toBe('changed')
     await server.app.get(LiveService).publishToEveryone('reset')
     expect(await stream.next()).toBe('reset')
     stream.close()
+  })
+
+  it('one stream carries the news for several pages, and says whose it is', async () => {
+    const response = await fetch(`${server.url}/v1/streams?topic=${a}&topic=${c}`)
+    const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader()
+    await server.app.get(LiveService).publish([c, a])
+    let text = ''
+    while (!text.includes(`changed ${a}`)) text += (await reader?.read())?.value ?? ''
+    await reader?.cancel()
+    expect(text.indexOf(`data: changed ${c}`)).toBeGreaterThan(text.indexOf('data: changed *'))
+    expect((await fetch(`${server.url}/v1/streams?topic=*`)).status).toBe(400)
+  })
+
+  it('serves the files of a new build without a restart', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'dawa-web-'))
+    await mkdir(join(folder, 'assets'))
+    await writeFile(join(folder, 'index.html'), 'first')
+    const web = await startServer(undefined, folder)
+    const read = async (path: string): Promise<[number, string]> => {
+      const response = await fetch(web.url + path)
+      return [response.status, await response.text()]
+    }
+    try {
+      expect(await read('/pharmacy/2/requests')).toEqual([200, 'first'])
+      await writeFile(join(folder, 'index.html'), 'second')
+      await writeFile(join(folder, 'assets', 'new-1a2b.css'), 'a{}')
+      expect(await read('/pharmacy/2/requests')).toEqual([200, 'second'])
+      expect(await read('/assets/new-1a2b.css')).toEqual([200, 'a{}'])
+      expect((await read('/assets/gone-1a2b.js'))[0]).toBe(404)
+      expect((await read('/..%2f..%2fetc/passwd.txt'))[0]).not.toBe(200)
+    } finally {
+      await web.stop()
+      await rm(folder, { recursive: true })
+    }
   })
 
   it('FR-CAT-010 lists forty medicines, each with spellings to search for', async () => {

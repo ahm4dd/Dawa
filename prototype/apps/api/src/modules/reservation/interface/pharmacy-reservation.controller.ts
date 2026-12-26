@@ -44,7 +44,7 @@ export class PharmacyReservationController {
       id,
       medicine,
       packs,
-      state: ENDED_STATES[state],
+      state: state === 'COLLECTED' ? 'collected' : ENDED_STATES[state],
       endedAt: endedAt.toISOString(),
     }))
   }

@@ -58,7 +58,10 @@ for (const language of languages) {
     // 4. Reserve and set aside
     await patient.getByRole('button', { name: text('patient.reserve') }).click()
     await expect(patient.getByText(text('patient.pending'))).toBeVisible()
-    await one.getByRole('link', { name: text('staff.reservations') }).click()
+    await one
+      .locator('.tabs')
+      .getByRole('link', { name: text('staff.reservations') })
+      .click()
     await shot(one, '4-reserved')
     await one.getByRole('button', { name: text('staff.setAside'), exact: true }).click()
 
@@ -78,7 +81,7 @@ for (const language of languages) {
 
     // 6. Collected
     await expect(one.getByText(text('staff.done'))).toBeVisible()
-    await expect(patient.getByText(text('patient.collected'))).toBeVisible()
+    await expect(patient.locator('.answers').getByText(text('patient.collected'))).toBeVisible()
     await shot(patient, '8-collected')
     await patient.getByRole('link', { name: text('patient.again') }).click()
     await expect(patient.getByRole('radio')).toHaveCount(40)
@@ -93,7 +96,9 @@ test('no pharmacy has the medicine', async ({ browser }) => {
     const pharmacy = await open(browser, `/pharmacy/${number}`, 'en')
     await pharmacy.getByRole('button', { name: 'Not available' }).click()
   }
-  await expect(patient.getByText('No pharmacy has it right now.')).toBeVisible()
+  await expect(
+    patient.getByRole('main').getByRole('status').getByText('No pharmacy has it right now.'),
+  ).toBeVisible()
   await expect(patient.getByRole('button', { name: 'Reserve' })).toHaveCount(0)
 })
 
@@ -119,9 +124,11 @@ test('the demo page shows every screen, a code for each, and resets all of them'
 test('the page says when the connection is lost', async ({ browser }) => {
   const page = await open(browser, '/pharmacy/1', 'en')
   await expect(page.getByText('No requests yet')).toBeVisible()
-  await page.route('**/v1/streams/**', async (route) => route.abort())
+  // Playwright cannot stop what a shared worker asks for, so this page connects by itself.
+  await page.addInitScript(() => Reflect.deleteProperty(globalThis, 'SharedWorker'))
+  await page.route('**/v1/streams?*', async (route) => route.abort())
   await page.reload()
   await expect(page.getByText('Connection lost')).toBeVisible()
-  await page.unroute('**/v1/streams/**')
+  await page.unroute('**/v1/streams?*')
   await expect(page.getByText('Connection lost')).toBeHidden()
 })

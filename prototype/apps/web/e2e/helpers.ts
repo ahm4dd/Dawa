@@ -30,6 +30,12 @@ export async function atRest(page: Page): Promise<void> {
   )
 }
 
+/** While a menu grows, its items move away from under a click. */
+export async function menuAtRest(page: Page): Promise<void> {
+  await expect(page.getByRole('menu')).toBeVisible()
+  await atRest(page)
+}
+
 /** Nothing scrolls sideways, is cut off, lies on something else, or is broken inside a word. */
 export async function expectToFit(page: Page): Promise<void> {
   const faults = await page.evaluate(() => {
@@ -57,7 +63,7 @@ export async function expectToFit(page: Page): Promise<void> {
       if (!parent || parent.closest('script, style, .sr, .mantine-VisuallyHidden-root')) continue
       // What floats lies on the content on purpose.
       const isFloating =
-        parent.closest('.tabs, .dock, .running, .toast, .sheet, .menu, .finder') !== null
+        parent.closest('.tabs, .dock, .running, .toast, .alerts, .sheet, .menu, .finder') !== null
       const range = document.createRange()
       for (const { 0: word, index } of data.matchAll(/\S+/gu)) {
         range.setStart(walker.currentNode, index)

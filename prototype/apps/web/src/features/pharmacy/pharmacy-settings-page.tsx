@@ -23,7 +23,7 @@ export function PharmacySettingsPage(): ReactNode {
           <PharmacyFacts pharmacy={profile.data} />
         </>
       ) : null}
-      <Settings steps={['how.staff1', 'how.staff2', 'how.staff3']} />
+      <Settings steps={['how.staff1', 'how.staff2', 'how.staff3']} soundHint="sound.staff" />
     </Page>
   )
 }

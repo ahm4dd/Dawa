@@ -93,14 +93,17 @@ export class DrizzleRequestRepository implements RequestRepository {
           requestId: response.requestId,
           status: response.status,
           pharmacy: pharmacyCard,
+          answeredAt: response.createdAt,
+          withdrawnAt: response.supersededAt,
         })
         .from(response)
         .innerJoin(pharmacy, eq(pharmacy.id, response.pharmacyId))
-        .where(and(inArray(response.requestId, ids), current))
+        .where(inArray(response.requestId, ids))
         .orderBy(asc(response.createdAt)),
     ])
     return rows.map((row) => {
-      const own = answers.filter(({ requestId }) => requestId === row.id)
+      const all = answers.filter(({ requestId }) => requestId === row.id)
+      const own = all.filter(({ withdrawnAt }) => withdrawnAt === null)
       return {
         ...row,
         asked: asked.find(({ requestId }) => requestId === row.id)?.total ?? 0,
@@ -108,7 +111,12 @@ export class DrizzleRequestRepository implements RequestRepository {
         offers: own
           .filter(({ status }) => status === 'AVAILABLE')
           .slice(0, maxOffers)
-          .map((answer) => answer.pharmacy),
+          .map(({ pharmacy: card, answeredAt }) => ({ pharmacy: card, answeredAt })),
+        withdrawn: all.flatMap(({ status, pharmacy: { id, number }, answeredAt, withdrawnAt }) =>
+          status === 'AVAILABLE' && withdrawnAt
+            ? [{ pharmacy: { id, number }, answeredAt, withdrawnAt }]
+            : [],
+        ),
       }
     })
   }
