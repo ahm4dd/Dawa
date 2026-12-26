@@ -36,4 +36,11 @@ export const productName = catalogue.table('product_name', {
   language: text({ enum: ['en', 'ckb', 'ar'] }).notNull(),
   name: text().notNull(),
   searchKey: text().notNull(),
+  kind: text({ enum: ['official', 'spelling', 'brand'] }).notNull(),
+  /** Whether a pharmacist has confirmed it. */
+  checked: boolean().notNull(),
+})
+
+export const controlledName = catalogue.table('controlled_name', {
+  searchKey: text().primaryKey(),
 })

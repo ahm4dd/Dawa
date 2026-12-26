@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildCatalogue } from './catalogue.ts'
+import { sumOf } from './leads-to.ts'
 import { compare, fromFile, readPage, readTotal, tidy, toFile } from './official-list.ts'
 
-import { readCatalogue } from './index.ts'
+import { readCatalogue, readControlledNames } from './index.ts'
 
+import type { Names } from './catalogue.ts'
+import type { Brand } from './names.ts'
 import type { OfficialMedicine } from './official-list.ts'
 
 const PAGE = `<p>4,213 approved products</p><ul>
@@ -24,7 +27,8 @@ const official = (name: string, more: Partial<OfficialMedicine> = {}): OfficialM
   ...more,
 })
 
-const build = (...list: OfficialMedicine[]) => buildCatalogue(list, ['morphine'], [])
+const NONE: Names = { spellings: [], substances: [], brands: [], careful: [] }
+const build = (...list: OfficialMedicine[]) => buildCatalogue(list, ['morphine'], NONE)
 
 describe('reading the official list', () => {
   it('takes every part of a line, and leaves empty what the agency leaves empty', () => {
@@ -118,12 +122,70 @@ describe('the list in this version', () => {
     }
   })
 
-  it('FR-CAT-010 finds a medicine for every spelling', () => {
-    const spelled = new Set(catalogue.map(({ spellings }) => spellings))
-    // 41 spellings, and the empty one for all others.
-    expect(spelled.size).toBe(42)
-    for (const { ckb, ar } of spelled) {
-      for (const word of [...ckb, ...ar]) expect(word).toMatch(/^[\p{Script=Arabic}\s]+$/u)
-    }
+  it('FR-CAT-010 has names in Arabic and Kurdish letters', () => {
+    const names = catalogue.flatMap((entry) => entry.names)
+    const other = names.filter(({ language }) => language !== 'en')
+    for (const { name } of other) expect(name).toMatch(/\p{Script=Arabic}/u)
+    expect(catalogue.filter(({ names: [first] }) => first).length).toBeGreaterThan(2000)
+  })
+
+  const brandsOf = (pattern: RegExp): Set<string> =>
+    new Set(
+      named(pattern)
+        .flatMap((entry) => entry.names)
+        .filter(({ kind }) => kind === 'brand')
+        .map(({ name }) => name),
+    )
+
+  it('H-01 connects no brand of a medicine where small differences matter', () => {
+    const careful = /insulin|insluin|warfarin|tacrolimus|carbamazepin|levothyroxin|phenytoin/iu
+    expect(brandsOf(careful)).toEqual(new Set())
+    expect(brandsOf(/^paracetamol/iu).size).toBeGreaterThan(5)
+  })
+
+  it('INV-09 connects no brand of a controlled medicine, and knows their names', () => {
+    const controlled = catalogue.filter((entry) => entry.controlled)
+    expect(
+      controlled.flatMap((entry) => entry.names).filter(({ kind }) => kind === 'brand'),
+    ).toEqual([])
+    expect(readControlledNames()).toEqual(
+      expect.arrayContaining(['Xanax', 'Lyrica', 'Solpadeine', 'tramadol']),
+    )
+  })
+
+  it('NFR-SAF-03 calls no name checked before a pharmacist has read it', () => {
+    expect(catalogue.flatMap((entry) => entry.names).filter(({ checked }) => checked)).toEqual([])
+  })
+})
+
+const namesWith = (brand: Brand, careful: string[], ...list: OfficialMedicine[]) =>
+  buildCatalogue(list, [], { ...NONE, brands: [brand], careful }).map((entry) =>
+    entry.names.map(({ name, checked }) => `${name}${checked ? ' (checked)' : ''}`),
+  )
+
+describe('names of a medicine', () => {
+  const lasix: Brand = {
+    brand: 'Lasix',
+    substances: 'furosemide',
+    way: 'swallowed',
+    special: '',
+    sources: ['Iraq'],
+    lines: '',
+    checked: '',
+  }
+  const line = official('Frusemide', { strength: '40mg' })
+  const injection = official('Frusemide', { route: 'Intravenous', form: 'Solution for injection' })
+  const seen = sumOf([line])
+
+  it('H-01 connects a brand only with its own way of taking it', () => {
+    expect(namesWith(lasix, [], line, injection)).toEqual([['Lasix'], []])
+  })
+
+  it('NFR-SAF-03 forgets a check when the lines behind the brand have changed', () => {
+    const checked = { ...lasix, checked: '2027-02-01 pharmacist AB', lines: seen }
+    expect(namesWith(checked, ['furosemide'], line)).toEqual([['Lasix (checked)']])
+    const more = official('Furosemide', { strength: '500mg', code: '2' })
+    expect(namesWith(checked, [], line, more)).toEqual([['Lasix'], ['Lasix']])
+    expect(namesWith(checked, ['furosemide'], line, more)).toEqual([[], []])
   })
 })

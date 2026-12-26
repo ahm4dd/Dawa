@@ -7,7 +7,8 @@
   "scripts": {
     "typecheck": "tsc",
     "test": "vitest run src",
-    "update": "node src/update.ts"
+    "update": "node src/update.ts",
+    "names": "node src/update-names.ts"
   },
   "devDependencies": {
     "@types/node": "catalog:",

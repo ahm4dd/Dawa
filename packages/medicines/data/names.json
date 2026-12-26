@@ -1,0 +1,14 @@
+{
+  "readOn": "2026-12-26",
+  "ireland": {
+    "address": "https://assets.hpra.ie/products/xml/latestHumanlist.xml",
+    "readFrom": "https://web.archive.org/web/20261021224946id_/https://assets.hpra.ie/products/xml/latestHumanlist.xml",
+    "publishedOn": "2026-10-21",
+    "sha256": "d126b201aa86887846089b7d98dd2ef0de879ac9d1a08ee7c5f9deba001bb359"
+  },
+  "counts": {
+    "Iraq": 1565,
+    "Ireland": 10282,
+    "Wikidata": 753
+  }
+}
