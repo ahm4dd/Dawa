@@ -1,7 +1,7 @@
 import { languages, messagesIn } from '@dawa/i18n'
 import { expect, test } from '@playwright/test'
 
-import { atRest, expectContrast, expectToFit, open } from './helpers'
+import { atRest, expectContrast, expectToFit, open, tab } from './helpers'
 
 import type { APIRequestContext, Page } from '@playwright/test'
 
@@ -99,7 +99,7 @@ async function prepare(patient: Page, pharmacy: Page): Promise<string> {
   await patient.getByRole('button', { name: 'Ask pharmacies' }).click()
   await pharmacy.getByRole('button', { name: 'Available', exact: true }).click()
   await patient.getByRole('button', { name: 'Reserve' }).click()
-  await pharmacy.getByRole('link', { name: 'Reserved' }).click()
+  await tab(pharmacy, 'Reserved').click()
   await pharmacy.getByRole('button', { name: 'Set aside' }).click()
   return (await patient.getByTestId('pickup-code').textContent()) ?? ''
 }

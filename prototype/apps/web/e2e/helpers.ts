@@ -3,7 +3,7 @@
 import { expect } from '@playwright/test'
 
 import type { Language } from '@dawa/i18n'
-import type { Browser, BrowserContextOptions, Page } from '@playwright/test'
+import type { Browser, BrowserContextOptions, Locator, Page } from '@playwright/test'
 
 export const SCREENSHOTS = 'test-results/screens'
 
@@ -68,6 +68,11 @@ export async function sizesAfterClick(
     },
     [click, moving, side] as const,
   )
+}
+
+/** A tab, and never a notice: those are links too, and may say the same word. */
+export function tab(page: Page, name: string): Locator {
+  return page.locator('.tabs').getByRole('link', { name })
 }
 
 /** While a menu grows, its items move away from under a click. */

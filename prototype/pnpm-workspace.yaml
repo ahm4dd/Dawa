@@ -15,12 +15,17 @@ allowBuilds:
   '@nestjs/core': false
   '@tanstack/react-router': false
 
+# @swc/cli still asks for minimatch 9, which has two known weaknesses
+# (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). Remove this once it asks for 11.
+overrides:
+  '@swc/cli>minimatch': ^11.0.10
+
 # The only place with version numbers. Packages use "catalog:".
 catalog:
   # Tools
   turbo: ^2.11.14
   oxlint: ^1.97.0
-  oxfmt: ^0.82.0
+  oxfmt: ^0.84.0
   '@infra-x/code-quality': ^0.7.0
   dependency-cruiser: ^18.9.1
   # TypeScript 7 checks types (`tsc`). The TypeScript 6 API stays under its own
@@ -73,4 +78,4 @@ catalog:
   # Tests
   vitest: ^5.1.2
   '@vitest/coverage-v8': ^5.1.2
-  '@playwright/test': 1.66.0
+  '@playwright/test': 1.66.1
