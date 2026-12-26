@@ -3,8 +3,7 @@ import { randomUUID } from 'node:crypto'
 import {
   created,
   done,
-  medicine as medicineShape,
-  medicineList,
+  foundMedicines,
   patientEndedReservationList,
   patientRequestList,
   patientReservationList,
@@ -147,12 +146,11 @@ export async function sampleData(
 ): Promise<{ medicines: Medicine[]; pharmacies: [Pharmacy, Pharmacy, Pharmacy] }> {
   const read = async <T>(path: string, shape: ZodType<T>): Promise<T> =>
     shape.parse(await (await fetch(server.url + path)).json())
-  const medicines = await read('/v1/medicines', medicineList)
+  const { medicines } = await read('/v1/medicines?text=insulin%20glargine', foundMedicines)
   const [one, two, three] = await read('/v1/pharmacies', pharmacyList)
   if (!one || !two || !three) throw new Error('Expected three sample pharmacies')
   return {
-    // Everywhere else a medicine comes without its spellings.
-    medicines: medicines.map((each) => medicineShape.parse(each)),
+    medicines,
     pharmacies: [
       new Pharmacy(server, one.id),
       new Pharmacy(server, two.id),

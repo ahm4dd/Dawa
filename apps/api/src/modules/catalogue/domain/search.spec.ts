@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { search, simplify } from './search'
+import { rank, searchKey, simplify } from './search.js'
 
-import type { ListedMedicine } from '@dawa/contracts'
+import type { Searchable } from './search.js'
 
-const medicine = (name: string, ckb: string[], ar: string[]): ListedMedicine => ({
-  id: name,
+const medicine = (name: string, ckb: string[], ar: string[]): Searchable => ({
   name,
   strength: '500 mg',
-  form: 'tablet',
-  spellings: { ckb, ar },
+  officialForm: 'Film-coated tablet',
+  spellings: [...ckb, ...ar],
 })
 
 const MEDICINES = [
@@ -18,7 +17,7 @@ const MEDICINES = [
   medicine('Budesonide + formoterol', ['بودێسۆناید فۆرمۆتێرۆڵ'], ['بوديزونيد فورموتيرول']),
 ]
 
-const found = (text: string): string[] => search(MEDICINES, text).map(({ name }) => name)
+const found = (text: string): string[] => rank(MEDICINES, text).map(({ name }) => name)
 
 describe('FR-CAT-010 search', () => {
   it('shows everything in the usual order while nothing is typed', () => {
@@ -51,7 +50,7 @@ describe('FR-CAT-010 search', () => {
 
   it('FR-CAT-011 puts exact beginnings before mistakes', () => {
     const similar = [medicine('Formaterin', [], []), medicine('Formoterol', [], [])]
-    expect(search(similar, 'formote').map(({ name }) => name)).toEqual(['Formoterol', 'Formaterin'])
+    expect(rank(similar, 'formote').map(({ name }) => name)).toEqual(['Formoterol', 'Formaterin'])
   })
 
   it('does not guess for short words or two mistakes', () => {
@@ -59,8 +58,21 @@ describe('FR-CAT-010 search', () => {
     expect(found('matfarmin')).toEqual([])
   })
 
-  it('finds by strength', () => {
-    expect(found('omep 500')).toEqual(['Omeprazole'])
+  it.each(['omep 500', 'omep 500mg', 'omep 500 mg', 'omeprazole film'])(
+    'finds by strength and form: %s',
+    (text) => expect(found(text)).toEqual(['Omeprazole']),
+  )
+
+  it('puts one ingredient before a mixture', () => {
+    const similar = [medicine('Paracetamol + Codeine', [], []), medicine('Paracetamol', [], [])]
+    expect(rank(similar, 'parac').map(({ name }) => name)).toEqual([
+      'Paracetamol',
+      'Paracetamol + Codeine',
+    ])
+  })
+
+  it('writes one key for the index', () => {
+    expect(searchKey(medicine('Metformin', [], []))).toBe('metformin 500mg film coated tablet')
   })
 })
 

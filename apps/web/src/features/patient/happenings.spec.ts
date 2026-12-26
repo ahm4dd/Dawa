@@ -14,7 +14,14 @@ const pharmacy = (number: number) => ({
 })
 const request: Activity['request'] = {
   id: 'r',
-  medicine: { id: 'm', name: 'Metformin', strength: '500 mg', form: 'tablet' },
+  medicine: {
+    id: 'm',
+    name: 'Metformin',
+    strength: '500 mg',
+    form: 'tablet',
+    officialForm: '',
+    route: '',
+  },
   packs: 1,
   askedAt: at(0),
   progress: { asked: 3, answered: 3 },

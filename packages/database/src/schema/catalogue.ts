@@ -1,13 +1,39 @@
-import { integer, pgSchema, text, uuid } from 'drizzle-orm/pg-core'
+import { boolean, pgSchema, text, uuid } from 'drizzle-orm/pg-core'
 
 export const catalogue = pgSchema('catalogue')
 
+/** `name`, `strength`, `route` and `officialForm` are the words of the source. */
 export const product = catalogue.table('product', {
   id: uuid().primaryKey().defaultRandom(),
-  position: integer().notNull(),
+  /** The national code. Not unique. */
+  code: text(),
   name: text().notNull(),
   strength: text().notNull(),
-  form: text({ enum: ['tablet', 'capsule', 'inhaler', 'pen', 'sachet', 'syrup'] }).notNull(),
-  searchCkb: text().array().notNull().default([]),
-  searchAr: text().array().notNull().default([]),
+  route: text(),
+  officialForm: text(),
+  /** What a patient would call it, for the picture and the filter. */
+  form: text({
+    enum: [
+      'tablet',
+      'capsule',
+      'syrup',
+      'sachet',
+      'drops',
+      'inhaler',
+      'injection',
+      'cream',
+      'suppository',
+      'other',
+    ],
+  }).notNull(),
+  source: text(),
+  controlled: boolean().notNull(),
+  status: text({ enum: ['active', 'hidden', 'recalled'] }).notNull(),
+})
+
+export const productName = catalogue.table('product_name', {
+  productId: uuid().notNull(),
+  language: text({ enum: ['en', 'ckb', 'ar'] }).notNull(),
+  name: text().notNull(),
+  searchKey: text().notNull(),
 })

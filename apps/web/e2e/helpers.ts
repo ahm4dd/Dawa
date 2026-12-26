@@ -3,7 +3,7 @@
 import { expect } from '@playwright/test'
 
 import type { Language } from '@dawa/i18n'
-import type { Browser, BrowserContextOptions, Locator, Page } from '@playwright/test'
+import type { Browser, BrowserContextOptions, FrameLocator, Locator, Page } from '@playwright/test'
 
 export const SCREENSHOTS = 'test-results/screens'
 
@@ -70,6 +70,16 @@ export async function sizesAfterClick(
   )
 }
 
+/** Searches as a patient does, and chooses the first medicine with this name. */
+export async function pick(page: Page | FrameLocator, name: string): Promise<Locator> {
+  const first = page.getByRole('radio').first()
+  await page.locator('.finder input').fill(name)
+  // The list follows a moment after the last letter.
+  await expect(first).toHaveAccessibleName(new RegExp(`^${name}`, 'iu'))
+  await first.click()
+  return first
+}
+
 /** A tab, and never a notice: those are links too, and may say the same word. */
 export function tab(page: Page, name: string): Locator {
   return page.locator('.tabs').getByRole('link', { name })
@@ -110,7 +120,8 @@ export async function expectToFit(page: Page): Promise<void> {
       const { data = '', parentElement: parent } = walker.currentNode as Text
       if (!parent || parent.closest('script, style, .sr, .mantine-VisuallyHidden-root')) continue
       const range = document.createRange()
-      for (const { 0: word, index } of data.matchAll(/\S+/gu)) {
+      // After a hyphen a line may end: "Prolonged-" and "release".
+      for (const { 0: word, index } of data.matchAll(/[^\s-]+-?/gu)) {
         range.setStart(walker.currentNode, index)
         range.setEnd(walker.currentNode, index + word.length)
         const tops = new Set([...range.getClientRects()].map(({ top }) => Math.round(top)))

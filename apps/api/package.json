@@ -14,6 +14,7 @@
   "dependencies": {
     "@dawa/contracts": "workspace:*",
     "@dawa/database": "workspace:*",
+    "@dawa/medicines": "workspace:*",
     "@fastify/static": "catalog:",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",

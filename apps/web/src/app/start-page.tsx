@@ -14,7 +14,7 @@ import type { ReactNode } from 'react'
 
 /** Only decoration: one picture of each form, in different colours. */
 const PICTURES = [
-  { name: 'Insulin glargine', form: 'pen' },
+  { name: 'Insulin glargine', form: 'injection' },
   { name: 'Omeprazole', form: 'capsule' },
   { name: 'Salbutamol', form: 'inhaler' },
   { name: 'Paracetamol', form: 'syrup' },

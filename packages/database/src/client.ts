@@ -78,13 +78,14 @@ async function openEmbedded(
   dataDir: string | undefined,
   migrationsFolder: string,
 ): Promise<Connection> {
-  const [{ PGlite }, { drizzle }, { migrate }] = await Promise.all([
+  const [{ PGlite }, { pg_trgm: trigrams }, { drizzle }, { migrate }] = await Promise.all([
     import('@electric-sql/pglite'),
+    import('@electric-sql/pglite/contrib/pg_trgm'),
     import('drizzle-orm/pglite'),
     import('drizzle-orm/pglite/migrator'),
   ])
   if (dataDir) await mkdir(dataDir, { recursive: true })
-  const client = await PGlite.create(dataDir ?? 'memory://')
+  const client = await PGlite.create(dataDir ?? 'memory://', { extensions: { pg_trgm: trigrams } })
   const root = drizzle(client, { schema, casing: 'snake_case' })
   await migrate(root, { migrationsFolder })
   return {

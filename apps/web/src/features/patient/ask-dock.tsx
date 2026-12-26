@@ -4,12 +4,14 @@ import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
 import { Lens } from '@/components/lens'
+import { ExactForm } from '@/components/medicine-name'
 import { Quantity } from '@/components/quantity'
 import { useTexts } from '@/lib/i18n'
 import { wantsRest } from '@/lib/rest'
 
 import { useAsk } from './use-patient'
 
+import type { Medicine } from '@dawa/contracts'
 import type { ReactNode, RefObject } from 'react'
 
 /** P-23. */
@@ -19,19 +21,19 @@ const OPEN_MS = 560
 const CLOSE_MS = 380
 
 interface AskDockProps {
-  /** Empty while nothing is chosen. */
-  readonly medicineId: string
+  readonly medicine: Medicine | null
   readonly onClose: () => void
   readonly onAsked: (requestId: string) => void
 }
 
 /** Grows out of the tabs when a medicine is chosen, and shrinks back into them. */
-export function AskDock({ medicineId, ...others }: AskDockProps): ReactNode {
-  const [kept, setKept] = useState(medicineId)
-  if (medicineId && medicineId !== kept) setKept(medicineId)
+export function AskDock({ medicine, ...others }: AskDockProps): ReactNode {
+  const [kept, setKept] = useState(medicine)
+  if (medicine && medicine !== kept) setKept(medicine)
   if (!kept) return null
-  const isOpen = medicineId !== ''
-  return <Dock {...others} medicineId={kept} isOpen={isOpen} onGone={() => setKept('')} />
+  return (
+    <Dock {...others} medicine={kept} isOpen={medicine !== null} onGone={() => setKept(null)} />
+  )
 }
 
 /** One piece of glass changes its height, so the bar and the counter are the same thing. */
@@ -65,12 +67,13 @@ function useGrowth(isOpen: boolean, onGone: () => void): RefObject<HTMLDivElemen
 }
 
 interface DockProps extends AskDockProps {
+  readonly medicine: Medicine
   readonly isOpen: boolean
   readonly onGone: () => void
 }
 
 /** How many packs, and the question. */
-function Dock({ medicineId, isOpen, onClose, onAsked, onGone }: DockProps): ReactNode {
+function Dock({ medicine, isOpen, onClose, onAsked, onGone }: DockProps): ReactNode {
   const { t } = useTexts()
   const ask = useAsk()
   const [packs, setPacks] = useState(1)
@@ -79,6 +82,13 @@ function Dock({ medicineId, isOpen, onClose, onAsked, onGone }: DockProps): Reac
     <div ref={glass} className="glass dock" data-open={isOpen} inert={!isOpen}>
       <Lens />
       <div className="dock__content">
+        {/* Many names on the list are nearly the same, so the question repeats the exact one. */}
+        <p className="dock__name">
+          <bdi>{[medicine.name, medicine.strength].filter(Boolean).join(' · ')}</bdi>
+          <small>
+            <ExactForm medicine={medicine} />
+          </small>
+        </p>
         <div className="dock__counter" role="group" aria-label={t('patient.packs')}>
           <button
             type="button"
@@ -124,7 +134,9 @@ function Dock({ medicineId, isOpen, onClose, onAsked, onGone }: DockProps): Reac
           size="xl"
           fullWidth
           loading={ask.isPending}
-          onClick={() => ask.mutate({ medicineId, packs }, { onSuccess: ({ id }) => onAsked(id) })}
+          onClick={() =>
+            ask.mutate({ medicineId: medicine.id, packs }, { onSuccess: ({ id }) => onAsked(id) })
+          }
         >
           {t('patient.ask')}
         </Button>

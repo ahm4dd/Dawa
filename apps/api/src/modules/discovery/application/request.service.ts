@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { LiveService } from '@/app/live/live.service.js'
-import { CatalogueRepository } from '@/modules/catalogue/index.js'
+import { CatalogueService } from '@/modules/catalogue/index.js'
 import { RequestRepository } from '@/modules/discovery/application/request.repository.js'
 import {
   assertAcceptsAnswers,
@@ -25,7 +25,7 @@ import type { AnswerStatus, RequestState } from '@/modules/discovery/domain/requ
 export class RequestService {
   constructor(
     private readonly requests: RequestRepository,
-    private readonly catalogue: CatalogueRepository,
+    private readonly catalogue: CatalogueService,
     private readonly directory: PharmacyDirectory,
     private readonly transactions: Transactions,
     private readonly live: LiveService,
@@ -34,8 +34,7 @@ export class RequestService {
   /** The patient asks every pharmacy that is not paused for one medicine. */
   async ask(patientId: string, medicineId: string, packs: number): Promise<string> {
     return this.transactions.run(async () => {
-      const medicines = await this.catalogue.list()
-      if (!medicines.some(({ id }) => id === medicineId)) {
+      if (!(await this.catalogue.isOffered(medicineId))) {
         throw new DomainError('not-found', 'This medicine is not in the list')
       }
       const submittedAt = new Date()

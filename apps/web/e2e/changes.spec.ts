@@ -1,7 +1,16 @@
 import { languages, messagesIn } from '@dawa/i18n'
 import { expect, test } from '@playwright/test'
 
-import { atRest, expectContrast, expectToFit, menuAtRest, open, SCREENSHOTS, tab } from './helpers'
+import {
+  atRest,
+  expectContrast,
+  expectToFit,
+  menuAtRest,
+  open,
+  SCREENSHOTS,
+  tab,
+  pick,
+} from './helpers'
 
 import type { Language, MessageKey } from '@dawa/i18n'
 import type { Locator, Page } from '@playwright/test'
@@ -21,7 +30,7 @@ const button = (page: Page, name: string): Locator =>
 /** Asks for Salbutamol, and these pharmacies say that they have it. */
 async function offer(patient: Page, pharmacies: readonly Page[], language: Language = 'en') {
   const text = textsIn(language)
-  await patient.getByRole('radio', { name: 'Salbutamol' }).click()
+  await pick(patient, 'Salbutamol')
   await button(patient, text('patient.ask')).click()
   for (const pharmacy of pharmacies) await button(pharmacy, text('staff.available')).click()
   await expect(patient.locator('.offer')).toHaveCount(pharmacies.length)
@@ -136,7 +145,7 @@ test('FR-PHA-020 a paused pharmacy gets no new requests until it resumes', async
   await expect(two?.getByText(/, 60 min left/u) as Locator).toBeVisible()
   await expect(three?.getByText('Paused until you resume') as Locator).toBeVisible()
 
-  await patient.getByRole('radio', { name: 'Warfarin' }).click()
+  await pick(patient, 'Warfarin')
   await button(patient, 'Ask pharmacies').click()
   await expect(patient.getByRole('alert')).toContainText('No pharmacy takes new requests')
 
@@ -144,7 +153,7 @@ test('FR-PHA-020 a paused pharmacy gets no new requests until it resumes', async
   await one?.getByRole('button', { name: 'Resume' }).click()
   await button(patient, 'Ask pharmacies').click()
   await expect(patient.getByText('1 pharmacies asked, 0 answered')).toBeVisible()
-  await expect(one?.getByText('Warfarin') as Locator).toBeVisible()
+  await expect(one?.getByText('Warfarin').first() as Locator).toBeVisible()
 })
 
 test('FR-RSP-021 the details of a pharmacy, without a number to call', async ({ browser }) => {
@@ -171,14 +180,13 @@ for (const { language, typed } of [
     const text = textsIn(language)
     const page = await open(browser, '/patient', language)
     await page.getByLabel(text('find.search')).fill(typed)
-    await expect(page.getByRole('radio')).toHaveCount(1)
-    await expect(page.getByRole('radio', { name: 'Salbutamol' })).toBeVisible()
+    await expect(page.getByRole('radio').first()).toHaveAccessibleName(/^salbutamol/iu)
     await page.getByRole('button', { name: text('find.form') }).click()
     await menuAtRest(page)
-    await page.getByRole('menuitemradio', { name: text('form.syrup') }).click()
+    await page.getByRole('menuitemradio', { name: text('form.suppository') }).click()
     await expect(page.getByText(text('find.none'))).toBeVisible()
     await page.getByRole('button', { name: text('find.clear') }).click()
-    await expect(page.getByRole('radio', { name: 'Paracetamol' })).toBeVisible()
+    await expect(page.getByRole('radio').first()).toBeVisible()
     await atRest(page)
     await expectToFit(page)
   })

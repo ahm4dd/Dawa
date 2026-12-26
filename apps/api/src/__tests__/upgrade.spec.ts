@@ -7,7 +7,7 @@ import { openDatabase } from '@dawa/database'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { Patient, sampleData } from './people.js'
+import { Patient, refusal, sampleData } from './people.js'
 import { createStore, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
@@ -94,7 +94,7 @@ beforeAll(async () => {
 })
 afterAll(async () => server.stop())
 
-describe('migration 0002 on a database that is already in use', () => {
+describe('migrations 0002 and 0003 on a database that is already in use', () => {
   it('keeps every request, answer and reservation', async () => {
     expect(await patient.requests()).toMatchObject(
       [20, 21, 22].map((request) => ({
@@ -117,9 +117,13 @@ describe('migration 0002 on a database that is already in use', () => {
     expect(await one.board()).toHaveLength(3)
   })
 
-  it('keeps the old medicines and pharmacies and fills in what is new', async () => {
-    expect(medicines).toHaveLength(40)
-    expect(medicines.slice(0, 2).map((medicine) => medicine.id)).toEqual([id(1), id(2)])
+  it('offers only medicines with a source, and keeps the old ones for old requests', async () => {
+    expect(medicines.map((medicine) => medicine.id)).not.toContain(id(1))
+    const response = await patient.send('/v1/requests', { medicineId: id(1), packs: 1 })
+    expect(await refusal(response)).toEqual({ status: 404, code: 'not-found' })
+  })
+
+  it('keeps the pharmacies and fills in what is new', async () => {
     expect(one.id).toBe(id(11))
     const { phone, address, hours, pause } = await one.profile()
     expect({ phone, hours, pause }).toEqual({

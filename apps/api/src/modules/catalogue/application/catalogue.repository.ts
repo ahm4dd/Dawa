@@ -1,13 +1,29 @@
-export interface CatalogueMedicine {
+import type { Searchable } from '@/modules/catalogue/domain/search.js'
+
+export type Form =
+  | 'tablet'
+  | 'capsule'
+  | 'syrup'
+  | 'sachet'
+  | 'drops'
+  | 'inhaler'
+  | 'injection'
+  | 'cream'
+  | 'suppository'
+  | 'other'
+
+export interface CatalogueMedicine extends Searchable {
   readonly id: string
-  readonly name: string
-  readonly strength: string
-  readonly form: 'tablet' | 'capsule' | 'inhaler' | 'pen' | 'sachet' | 'syrup'
-  /** How people write it, for searching. */
-  readonly searchCkb: readonly string[]
-  readonly searchAr: readonly string[]
+  readonly form: Form
+  readonly route: string
 }
 
 export abstract class CatalogueRepository {
-  abstract list(): Promise<CatalogueMedicine[]>
+  /**
+   * Medicines that may fit, in the order of their names; those with Kurdish and Arabic spellings
+   * first. Never a controlled one (INV-09). May contain too many, so the caller ranks them.
+   */
+  abstract find(words: readonly string[], form?: Form): Promise<CatalogueMedicine[]>
+  /** Whether patients may ask for it. */
+  abstract isOffered(medicineId: string): Promise<boolean>
 }

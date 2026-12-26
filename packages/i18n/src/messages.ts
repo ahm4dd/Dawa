@@ -8,9 +8,9 @@
 export const messages = {
   'app.name': { en: 'Dawa', ckb: 'دەوا', ar: 'دوا' },
   'app.demo': {
-    en: 'Demo – invented data',
-    ckb: 'نموونەی تاقیکاری – زانیارییەکان دروستکراون',
-    ar: 'عرض تجريبي – بيانات غير حقيقية',
+    en: 'Demo – invented pharmacies',
+    ckb: 'نموونەی تاقیکاری – دەرمانخانەکان دروستکراون',
+    ar: 'عرض تجريبي – صيدليات غير حقيقية',
   },
   'app.language': { en: 'Language', ckb: 'زمان', ar: 'اللغة' },
   'app.loading': { en: 'Loading…', ckb: 'چاوەڕوان بە…', ar: 'جارٍ التحميل…' },
@@ -112,9 +112,13 @@ export const messages = {
   'form.tablet': { en: 'tablets', ckb: 'حەب', ar: 'أقراص' },
   'form.capsule': { en: 'capsules', ckb: 'کەپسول', ar: 'كبسولات' },
   'form.inhaler': { en: 'inhaler', ckb: 'بەخاخی هەناسە', ar: 'بخاخ استنشاق' },
-  'form.pen': { en: 'injection pen', ckb: 'قەڵەمی دەرزی', ar: 'قلم حقن' },
+  'form.injection': { en: 'injection', ckb: 'دەرزی', ar: 'حقن' },
   'form.sachet': { en: 'sachets', ckb: 'کیسە', ar: 'أكياس' },
   'form.syrup': { en: 'syrup', ckb: 'شروب', ar: 'شراب' },
+  'form.drops': { en: 'drops', ckb: 'دڵۆپە', ar: 'قطرة' },
+  'form.cream': { en: 'cream or ointment', ckb: 'کرێم یان مەرهەم', ar: 'كريم أو مرهم' },
+  'form.suppository': { en: 'suppositories', ckb: 'شیاف', ar: 'تحاميل' },
+  'form.other': { en: 'other form', ckb: 'جۆری تر', ar: 'شكل آخر' },
 
   'packs.count': {
     en: '{packs, plural, one {# pack} other {{packs} packs}}',
@@ -191,6 +195,11 @@ export const messages = {
     en: '{count, plural, one {# medicine} other {{count} medicines}}',
     ckb: '{count} دەرمان',
     ar: 'عدد الأدوية: {count}',
+  },
+  'find.more': {
+    en: 'The first {shown} of {count} medicines. Type to find yours.',
+    ckb: 'یەکەم {shown} لە {count} دەرمان. بنووسە بۆ دۆزینەوەی دەرمانەکەت.',
+    ar: 'أول {shown} من {count} دواء. اكتب للعثور على دوائك.',
   },
   'find.none': {
     en: 'No medicine found. Try another spelling or form.',

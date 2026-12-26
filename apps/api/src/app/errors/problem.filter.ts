@@ -39,6 +39,14 @@ function describe(error: unknown): Known {
   if (error instanceof DomainError) {
     return { status: ERRORS[error.code], code: error.code, detail: error.message }
   }
+  // Somebody asked, answered or reserved while the medicine was being blocked.
+  if (
+    error instanceof Error &&
+    error.cause instanceof Error &&
+    error.cause.message.startsWith('INV-09')
+  ) {
+    return { status: 409, code: 'not-offered' }
+  }
   const status = error instanceof HttpException ? error.getStatus() : statusOf(error)
   if (status === 404) return { status, code: 'not-found' }
   if (status >= 400 && status < 500) return { status, code: 'request-invalid' }

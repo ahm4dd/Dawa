@@ -15,6 +15,7 @@
     "deps": "turbo run deps",
     "test": "turbo run test",
     "test:api": "pnpm --filter @dawa/api test:api",
+    "medicines:update": "pnpm --filter @dawa/medicines run update",
     "test:browser": "pnpm --filter @dawa/web test:browser",
     "check": "pnpm lint && pnpm format:check && turbo run typecheck deps test build && pnpm test:api"
   },
