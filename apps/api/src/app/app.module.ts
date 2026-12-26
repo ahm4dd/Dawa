@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { APP_FILTER } from '@nestjs/core'
 
+import { AdministrationModule } from '@/modules/administration/index.js'
 import { AuditModule } from '@/modules/audit/index.js'
 import { CatalogueModule } from '@/modules/catalogue/index.js'
 import { DemoModule } from '@/modules/demo/index.js'
@@ -34,6 +35,7 @@ export class AppModule {
         IdentityModule,
         AccessModule,
         LiveModule,
+        AdministrationModule,
         CatalogueModule,
         PharmacyModule,
         DiscoveryModule,

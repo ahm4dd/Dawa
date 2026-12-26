@@ -15,7 +15,7 @@ import {
   showInvitationCode,
 } from '@/modules/identity/domain/invitation-code.js'
 import { assertMayInvite, assertOldEnough } from '@/modules/identity/domain/invitation.js'
-import { DEADLINES, minutesAfter } from '@/shared-kernel/deadlines.js'
+import { INVITATION_MINUTES, minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
@@ -109,7 +109,7 @@ export class InvitationService {
 
   async issue(invitation: Omit<NewInvitation, 'codeHash' | 'expiresAt'>): Promise<IssuedCode> {
     const code = createInvitationCode(randomInt)
-    const expiresAt = minutesAfter(new Date(), DEADLINES.invitation)
+    const expiresAt = minutesAfter(new Date(), INVITATION_MINUTES)
     const id = await this.transactions.run(async () =>
       this.accounts.addInvitation({ ...invitation, codeHash: hash(code), expiresAt }),
     )

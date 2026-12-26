@@ -32,8 +32,6 @@ export type HoursChange =
     }
   | (Pick<SpecialDay, 'day'> & Partial<SpecialDay>)
 
-/** P-35 */
-const MAX_PERIODS = 3
 const DAY = 24 * 60
 
 const minutes = (time: string): number => {
@@ -43,11 +41,11 @@ const minutes = (time: string): number => {
 
 /**
  * Periods of one day that overlap are a typing mistake. Overlapping with the next day or with a duty
- * shift does no harm: what overlaps counts once.
+ * shift does no harm: what overlaps counts once. `most` is P-35.
  */
-export function assertPeriods(periods: readonly Period[]): void {
-  if (periods.length > MAX_PERIODS) {
-    throw new DomainError('wrong-hours', `At most ${MAX_PERIODS} periods for one day`)
+export function assertPeriods(periods: readonly Period[], most: number): void {
+  if (periods.length > most) {
+    throw new DomainError('wrong-hours', `At most ${most} periods for one day`)
   }
   const sorted = periods
     .map(({ opensAt, closesAt }) => {

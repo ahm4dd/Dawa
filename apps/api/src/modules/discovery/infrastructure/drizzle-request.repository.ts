@@ -3,7 +3,6 @@ import { broadcast, request, requestLine, response } from '@dawa/database/discov
 import { Injectable } from '@nestjs/common'
 import { and, asc, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 
-import { MAX_REOPENINGS } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 
 import type {
@@ -34,7 +33,7 @@ export class DrizzleRequestRepository implements RequestRepository {
     const db = this.database.current
     const [row] = await db
       .insert(request)
-      .values({ patientId: input.patientId })
+      .values({ patientId: input.patientId, paramVersion: input.paramVersion })
       .returning({ id: request.id })
     if (!row) throw new Error('The request was not stored')
     const requestId = row.id
@@ -60,6 +59,7 @@ export class DrizzleRequestRepository implements RequestRepository {
     const rows = await db
       .select({
         id: request.id,
+        paramVersion: request.paramVersion,
         medicineId: requestLine.productId,
         packs: requestLine.quantity,
         askedAt: request.createdAt,
@@ -317,7 +317,7 @@ export class DrizzleRequestRepository implements RequestRepository {
     }
   }
 
-  async reopen(requestId: string, until: Date): Promise<boolean> {
+  async reopen(requestId: string, until: Date, most: number): Promise<boolean> {
     const changed = await this.database.current
       .update(request)
       .set({
@@ -329,11 +329,20 @@ export class DrizzleRequestRepository implements RequestRepository {
         and(
           eq(request.id, requestId),
           inArray(request.state, ['SATISFIED', 'HOLDING']),
-          lt(request.reopened, MAX_REOPENINGS),
+          lt(request.reopened, most),
         ),
       )
       .returning({ id: request.id })
     return changed.length > 0
+  }
+
+  async paramVersionOf(requestId: string): Promise<number> {
+    const [row] = await this.database.current
+      .select({ paramVersion: request.paramVersion })
+      .from(request)
+      .where(eq(request.id, requestId))
+    if (!row) throw new Error('There is no such request')
+    return row.paramVersion
   }
 
   async finish(requestId: string): Promise<void> {

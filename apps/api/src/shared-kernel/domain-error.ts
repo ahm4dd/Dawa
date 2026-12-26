@@ -1,6 +1,7 @@
 /** Every business error the server can return, with its HTTP status. The web app translates the code. */
 export const ERRORS = {
   'request-invalid': 400,
+  'too-many-packs': 400,
   'wrong-hours': 400,
   'signed-out': 401,
   'passkey-refused': 401,

@@ -1,21 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
-import { DEADLINES, minutesAfter } from './deadlines.js'
+import { INVITATION_MINUTES, minutesAfter } from './deadlines.js'
 
-describe('deadlines', () => {
-  it('P-03, P-22, P-04, P-63 and P-36 have the values of SRS Appendix B', () => {
-    expect(DEADLINES).toEqual({
-      requestOpen: 60,
-      confirm: 10,
-      hold: 120,
-      afterFailedHold: 20,
-      invitation: 72 * 60,
-    })
-  })
-
-  it('counts minutes across midnight', () => {
-    expect(minutesAfter(new Date('2027-01-09T23:30:00Z'), 60).toISOString()).toBe(
-      '2027-01-10T00:30:00.000Z',
-    )
-  })
+it('counts in whole minutes, and an invitation lasts three days (P-36)', () => {
+  const noon = new Date('2027-01-09T12:00:00Z')
+  expect(minutesAfter(noon, 90)).toEqual(new Date('2027-01-09T13:30:00Z'))
+  expect(minutesAfter(noon, INVITATION_MINUTES)).toEqual(new Date('2027-01-12T12:00:00Z'))
 })

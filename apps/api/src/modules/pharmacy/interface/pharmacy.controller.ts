@@ -31,7 +31,7 @@ export class PharmacyController {
   @Get(':pharmacyId/profile')
   @Allow('pharmacy.serve')
   async profile(@IdParam('pharmacyId') pharmacyId: string): Promise<PharmacyProfile> {
-    const { card, pause, participation, reason, licenceEndsOn } =
+    const { card, pause, participation, reason, licenceEndsOn, ringAgainMinutes } =
       await this.pharmacies.profile(pharmacyId)
     return {
       ...toPharmacyDetails(card),
@@ -39,6 +39,7 @@ export class PharmacyController {
       participation,
       reason: reason && REASON_NAMES[reason],
       licenceEndsOn,
+      ringAgainMinutes,
     }
   }
 

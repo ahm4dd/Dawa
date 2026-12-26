@@ -91,6 +91,6 @@ describe('what a pharmacy is told about itself', () => {
     [0, true],
     [-1, false],
   ])('FR-PHA-009 with %i days left the warning is %s', (daysLeft, expected) => {
-    expect(endsSoon(at('VERIFIED', null, daysLeft))).toBe(expected)
+    expect(endsSoon(at('VERIFIED', null, daysLeft), 30)).toBe(expected)
   })
 })

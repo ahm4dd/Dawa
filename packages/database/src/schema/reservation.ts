@@ -34,6 +34,8 @@ export const reservation = reservationSchema.table('reservation', {
   collectedBy: uuid(),
   declineReason: text({ enum: ['OUT_OF_STOCK', 'CANNOT_HOLD', 'OTHER'] }),
   cancelReason: text({ enum: ['PHARMACY_INACTIVE'] }),
+  /** The version of the parameters that its newest deadline comes from (INV-06). */
+  paramVersion: integer().notNull(),
 })
 
 export const reservationLine = reservationSchema.table('reservation_line', {

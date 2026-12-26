@@ -8,8 +8,9 @@ import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { ReservationViews } from '@/modules/reservation/application/reservation-views.js'
 import { ReservationRepository } from '@/modules/reservation/application/reservation.repository.js'
 import { createPickupCode, readPickupCode } from '@/modules/reservation/domain/pickup-code.js'
-import { DEADLINES, minutesAfter } from '@/shared-kernel/deadlines.js'
+import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
+import { Parameters } from '@/shared-kernel/parameters.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type { OpenReservations } from '@/modules/pharmacy/index.js'
@@ -36,14 +37,21 @@ export class ReservationService implements OpenReservations {
     private readonly directory: PharmacyDirectory,
     private readonly transactions: Transactions,
     private readonly live: LiveService,
+    private readonly parameters: Parameters,
   ) {}
 
   /** The patient reserves what one pharmacy has offered. */
   async reserve(patientId: string, requestId: string, pharmacyId: string): Promise<string> {
     return this.transactions.run(async () => {
       const offers = await this.requests.takeOffers(requestId, patientId, pharmacyId)
-      const confirmBy = minutesAfter(new Date(), DEADLINES.confirm)
-      const id = await this.#createWithFreeCode({ requestId, patientId, pharmacyId, confirmBy })
+      const { confirmMinutes, version } = await this.parameters.current()
+      const id = await this.#createWithFreeCode({
+        requestId,
+        patientId,
+        pharmacyId,
+        confirmBy: minutesAfter(new Date(), confirmMinutes),
+        paramVersion: version,
+      })
       await this.reservations.addLines(id, requestId, offers)
       await this.#tell(patientId, pharmacyId)
       return id
@@ -81,9 +89,16 @@ export class ReservationService implements OpenReservations {
     await this.transactions.run(async () => {
       const requestId = await this.#lockAt(pharmacyId, reservationId)
       const now = new Date()
-      const expiresAt = minutesAfter(now, DEADLINES.hold)
+      // Holding begins now, so it takes the time in force now (INV-06).
+      const { holdMinutes, version: paramVersion } = await this.parameters.current()
+      const expiresAt = minutesAfter(now, holdMinutes)
       const patientId =
-        requestId && (await this.reservations.confirm(member, reservationId, now, expiresAt))
+        requestId &&
+        (await this.reservations.confirm(member, reservationId, {
+          at: now,
+          expiresAt,
+          paramVersion,
+        }))
       if (!patientId) throw new DomainError('wrong-state', 'This reservation is not waiting')
       await this.#tell(patientId, pharmacyId)
     })

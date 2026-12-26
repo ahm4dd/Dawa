@@ -4,16 +4,13 @@ import { DomainError } from '@/shared-kernel/domain-error.js'
 export type RequestState = 'DRAFT' | 'OPEN' | 'SATISFIED' | 'HOLDING' | 'CLOSED' | 'EXPIRED'
 export type AnswerStatus = 'AVAILABLE' | 'UNAVAILABLE'
 
-/** P-11: the patient never sees more, so nobody can collect a list of holders (INV-11). */
-export const MAX_VISIBLE_OFFERS = 5
-
 interface PositiveAnswer {
   readonly withdrawnAt: Date | null
 }
 
 /**
  * The answers taken back that the patient had seen. An answer is seen as soon as fewer than
- * `MAX_VISIBLE_OFFERS` older ones stand before it, and they can only become fewer. So the last
+ * `visible` (P-11) older ones stand before it, and they can only become fewer. So the last
  * moment decides. The others say that somebody had the medicine whom the patient never saw (INV-11).
  *
  * A pharmacy that was suspended still counts here, although its offer is hidden. So in rare cases
@@ -21,6 +18,7 @@ interface PositiveAnswer {
  */
 export function seenAndWithdrawn<Answer extends PositiveAnswer>(
   oldestFirst: readonly Answer[],
+  visible: number,
 ): (Answer & { readonly withdrawnAt: Date })[] {
   return oldestFirst.flatMap((answer, index) => {
     const { withdrawnAt } = answer
@@ -28,7 +26,7 @@ export function seenAndWithdrawn<Answer extends PositiveAnswer>(
     const before = oldestFirst
       .slice(0, index)
       .filter((older) => !older.withdrawnAt || older.withdrawnAt >= withdrawnAt)
-    return before.length < MAX_VISIBLE_OFFERS ? [{ ...answer, withdrawnAt }] : []
+    return before.length < visible ? [{ ...answer, withdrawnAt }] : []
   })
 }
 

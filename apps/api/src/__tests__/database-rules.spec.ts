@@ -47,8 +47,9 @@ const change = (table: string, id: string, state: string): SQL =>
   sql`UPDATE ${sql.raw(table)} SET state = ${state} WHERE id = ${id}`
 
 const newReservation = (code: string, pharmacy: Pharmacy): SQL => sql`
-  INSERT INTO reservation.reservation (request_id, patient_id, pharmacy_id, pickup_code, confirm_by)
-  VALUES (${requestId}, ${patientId}, ${pharmacy.id}, ${code}, now())`
+  INSERT INTO reservation.reservation
+    (request_id, patient_id, pharmacy_id, pickup_code, confirm_by, param_version)
+  VALUES (${requestId}, ${patientId}, ${pharmacy.id}, ${code}, now(), 1)`
 
 const lineFrom = (pharmacy: Pharmacy, quantity: number): SQL => sql`
   WITH r AS (${newReservation('ZZZZZZ', two)} RETURNING id)

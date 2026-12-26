@@ -41,9 +41,9 @@ export const messages = {
 
   'sound.title': { en: 'Sound', ckb: 'دەنگ', ar: 'الصوت' },
   'sound.staff': {
-    en: 'For new requests and reservations. A reservation rings again every 2 minutes until you answer it.',
-    ckb: 'بۆ داواکاریی نوێ و دانراوەکان. دانراوێک هەر 2 خولەک جارێک زەنگ لێ دەداتەوە تا وەڵامی دەدەیتەوە.',
-    ar: 'للطلبات الجديدة والحجوزات. يتكرر رنين الحجز كل دقيقتين حتى ترد عليه.',
+    en: 'For new requests and reservations. A reservation rings again and again until you answer it.',
+    ckb: 'بۆ داواکاریی نوێ و دانراوەکان. دانراوێک دووبارە و دووبارە زەنگ لێ دەداتەوە تا وەڵامی دەدەیتەوە.',
+    ar: 'للطلبات الجديدة والحجوزات. يتكرر رنين الحجز حتى ترد عليه.',
   },
   'sound.patient': {
     en: 'When a pharmacy has your medicine or sets it aside. It works while this page is open.',
@@ -1100,6 +1100,11 @@ export const messages = {
     en: 'Too many attempts. Please wait a few minutes.',
     ckb: 'هەوڵی زۆر دراوە. تکایە چەند خولەکێک چاوەڕێ بکە.',
     ar: 'محاولات كثيرة. يرجى الانتظار بضع دقائق.',
+  },
+  'error.tooManyPacks': {
+    en: 'You cannot ask for that many packs. Choose fewer.',
+    ckb: 'ناتوانیت داوای ئەو ژمارەیە پاکەت بکەیت. کەمتر هەڵبژێرە.',
+    ar: 'لا يمكنك طلب هذا العدد من العلب. اختر عدداً أقل.',
   },
   'error.offline': {
     en: 'No connection. Check the network and try again.',

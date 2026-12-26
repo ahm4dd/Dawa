@@ -22,6 +22,7 @@ const TEXTS: Record<string, MessageKey> = {
   'owner-needed': 'error.ownerNeeded',
   'too-many-tries': 'error.tooMany',
   'code-unknown': 'error.code',
+  'too-many-packs': 'error.tooManyPacks',
   'already-answered': 'error.changed',
   'already-reserved': 'error.changed',
   'not-offered': 'error.changed',

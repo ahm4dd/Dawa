@@ -11,14 +11,11 @@ import { useNews } from '@/lib/use-news'
 
 import { useCurrentPharmacy } from './current-pharmacy'
 import { useTakesPart } from './participation'
-import { isToAnswer, useBoard, useEnded, useReservations } from './use-pharmacy'
+import { isToAnswer, useBoard, useEnded, useProfile, useReservations } from './use-pharmacy'
 
 import type { Alert } from '@/components/alerts'
 import type { Medicine } from '@dawa/contracts'
 import type { ReactNode } from 'react'
-
-/** P-67: a reservation rings again until somebody sets it aside or refuses it (FR-NOT-016). */
-const AGAIN_MS = 2 * 60_000
 
 type News = Pick<Alert, 'medicine'> & { readonly key: string }
 
@@ -61,12 +58,14 @@ export function PharmacyAlerts(): ReactNode {
 
   const oldest = toSetAside?.at(-1)
   const isWaiting = oldest !== undefined
+  const againMinutes = useProfile(id).data?.ringAgainMinutes
   const ringAgain = useEffectEvent(() => ring(newsOf(toSetAside) ?? []))
+  // It rings until somebody sets it aside or refuses it (FR-NOT-016).
   useEffect(() => {
-    if (!isWaiting) return
-    const timer = setInterval(ringAgain, AGAIN_MS)
+    if (!isWaiting || againMinutes === undefined) return
+    const timer = setInterval(ringAgain, againMinutes * 60_000)
     return () => clearInterval(timer)
-  }, [isWaiting])
+  }, [isWaiting, againMinutes])
 
   // Also seen while another tab is open.
   const waiting = (toAnswer?.length ?? 0) + (toSetAside?.length ?? 0)

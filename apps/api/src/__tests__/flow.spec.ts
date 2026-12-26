@@ -195,7 +195,7 @@ describe('refusals', () => {
   it.each([
     ['FR-REQ-004 free text', { medicineId: 'aspirin', packs: 1 }],
     ['INV-23 no packs', { medicineId: '00000000-0000-4000-8000-000000000000', packs: 0 }],
-    ['P-23 too many packs', { medicineId: '00000000-0000-4000-8000-000000000000', packs: 11 }],
+    ['P-23 too many packs', { medicineId: '00000000-0000-4000-8000-000000000000', packs: 51 }],
     ['half a pack', { medicineId: '00000000-0000-4000-8000-000000000000', packs: 1.5 }],
     ['unknown fields', { medicineId: '00000000-0000-4000-8000-000000000000', packs: 1, name: 'x' }],
   ])('%s is refused', async (_name, body) => {

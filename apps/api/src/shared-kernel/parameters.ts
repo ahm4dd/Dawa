@@ -1,0 +1,29 @@
+/**
+ * The names in the code of the parameters in SRS Appendix B. Values and ranges are in the database.
+ * `P-29` and `P-36` belong to signing in and `P-42` to pickup codes, and are still constants there.
+ */
+export const PARAMETER_IDS = {
+  requestOpenMinutes: 'P-03',
+  holdMinutes: 'P-04',
+  visibleAnswers: 'P-11',
+  confirmMinutes: 'P-22',
+  packs: 'P-23',
+  licenceWarningDays: 'P-34',
+  periodsPerDay: 'P-35',
+  afterFailedHoldMinutes: 'P-63',
+  reopenings: 'P-66',
+  ringAgainMinutes: 'P-67',
+} as const
+
+export type ParameterValues = Readonly<Record<keyof typeof PARAMETER_IDS, number>>
+
+/** One version of all values. */
+export type ParameterSet = ParameterValues & { readonly version: number }
+
+/** What the administrators have decided (SAD §10.7). Implemented by the administration module. */
+export abstract class Parameters {
+  /** The values in force. A new deadline is computed from them and then stored (INV-06). */
+  abstract current(): Promise<ParameterSet>
+  /** The values that were in force when something began, for its *fixed* parameters. */
+  abstract at(version: number): Promise<ParameterSet>
+}

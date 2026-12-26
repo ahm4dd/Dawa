@@ -31,7 +31,7 @@
 | 0.4.2 | 2026-12-26 | A. E. Tariq | Sign-in and roles with the official NestJS packages (ADR-0025, §7.2, §7.3, §8.2, §8.3, §11.1, §13.6); CR-34. A. E. Tariq decided to merge before both authors had read it. L. B. Taha has not confirmed it yet, and both still have to read the code before anybody real uses it (NFR-ORG-12) |
 | 0.4.3 | 2026-12-26 | A. E. Tariq | Licences and suspension of pharmacies (§7.2, §20.1). A. E. Tariq reports that L. B. Taha agrees to CR-34; both still have to read the code of sign-in and audit (NFR-ORG-12) |
 | 0.4.4 | 2026-12-27 | A. E. Tariq | Opening hours: the calendar is a function of the database, not a service (§10.3, §16.3), because a constraint has to judge in the same way as the application. §20.1 updated |
-| 0.5.0 | 2026-12-27 | A. E. Tariq | The complete application is built before the pilot, trading last and switched off (§20.1…20.3, R-16); CR-35. Typed medicine names (ADR-0026, §10.3, §13.8, §14.1); CR-36 |
+| 0.5.0 | 2026-12-27 | A. E. Tariq | The complete application is built before the pilot, trading last and switched off (§20.1…20.3, R-16); CR-35. Typed medicine names (ADR-0026, §10.3, §13.8, §14.1); CR-36. Parameters are read, not cached (§10.7) |
 
 ### How to read this document
 
@@ -960,6 +960,7 @@ erDiagram
         bytea pickup_code_mac "partial unique per pharmacy while active"
         bytea pickup_code_enc
         timestamptz confirm_by "snapshot"
+        int param_version "of the newest deadline"
         timestamptz expires_at "snapshot"
     }
     RESERVATION_LINE {
@@ -999,7 +1000,7 @@ SRS §7.1 requires the design to name the mechanism for each invariant. The *pri
 | INV-03 no patient identity to staff | **By construction**: staff-facing query handlers select from views that contain no patient columns; staff DTO schemas are `zod.strict()`. **Remaining risk:** a typed medicine name (ADR-0026) is the patient's own text; numbers, links and handles are refused, but a person's name cannot be recognised with certainty | Contract tests assert forbidden field names never appear; property test renders random requests and scans output for phone-number patterns |
 | INV-04 one holding reservation per line | Partial unique index on `reservation_line(request_line_id) WHERE holds_line`; `holds_line` maintained by trigger from the reservation's state ⚡ | Request row `FOR UPDATE` serialises reservation attempts per request |
 | INV-05 one current response; reserved qty ≤ response qty | Partial unique index on `response(request_line_id, pharmacy_id) WHERE superseded_at IS NULL` ⚡; trigger on `reservation_line` insert compares quantity with the referenced current response | Command validation |
-| INV-06 deadlines fixed at creation | Deadlines stored as columns at creation with `param_version`; no code path recomputes them (`expires_at` is extended only by FR-REQ-032, FR-REQ-045 and FR-RES-013, which use snapshotted steps) | Unit tests change parameters mid-life and assert unchanged deadlines |
+| INV-06 deadlines fixed at creation | Deadlines stored as columns at creation with `param_version`; a hold begins at confirmation and takes the values of that moment, while a reopening extends the request and takes the values the request began with; no code path recomputes them (`expires_at` is extended only by FR-REQ-032, FR-REQ-045 and FR-RES-013, which use snapshotted steps) | Unit tests change parameters mid-life and assert unchanged deadlines |
 | INV-07 amend only while open and unreserved | Guarded `UPDATE … WHERE request.state = 'OPEN' AND broadcast.answer_until > now() AND NOT EXISTS (holding reservation_line at this pharmacy)`; amend takes the request row `FOR SHARE`, which conflicts with reservation's `FOR UPDATE` ⚡ | Command validation |
 | INV-08 terminal states final | `BEFORE UPDATE OF state` trigger checks `kernel.allowed_transition(entity, from, to)`; terminal states have no outgoing rows | Domain state machines in `domain/` |
 | INV-09 no controlled products | `BEFORE INSERT` triggers on `request_line`, `response` (alternative, or the product chosen for a typed name), `reservation_line`, `listing`, `wanted_post` call `catalogue.assert_product_allowed()` which reads the product `FOR SHARE` and refuses an empty one. `CHECK`: a request line has exactly one of product, group or typed name (or the mark that its text was deleted). A trigger compares a typed name with the blocked names in three scripts (ADR-0026) | Catalogue search never returns controlled products to patients; staff can answer "cannot be asked for here" |
@@ -1134,7 +1135,7 @@ CREATE CONSTRAINT TRIGGER staff_membership_owner_exists
 
 ### 10.7 Parameters and feature flags
 
-Parameters (SRS Appendix B) are stored in `admin.parameter_set` as immutable versions: a change creates version *n+1* with the full set, the actor and reason (FR-ADM-022), after validating ranges and cross-parameter constraints (FR-ADM-020). The current version number is cached in each process and refreshed on a `NOTIFY admin_params` (with a 60-second safety refresh). *Fixed* parameters are copied onto entities at creation together with `param_version` (INV-06); *live* parameters are read from the current version at check time (FR-ADM-021). Feature flags use the same mechanism. Turning B2B off hides routes through a guard and pauses B2B jobs without touching data (FR-ADM-030).
+Parameters (SRS Appendix B) are stored in `admin.parameter_set` as immutable versions: a change creates version *n+1* with the full set, the actor and reason (FR-ADM-022), after validating ranges and cross-parameter constraints (FR-ADM-020). Whoever needs a value reads the newest version in its own transaction. There is no copy in the memory of a process: it would save one lookup by primary key, and could be old or come from a change that was undone. If a measurement ever shows the need, a copy accepts only higher versions and is never filled inside a transaction. Two changes at the same moment wait for each other (advisory lock). Migrations that bring new parameters write the next version themselves; a default that was released never changes. A deadline is computed from the *fixed* parameters at the moment its entity or transition begins, and stored. `param_version` on the entity says which version, also for fixed steps that come later, such as `P-63` and `P-66` (INV-06); *live* parameters are read from the current version at check time (FR-ADM-021). Values are for staff and administrators (SRS §9.3); a patient only gets the one limit that their counter of packs shows anyway (`P-23`). Feature flags use the same mechanism. Turning B2B off hides routes through a guard and pauses B2B jobs without touching data (FR-ADM-030).
 
 ### 10.8 Retention and pseudonymisation
 
@@ -1286,7 +1287,7 @@ The PWA and dashboard use MapLibre GL JS with a vector-tile extract of OpenStree
 
 ### 11.7 Server-Sent Events (ADR-0012)
 
-Each API instance keeps one dedicated connection that `LISTEN`s on a few channels (`patient_events`, `pharmacy_events`, `admin_params`). Transactions call `pg_notify(channel, payload)`; PostgreSQL delivers notifications only when the transaction commits, so clients never see uncommitted state. The payload is tiny (`{"t":"request.changed","id":"…","to":"<patient or pharmacy id>"}`); the instance forwards it to that user's open streams; the client invalidates its TanStack Query cache and refetches through the normal authorised endpoint. Events therefore carry no sensitive data and need no separate authorisation logic. Streams send a comment heartbeat every 20 s to keep proxies from closing idle connections, and clients reconnect automatically; any event missed during a disconnect is harmless because the client refetches on reconnect.
+Each API instance keeps one dedicated connection that `LISTEN`s on a few channels (`patient_events`, `pharmacy_events`). Transactions call `pg_notify(channel, payload)`; PostgreSQL delivers notifications only when the transaction commits, so clients never see uncommitted state. The payload is tiny (`{"t":"request.changed","id":"…","to":"<patient or pharmacy id>"}`); the instance forwards it to that user's open streams; the client invalidates its TanStack Query cache and refetches through the normal authorised endpoint. Events therefore carry no sensitive data and need no separate authorisation logic. Streams send a comment heartbeat every 20 s to keep proxies from closing idle connections, and clients reconnect automatically; any event missed during a disconnect is harmless because the client refetches on reconnect.
 
 A browser opens at most six HTTP/1.1 connections to one server, and every stream keeps one of them. All pages of a browser therefore share one stream through a `SharedWorker`; each message names its topic, and the worker passes it on to the pages that asked for it. Browsers without shared workers open one stream per page.
 
@@ -1937,7 +1938,7 @@ Why asynchronous sealing: computing the chain inside each business transaction w
 
 ### 16.7 Caching
 
-Client: TanStack Query caches server state per screen and invalidates on SSE events. Edge: static assets only. Server: small in-process caches for the parameter set, feature flags and catalogue reference data, invalidated by `NOTIFY` and a 60-second safety expiry. No personal data is cached on the server outside PostgreSQL.
+Client: TanStack Query caches server state per screen and invalidates on SSE events. Edge: static assets only. Server: small in-process caches for feature flags and catalogue reference data, but not for parameters (§10.7), invalidated by `NOTIFY` and a 60-second safety expiry. No personal data is cached on the server outside PostgreSQL.
 
 ### 16.8 Accessibility
 
@@ -2189,6 +2190,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Registration of a pharmacy (FR-PHA-001, 008, FR-ADM-002) | `pnpm pharmacy` registers, checks, renews, suspends and ends (SRS F.2). It does not yet record the legal name, the trade names, the owner's syndicate number or the location. There is no `PENDING_CHANGE`: the command that changes a licence is itself the new check. A refused pharmacy registers again as a new one instead of going back to `PENDING`. The administrator who registered a pharmacy cannot approve it (FR-ADM-003), but the names are only typed, and whether an administrator also works there is not known | 1 |
 | Suspension (FR-ADM-004) | Ends reservations and hides offers at once. Patients are told when a page is open or when they open one, not by push (issue 44). If ending the reservations keeps failing, only the log says so. Retries after a deadlock are logged, not counted (§10.5) | 2 |
 | Catalogue (FR-CAT-001, 008) | National master list with search in the database (ADR-0024). Prescription status, cold-chain mark, pack size and most brands are missing, because the source does not have them | 1 |
+| Parameters (FR-ADM-020…022, §10.7) | Changed with `pnpm parameters` (SRS F.2). `P-29`, `P-36` and the limits of NFR-SEC-10 are constants until the sign-in steps, `P-42` until pickup codes change. Values that are not whole numbers and feature flags (FR-ADM-030) are missing | 2 |
 | Deadlines | Requests end on time. The deadlines of reservations are stored, not acted on (issue 54) | 3 |
 | Pickup code (INV-15) | Stored as plain text; wrong codes are not limited (`P-27`) | 3 |
 

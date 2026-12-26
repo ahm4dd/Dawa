@@ -115,7 +115,7 @@ describe('INV-09 controlled and recalled medicines', () => {
       )
       try {
         const line = sql`
-          WITH r AS (INSERT INTO discovery.request (patient_id) VALUES (${patient.id}) RETURNING id)
+          WITH r AS (INSERT INTO discovery.request (patient_id, param_version) VALUES (${patient.id}, 1) RETURNING id)
           INSERT INTO discovery.request_line (request_id, product_id, quantity)
           SELECT id, ${insulin.id}::uuid, 1 FROM r`
         expect(await refused(line)).toContain('INV-09')
