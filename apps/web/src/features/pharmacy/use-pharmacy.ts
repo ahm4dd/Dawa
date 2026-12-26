@@ -8,7 +8,7 @@ import {
 } from '@dawa/contracts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { get, post } from '@/lib/api'
+import { command, get, post } from '@/lib/api'
 
 import type { Answer, DeclineBody, PauseBody, PharmacyRequest } from '@dawa/contracts'
 
@@ -51,40 +51,41 @@ const useRefresh = (pharmacyId: string) => {
 export const useAnswer = (pharmacyId: string, requestId: string) =>
   useMutation({
     mutationFn: async (answer: Answer) =>
-      post(`${base(pharmacyId)}/broadcasts/${requestId}/responses`, done, { answer }),
+      command(`${base(pharmacyId)}/broadcasts/${requestId}/responses`, done, { answer }),
     onSettled: useRefresh(pharmacyId),
   })
 
 export const useChangeAnswer = (pharmacyId: string, requestId: string) =>
   useMutation({
     mutationFn: async (answer: Answer) =>
-      post(`${base(pharmacyId)}/broadcasts/${requestId}/responses/change`, done, { answer }),
+      command(`${base(pharmacyId)}/broadcasts/${requestId}/responses/change`, done, { answer }),
     onSettled: useRefresh(pharmacyId),
   })
 
 export const useDecline = (pharmacyId: string, reservationId: string) =>
   useMutation({
     mutationFn: async (reason: DeclineBody['reason']) =>
-      post(`${base(pharmacyId)}/reservations/${reservationId}/decline`, done, { reason }),
+      command(`${base(pharmacyId)}/reservations/${reservationId}/decline`, done, { reason }),
     onSettled: useRefresh(pharmacyId),
   })
 
 export const usePause = (pharmacyId: string) =>
   useMutation({
     mutationFn: async (minutes: PauseBody['minutes']) =>
-      post(`${base(pharmacyId)}/pause`, done, { minutes }),
+      command(`${base(pharmacyId)}/pause`, done, { minutes }),
     onSettled: useRefresh(pharmacyId),
   })
 
 export const useResume = (pharmacyId: string) =>
   useMutation({
-    mutationFn: async () => post(`${base(pharmacyId)}/resume`, done),
+    mutationFn: async () => command(`${base(pharmacyId)}/resume`, done),
     onSettled: useRefresh(pharmacyId),
   })
 
 export const useSetAside = (pharmacyId: string, reservationId: string) =>
   useMutation({
-    mutationFn: async () => post(`${base(pharmacyId)}/reservations/${reservationId}/confirm`, done),
+    mutationFn: async () =>
+      command(`${base(pharmacyId)}/reservations/${reservationId}/confirm`, done),
     onSettled: useRefresh(pharmacyId),
   })
 
@@ -96,6 +97,6 @@ export const useLookUp = (pharmacyId: string) =>
 export const useCollect = (pharmacyId: string) =>
   useMutation({
     mutationFn: async ({ reservationId, code }: { reservationId: string; code: string }) =>
-      post(`${base(pharmacyId)}/reservations/${reservationId}/collect`, done, { code }),
+      command(`${base(pharmacyId)}/reservations/${reservationId}/collect`, done, { code }),
     onSettled: useRefresh(pharmacyId),
   })

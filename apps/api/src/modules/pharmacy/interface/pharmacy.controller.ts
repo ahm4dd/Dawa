@@ -2,6 +2,7 @@ import { pauseBody } from '@dawa/contracts'
 import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
 import { ActingMember, Allow } from '@/app/access/allow.js'
+import { Once } from '@/app/commands/once.js'
 import { IdParam, JsonBody } from '@/app/http/input.js'
 import { PharmacyService } from '@/modules/pharmacy/application/pharmacy.service.js'
 
@@ -46,6 +47,7 @@ export class PharmacyController {
   @Post(':pharmacyId/pause')
   @Allow('pharmacy.pause')
   @HttpCode(200)
+  @Once()
   async pause(@ActingMember() member: Member, @JsonBody(pauseBody) body: PauseBody): Promise<Done> {
     await this.pharmacies.pause(member, body.minutes)
     return { done: true }
@@ -54,6 +56,7 @@ export class PharmacyController {
   @Post(':pharmacyId/resume')
   @Allow('pharmacy.pause')
   @HttpCode(200)
+  @Once()
   async resume(@ActingMember() member: Member): Promise<Done> {
     await this.pharmacies.resume(member)
     return { done: true }

@@ -2,6 +2,7 @@ import { askBody } from '@dawa/contracts'
 import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
 import { Allow, PatientId } from '@/app/access/allow.js'
+import { Once } from '@/app/commands/once.js'
 import { IdParam, JsonBody } from '@/app/http/input.js'
 import { RequestViews } from '@/modules/discovery/application/request-views.js'
 import { RequestService } from '@/modules/discovery/application/request.service.js'
@@ -18,6 +19,7 @@ export class PatientRequestController {
   ) {}
 
   @Post()
+  @Once()
   async ask(@PatientId() patientId: string, @JsonBody(askBody) body: AskBody): Promise<Created> {
     return { id: await this.requests.ask(patientId, body.medicineId, body.packs) }
   }
@@ -49,6 +51,7 @@ export class PatientRequestController {
 
   @Post(':requestId/close')
   @HttpCode(200)
+  @Once()
   async close(
     @PatientId() patientId: string,
     @IdParam('requestId') requestId: string,

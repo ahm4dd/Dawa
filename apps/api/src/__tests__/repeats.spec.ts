@@ -1,0 +1,213 @@
+import { randomUUID } from 'node:crypto'
+
+import { sql } from 'drizzle-orm'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
+import { Repeats } from '@/app/commands/repeats.js'
+
+import { Patient, refusal, sampleData } from './people.js'
+import { routesOf } from './routes.js'
+import { resetDemo, startServer } from './server.js'
+
+import type { Pharmacy } from './people.js'
+import type { TestServer } from './server.js'
+import type { Medicine } from '@dawa/contracts'
+
+let server: TestServer
+let medicine: Medicine
+let one: Pharmacy
+let patient: Patient
+
+beforeAll(async () => {
+  server = await startServer()
+  const { medicines, pharmacies } = await sampleData(server)
+  medicine = medicines[0] as Medicine
+  ;[one] = pharmacies
+})
+beforeEach(async () => {
+  await resetDemo(server.url)
+  patient = new Patient(server)
+})
+afterAll(async () => server.stop())
+
+const count = async (query: ReturnType<typeof sql>): Promise<number> =>
+  ((await server.database.current.execute(query)) as unknown as { rows: { n: number }[] }).rows[0]
+    ?.n ?? Number.NaN
+const audits = async () => count(sql`SELECT count(*)::int AS n FROM audit.record`)
+const keys = async () => count(sql`SELECT count(*)::int AS n FROM kernel.command`)
+
+const twice = async (caller: Patient | Pharmacy, path: string, body: object = {}) => {
+  const key = randomUUID()
+  const [first, second] = [await caller.send(path, body, key), await caller.send(path, body, key)]
+  expect([first.status, second.status]).toEqual([200, 200])
+}
+
+/** Everything that changes something, in an order in which each can happen. */
+type Step = [name: string, who: 'patient' | 'pharmacy', path: () => string, body: () => object]
+const ids = { request: '', reservation: '', code: '' }
+const board = async () => (await one.board())[0]?.id ?? ''
+let broadcast = ''
+const STEPS: Step[] = [
+  ['ask', 'patient', () => '/v1/requests', () => ({ medicineId: medicine.id, packs: 1 })],
+  [
+    'answer',
+    'pharmacy',
+    () => `${one.path}/broadcasts/${broadcast}/responses`,
+    () => ({ answer: 'unavailable' }),
+  ],
+  [
+    'change',
+    'pharmacy',
+    () => `${one.path}/broadcasts/${broadcast}/responses/change`,
+    () => ({ answer: 'available' }),
+  ],
+  [
+    'reserve',
+    'patient',
+    () => '/v1/reservations',
+    () => ({ requestId: ids.request, pharmacyId: one.id }),
+  ],
+  [
+    'set aside',
+    'pharmacy',
+    () => `${one.path}/reservations/${ids.reservation}/confirm`,
+    () => ({}),
+  ],
+  [
+    'collect',
+    'pharmacy',
+    () => `${one.path}/reservations/${ids.reservation}/collect`,
+    () => ({ code: ids.code }),
+  ],
+  ['pause', 'pharmacy', () => `${one.path}/pause`, () => ({ minutes: 15 })],
+  ['resume', 'pharmacy', () => `${one.path}/resume`, () => ({})],
+]
+const learn = async (): Promise<void> => {
+  ids.request = (await patient.requests())[0]?.id ?? ''
+  broadcast = await board()
+  const [reservation] = await patient.reservations()
+  ids.reservation = reservation?.id ?? ''
+  ids.code = reservation?.pickupCode ?? ''
+}
+
+describe('NFR-REL-03 a command that arrives twice', () => {
+  it.each(['one after the other', 'at the same moment'])('is done once: %s', async (when) => {
+    for (const [name, who, path, body] of STEPS) {
+      const key = randomUUID()
+      const caller = who === 'patient' ? patient : one
+      const send = async () => {
+        const response = await caller.send(path(), body(), key)
+        return { status: response.status, answer: await response.json() }
+      }
+      const before = await audits()
+      const [first, second] =
+        when === 'at the same moment'
+          ? await Promise.all([send(), send()])
+          : [await send(), await send()]
+      expect([name, first.status < 300, second]).toEqual([name, true, first])
+      const after = await audits()
+      expect(await caller.send(path(), body(), key)).toMatchObject({ status: first.status })
+      expect([name, await audits()]).toEqual([name, after])
+      expect(await patient.requests()).toHaveLength(1)
+      expect(after).toBeGreaterThanOrEqual(before)
+      await learn()
+    }
+  })
+
+  it('also when it ends something', async () => {
+    const requestId = await patient.ask(medicine)
+    await one.answer('available')
+    await twice(patient, `/v1/reservations/${await patient.reserve(requestId, one)}/cancel`)
+    const again = await patient.reserve(requestId, one)
+    await twice(one, `${one.path}/reservations/${again}/decline`, { reason: 'other' })
+    await twice(patient, `/v1/requests/${requestId}/close`)
+    expect(await patient.ended()).toHaveLength(2)
+  })
+
+  it('means the same command, of the same person', async () => {
+    const key = randomUUID()
+    const body = { medicineId: medicine.id, packs: 1 }
+    await patient.send('/v1/requests', body, key)
+    expect(await refusal(patient.send('/v1/requests', { ...body, packs: 2 }, key))).toEqual({
+      status: 422,
+      code: 'key-used',
+    })
+    // Nobody can find out what somebody else did, not even with their key.
+    const other = new Patient(server)
+    expect((await other.send('/v1/requests', body, key)).status).toBe(201)
+    expect(await other.requests()).toHaveLength(1)
+    expect((await other.requests())[0]?.id).not.toBe((await patient.requests())[0]?.id)
+  })
+
+  it('can be sent again if it was refused', async () => {
+    const requestId = await patient.ask(medicine)
+    const key = randomUUID()
+    const before = await keys()
+    const reserve = async () =>
+      patient.send('/v1/reservations', { requestId, pharmacyId: one.id }, key)
+    expect(await refusal(reserve())).toEqual({ status: 409, code: 'not-offered' })
+    expect(await keys()).toBe(before)
+    await one.answer('available')
+    expect((await reserve()).status).toBe(201)
+  })
+
+  it('needs a key', async () => {
+    const body = { medicineId: medicine.id, packs: 1 }
+    for (const key of ['', 'again']) {
+      expect(await refusal(patient.send('/v1/requests', body, key))).toEqual({
+        status: 400,
+        code: 'request-invalid',
+      })
+    }
+  })
+
+  it('is forgotten after a day', async () => {
+    await patient.ask(medicine)
+    const before = await keys()
+    await server.app.get(Repeats).forget()
+    expect(await keys()).toBe(before)
+    await server.database.current.execute(
+      sql`UPDATE kernel.command SET created_at = now() - interval '25 hours'`,
+    )
+    await server.app.get(Repeats).forget()
+    expect(await keys()).toBe(0)
+  })
+})
+
+it('SAD 10.5 every route that changes something is safe, or has a reason not to be', () => {
+  const others = routesOf(server)
+    .filter(({ method, isOnce }) => method !== 'GET' && !isOnce)
+    .map(({ name }) => name.replace('POST /v1/', ''))
+  const reasons = {
+    'reads only': ['pharmacies/:pharmacyId/pickup-lookup'],
+    'only in the demo': ['demo/reset'],
+    // The answer is a code, a cookie or a question for one passkey. None may be stored.
+    'secret answer': [
+      'administrators/:accountId/new-device',
+      'invitations',
+      'join',
+      'join/look-up',
+      'join/options',
+      'account/passkeys',
+      'account/passkeys/options',
+      'pharmacies/:pharmacyId/staff/:accountId/new-device',
+      'pharmacies/:pharmacyId/staff/invitations',
+      'session',
+      'session/confirm',
+      'session/confirm/options',
+      'session/options',
+    ],
+    // The second time nothing is left to do. Part of signing in, which both authors read.
+    'harmless twice': [
+      'invitations/:invitationId/withdraw',
+      'account/passkeys/:passkeyId/remove',
+      'account/places/:placeId/end',
+      'pharmacies/:pharmacyId/staff/:accountId/remove',
+      'pharmacies/:pharmacyId/staff/:accountId/role',
+      'pharmacies/:pharmacyId/staff/invitations/:invitationId/withdraw',
+      'session/end',
+      'session/end-everywhere',
+    ],
+  }
+  expect(others.toSorted()).toEqual(Object.values(reasons).flat().toSorted())
+})

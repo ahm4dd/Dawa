@@ -12,6 +12,7 @@ import { ReservationModule } from '@/modules/reservation/index.js'
 
 import { AccessModule } from './access/access.module.js'
 import { AuditLogModule } from './audit/audit.module.js'
+import { CommandsModule } from './commands/commands.module.js'
 import { SettingsModule } from './config/settings.module.js'
 import { DatabaseModule } from './database/database.module.js'
 import { ProblemFilter } from './errors/problem.filter.js'
@@ -35,6 +36,7 @@ export class AppModule {
         IdentityModule,
         AccessModule,
         LiveModule,
+        CommandsModule,
         AdministrationModule,
         CatalogueModule,
         PharmacyModule,

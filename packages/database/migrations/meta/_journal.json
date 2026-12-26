@@ -71,6 +71,13 @@
       "when": 1798401600000,
       "tag": "0009_parameters",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798488000000,
+      "tag": "0010_safe_repeats",
+      "breakpoints": true
     }
   ]
 }

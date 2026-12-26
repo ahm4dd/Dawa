@@ -1,3 +1,4 @@
+export * from './command.ts'
 export * from './demo.ts'
 export * from './identity.ts'
 export * from './live.ts'

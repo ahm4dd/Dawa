@@ -2,6 +2,7 @@ import { reserveBody } from '@dawa/contracts'
 import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
 import { Allow, PatientId } from '@/app/access/allow.js'
+import { Once } from '@/app/commands/once.js'
 import { IdParam, JsonBody } from '@/app/http/input.js'
 import { toPharmacyDetails } from '@/modules/pharmacy/index.js'
 import { ReservationViews } from '@/modules/reservation/application/reservation-views.js'
@@ -32,6 +33,7 @@ export class PatientReservationController {
   ) {}
 
   @Post()
+  @Once()
   async reserve(
     @PatientId() patientId: string,
     @JsonBody(reserveBody) body: ReserveBody,
@@ -70,6 +72,7 @@ export class PatientReservationController {
 
   @Post(':reservationId/cancel')
   @HttpCode(200)
+  @Once()
   async cancel(
     @PatientId() patientId: string,
     @IdParam('reservationId') reservationId: string,
