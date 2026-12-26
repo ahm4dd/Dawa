@@ -150,11 +150,43 @@ export const messages = {
     ckb: 'کراوەیە تا {time}',
     ar: 'مفتوحة حتى {time}',
   },
+  'pharmacy.openUntilDay': {
+    en: 'Open until {day} {time}',
+    ckb: 'کراوەیە تا {day} {time}',
+    ar: 'مفتوحة حتى {day} {time}',
+  },
+  'pharmacy.openAlways': {
+    en: 'Open day and night',
+    ckb: 'شەو و ڕۆژ کراوەیە',
+    ar: 'مفتوحة ليلًا ونهارًا',
+  },
   'pharmacy.opensAt': {
     en: 'Closed, opens at {time}',
     ckb: 'داخراوە، کاتژمێر {time} دەکرێتەوە',
     ar: 'مغلقة، تفتح الساعة {time}',
   },
+  'pharmacy.opensOnDay': {
+    en: 'Closed, opens {day} {time}',
+    ckb: 'داخراوە، {day} {time} دەکرێتەوە',
+    ar: 'مغلقة، تفتح {day} {time}',
+  },
+  'pharmacy.closedNow': {
+    en: 'Closed at the moment',
+    ckb: 'لە ئێستادا داخراوە',
+    ar: 'مغلقة حاليًا',
+  },
+  'hours.wholeDay': { en: '24 hours', ckb: '24 کاتژمێر', ar: '24 ساعة' },
+  'hours.closed': { en: 'Closed', ckb: 'داخراوە', ar: 'مغلقة' },
+  'hours.from': { en: 'from {time}', ckb: 'لە {time}ەوە', ar: 'من {time}' },
+  'hours.until': { en: 'until {time}', ckb: 'تا {time}', ar: 'حتى {time}' },
+  'day.today': { en: 'Today', ckb: 'ئەمڕۆ', ar: 'اليوم' },
+  'day.1': { en: 'Monday', ckb: 'دووشەممە', ar: 'الاثنين' },
+  'day.2': { en: 'Tuesday', ckb: 'سێشەممە', ar: 'الثلاثاء' },
+  'day.3': { en: 'Wednesday', ckb: 'چوارشەممە', ar: 'الأربعاء' },
+  'day.4': { en: 'Thursday', ckb: 'پێنجشەممە', ar: 'الخميس' },
+  'day.5': { en: 'Friday', ckb: 'هەینی', ar: 'الجمعة' },
+  'day.6': { en: 'Saturday', ckb: 'شەممە', ar: 'السبت' },
+  'day.7': { en: 'Sunday', ckb: 'یەکشەممە', ar: 'الأحد' },
   'pharmacy.invented': {
     en: 'Invented for this demo. The number does not work.',
     ckb: 'بۆ ئەم نموونەیە دروستکراوە. ژمارەکە کار ناکات.',
@@ -308,6 +340,21 @@ export const messages = {
     ckb: 'لە ئێستادا {pharmacy} بەشدار نییە. مەچۆ بۆ ئەوێ.',
     ar: '{pharmacy} غير مشاركة حاليًا. لا تذهب إليها.',
   },
+  'patient.allClosed': {
+    en: 'All of them are closed now. You can reserve as soon as one opens.',
+    ckb: 'ئێستا هەموویان داخراون. هەر کە یەکێکیان کرایەوە دەتوانیت بۆ خۆتی دابنێیت.',
+    ar: 'كلها مغلقة الآن. يمكنك الحجز عندما تفتح إحداها.',
+  },
+  'patient.allClosedLong': {
+    en: 'All of them are closed now. Ask again when one of them is open.',
+    ckb: 'ئێستا هەموویان داخراون. کاتێک یەکێکیان کرایەوە دووبارە پرسیار بکە.',
+    ar: 'كلها مغلقة الآن. اسأل مرة أخرى عندما تفتح إحداها.',
+  },
+  'status.allClosed': {
+    en: 'Whoever has it is closed now',
+    ckb: 'ئەوانەی هەیانە ئێستا داخراون',
+    ar: 'الصيدليات التي يتوفر فيها الدواء مغلقة الآن',
+  },
   'patient.chooseOther': {
     en: 'Choose another pharmacy below.',
     ckb: 'لە خوارەوە دەرمانخانەیەکی تر هەڵبژێرە.',
@@ -391,6 +438,11 @@ export const messages = {
     en: 'No requests yet. New ones appear here by themselves.',
     ckb: 'هێشتا هیچ داواکارییەک نییە. داواکاریی نوێ خۆی لێرە دەردەکەوێت.',
     ar: 'لا توجد طلبات بعد. تظهر الطلبات الجديدة هنا تلقائيًا.',
+  },
+  'staff.closedNow': {
+    en: 'New requests come only while you are open.',
+    ckb: 'داواکاریی نوێ تەنها کاتێک دێت کە کراوە بیت.',
+    ar: 'لا تصلك طلبات جديدة إلا أثناء ساعات العمل.',
   },
   'staff.toAnswer': {
     en: 'waiting for your answer',
@@ -1068,6 +1120,11 @@ export const messages = {
     en: 'No pharmacy takes new requests at the moment. Please try again later.',
     ckb: 'لە ئێستادا هیچ دەرمانخانەیەک داواکاریی نوێ وەرناگرێت. تکایە دواتر هەوڵ بدەرەوە.',
     ar: 'لا تستقبل أي صيدلية طلبات جديدة الآن. يرجى المحاولة لاحقًا.',
+  },
+  'error.pharmacyClosed': {
+    en: 'This pharmacy has just closed. Choose another one, or ask again when it is open.',
+    ckb: 'ئەم دەرمانخانەیە هەر ئێستا داخرا. یەکێکی تر هەڵبژێرە، یان کاتێک کرایەوە دووبارە پرسیار بکە.',
+    ar: 'أغلقت هذه الصيدلية للتو. اختر أخرى، أو اسأل مرة أخرى عندما تفتح.',
   },
   'error.notActive': {
     en: 'Your pharmacy is not taking part at the moment.',

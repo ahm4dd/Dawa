@@ -4,14 +4,20 @@ export const pharmacyRef = z.strictObject({ id: z.uuid(), number: z.int() })
 export const pharmacyList = z.array(pharmacyRef)
 export type PharmacyRef = z.infer<typeof pharmacyRef>
 
-/** Hours and minutes in Asia/Baghdad. */
-const timeOfDay = z.iso.time({ precision: -1 })
-
 /** What a patient sees of a pharmacy that has the medicine (FR-RSP-021). */
 export const pharmacyDetails = pharmacyRef.extend({
   address: z.strictObject({ ckb: z.string(), ar: z.string(), en: z.string() }),
-  /** The same every day. `closes` before `opens` means after midnight. */
-  hours: z.strictObject({ opens: timeOfDay, closes: timeOfDay }),
+  /**
+   * When it is open: the current period, if it is open, and those of the coming week, in order.
+   * Periods that touch are one. `from` is null if it began more than a day ago, and `until` if it
+   * goes on for longer than that week.
+   */
+  openings: z.array(
+    z.strictObject({
+      from: z.iso.datetime().nullable(),
+      until: z.iso.datetime().nullable(),
+    }),
+  ),
   phone: z.string(),
 })
 export type PharmacyDetails = z.infer<typeof pharmacyDetails>

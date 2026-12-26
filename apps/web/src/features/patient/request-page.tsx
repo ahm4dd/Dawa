@@ -6,6 +6,7 @@ import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
 import { MedicineName } from '@/components/medicine-name'
 import { Notice } from '@/components/notice'
+import { OpeningState } from '@/components/opening'
 import { Page } from '@/components/page'
 import { PharmacyFacts } from '@/components/pharmacy-facts'
 import { Quantity } from '@/components/quantity'
@@ -16,10 +17,11 @@ import { TimeLeft } from '@/components/time-left'
 import { useTexts } from '@/lib/i18n'
 import { scrollToTop } from '@/lib/rest'
 import { useSound } from '@/lib/sound'
+import { useNow } from '@/lib/use-now'
 
 import { CancelReservation, CloseRequest } from './change-mind'
-import { OpeningState, PharmacyOffer } from './pharmacy-offer'
-import { isOver, isRunning, stepOf, stoppedAt } from './request-state'
+import { PharmacyOffer } from './pharmacy-offer'
+import { areAllClosed, isOver, isRunning, opensInTime, stepOf, stoppedAt } from './request-state'
 import { Timeline } from './timeline'
 import { useOwnActivity, useReserve } from './use-patient'
 
@@ -142,8 +144,14 @@ function Answers({ request }: { readonly request: PatientRequest }): ReactNode {
 function Offers({ request }: { readonly request: PatientRequest }): ReactNode {
   const { t } = useTexts()
   const reserve = useReserve()
+  const now = useNow()
   return (
     <Section title={t('patient.available')}>
+      {areAllClosed(request, now) ? (
+        <Notice>
+          {t(opensInTime(request, now) ? 'patient.allClosed' : 'patient.allClosedLong')}
+        </Notice>
+      ) : null}
       <div className="rows">
         {request.offers.map(({ pharmacy }) => (
           <PharmacyOffer
@@ -212,7 +220,7 @@ function Reserved({ reservation }: { readonly reservation: PatientReservation })
       </div>
       {state === 'collected' ? null : (
         <Section title={pharmacy}>
-          <OpeningState hours={reservation.pharmacy.hours} />
+          <OpeningState openings={reservation.pharmacy.openings} />
           <PharmacyFacts pharmacy={reservation.pharmacy} />
         </Section>
       )}

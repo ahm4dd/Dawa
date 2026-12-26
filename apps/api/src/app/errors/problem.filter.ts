@@ -62,6 +62,7 @@ const RULES = {
   'INV-28': 'not-offered',
   'FR-ACC-025': 'invitation-invalid',
   'FR-PHA-036': 'forbidden',
+  'FR-RSP-025': 'pharmacy-closed',
 } as const
 
 /** An error at the end of a transaction comes without the wrapper of a query. */

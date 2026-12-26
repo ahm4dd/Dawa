@@ -6,7 +6,7 @@ import process from 'node:process'
 
 import { readSettings } from '../../api/dist/app/config/settings.js'
 import { createApp } from '../../api/dist/create-app.js'
-import { LicenceService } from '../../api/dist/modules/pharmacy/index.js'
+import { HoursService, LicenceService } from '../../api/dist/modules/pharmacy/index.js'
 
 const settings = readSettings(process.env)
 const app = await createApp(settings)
@@ -15,10 +15,13 @@ await app.listen(settings.port, settings.host)
 const door = createServer(async (request, response) => {
   const parts = []
   for await (const part of request) parts.push(part)
-  const { number, ...asked } = JSON.parse(Buffer.concat(parts).toString())
+  const { number, hours, ...asked } = JSON.parse(Buffer.concat(parts).toString())
   try {
     const store = { store: true }
-    const outcome = await app.get(LicenceService).decide('Demo administrator', number, asked, store)
+    const name = 'Demo administrator'
+    const outcome = hours
+      ? await app.get(HoursService).change(name, number, hours, store)
+      : await app.get(LicenceService).decide(name, number, asked, store)
     response.end(JSON.stringify(outcome))
   } catch (error) {
     response.writeHead(500).end(String(error))

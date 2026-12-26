@@ -1,12 +1,22 @@
 import { Database } from '@dawa/database'
 import { request } from '@dawa/database/discovery'
 import { account, patientProfile } from '@dawa/database/identity'
-import { pharmacy, staffMembership } from '@dawa/database/pharmacy'
+import {
+  openingInterval,
+  pharmacy,
+  scheduleException,
+  staffMembership,
+} from '@dawa/database/pharmacy'
 import { reservation } from '@dawa/database/reservation'
 import { Injectable } from '@nestjs/common'
-import { and, asc, eq, inArray, isNull, notExists, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, like, notExists, sql } from 'drizzle-orm'
 
-import { DEMO_NAMES, SAMPLE_LICENCE, SAMPLE_PHARMACIES } from '@/modules/demo/domain/sample-data.js'
+import {
+  DEMO_NAMES,
+  SAMPLE_HOURS,
+  SAMPLE_LICENCE,
+  SAMPLE_PHARMACIES,
+} from '@/modules/demo/domain/sample-data.js'
 
 import type { DemoData, DemoRole } from '@/modules/demo/application/demo-data.js'
 import type { Actor } from '@/shared-kernel/actor.js'
@@ -29,8 +39,6 @@ export class DrizzleDemoData implements DemoData {
           addressCkb: sql`excluded.address_ckb`,
           addressAr: sql`excluded.address_ar`,
           addressEn: sql`excluded.address_en`,
-          opensAt: sql`excluded.opens_at`,
-          closesAt: sql`excluded.closes_at`,
           phone: sql`excluded.phone`,
         },
         // A pharmacy that an administrator has registered is not a sample, whatever its number.
@@ -38,7 +46,7 @@ export class DrizzleDemoData implements DemoData {
       })
     // Only once, so that a restart does not undo what an administrator has decided.
     await db.execute(sql`SELECT set_config('dawa.licence_checked', 'yes', true)`)
-    await db
+    const added = await db
       .update(pharmacy)
       .set({
         state: 'VERIFIED',
@@ -56,6 +64,31 @@ export class DrizzleDemoData implements DemoData {
           isNull(pharmacy.licenceNo),
         ),
       )
+      .returning({ id: pharmacy.id })
+    await this.#openAlways(added.map(({ id }) => id))
+  }
+
+  /** Changes only what differs. */
+  async #openAlways(samples: readonly string[]): Promise<void> {
+    if (samples.length === 0) return
+    const db = this.database.current
+    await db.delete(scheduleException).where(inArray(scheduleException.pharmacyId, [...samples]))
+    const { opensAt, closesAt } = SAMPLE_HOURS
+    const asBefore = and(
+      eq(openingInterval.opensAt, opensAt),
+      eq(openingInterval.closesAt, closesAt),
+    )
+    await db
+      .delete(openingInterval)
+      .where(and(inArray(openingInterval.pharmacyId, [...samples]), sql`NOT (${asBefore})`))
+    await db
+      .insert(openingInterval)
+      .values(
+        samples.flatMap((pharmacyId) =>
+          [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ pharmacyId, weekday, ...SAMPLE_HOURS })),
+        ),
+      )
+      .onConflictDoNothing()
   }
 
   async addPeople(): Promise<void> {
@@ -146,5 +179,10 @@ export class DrizzleDemoData implements DemoData {
     const db = this.database.current
     await db.execute(sql`TRUNCATE ${request}, ${reservation} CASCADE`)
     await db.update(pharmacy).set({ pausedAt: null, pausedUntil: null })
+    const samples = await db
+      .select({ id: pharmacy.id })
+      .from(pharmacy)
+      .where(like(pharmacy.licenceNo, `${SAMPLE_LICENCE.prefix}%`))
+    await this.#openAlways(samples.map(({ id }) => id))
   }
 }

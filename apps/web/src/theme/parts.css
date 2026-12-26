@@ -674,11 +674,59 @@ button.row > .icon:last-child {
   color: var(--accent);
 }
 
-.facts {
+.facts dl {
   margin: 0;
 }
 
-.facts > .row {
+.facts dl > * {
+  border-top: 1px solid var(--line);
+}
+
+/* The coming week folds out under today. */
+.week > summary {
+  justify-content: space-between;
+  list-style: none;
+  cursor: pointer;
+}
+
+.week > summary::-webkit-details-marker {
+  display: none;
+}
+
+.week > summary > .icon {
+  flex: none;
+  color: var(--ink-soft);
+  transition: rotate 0.25s var(--soft);
+}
+
+.week[open] > summary > .icon {
+  rotate: 180deg;
+}
+
+.week > dl {
+  padding: 4px 18px 14px;
+}
+
+.week > dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding-block: 6px;
+  border: 0;
+}
+
+.week [data-today='true'] {
+  font-weight: 650;
+}
+
+.week__hours {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.facts dl > .row {
   justify-content: space-between;
 }
 

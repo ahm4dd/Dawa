@@ -1,6 +1,7 @@
 /** Every business error the server can return, with its HTTP status. The web app translates the code. */
 export const ERRORS = {
   'request-invalid': 400,
+  'wrong-hours': 400,
   'signed-out': 401,
   'passkey-refused': 401,
   'forbidden': 403,
@@ -17,6 +18,7 @@ export const ERRORS = {
   'not-offered': 409,
   'owner-exists': 409,
   'owner-needed': 409,
+  'pharmacy-closed': 409,
   'pharmacy-not-active': 409,
   'wrong-state': 409,
   'too-many-tries': 429,

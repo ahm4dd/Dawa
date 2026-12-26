@@ -56,6 +56,7 @@ If they ask "what if…", you can show:
 | Who said yes, and when?                 | Patient, **Activity**: open a request, **What happened**                                    |
 | Several patients reserve at once        | The notices form a deck. **+2** unfolds it                                                  |
 | Nobody is looking at the screen         | Reserve and wait: the pharmacy rings again every 2 minutes, and the tab shows a number      |
+| The pharmacy is closed                  | See [opening hours](#opening-hours): it is not asked, and nobody can reserve there           |
 | The pharmacy is too busy                | Pharmacy, **Pharmacy**: **Pause**. New requests go to the others only                       |
 
 Someone may ask why pharmacy 3 still sees the request. That is on purpose: other pharmacies must not find out that it was reserved elsewhere (FR-REQ-043).
@@ -113,6 +114,28 @@ This only shows what would happen, for example how many reservations would end. 
 - A new pharmacy needs two administrators: one registers it, the other one compares the licence and verifies it (FR-ADM-003).
 - `deactivate` cannot be undone. The pharmacy has to be registered again.
 - Type only what stands on the licence. Never store a picture of it (SRS F.4).
+
+## Opening hours
+
+Only a pharmacy that is open is asked, and only there can a patient reserve (INV-01, INV-28). What has begun before closing time goes on. The invented pharmacies are open day and night, so that a demo works at any time. Stop the server before you change that:
+
+```bash
+pnpm pharmacy hours 1
+```
+
+```bash
+pnpm pharmacy hours 1 --as "Your name" --weekdays all --open 08:00-13:00,16:00-22:00
+```
+
+```bash
+pnpm pharmacy hours 1 --as "Your name" --day 2027-03-21 --open closed --duty 22:00-08:00
+```
+
+- The first command shows the hours. The others only show what would change; add `--yes` to do it.
+- These commands change the data with real sign-in. For the demo write `DEMO=on` in front, and the name is `Demo administrator`: `DEMO=on pnpm pharmacy hours 1 --as "Demo administrator" --weekdays all --open closed --yes`.
+- `22:00-02:00` ends the next day, and `00:00-00:00` is 24 hours. A holiday does not end a shift that began the evening before.
+- Night duty is added to the other hours, also on a holiday.
+- **Reset demo** opens the invented pharmacies day and night again.
 
 ## Correct a translation
 

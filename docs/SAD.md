@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.4.3 (draft for supervisor review) |
+| Version | 0.4.4 (draft for supervisor review) |
 | Status | Draft |
-| Date | 2026-12-26 |
+| Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.5.3 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.5.4 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -30,6 +30,7 @@
 | 0.4.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | The catalogue comes from the national master list, with search and controlled medicines in the database (ADR-0024, §20.1); CR-33 |
 | 0.4.2 | 2026-12-26 | A. E. Tariq | Sign-in and roles with the official NestJS packages (ADR-0025, §7.2, §7.3, §8.2, §8.3, §11.1, §13.6); CR-34. A. E. Tariq decided to merge before both authors had read it. L. B. Taha has not confirmed it yet, and both still have to read the code before anybody real uses it (NFR-ORG-12) |
 | 0.4.3 | 2026-12-26 | A. E. Tariq | Licences and suspension of pharmacies (§7.2, §20.1). A. E. Tariq reports that L. B. Taha agrees to CR-34; both still have to read the code of sign-in and audit (NFR-ORG-12) |
+| 0.4.4 | 2026-12-27 | A. E. Tariq | Opening hours: the calendar is a function of the database, not a service (§10.3, §16.3), because a constraint has to judge in the same way as the application. §20.1 updated |
 
 ### How to read this document
 
@@ -873,7 +874,7 @@ The arithmetic happens inside one `UPDATE`, so 50 parallel acceptances can never
 
 1. **One schema per module**, all in one PostgreSQL database (`identity`, `pharmacy`, `catalogue`, `discovery`, `reservation`, `b2b`, `trust`, `notify`, `admin`, `audit`, `research`, plus `kernel` for shared functions and `pgboss` for the queue).
 2. **Identifiers.** Every entity exposed outside the database has a random UUIDv4 primary key (NFR-SEC-16). UUIDv7 was rejected for exposed IDs because its first 48 bits are a creation timestamp, which would leak request timing through URLs — the same thing FR-REQ-011 forbids for public references. Human-facing references (`R-7KQ2M`, pickup codes) are separate random strings from an unambiguous Crockford-style alphabet, with a unique constraint and retry on collision. Internal append-only tables (audit, job, delivery log) use `bigint` identity keys that are never exposed.
-3. **Time.** All instants are `timestamptz`; the database session time zone is `UTC` (INV-22). Calendar questions (opening hours, expiry dates, "today") are answered by one domain service using `Asia/Baghdad` (§16.3). Plain `timestamp` columns are banned by a migration lint (FF-05).
+3. **Time.** All instants are `timestamptz`; the database session time zone is `UTC` (INV-22). Calendar questions (opening hours, expiry dates, "today") are answered by a few functions of the database using `Asia/Baghdad` (§16.3). Plain `timestamp` columns are banned by a migration lint (FF-05).
 4. **Quantities and money** are `integer` with `CHECK` constraints (INV-23). No floating point anywhere in the domain.
 5. **States** are `text` with `CHECK (state IN (…))`, plus a transition table enforced by trigger (INV-08). Enumerated types were rejected because adding a value to a PostgreSQL enum inside a transaction has historically been awkward for expand/contract migrations.
 6. **Snapshot, don't recompute.** Values derived from *fixed* parameters (`expires_at`, `confirm_by`, radius step, shelf-life bounds) are written onto the entity when it is created (INV-06), together with the parameter-set version used.
@@ -1010,13 +1011,13 @@ SRS §7.1 requires the design to name the mechanism for each invariant. The *pri
 | INV-19 no recalled items in live B2B | Recall insert locks the product first (`FOR NO KEY UPDATE`, §10.5) and withdraws affected listings/offers in the same transaction (FR-ADM-041); `assert_product_allowed()` also checks batch recalls | Daily consistency check job |
 | INV-20 no patient data in third-party messages | **By construction**: renderers accept only `*MessageModel` types with no patient fields; Notification may not import Identity's patient types (FF-01) | Output scanner in the dispatcher rejects any payload matching phone or coordinate patterns and raises an alert |
 | INV-21 only verified pharmacies act | Authorisation policy `requireActivePharmacy`; state-changing SQL joins `pharmacy.state IN ('VERIFIED','PENDING_CHANGE')` in its `WHERE` clause | Suspension or deactivation ends the pharmacy's reservations in the same transaction (§10.5, FR-ADM-004) |
-| INV-22 UTC storage, Baghdad calendar | `timestamptz` only (FF-05); `timezone = 'UTC'` on the role; single `BusinessCalendar` service | Tests around midnight and month ends |
+| INV-22 UTC storage, Baghdad calendar | `timestamptz` only (FF-05); `timezone = 'UTC'` on the role; one calendar in the database (§16.3) | Tests around midnight and month ends |
 | INV-23 positive integer quantities, IQD integers | Column types and `CHECK`s | zod schemas (`int().positive()`) |
 | INV-24 no self-dealing | `CHECK (buyer_pharmacy_id <> seller_pharmacy_id)` | Marketplace hides own listings (FR-B2B-012) |
 | INV-25 lines immutable after draft | Trigger on `request_line` rejects insert/update/delete unless parent `request.state = 'DRAFT'` | No update endpoint exists |
 | INV-26 cell fixed; radius only grows | Trigger on `request`: `h3_cell`/`cell_centre` immutable after `OPEN`; `NEW.radius_m >= OLD.radius_m`; `expansions <= max_expansions` | Command validation |
 | INV-27 reservation lines from one request with positive responses | Composite FKs `(request_line_id, request_id)` → `request_line(id, request_id)` and `(reservation_id, request_id)` → `reservation(id, request_id)`; trigger checks the response is current, positive and from the same pharmacy | Command validation |
-| INV-28 reserve only at open, verified pharmacy | Pharmacy row `FOR SHARE` + `BusinessCalendar.isOpenAt(now)` inside the reservation transaction ⚡ | UI marks "closed now" (FR-RSP-025) |
+| INV-28 reserve only at open, verified pharmacy | Trigger: pharmacy row `FOR SHARE`, then `pharmacy.is_open(id, now())` in a statement of its own, so that it sees the hours after a wait ⚡ | UI marks "closed now" (FR-RSP-025) |
 | INV-29 patient concurrency quotas | Patient row `FOR UPDATE` before counting open requests / active reservations, so two parallel submissions cannot both pass ⚡ | Trust & Safety policy messages |
 | INV-30 no broadcast to own pharmacy | Eligibility query excludes pharmacies with an active staff member whose `phone_bidx` equals the patient's | Staff-linked quota `P-06s` |
 | INV-31 no patient link older than `P-19` | `retention.requestPseudonymise` sets the patient links to `NULL`; audit rows carry only a daily patient pseudonym whose key is destroyed after `P-19` days (ADR-0016) | Daily check query counts linked rows older than `P-19` (must be 0); alert if the job is late |
@@ -1898,7 +1899,7 @@ Domain errors are typed (`QuotaExceeded`, `LineAlreadyReserved`, `DeadlinePassed
 
 ### 16.3 Time and calendar
 
-A `Clock` port supplies `now()`; tests inject a controllable clock. A `BusinessCalendar` service, the only code that knows about `Asia/Baghdad`, answers: is this pharmacy open at instant *t* (including intervals crossing midnight, exceptions and duty periods); what is today's local date (for shelf life, BR-07); when does "closing soon" start. The database uses `now()` only inside guarded statements, so the deciding clock for deadlines is the database server's clock, which is NTP-synchronised by the provider (NFR-REL-06).
+A `Clock` port supplies `now()`; tests inject a controllable clock. The calendar is two functions of the database: `pharmacy.open_times(pharmacy, during)` gives the periods in which a pharmacy is open (including intervals crossing midnight, exceptions and duty periods), and `pharmacy.is_open(pharmacy, at)` uses it. They are the only code that knows these rules, because the triggers for INV-01 and INV-28 must judge in the same way as the application. A test passes the instant as an argument. The browser gets moments, not rules: it compares them with the server's time, and uses `Asia/Baghdad` only to write a date. `pharmacy.today()` is today's local date (for licences and shelf life, BR-07). The database uses `now()` only inside guarded statements, so the deciding clock for deadlines is the database server's clock, which is NTP-synchronised by the provider (NFR-REL-06).
 
 ### 16.4 Configuration, parameters and feature flags
 
@@ -2159,7 +2160,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 
 **Work that does not wait for code.** Ethics approval, the written answer of the health authority and the recruitment of pharmacies depend on other people and can take weeks. They start before Phase 1.
 
-**The code at the end of the prototype.** The code that Phase 1 starts from follows the module boundaries, the multi-line data model, the guarded transitions, the lock order and the live updates described here. The database enforces INV-02, 04, 05, 07, 08, 09, 15, 18 (for the licence only), 21, 25 and 27 as in §10.3. It differs in the points below; each one must be closed in the phase named, before real people use the system.
+**The code at the end of the prototype.** The code that Phase 1 starts from follows the module boundaries, the multi-line data model, the guarded transitions, the lock order and the live updates described here. The database enforces INV-01 (without the pause, the notification target and the radius), 02, 04, 05, 07, 08, 09, 15, 18 (for the licence only), 21, 25, 27 and 28 as in §10.3. It differs in the points below; each one must be closed in the phase named, before real people use the system.
 
 | Element | In the prototype | Closed in phase |
 |---|---|---|
@@ -2168,7 +2169,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | `Idempotency-Key` (§10.5) | Not used. Buttons are disabled while a call runs, and constraints stop second answers and reservations, but a repeated request is possible | 2 |
 | Audit records (INV-14) | Written by triggers (ADR-0016). The application still owns the tables, so separate database roles are missing (issue 60) | 1 |
 | Pause (FR-PHA-021) | Compared with the clock whenever it is read. Nothing runs when it ends, so an open page has to count down by itself | 2 |
-| Pharmacy details | Columns of `pharmacy.pharmacy` with one interval for every day, filled by the demo. No exceptions. The page works out "open now" by itself, and opening hours do not decide who is asked (INV-01, INV-28) | 1 and 2 |
+| Pharmacy details | Opening hours, holidays and night duty are entered with `pnpm pharmacy hours` (SRS F.2). No screen for the owner yet, no trade name | 1 |
 | Registration of a pharmacy (FR-PHA-001, 008, FR-ADM-002) | `pnpm pharmacy` registers, checks, renews, suspends and ends (SRS F.2). It does not yet record the legal name, the trade names, the owner's syndicate number or the location. There is no `PENDING_CHANGE`: the command that changes a licence is itself the new check. A refused pharmacy registers again as a new one instead of going back to `PENDING`. The administrator who registered a pharmacy cannot approve it (FR-ADM-003), but the names are only typed, and whether an administrator also works there is not known | 1 |
 | Suspension (FR-ADM-004) | Ends reservations and hides offers at once. Patients are told when a page is open or when they open one, not by push (issue 44). If ending the reservations keeps failing, only the log says so. Retries after a deadlock are logged, not counted (§10.5) | 2 |
 | Catalogue (FR-CAT-001, 008) | National master list with search in the database (ADR-0024). Prescription status, cold-chain mark, pack size and most brands are missing, because the source does not have them | 1 |

@@ -1,3 +1,6 @@
+import { serverNow } from '@/lib/clock'
+import { openingAt } from '@/lib/opening'
+
 import type { Texts } from '@/lib/i18n'
 import type {
   PatientEndedReservation,
@@ -18,7 +21,7 @@ export function stepOf(
   if (ended) return 'ended'
   if (offers.length > 0) return 'choose'
   // After a failed hold the patient has more time, but the pharmacies do not (FR-REQ-045).
-  const isAnswerable = Date.parse(answersUntil) > Date.now()
+  const isAnswerable = Date.parse(answersUntil) > serverNow().getTime()
   return isAnswerable && progress.answered < progress.asked ? 'waiting' : 'none'
 }
 
@@ -28,6 +31,17 @@ export const isOver = (step: Step): step is 'closed' | 'ended' =>
 
 export const isRunning = (step: Step): boolean =>
   step !== 'none' && !isOver(step) && step !== 'collected'
+
+/** Somebody has the medicine, but nobody can go there now (FR-RSP-025). */
+export const areAllClosed = ({ offers }: PatientRequest, now: Date): boolean =>
+  offers.length > 0 && offers.every(({ pharmacy }) => !openingAt(pharmacy.openings, now).isOpen)
+
+/** Whether one of them opens while the request still runs. After that there is nothing to wait for. */
+export const opensInTime = ({ offers, expiresAt }: PatientRequest, now: Date): boolean =>
+  offers.some(({ pharmacy }) => {
+    const { changesAt } = openingAt(pharmacy.openings, now)
+    return changesAt !== null && Date.parse(changesAt) < Date.parse(expiresAt)
+  })
 
 interface Standing {
   readonly request: PatientRequest
@@ -50,12 +64,12 @@ export function stoppedAt({ request, reservation, ended }: Standing): PharmacyRe
   const [last] = ended
   if (reservation || last?.state !== 'stopped') return undefined
   const isBack = request.offers.some(({ pharmacy }) => pharmacy.id === last.pharmacy.id)
-  const isLongAgo = Date.now() - Date.parse(last.endedAt) > WARNED_MS
+  const isLongAgo = serverNow().getTime() - Date.parse(last.endedAt) > WARNED_MS
   return isBack || isLongAgo ? undefined : last.pharmacy
 }
 
 /** The same in one line, with the name of the pharmacy where one matters. */
-export function statusOf(standing: Standing, t: Texts['t']): string {
+export function statusOf(standing: Standing, now: Date, t: Texts['t']): string {
   const { request, reservation } = standing
   const stopped = stoppedAt(standing)
   if (stopped) {
@@ -69,6 +83,7 @@ export function statusOf(standing: Standing, t: Texts['t']): string {
     case 'waiting':
       return t('patient.answers', request.progress)
     case 'choose':
+      if (areAllClosed(request, now)) return t('status.allClosed')
       return request.offers.length === 1
         ? t('event.offer', { pharmacy })
         : t('status.offers', { count: request.offers.length })

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { date, integer, pgSchema, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { date, integer, pgSchema, smallint, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 export const pharmacySchema = pgSchema('pharmacy')
 
@@ -13,8 +13,6 @@ export const pharmacy = pharmacySchema.table('pharmacy', {
   addressCkb: text().notNull(),
   addressAr: text().notNull(),
   addressEn: text().notNull(),
-  opensAt: time().notNull(),
-  closesAt: time().notNull(),
   phone: text().notNull(),
   state: text({ enum: ['PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED', 'DEACTIVATED'] })
     .notNull()
@@ -28,10 +26,33 @@ export const pharmacy = pharmacySchema.table('pharmacy', {
   licenceExpiresOn: date(),
   /** The administrator who is named for the last decision. Null if the clock has decided. */
   decidedBy: uuid(),
+  hoursChangedBy: uuid(),
+  hoursChangedAt: timestamp({ withTimezone: true }),
 })
 
 /** Checked by a person, and the licence has not ended (INV-21). Only for queries on this table. */
 export const pharmacyIsActive = sql<boolean>`pharmacy.is_active("pharmacy")`
+
+/** The usual hours. `closesAt` at or before `opensAt` means the next day. */
+export const openingInterval = pharmacySchema.table('opening_interval', {
+  id: uuid().primaryKey().defaultRandom(),
+  pharmacyId: uuid().notNull(),
+  /** 1 is Monday, 7 is Sunday. */
+  weekday: smallint().notNull(),
+  opensAt: time().notNull(),
+  closesAt: time().notNull(),
+})
+
+/** One date that is not as usual, or a duty shift that comes on top (FR-PHA-016). */
+export const scheduleException = pharmacySchema.table('schedule_exception', {
+  id: uuid().primaryKey().defaultRandom(),
+  pharmacyId: uuid().notNull(),
+  /** `YYYY-MM-DD` in Asia/Baghdad. */
+  day: date().notNull(),
+  kind: text({ enum: ['CLOSED', 'SPECIAL', 'DUTY'] }).notNull(),
+  opensAt: time(),
+  closesAt: time(),
+})
 
 /** One row per person and pharmacy. It stays when somebody leaves, because their answers stay. */
 export const staffMembership = pharmacySchema.table('staff_membership', {
@@ -49,7 +70,5 @@ export const pharmacyCard = {
   addressCkb: pharmacy.addressCkb,
   addressAr: pharmacy.addressAr,
   addressEn: pharmacy.addressEn,
-  opensAt: pharmacy.opensAt,
-  closesAt: pharmacy.closesAt,
   phone: pharmacy.phone,
 }

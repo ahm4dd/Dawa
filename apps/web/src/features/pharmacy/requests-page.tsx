@@ -11,6 +11,7 @@ import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
 
 import { AnsweredRow } from './answered-row'
+import { ClosedNotice } from './closed-notice'
 import { useCurrentPharmacy } from './current-pharmacy'
 import { ParticipationNotice, useTakesPart } from './participation'
 import { PauseNotice } from './pause'
@@ -32,6 +33,7 @@ export function RequestsPage(): ReactNode {
       <p className="soft lead">{t('pharmacy.name', { number })}</p>
       <ParticipationNotice pharmacyId={id} />
       {takesPart ? <PauseNotice pharmacyId={id} /> : null}
+      {takesPart ? <ClosedNotice pharmacyId={id} /> : null}
       <SilenceNotice />
       <ErrorNotice error={requests.error} />
       {requests.isPending ? <Loader aria-label={t('app.loading')} /> : null}

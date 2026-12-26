@@ -165,7 +165,7 @@ test('FR-RSP-021 the details of a pharmacy, without a number to call', async ({ 
   await button(patient, 'Details: Demo Pharmacy 1').click()
   const sheet = patient.getByRole('dialog')
   await expect(sheet.getByText('1 Example Street, Demo Quarter')).toBeVisible()
-  await expect(sheet.getByText('08:00 – 22:00')).toBeVisible()
+  await expect(sheet.locator('.week summary')).toContainText('24 hours')
   await expect(patient.locator('a[href^="tel:"]')).toHaveCount(0)
   await sheet.getByRole('button', { name: 'Reserve' }).click()
   await expect(patient.getByText('Waiting for the pharmacy')).toBeVisible()

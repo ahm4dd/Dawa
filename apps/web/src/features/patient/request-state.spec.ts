@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { statusOf, stoppedAt } from './request-state'
+import { opensInTime, statusOf, stoppedAt } from './request-state'
 
 import type { Activity } from './happenings'
 
@@ -8,7 +8,7 @@ const pharmacy = (number: number) => ({
   id: `p${number}`,
   number,
   address: { ckb: '', ar: '', en: '' },
-  hours: { opens: '08:00', closes: '22:00' },
+  openings: [{ from: null, until: null }],
   phone: '',
 })
 const minutesAgo = (minutes: number): string =>
@@ -44,7 +44,26 @@ const stopped = (minutes: number, request: Partial<Activity['request']> = {}): A
     },
   ],
 })
-const status = (activity: Activity): string => statusOf(activity, (key) => key)
+const status = (activity: Activity): string => statusOf(activity, new Date(), (key) => key)
+
+const offered = (offers: Activity['request']['offers']): string =>
+  status({ ...stopped(1, { offers }), ended: [] })
+
+it('FR-RSP-025 says when everybody who has it is closed', () => {
+  const closed = { ...offer(1), pharmacy: { ...pharmacy(1), openings: [] } }
+  expect(offered([closed])).toBe('status.allClosed')
+  expect(offered([closed, offer(2)])).toBe('status.offers')
+})
+
+it.each([
+  [30, true],
+  [90, false],
+])('waiting makes sense if one opens in %i minutes: %s', (minutes, expected) => {
+  const from = minutesAgo(-minutes)
+  const closed = { ...offer(1), pharmacy: { ...pharmacy(1), openings: [{ from, until: null }] } }
+  const { request } = stopped(1, { offers: [closed], expiresAt: minutesAgo(-60) })
+  expect(opensInTime(request, new Date())).toBe(expected)
+})
 
 describe('FR-ADM-004 where the patient must not go', () => {
   it.each<[string, Partial<Activity['request']>]>([

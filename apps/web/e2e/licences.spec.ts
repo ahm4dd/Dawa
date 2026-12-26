@@ -7,7 +7,7 @@ import { DOOR_PORT } from './ports'
 import type { MessageKey } from '@dawa/i18n'
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
-/** What an administrator does with `pnpm pharmacy`. */
+/** What an administrator does with `pnpm pharmacy`: a decision, or `{ hours }`. */
 async function decide(request: APIRequestContext, number: number, decision: object) {
   const response = await request.post(`http://127.0.0.1:${DOOR_PORT}`, {
     data: { number, ...decision },
@@ -90,6 +90,77 @@ for (const language of languages) {
     await expect(two.getByText(text('standing.licenceEnds', { date }))).toBeVisible()
     await expect(two.getByText(text('pause.running'))).toBeVisible()
     await check(two, '63-licence-ends')
+  })
+}
+
+const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7]
+
+for (const language of languages) {
+  test(`FR-RSP-025 a pharmacy closes: ${language}`, async ({ browser, request }) => {
+    const texts = messagesIn(language)
+    const name = (number: number): string =>
+      texts['pharmacy.name'].replace('{number}', String(number))
+    const viewport = { width: 320, height: 640 }
+    const [patient, one] = await Promise.all([
+      open(browser, '/patient', language, { viewport }),
+      open(browser, '/pharmacy/1', language, { viewport }),
+    ])
+    const check = async (page: Page, shot: string): Promise<void> => {
+      await atRest(page)
+      await expectToFit(page)
+      await expectContrast(page)
+      await page.screenshot({ path: `${SCREENSHOTS}/${language}-${shot}.png` })
+    }
+    const reserve = button(patient, `${texts['patient.reserve']}: ${name(1)}`)
+    await pick(patient, 'Salbutamol')
+    await button(patient, texts['patient.ask']).click()
+    await button(one, texts['staff.available']).click()
+    await expect(reserve).toBeVisible()
+    await expect(patient.locator('.opening')).toHaveText(texts['pharmacy.openAlways'])
+
+    // Closed today, open again tomorrow in two parts, and on duty the night after.
+    await decide(request, 1, {
+      hours: {
+        weekdays: EVERY_DAY,
+        hours: [
+          { opensAt: '08:00', closesAt: '13:00' },
+          { opensAt: '16:00', closesAt: '22:00' },
+        ],
+      },
+    })
+    for (const days of [-1, 0]) {
+      await decide(request, 1, { hours: { day: inDays(days), hours: [], duty: [] } })
+    }
+    const duty = [{ opensAt: '22:00', closesAt: '08:00' }]
+    await decide(request, 1, { hours: { day: inDays(2), duty } })
+
+    // Nobody touches the page. The offer stays, but nobody can reserve it.
+    await expect(reserve).toHaveCount(0)
+    await expect(patient.locator('.offer')).toHaveCount(1)
+    await expect(patient.getByText(texts['patient.allClosedLong'])).toBeVisible()
+    await expect(patient.locator('.opening')).toContainText('08:00')
+    await check(patient, '66-closed-offer')
+
+    await patient.locator('.offer__about').click()
+    await patient.locator('.week summary').click()
+    const days = patient.locator('.week dl > div')
+    await expect(days).toHaveCount(7)
+    await expect(days.nth(0)).toContainText(texts['hours.closed'])
+    await expect(days.nth(1)).toHaveText(/08:00 – 13:00.*16:00 – 22:00/su)
+    // On duty until the next morning, and then open as usual.
+    await expect(days.nth(3)).toContainText(texts['hours.until'].replace('{time}', '13:00'))
+    await check(patient, '67-closed-week')
+    await patient.keyboard.press('Escape')
+
+    await expect(one.getByText(texts['staff.closedNow'])).toBeVisible()
+    await check(one, '68-closed-staff')
+
+    const always = [{ opensAt: '00:00', closesAt: '00:00' }]
+    await decide(request, 1, { hours: { weekdays: EVERY_DAY, hours: always } })
+    await decide(request, 1, { hours: { day: inDays(0), hours: null } })
+    await reserve.click()
+    await expect(patient.getByText(texts['patient.pending'])).toBeVisible()
+    await expect(one.getByText(texts['staff.closedNow'])).toHaveCount(0)
   })
 }
 

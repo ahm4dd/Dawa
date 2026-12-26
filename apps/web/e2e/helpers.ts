@@ -119,6 +119,8 @@ export async function expectToFit(page: Page): Promise<void> {
     while (walker.nextNode()) {
       const { data = '', parentElement: parent } = walker.currentNode as Text
       if (!parent || parent.closest('script, style, .sr, .mantine-VisuallyHidden-root')) continue
+      // What is folded away keeps its measures, but nobody sees it.
+      if (!parent.checkVisibility()) continue
       const range = document.createRange()
       // After a hyphen a line may end: "Prolonged-" and "release".
       for (const { 0: word, index } of data.matchAll(/[^\s-]+-?/gu)) {
@@ -133,7 +135,7 @@ export async function expectToFit(page: Page): Promise<void> {
     }
     // Pictures and signs count too: the fault was a green square on top of its own label.
     for (const mark of document.querySelectorAll('.page .icon, .page .picture, .page .mark')) {
-      if (isFloating(mark)) continue
+      if (isFloating(mark) || !mark.checkVisibility()) continue
       pieces.push({
         text: `<${mark.classList[0]}>`,
         box: mark.getBoundingClientRect(),
