@@ -20,29 +20,34 @@ interface ConfirmSheetProps {
 }
 
 /** Asks before something that cannot be undone (NFR-USE-06). */
-export function ConfirmSheet({
-  title,
+export function ConfirmSheet({ title, opened, ...question }: ConfirmSheetProps): ReactNode {
+  return (
+    <Sheet title={title} opened={opened} onClose={question.onClose}>
+      <Question {...question} />
+    </Sheet>
+  )
+}
+
+/** The question alone, for a sheet that is already open. */
+export function Question({
   text,
   yes,
-  opened,
   busy,
   error,
   onYes,
   onClose,
-}: ConfirmSheetProps): ReactNode {
+}: Omit<ConfirmSheetProps, 'title' | 'opened'>): ReactNode {
   const { t } = useTexts()
   return (
-    <Sheet title={title} opened={opened} onClose={onClose}>
-      <div className="pickup">
-        <p>{text}</p>
-        <ErrorNotice error={error} />
-        <Button size="lg" className="danger" loading={busy} onClick={onYes}>
-          {yes}
-        </Button>
-        <Button size="lg" variant="default" data-autofocus onClick={onClose}>
-          {t('patient.keep')}
-        </Button>
-      </div>
-    </Sheet>
+    <div className="pickup">
+      <p>{text}</p>
+      <ErrorNotice error={error} />
+      <Button size="lg" className="danger" loading={busy} onClick={onYes}>
+        {yes}
+      </Button>
+      <Button size="lg" variant="default" data-autofocus onClick={onClose}>
+        {t('patient.keep')}
+      </Button>
+    </div>
   )
 }

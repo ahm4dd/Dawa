@@ -2,9 +2,11 @@ import { SegmentedControl, Switch, useMantineColorScheme } from '@mantine/core'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { isDemo } from '@/lib/demo-actor'
 import { useTexts } from '@/lib/i18n'
 import { useCalm } from '@/lib/use-calm'
 
+import { AccountSettings } from './account/account-settings'
 import { Icon } from './icon'
 import { LanguageMenu } from './language-menu'
 import { Sheet } from './sheet'
@@ -15,12 +17,12 @@ import type { MantineColorScheme } from '@mantine/core'
 import type { ReactNode } from 'react'
 
 interface SettingsProps {
-  readonly steps: readonly MessageKey[]
+  readonly steps?: readonly MessageKey[]
   /** When this role hears something. */
-  readonly soundHint: MessageKey
+  readonly soundHint?: MessageKey
 }
 
-/** The settings that every role has. They stay on this device. */
+/** The settings that every role has: of this device, and of the account. */
 export function Settings({ steps, soundHint }: SettingsProps): ReactNode {
   const { t } = useTexts()
   const { colorScheme, setColorScheme } = useMantineColorScheme()
@@ -50,7 +52,7 @@ export function Settings({ steps, soundHint }: SettingsProps): ReactNode {
             }))}
           />
         </div>
-        <SoundSwitch hint={soundHint} />
+        {soundHint ? <SoundSwitch hint={soundHint} /> : null}
         <Switch
           className="row"
           labelPosition="left"
@@ -63,19 +65,26 @@ export function Settings({ steps, soundHint }: SettingsProps): ReactNode {
           classNames={{ body: 'switch', labelWrapper: 'switch__text', label: 'row__label' }}
         />
       </div>
-      <div className="rows">
-        <button type="button" className="row" onClick={() => setIsHowOpen(true)}>
-          <span className="row__label">{t('settings.how')}</span>
-          <Icon name="next" size={20} />
-        </button>
-        <Link to="/" className="row">
-          <span className="row__label">{t('settings.role')}</span>
-          <Icon name="next" size={20} />
-        </Link>
-      </div>
+      {steps || isDemo() ? (
+        <div className="rows">
+          {steps ? (
+            <button type="button" className="row" onClick={() => setIsHowOpen(true)}>
+              <span className="row__label">{t('settings.how')}</span>
+              <Icon name="next" size={20} />
+            </button>
+          ) : null}
+          {isDemo() ? (
+            <Link to="/" className="row">
+              <span className="row__label">{t('settings.role')}</span>
+              <Icon name="next" size={20} />
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+      {isDemo() ? null : <AccountSettings />}
       <Sheet title={t('settings.how')} opened={isHowOpen} onClose={() => setIsHowOpen(false)}>
         <ol className="steps">
-          {steps.map((step) => (
+          {steps?.map((step) => (
             <li key={step}>{t(step)}</li>
           ))}
         </ol>

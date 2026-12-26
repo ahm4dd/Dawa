@@ -1,0 +1,144 @@
+import { Link, Navigate, useParams } from '@tanstack/react-router'
+import { useState } from 'react'
+
+import { ConfirmSheet } from '@/components/confirm-sheet'
+import { ErrorNotice } from '@/components/error-notice'
+import { Icon } from '@/components/icon'
+import { Page } from '@/components/page'
+import { Invite } from '@/components/people/invite-sheet'
+import { IssuedCode } from '@/components/people/issued-code'
+import { OpenInvitations } from '@/components/people/open-invitations'
+import { TeamSection } from '@/components/people/team'
+import { Section } from '@/components/section'
+import { Settings } from '@/components/settings'
+import { useTexts } from '@/lib/i18n'
+import { usePerson } from '@/lib/session'
+import { useLast } from '@/lib/use-last'
+import { useAdministrators, useAllPharmacies, useInvitations, useNewDevice } from '@/lib/use-people'
+
+import type { Administrator, IssuedInvitation } from '@dawa/contracts'
+import type { ReactNode } from 'react'
+
+export function PeoplePage(): ReactNode {
+  const { t } = useTexts()
+  const invitations = useInvitations()
+  const pharmacies = useAllPharmacies()
+  return (
+    <Page title={t('admin.people')}>
+      <ErrorNotice error={invitations.error ?? pharmacies.error} />
+      <Invite pharmacies={pharmacies.data ?? []} roles={['owner', 'pharmacist', 'assistant']} />
+      {invitations.data ? <OpenInvitations invitations={invitations.data} /> : null}
+    </Page>
+  )
+}
+
+export function PharmaciesPage(): ReactNode {
+  const { t } = useTexts()
+  const pharmacies = useAllPharmacies()
+  return (
+    <Page title={t('admin.pharmacies')}>
+      <ErrorNotice error={pharmacies.error} />
+      <div className="rows">
+        {pharmacies.data?.map(({ id, number }) => (
+          <Link
+            key={id}
+            className="row"
+            to="/admin/pharmacies/$number"
+            params={{ number: String(number) }}
+          >
+            <span className="row__label">{t('pharmacy.name', { number })}</span>
+            <Icon name="next" size={20} />
+          </Link>
+        ))}
+      </div>
+    </Page>
+  )
+}
+
+export function PharmacyStaffPage(): ReactNode {
+  const { t } = useTexts()
+  const { number } = useParams({ from: '/admin/pharmacies/$number' })
+  const pharmacies = useAllPharmacies()
+  const found = pharmacies.data?.find((each) => String(each.number) === number)
+  if (pharmacies.data && !found) return <Navigate to="/admin/pharmacies" replace />
+  return (
+    <Page title={t('pharmacy.name', { number })} back="/admin/pharmacies">
+      <ErrorNotice error={pharmacies.error} />
+      {found ? <TeamSection pharmacy={found} /> : null}
+    </Page>
+  )
+}
+
+export function AdminSettingsPage(): ReactNode {
+  const { t } = useTexts()
+  return (
+    <Page title={t('settings.title')}>
+      <Administrators />
+      <Settings />
+    </Page>
+  )
+}
+
+/** One administrator helps another who has lost a device (FR-ACC-019). */
+function Administrators(): ReactNode {
+  const { t } = useTexts()
+  const { id: ownId } = usePerson()
+  const list = useAdministrators()
+  const [asked, setAsked] = useState<Administrator>()
+  const [issued, setIssued] = useState<IssuedInvitation>()
+  const shown = useLast(asked)
+  const device = useNewDevice(shown?.accountId ?? '')
+  return (
+    <Section title={t('admin.administrators')}>
+      <ErrorNotice error={list.error} />
+      <ul className="rows">
+        {list.data?.map((administrator) => {
+          const { accountId, name } = administrator
+          return accountId === ownId ? (
+            <li key={accountId} className="row">
+              <span className="row__label">
+                <bdi>{name}</bdi>
+                <small>{t('team.you')}</small>
+              </span>
+            </li>
+          ) : (
+            <li key={accountId}>
+              <button
+                type="button"
+                className="row"
+                onClick={() => {
+                  device.reset()
+                  setAsked(administrator)
+                }}
+              >
+                <span className="row__label">
+                  <bdi>{name}</bdi>
+                  <small>{t('team.newDevice')}</small>
+                </span>
+                <Icon name="next" size={20} />
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <ConfirmSheet
+        title={t('team.newDevice')}
+        text={t('team.newDeviceText', { name: shown?.name ?? '' })}
+        yes={t('team.newDevice')}
+        opened={asked !== undefined}
+        busy={device.isPending}
+        error={device.error}
+        onYes={() =>
+          device.mutate(undefined, {
+            onSuccess: (invitation) => {
+              setAsked(undefined)
+              setIssued(invitation)
+            },
+          })
+        }
+        onClose={() => setAsked(undefined)}
+      />
+      <IssuedCode invitation={issued} onClose={() => setIssued(undefined)} />
+    </Section>
+  )
+}

@@ -8,7 +8,7 @@ import { MedicinePicture } from '@/components/medicine-picture'
 import { Page } from '@/components/page'
 import { useTexts } from '@/lib/i18n'
 import { useLive } from '@/lib/use-live'
-import { usePharmacies } from '@/lib/use-pharmacies'
+import { useDemoPharmacies } from '@/lib/use-pharmacies'
 
 import type { ReactNode } from 'react'
 
@@ -22,10 +22,11 @@ const PICTURES = [
   { name: 'Oral rehydration salts', form: 'sachet' },
 ] as const
 
+/** The first page of the demo, where anyone can be anyone. */
 export function StartPage(): ReactNode {
   const { t } = useTexts()
   const { connected } = useLive(null)
-  const pharmacies = usePharmacies()
+  const pharmacies = useDemoPharmacies()
   return (
     <Frame connected={connected}>
       <Page title={t('app.name')} aside={<LanguageMenu />}>

@@ -10,15 +10,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { get, post } from '@/lib/api'
 
-import { demoPatientId } from './patient-id'
-
 import type { Activity } from './happenings'
 import type { AskBody, MedicineForm, ReserveBody } from '@dawa/contracts'
-
-const patientId = demoPatientId()
-const headers = { 'x-demo-patient': patientId }
-
-export const patientTopic = `patient:${patientId}` as const
 
 /** The last results stay until the next ones are there, so the list does not flicker. */
 export const useMedicines = (text: string, form: MedicineForm | 'all') =>
@@ -26,7 +19,7 @@ export const useMedicines = (text: string, form: MedicineForm | 'all') =>
     queryKey: ['medicines', text, form],
     queryFn: async ({ signal }) => {
       const query = new URLSearchParams({ text, ...(form === 'all' ? {} : { form }) })
-      return get(`/v1/medicines?${query}`, foundMedicines, undefined, signal)
+      return get(`/v1/medicines?${query}`, foundMedicines, signal)
     },
     placeholderData: keepPreviousData,
   })
@@ -40,9 +33,9 @@ export const useOwnActivity = () =>
     queryKey: ['patient', 'activity'],
     queryFn: async () => {
       const [requests, reservations, ended] = await Promise.all([
-        get('/v1/requests', patientRequestList, headers),
-        get('/v1/reservations', patientReservationList, headers),
-        get('/v1/reservations/ended', patientEndedReservationList, headers),
+        get('/v1/requests', patientRequestList),
+        get('/v1/reservations', patientReservationList),
+        get('/v1/reservations/ended', patientEndedReservationList),
       ])
       return requests.map((request): Activity => ({
         request,
@@ -55,7 +48,7 @@ export const useOwnActivity = () =>
 export const useAsk = () => {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (body: AskBody) => post('/v1/requests', created, body, headers),
+    mutationFn: async (body: AskBody) => post('/v1/requests', created, body),
     onSettled: async () => client.invalidateQueries({ queryKey: ['patient'] }),
   })
 }
@@ -63,7 +56,7 @@ export const useAsk = () => {
 export const useReserve = () => {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (body: ReserveBody) => post('/v1/reservations', created, body, headers),
+    mutationFn: async (body: ReserveBody) => post('/v1/reservations', created, body),
     onSettled: async () => client.invalidateQueries({ queryKey: ['patient'] }),
   })
 }
@@ -71,7 +64,7 @@ export const useReserve = () => {
 const useChange = (path: string) => {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async () => post(path, done, undefined, headers),
+    mutationFn: async () => post(path, done),
     onSettled: async () => client.invalidateQueries({ queryKey: ['patient'] }),
   })
 }

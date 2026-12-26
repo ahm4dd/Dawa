@@ -8,24 +8,32 @@ import {
   Outlet,
   useParams,
 } from '@tanstack/react-router'
-import { lazy, useLayoutEffect } from 'react'
+import { lazy, use, useLayoutEffect } from 'react'
 
 import { ErrorNotice } from '@/components/error-notice'
 import { Frame } from '@/components/frame'
 import { Page } from '@/components/page'
+import { isDemo } from '@/lib/demo-actor'
 import { useTexts } from '@/lib/i18n'
+import { CurrentPerson, homeOf, usePerson, useSession } from '@/lib/session'
 import { useCalm } from '@/lib/use-calm'
-import { usePharmacies } from '@/lib/use-pharmacies'
 
 import { StartPage } from './start-page'
 
+import type { AccountKind } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
 /** Each role is loaded when it is opened, so that a phone gets only what it needs (NFR-PERF-05). */
+const accountPart = async () => import('@/features/account')
+const adminPart = async () => import('@/features/admin')
 const demoPart = async () => import('@/features/demo')
 const patientPart = async () => import('@/features/patient')
 const patientLater = async () => (await patientPart()).laterPages()
 const pharmacyPart = async () => import('@/features/pharmacy')
+const PatientApp = lazy(async () => ({ default: (await patientPart()).PatientApp }))
+const AdminApp = lazy(async () => ({ default: (await adminPart()).AdminApp }))
+const SignInPage = lazy(async () => ({ default: (await accountPart()).SignInPage }))
+const DemoPage = lazy(async () => ({ default: (await demoPart()).DemoPage }))
 const PharmacyApp = lazy(async () => ({ default: (await pharmacyPart()).PharmacyApp }))
 
 const root = createRootRoute({
@@ -38,20 +46,56 @@ function Root(): ReactNode {
   useLayoutEffect(() => {
     document.documentElement.toggleAttribute('data-calm', calm)
   }, [calm])
-  return <Outlet />
+  const { t } = useTexts()
+  const { data, error } = useSession()
+  // Nothing is shown, and nothing asked, before the server has said who is here.
+  if (!data) {
+    return (
+      <Frame>
+        <Page title={t('app.name')}>
+          {error ? <ErrorNotice error={error} /> : <Loader aria-label={t('app.loading')} />}
+        </Page>
+      </Frame>
+    )
+  }
+  return (
+    <CurrentPerson value={data.person}>
+      <Outlet />
+    </CurrentPerson>
+  )
 }
 
-const start = createRoute({ getParentRoute: () => root, path: '/', component: StartPage })
+function FirstPage(): ReactNode {
+  const person = use(CurrentPerson)
+  if (isDemo()) return <StartPage />
+  return person ? <Navigate to={homeOf(person)} replace /> : <SignInPage />
+}
+
+/** Only for one kind of person. Everybody else starts at the beginning. */
+function Only({ kind, children }: { readonly kind: AccountKind; readonly children: ReactNode }) {
+  return use(CurrentPerson)?.kind === kind ? children : <Navigate to="/" replace />
+}
+
+const start = createRoute({ getParentRoute: () => root, path: '/', component: FirstPage })
+const join = createRoute({
+  getParentRoute: () => root,
+  path: '/join',
+  component: lazyRouteComponent(accountPart, 'JoinPage'),
+})
 const demo = createRoute({
   getParentRoute: () => root,
   path: '/demo',
-  component: lazyRouteComponent(demoPart, 'DemoPage'),
+  component: () => (isDemo() ? <DemoPage /> : <Navigate to="/" replace />),
 })
 
 const patient = createRoute({
   getParentRoute: () => root,
   path: '/patient',
-  component: lazyRouteComponent(patientPart, 'PatientApp'),
+  component: () => (
+    <Only kind="patient">
+      <PatientApp />
+    </Only>
+  ),
 })
 const patientPages = [
   createRoute({
@@ -84,7 +128,11 @@ const patientPages = [
 const pharmacy = createRoute({
   getParentRoute: () => root,
   path: '/pharmacy/$number',
-  component: PharmacyByNumber,
+  component: () => (
+    <Only kind="staff">
+      <PharmacyByNumber />
+    </Only>
+  ),
 })
 const pharmacyPages = [
   createRoute({ getParentRoute: () => pharmacy, path: '/', component: ToRequests }),
@@ -103,25 +151,56 @@ const pharmacyPages = [
     path: '/settings',
     component: lazyRouteComponent(pharmacyPart, 'PharmacySettingsPage'),
   }),
+  createRoute({
+    getParentRoute: () => pharmacy,
+    path: '/settings/staff',
+    component: lazyRouteComponent(pharmacyPart, 'StaffPage'),
+  }),
 ] as const
 
 /** Addresses hold the short number, because people may have to type them. */
 function PharmacyByNumber(): ReactNode {
-  const { t } = useTexts()
   const { number } = useParams({ from: '/pharmacy/$number' })
-  const { data, error } = usePharmacies()
-  if (!data) {
-    return (
-      <Frame>
-        <Page title={t('pharmacy.name', { number })}>
-          {error ? <ErrorNotice error={error} /> : <Loader aria-label={t('app.loading')} />}
-        </Page>
-      </Frame>
-    )
-  }
-  const found = data.find((each) => String(each.number) === number)
-  return found ? <PharmacyApp key={found.id} pharmacy={found} /> : <Navigate to="/" />
+  const found = usePerson().pharmacies.find((each) => String(each.number) === number)
+  return found ? <PharmacyApp key={found.id} pharmacy={found} /> : <Navigate to="/" replace />
 }
+
+const admin = createRoute({
+  getParentRoute: () => root,
+  path: '/admin',
+  component: () => (
+    <Only kind="admin">
+      <AdminApp />
+    </Only>
+  ),
+})
+const adminPages = [
+  createRoute({
+    getParentRoute: () => admin,
+    path: '/',
+    component: () => <Navigate to="/admin/people" replace />,
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: '/people',
+    component: lazyRouteComponent(adminPart, 'PeoplePage'),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: '/pharmacies',
+    component: lazyRouteComponent(adminPart, 'PharmaciesPage'),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: '/pharmacies/$number',
+    component: lazyRouteComponent(adminPart, 'PharmacyStaffPage'),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: '/settings',
+    component: lazyRouteComponent(adminPart, 'AdminSettingsPage'),
+  }),
+] as const
 
 function ToRequests(): ReactNode {
   const { number } = useParams({ from: '/pharmacy/$number' })
@@ -131,7 +210,9 @@ function ToRequests(): ReactNode {
 export const router = createRouter({
   routeTree: root.addChildren([
     start,
+    join,
     demo,
+    admin.addChildren(adminPages),
     patient.addChildren(patientPages),
     pharmacy.addChildren(pharmacyPages),
   ]),

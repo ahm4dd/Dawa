@@ -12,11 +12,14 @@ test.beforeEach(async ({ request }) => {
 
 /** Another invented patient asks, so that the pharmacies have something to do. */
 async function ask(request: APIRequestContext, name: string): Promise<void> {
-  const found = await request.get('/v1/medicines', { params: { text: name } })
+  const found = await request.get('/v1/medicines', {
+    headers: { 'x-demo-as': 'admin' },
+    params: { text: name },
+  })
   const { medicines } = foundMedicines.parse(await found.json())
   const medicineId = medicines[0]?.id
   await request.post('/v1/requests', {
-    headers: { 'x-demo-patient': '11111111-1111-4111-8111-111111111111' },
+    headers: { 'x-demo-as': 'patient:11111111-1111-4111-8111-111111111111' },
     data: { medicineId, packs: 10 },
   })
 }

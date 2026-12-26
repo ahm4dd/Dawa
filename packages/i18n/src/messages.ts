@@ -42,7 +42,7 @@ export const messages = {
   'sound.title': { en: 'Sound', ckb: 'دەنگ', ar: 'الصوت' },
   'sound.staff': {
     en: 'For new requests and reservations. A reservation rings again every 2 minutes until you answer it.',
-    ckb: 'بۆ داواکاریی نوێ و دانراوەکان. دانراوێک هەر ٢ خولەک جارێک زەنگ لێ دەداتەوە تا وەڵامی دەدەیتەوە.',
+    ckb: 'بۆ داواکاریی نوێ و دانراوەکان. دانراوێک هەر 2 خولەک جارێک زەنگ لێ دەداتەوە تا وەڵامی دەدەیتەوە.',
     ar: 'للطلبات الجديدة والحجوزات. يتكرر رنين الحجز كل دقيقتين حتى ترد عليه.',
   },
   'sound.patient': {
@@ -493,10 +493,496 @@ export const messages = {
     ar: 'هذا الحاسوب غير متصل بشبكة، لذلك لا يمكن للهواتف فتح العرض.',
   },
 
+  'app.test': {
+    en: 'Under development – invented pharmacies. Not for real patients.',
+    ckb: 'لە ژێر گەشەپێداندایە – دەرمانخانەکان دروستکراون. بۆ نەخۆشی ڕاستەقینە نییە.',
+    ar: 'قيد التطوير – صيدليات غير حقيقية. ليس لمرضى حقيقيين.',
+  },
+  'account.kind.patient': {
+    en: 'Patient',
+    ckb: 'نەخۆش',
+    ar: 'مريض',
+  },
+  'account.kind.staff': {
+    en: 'Pharmacy staff',
+    ckb: 'ستافی دەرمانخانە',
+    ar: 'موظف صيدلية',
+  },
+  'account.kind.admin': {
+    en: 'Administrator',
+    ckb: 'بەڕێوەبەر',
+    ar: 'مسؤول النظام',
+  },
+  'account.kind.researcher': {
+    en: 'Researcher',
+    ckb: 'توێژەر',
+    ar: 'باحث',
+  },
+  'account.role.assistant': {
+    en: 'Assistant',
+    ckb: 'یاریدەدەر',
+    ar: 'مساعد',
+  },
+  'account.role.pharmacist': {
+    en: 'Pharmacist',
+    ckb: 'دەرمانساز',
+    ar: 'صيدلي',
+  },
+  'account.role.owner': {
+    en: 'Owner',
+    ckb: 'خاوەن',
+    ar: 'مالك',
+  },
+  'signIn.title': {
+    en: 'Sign in',
+    ckb: 'چوونەژوورەوە',
+    ar: 'تسجيل الدخول',
+  },
+  'signIn.text': {
+    en: 'You need no password. Your phone asks for your fingerprint, your face or your screen lock.',
+    ckb: 'پێویستت بە وشەی نهێنی نییە. مۆبایلەکەت داوای پەنجەمۆر، ڕوخسار یان قوفڵی شاشە دەکات.',
+    ar: 'لا تحتاج إلى كلمة مرور. يطلب هاتفك بصمة إصبعك أو وجهك أو قفل الشاشة.',
+  },
+  'signIn.start': {
+    en: 'Sign in with this device',
+    ckb: 'بەم ئامێرە بچۆ ژوورەوە',
+    ar: 'تسجيل الدخول بهذا الجهاز',
+  },
+  'signIn.invited': {
+    en: 'I have an invitation',
+    ckb: 'بانگهێشتنامەم هەیە',
+    ar: 'لدي دعوة',
+  },
+  'signIn.lost': {
+    en: 'Lost your phone? Pharmacy staff ask the owner of the pharmacy. Patients ask the research team for a new invitation.',
+    ckb: 'مۆبایلەکەت لێ ون بووە؟ ستافی دەرمانخانە داوا لە خاوەنی دەرمانخانەکە بکەن. نەخۆشان داوای بانگهێشتنامەیەکی نوێ لە تیمی توێژینەوە بکەن.',
+    ar: 'هل فقدت هاتفك؟ يطلب موظفو الصيدلية المساعدة من مالكها. ويطلب المرضى دعوة جديدة من فريق البحث.',
+  },
+  'join.title': {
+    en: 'Your invitation',
+    ckb: 'بانگهێشتنامەکەت',
+    ar: 'دعوتك',
+  },
+  'join.code': {
+    en: 'Invitation code',
+    ckb: 'کۆدی بانگهێشتنامە',
+    ar: 'رمز الدعوة',
+  },
+  'join.codeHint': {
+    en: '12 letters and digits. The code works once.',
+    ckb: '12 پیت و ژمارە. کۆدەکە تەنها یەک جار کار دەکات.',
+    ar: '12 حرفًا ورقمًا. يعمل الرمز مرة واحدة.',
+  },
+  'join.check': {
+    en: 'Continue',
+    ckb: 'بەردەوام بە',
+    ar: 'متابعة',
+  },
+  'join.as': {
+    en: 'You join as {role}.',
+    ckb: 'وەک {role} بەشدار دەبیت.',
+    ar: 'تنضم بصفة {role}.',
+  },
+  'join.newDevice': {
+    en: '{name}, this device becomes your new key. Your old one no longer works.',
+    ckb: '{name}، ئەم ئامێرە دەبێتە کلیلی نوێت. کلیلە کۆنەکەت ئیتر کار ناکات.',
+    ar: '{name}، يصبح هذا الجهاز مفتاحك الجديد. لم يعد مفتاحك القديم يعمل.',
+  },
+  'join.signedIn': {
+    en: 'You are already signed in here. If you go on, this device changes to the new account.',
+    ckb: 'پێشتر لێرە چوویتەتە ژوورەوە. ئەگەر بەردەوام بیت، ئەم ئامێرە دەگۆڕێت بۆ هەژمارە نوێیەکە.',
+    ar: 'لقد سجّلت الدخول هنا من قبل. إذا تابعت، ينتقل هذا الجهاز إلى الحساب الجديد.',
+  },
+  'join.adult': {
+    en: 'I am 18 or older.',
+    ckb: 'تەمەنم 18 ساڵ یان زیاترە.',
+    ar: 'عمري 18 سنة أو أكثر.',
+  },
+  'join.accept': {
+    en: 'I have read the privacy notice and the terms, and I agree.',
+    ckb: 'ئاگاداریی تایبەتمەندی و مەرجەکانم خوێندەوە و ڕازیم.',
+    ar: 'قرأت إشعار الخصوصية والشروط، وأوافق عليها.',
+  },
+  'join.key': {
+    en: 'Next, your phone makes a key. It stays on your phone. Dawa never gets your fingerprint or your face.',
+    ckb: 'دواتر مۆبایلەکەت کلیلێک دروست دەکات. لەسەر مۆبایلەکەت دەمێنێتەوە. دەوا هەرگیز پەنجەمۆر یان ڕوخسارت وەرناگرێت.',
+    ar: 'بعد ذلك ينشئ هاتفك مفتاحًا يبقى عليه. لا يحصل دوا أبدًا على بصمتك أو صورة وجهك.',
+  },
+  'join.finish': {
+    en: 'Create my key',
+    ckb: 'کلیلەکەم دروست بکە',
+    ar: 'إنشاء مفتاحي',
+  },
+  'privacy.title': {
+    en: 'Privacy notice',
+    ckb: 'ئاگاداریی تایبەتمەندی',
+    ar: 'إشعار الخصوصية',
+  },
+  'privacy.draft': {
+    en: 'Draft for testing. The research team has not approved this text yet.',
+    ckb: 'ڕەشنووسە بۆ تاقیکردنەوە. تیمی توێژینەوە هێشتا ئەم دەقەی پەسەند نەکردووە.',
+    ar: 'مسودة للاختبار. لم يعتمد فريق البحث هذا النص بعد.',
+  },
+  'privacy.patient': {
+    en: 'Patients: we ask for no name, phone number, address or date of birth. We keep your requests, your reservations and the times.',
+    ckb: 'نەخۆشان: داوای ناو، ژمارەی مۆبایل، ناونیشان یان بەرواری لەدایکبوون ناکەین. داواکاری و دانراوەکانت و کاتەکانیان هەڵدەگرین.',
+    ar: 'المرضى: لا نطلب اسمًا ولا رقم هاتف ولا عنوانًا ولا تاريخ ميلاد. نحتفظ بطلباتك وحجوزاتك وأوقاتها.',
+  },
+  'privacy.staff': {
+    en: 'Pharmacy staff and administrators: we keep the name you were invited with, your role, and which answers and reservations you handled.',
+    ckb: 'ستافی دەرمانخانە و بەڕێوەبەران: ئەو ناوەی پێی بانگهێشت کراویت، ڕۆڵەکەت، و ئەو وەڵام و دانراوانەی کارت لەسەر کردوون هەڵدەگرین.',
+    ar: 'موظفو الصيدليات والمسؤولون: نحتفظ بالاسم الذي دُعيت به، ودورك، والإجابات والحجوزات التي تعاملت معها.',
+  },
+  'privacy.device': {
+    en: 'For signing in, we keep the public part of your key, the kind of device, such as "Chrome, Android", and when you used it.',
+    ckb: 'بۆ چوونەژوورەوە، بەشی گشتیی کلیلەکەت، جۆری ئامێرەکەت، وەک "Chrome, Android"، و کاتی بەکارهێنانی هەڵدەگرین.',
+    ar: 'لتسجيل الدخول نحتفظ بالجزء العام من مفتاحك، ونوع الجهاز مثل "Chrome, Android"، ووقت استخدامه.',
+  },
+  'privacy.sees': {
+    en: 'Pharmacies see the medicine and the quantity, never who asks. Only you see who has it.',
+    ckb: 'دەرمانخانەکان دەرمان و بڕەکە دەبینن، هەرگیز نازانن کێ دەپرسێت. تەنها تۆ دەبینیت کێ هەیەتی.',
+    ar: 'ترى الصيدليات الدواء والكمية، ولا ترى أبدًا من يسأل. أنت وحدك ترى من لديه الدواء.',
+  },
+  'privacy.test': {
+    en: 'This is a test version. Its data can be deleted at any time.',
+    ckb: 'ئەمە وەشانێکی تاقیکاریە. داتاکانی لە هەر کاتێکدا دەکرێت بسڕدرێنەوە.',
+    ar: 'هذه نسخة اختبار. يمكن حذف بياناتها في أي وقت.',
+  },
+  'terms.title': {
+    en: 'Terms',
+    ckb: 'مەرجەکان',
+    ar: 'الشروط',
+  },
+  'terms.test': {
+    en: 'Use this version only for testing, with invented requests.',
+    ckb: 'ئەم وەشانە تەنها بۆ تاقیکردنەوە و بە داواکاریی دروستکراو بەکاربهێنە.',
+    ar: 'استخدم هذه النسخة للاختبار فقط، وبطلبات غير حقيقية.',
+  },
+  'terms.advice': {
+    en: 'Dawa gives no medical advice. Ask a doctor or a pharmacist.',
+    ckb: 'دەوا ڕاوێژی پزیشکی نادات. لە پزیشک یان دەرمانساز بپرسە.',
+    ar: 'لا يقدّم دوا نصيحة طبية. اسأل طبيبًا أو صيدليًا.',
+  },
+  'terms.emergency': {
+    en: 'In an emergency, do not wait for an answer here. Go to a hospital.',
+    ckb: 'لە باری فریاکەوتندا چاوەڕێی وەڵامی ئێرە مەبە. بچۆ نەخۆشخانە.',
+    ar: 'في الحالات الطارئة لا تنتظر إجابة هنا. اذهب إلى المستشفى.',
+  },
+  'terms.key': {
+    en: 'Your key is personal. Do not let anybody else use it.',
+    ckb: 'کلیلەکەت کەسییە. مەهێڵە کەسی تر بەکاری بهێنێت.',
+    ar: 'مفتاحك شخصي. لا تدع أحدًا غيرك يستخدمه.',
+  },
+  'account.title': {
+    en: 'Your account',
+    ckb: 'هەژمارەکەت',
+    ar: 'حسابك',
+  },
+  'account.places': {
+    en: 'Where you are signed in',
+    ckb: 'لە کوێ چوویتەتە ژوورەوە',
+    ar: 'أين سجّلت الدخول',
+  },
+  'account.thisDevice': {
+    en: 'This device',
+    ckb: 'ئەم ئامێرە',
+    ar: 'هذا الجهاز',
+  },
+  'account.unknownDevice': {
+    en: 'Unknown device',
+    ckb: 'ئامێری نەناسراو',
+    ar: 'جهاز غير معروف',
+  },
+  'account.end': {
+    en: 'Sign out there',
+    ckb: 'لەوێ بچۆ دەرەوە',
+    ar: 'تسجيل الخروج هناك',
+  },
+  'account.passkeys': {
+    en: 'Your keys',
+    ckb: 'کلیلەکانت',
+    ar: 'مفاتيحك',
+  },
+  'account.passkeysHint': {
+    en: 'A second key helps when you lose a device.',
+    ckb: 'کلیلی دووەم یارمەتیت دەدات ئەگەر ئامێرێکت لێ ون بێت.',
+    ar: 'يساعدك مفتاح ثانٍ إذا فقدت أحد أجهزتك.',
+  },
+  'account.key': {
+    en: 'Key from {date}',
+    ckb: 'کلیلی {date}',
+    ar: 'مفتاح بتاريخ {date}',
+  },
+  'account.lastUsed': {
+    en: 'Last used',
+    ckb: 'دوا بەکارهێنان',
+    ar: 'آخر استخدام',
+  },
+  'account.neverUsed': {
+    en: 'Not used yet',
+    ckb: 'هێشتا بەکار نەهاتووە',
+    ar: 'لم يُستخدم بعد',
+  },
+  'account.addKey': {
+    en: 'Add a key',
+    ckb: 'کلیلێک زیاد بکە',
+    ar: 'إضافة مفتاح',
+  },
+  'account.removeKey': {
+    en: 'Remove key',
+    ckb: 'کلیل بسڕەوە',
+    ar: 'إزالة المفتاح',
+  },
+  'account.removeKeyText': {
+    en: 'You can no longer sign in with this key.',
+    ckb: 'چیتر ناتوانیت بەم کلیلە بچیتە ژوورەوە.',
+    ar: 'لن تتمكن من تسجيل الدخول بهذا المفتاح.',
+  },
+  'account.signOut': {
+    en: 'Sign out',
+    ckb: 'چوونەدەرەوە',
+    ar: 'تسجيل الخروج',
+  },
+  'account.signOutAll': {
+    en: 'Sign out on all devices',
+    ckb: 'لە هەموو ئامێرەکان بچۆ دەرەوە',
+    ar: 'تسجيل الخروج من كل الأجهزة',
+  },
+  'admin.people': {
+    en: 'Invitations',
+    ckb: 'بانگهێشتەکان',
+    ar: 'الدعوات',
+  },
+  'admin.pharmacies': {
+    en: 'Pharmacies',
+    ckb: 'دەرمانخانەکان',
+    ar: 'الصيدليات',
+  },
+  'admin.administrators': {
+    en: 'Administrators',
+    ckb: 'بەڕێوەبەران',
+    ar: 'مسؤولو النظام',
+  },
+  'invite.new': {
+    en: 'Invite somebody',
+    ckb: 'کەسێک بانگهێشت بکە',
+    ar: 'دعوة شخص',
+  },
+  'invite.kind': {
+    en: 'Who?',
+    ckb: 'کێ؟',
+    ar: 'من؟',
+  },
+  'invite.role': {
+    en: 'Role',
+    ckb: 'ڕۆڵ',
+    ar: 'الدور',
+  },
+  'invite.name': {
+    en: 'Name',
+    ckb: 'ناو',
+    ar: 'الاسم',
+  },
+  'invite.nameHint': {
+    en: 'As colleagues know this person.',
+    ckb: 'بەو ناوەی هاوکارەکانی پێی دەیناسن.',
+    ar: 'كما يعرفه زملاؤه.',
+  },
+  'invite.patientHint': {
+    en: 'A patient gets a code without a name. Do not write down who gets which code.',
+    ckb: 'نەخۆش کۆدێکی بێ ناو وەردەگرێت. مەنووسە کێ کام کۆدی وەرگرتووە.',
+    ar: 'يحصل المريض على رمز بلا اسم. لا تكتب من حصل على أي رمز.',
+  },
+  'invite.create': {
+    en: 'Create invitation',
+    ckb: 'بانگهێشتنامە دروست بکە',
+    ar: 'إنشاء دعوة',
+  },
+  'invite.ready': {
+    en: 'Invitation is ready',
+    ckb: 'بانگهێشتنامەکە ئامادەیە',
+    ar: 'الدعوة جاهزة',
+  },
+  'invite.once': {
+    en: 'Shown only now. It works once, until {date}.',
+    ckb: 'تەنها ئێستا پیشان دەدرێت. یەک جار کار دەکات، تا {date}.',
+    ar: 'يظهر الآن فقط. يعمل مرة واحدة، حتى {date}.',
+  },
+  'invite.give': {
+    en: 'Give it only to this person. Whoever has the code can join.',
+    ckb: 'تەنها بدە بەو کەسە. هەر کەسێک کۆدەکەی هەبێت دەتوانێت بەشدار بێت.',
+    ar: 'أعطه لهذا الشخص فقط. كل من لديه الرمز يستطيع الانضمام.',
+  },
+  'invite.copy': {
+    en: 'Copy link',
+    ckb: 'بەستەرەکە کۆپی بکە',
+    ar: 'نسخ الرابط',
+  },
+  'invite.copied': {
+    en: 'Copied',
+    ckb: 'کۆپی کرا',
+    ar: 'تم النسخ',
+  },
+  'invite.done': {
+    en: 'Done',
+    ckb: 'تەواو',
+    ar: 'تم',
+  },
+  'invite.open': {
+    en: 'Not used yet',
+    ckb: 'هێشتا بەکار نەهاتوون',
+    ar: 'لم تُستخدم بعد',
+  },
+  'invite.none': {
+    en: 'No open invitations.',
+    ckb: 'هیچ بانگهێشتنامەیەکی کراوە نییە.',
+    ar: 'لا توجد دعوات مفتوحة.',
+  },
+  'invite.until': {
+    en: 'until {date}',
+    ckb: 'تا {date}',
+    ar: 'حتى {date}',
+  },
+  'invite.withdraw': {
+    en: 'Withdraw',
+    ckb: 'بیکێشەوە',
+    ar: 'سحب',
+  },
+  'invite.withdrawText': {
+    en: 'The code stops working at once.',
+    ckb: 'کۆدەکە یەکسەر لە کار دەکەوێت.',
+    ar: 'يتوقف الرمز عن العمل فورًا.',
+  },
+  'invite.newDevice': {
+    en: 'New device',
+    ckb: 'ئامێری نوێ',
+    ar: 'جهاز جديد',
+  },
+  'team.title': {
+    en: 'Staff',
+    ckb: 'ستاف',
+    ar: 'الموظفون',
+  },
+  'team.hint': {
+    en: 'Who works here, and who may join',
+    ckb: 'کێ لێرە کار دەکات و کێ دەتوانێت بەشدار بێت',
+    ar: 'من يعمل هنا ومن يستطيع الانضمام',
+  },
+  'team.none': {
+    en: 'Nobody has joined yet. Invite the owner first.',
+    ckb: 'هێشتا کەس بەشدار نەبووە. سەرەتا خاوەنەکە بانگهێشت بکە.',
+    ar: 'لم ينضم أحد بعد. ادعُ المالك أولًا.',
+  },
+  'team.you': {
+    en: 'You',
+    ckb: 'تۆ',
+    ar: 'أنت',
+  },
+  'team.change': {
+    en: 'Change {name}',
+    ckb: 'گۆڕینی {name}',
+    ar: 'تعديل {name}',
+  },
+  'team.changeText': {
+    en: 'The new role starts at once. {name} has to sign in again.',
+    ckb: 'ڕۆڵە نوێیەکە یەکسەر دەست پێ دەکات. {name} دەبێت دووبارە بچێتە ژوورەوە.',
+    ar: 'يبدأ الدور الجديد فورًا. على {name} تسجيل الدخول من جديد.',
+  },
+  'team.make': {
+    en: 'Make {role}',
+    ckb: 'بیکە بە {role}',
+    ar: 'تعيين كـ{role}',
+  },
+  'team.newDevice': {
+    en: 'Lost phone',
+    ckb: 'مۆبایلی ونبوو',
+    ar: 'هاتف مفقود',
+  },
+  'team.newDeviceText': {
+    en: 'The old device of {name} stops working at once. You get a code for the new one.',
+    ckb: 'ئامێرە کۆنەکەی {name} یەکسەر لە کار دەکەوێت. کۆدێک بۆ ئامێرە نوێیەکە وەردەگریت.',
+    ar: 'يتوقف جهاز {name} القديم عن العمل فورًا. وتحصل على رمز للجهاز الجديد.',
+  },
+  'team.remove': {
+    en: 'Remove from the pharmacy',
+    ckb: 'لە دەرمانخانەکە لایبە',
+    ar: 'إزالة من الصيدلية',
+  },
+  'team.removeText': {
+    en: '{name} is signed out everywhere at once and sees nothing of this pharmacy any more.',
+    ckb: '{name} یەکسەر لە هەموو شوێنێک دەچێتە دەرەوە و چیتر هیچی ئەم دەرمانخانەیە نابینێت.',
+    ar: 'يُسجَّل خروج {name} من كل مكان فورًا، ولا يرى شيئًا من هذه الصيدلية بعد ذلك.',
+  },
+
+  'error.forbidden': {
+    en: 'You are not allowed to do this.',
+    ckb: 'ڕێگەت پێ نەدراوە ئەمە بکەیت.',
+    ar: 'لا يُسمح لك بهذا.',
+  },
+  'error.signedOut': {
+    en: 'You are signed out. Please sign in again.',
+    ckb: 'چوویتەتە دەرەوە. تکایە دووبارە بچۆ ژوورەوە.',
+    ar: 'تم تسجيل خروجك. يرجى تسجيل الدخول من جديد.',
+  },
+  'error.passkeyRefused': {
+    en: 'This key does not work here. If you have an invitation, use it first.',
+    ckb: 'ئەم کلیلە لێرە کار ناکات. ئەگەر بانگهێشتنامەت هەیە، سەرەتا بەکاری بهێنە.',
+    ar: 'لا يعمل هذا المفتاح هنا. إذا كانت لديك دعوة، فاستخدمها أولًا.',
+  },
+  'error.passkeyStopped': {
+    en: 'Nothing was confirmed. Please try again.',
+    ckb: 'هیچ شتێک پشتڕاست نەکرایەوە. تکایە دووبارە هەوڵ بدەرەوە.',
+    ar: 'لم يتم التأكيد. يرجى المحاولة مرة أخرى.',
+  },
+  'error.passkeyExists': {
+    en: 'This device already has a key for this account.',
+    ckb: 'ئەم ئامێرە پێشتر کلیلێکی بۆ ئەم هەژمارە هەیە.',
+    ar: 'لهذا الجهاز مفتاح لهذا الحساب من قبل.',
+  },
+  'error.passkeyUnsupported': {
+    en: 'This browser cannot make a key. Set a screen lock and use an up-to-date Chrome or Safari.',
+    ckb: 'ئەم وێبگەڕە ناتوانێت کلیل دروست بکات. قوفڵی شاشە دابنێ و Chrome یان Safari ـی نوێ بەکاربهێنە.',
+    ar: 'لا يستطيع هذا المتصفح إنشاء مفتاح. فعّل قفل الشاشة واستخدم إصدارًا حديثًا من Chrome أو Safari.',
+  },
+  'error.invitation': {
+    en: 'This code does not work. It may be mistyped, used or too old. Ask for a new one.',
+    ckb: 'ئەم کۆدە کار ناکات. لەوانەیە هەڵە نووسرابێت، بەکار هاتبێت یان کۆن بووبێت. داوای دانەیەکی نوێ بکە.',
+    ar: 'لا يعمل هذا الرمز. ربما كُتب خطأ أو استُخدم أو انتهت مدته. اطلب رمزًا جديدًا.',
+  },
+  'error.adults': {
+    en: 'Only people of 18 or older can take part.',
+    ckb: 'تەنها کەسانی 18 ساڵ و سەرووتر دەتوانن بەشدار بن.',
+    ar: 'يستطيع المشاركة من بلغ 18 سنة أو أكثر فقط.',
+  },
+  'error.address': {
+    en: 'This account belongs to another address of Dawa. Open the link of your invitation.',
+    ckb: 'ئەم هەژمارە هی ناونیشانێکی تری دەوایە. بەستەری بانگهێشتنامەکەت بکەرەوە.',
+    ar: 'هذا الحساب يخص عنوانًا آخر لدوا. افتح رابط دعوتك.',
+  },
+  'error.lastKey': {
+    en: 'This is your only key. Add another one first.',
+    ckb: 'ئەمە تاکە کلیلتە. سەرەتا دانەیەکی تر زیاد بکە.',
+    ar: 'هذا مفتاحك الوحيد. أضف مفتاحًا آخر أولًا.',
+  },
+  'error.ownerExists': {
+    en: 'This pharmacy already has an owner.',
+    ckb: 'ئەم دەرمانخانەیە پێشتر خاوەنی هەیە.',
+    ar: 'لهذه الصيدلية مالك من قبل.',
+  },
+  'error.ownerNeeded': {
+    en: 'A pharmacy with staff needs its owner. The owner joins first and leaves last.',
+    ckb: 'دەرمانخانەیەک کە ستافی هەبێت پێویستی بە خاوەنەکەیەتی. خاوەن یەکەم کەسە دێت و دوا کەسە دەڕوات.',
+    ar: 'تحتاج الصيدلية التي فيها موظفون إلى مالكها. ينضم المالك أولًا ويغادر أخيرًا.',
+  },
+  'error.tooMany': {
+    en: 'Too many attempts. Please wait a few minutes.',
+    ckb: 'هەوڵی زۆر دراوە. تکایە چەند خولەکێک چاوەڕێ بکە.',
+    ar: 'محاولات كثيرة. يرجى الانتظار بضع دقائق.',
+  },
   'error.offline': {
-    en: 'No connection to the demo. Check the Wi-Fi and try again.',
-    ckb: 'پەیوەندی بە نموونەکەوە نییە. وایفایەکە بپشکنە و دووبارە هەوڵ بدەرەوە.',
-    ar: 'لا يوجد اتصال بالعرض. تحقق من الواي فاي وحاول مرة أخرى.',
+    en: 'No connection. Check the network and try again.',
+    ckb: 'پەیوەندی نییە. تۆڕەکە بپشکنە و دووبارە هەوڵ بدەرەوە.',
+    ar: 'لا يوجد اتصال. تحقق من الشبكة وحاول مرة أخرى.',
   },
   'error.unexpected': {
     en: 'Something went wrong. Please try again.',

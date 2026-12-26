@@ -1,3 +1,4 @@
+import { isDemo } from '@/lib/demo-actor'
 import { useTexts } from '@/lib/i18n'
 
 import { Icon } from './icon'
@@ -19,7 +20,7 @@ export function Frame({ connected = true, layout = 'phone', children }: FramePro
   const { t } = useTexts()
   return (
     <div className="frame" data-layout={layout}>
-      <p className="demo-notice">{t('app.demo')}</p>
+      <p className="demo-notice">{t(isDemo() ? 'app.demo' : 'app.test')}</p>
       <Stays>
         {connected ? null : (
           <div className="glass toast">
