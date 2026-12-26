@@ -26,7 +26,7 @@
 ## Checklist
 
 - [ ] Only files that belong to the issue are changed
-- [ ] The feature is on the current stage's list (SRS Appendix F)
+- [ ] The feature is built now (SRS Appendix F)
 - [ ] No real patient data, secrets or personal details in code, tests, logs or screenshots
 - [ ] New texts exist in Kurdish, Arabic and English
 - [ ] A changed requirement has a new SRS version and a change request (NFR-ORG-08)

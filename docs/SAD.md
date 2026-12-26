@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.4.4 (draft for supervisor review) |
+| Version | 0.5.0 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.5.4 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.6.0 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -31,6 +31,7 @@
 | 0.4.2 | 2026-12-26 | A. E. Tariq | Sign-in and roles with the official NestJS packages (ADR-0025, §7.2, §7.3, §8.2, §8.3, §11.1, §13.6); CR-34. A. E. Tariq decided to merge before both authors had read it. L. B. Taha has not confirmed it yet, and both still have to read the code before anybody real uses it (NFR-ORG-12) |
 | 0.4.3 | 2026-12-26 | A. E. Tariq | Licences and suspension of pharmacies (§7.2, §20.1). A. E. Tariq reports that L. B. Taha agrees to CR-34; both still have to read the code of sign-in and audit (NFR-ORG-12) |
 | 0.4.4 | 2026-12-27 | A. E. Tariq | Opening hours: the calendar is a function of the database, not a service (§10.3, §16.3), because a constraint has to judge in the same way as the application. §20.1 updated |
+| 0.5.0 | 2026-12-27 | A. E. Tariq | The complete application is built before the pilot, trading last and switched off (§20.1…20.3, R-16); CR-35. Typed medicine names (ADR-0026, §10.3, §13.8, §14.1); CR-36 |
 
 ### How to read this document
 
@@ -998,7 +999,7 @@ SRS §7.1 requires the design to name the mechanism for each invariant. The *pri
 | INV-06 deadlines fixed at creation | Deadlines stored as columns at creation with `param_version`; no code path recomputes them (`expires_at` is extended only by FR-REQ-032, FR-REQ-045 and FR-RES-013, which use snapshotted steps) | Unit tests change parameters mid-life and assert unchanged deadlines |
 | INV-07 amend only while open and unreserved | Guarded `UPDATE … WHERE request.state = 'OPEN' AND broadcast.answer_until > now() AND NOT EXISTS (holding reservation_line at this pharmacy)`; amend takes the request row `FOR SHARE`, which conflicts with reservation's `FOR UPDATE` ⚡ | Command validation |
 | INV-08 terminal states final | `BEFORE UPDATE OF state` trigger checks `kernel.allowed_transition(entity, from, to)`; terminal states have no outgoing rows | Domain state machines in `domain/` |
-| INV-09 no controlled products | `BEFORE INSERT` triggers on `request_line`, `response` (alternative), `listing`, `wanted_post` call `catalogue.assert_product_allowed()` which reads the product `FOR SHARE` | Catalogue search never returns controlled products to patients |
+| INV-09 no controlled products | `BEFORE INSERT` triggers on `request_line`, `response` (alternative, or the product chosen for a typed name), `reservation_line`, `listing`, `wanted_post` call `catalogue.assert_product_allowed()` which reads the product `FOR SHARE` and refuses an empty one. `CHECK`: a request line has exactly one of product, group or typed name. A trigger compares a typed name with the blocked names in three scripts (ADR-0026) | Catalogue search never returns controlled products to patients; staff can answer "cannot be asked for here" |
 | INV-10 listing shelf life | `CHECK (expiry_date - created_local_date BETWEEN min_shelf_days AND max_shelf_days)` using snapshotted bounds; daily job + guarded update move listings to `EXPIRED` below `P-14` | Marketplace queries filter on `auto_expire_on > today` |
 | INV-11 no stock or holder-set exposure | **By construction**: no endpoint, view or export joins product → set of pharmacies except the patient's own request view (capped at `P-11` in SQL) and research exports | dependency-cruiser rule forbids Redistribution/Catalogue facades from exposing response data; ZAP + manual authorisation test (NFR-SEC-15) |
 | INV-12 listing quantities balance | `CHECK (listed_qty = available_qty + committed_qty + transferred_qty)` and non-negativity checks; all changes are single guarded `UPDATE`s ⚡. Every decrease of `committed_qty` adds the same amount to `available_qty` or `transferred_qty`, whatever the listing's state | Offer state machine; new offers require `state = 'ACTIVE'`, so stock on an ended listing cannot be offered |
@@ -1575,7 +1576,7 @@ PostgreSQL row-level security was considered as an extra layer and **deferred**:
 
 | Control | Implementation |
 |---|---|
-| Input validation | Every request body, query and path parameter is parsed by a strict zod schema at the controller boundary; unknown fields rejected; lengths, ranges, formats (E.164, H3 index, UUID) checked; free text normalised to NFC and limited (`P-40`) |
+| Input validation | Every request body, query and path parameter is parsed by a strict zod schema at the controller boundary; unknown fields rejected; lengths, ranges, formats (E.164, H3 index, UUID) checked; free text normalised to NFC and limited (`P-40`; typed medicine names by their own field lengths, FR-REQ-017) |
 | Output encoding | React text rendering; Telegram messages rendered with explicit HTML escaping in the template engine; CSV exports guard against formula injection (prefix `'` for `= + - @`) |
 | Security headers (web apps) | `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'` — the map uses MapLibre's CSP-compatible build (worker loaded from a file, not a `blob:` URL); if a library must inject a `<style>` element (for example UI-kit CSS variables), its exact hash is allowed rather than `'unsafe-inline'`, and the policy is verified by an end-to-end test that fails on any CSP violation report; `X-Content-Type-Options: nosniff`; `Referrer-Policy: no-referrer`; `Permissions-Policy: geolocation=(self), camera=(self)` (staff app only for camera); `Cross-Origin-Opener-Policy: same-origin` |
 | API responses | `Cache-Control: no-store` for personal data; problem details without internals |
@@ -1641,7 +1642,7 @@ The design follows Hoepman's eight privacy design strategies, each mapped to con
 
 | Strategy | Meaning | Mechanisms in Dawa |
 |---|---|---|
-| **Minimise** | Collect and process as little as possible | Phone + language only for patients (FR-ACC-005); no free-text medicine entry; optional first name; no analytics SDKs (NFR-PRIV-03) |
+| **Minimise** | Collect and process as little as possible | Phone + language only for patients (FR-ACC-005); a medicine is chosen from the list, and typed only if it is not there, with a filter, a daily limit and deletion after `P-69` days (ADR-0026); optional first name; no analytics SDKs (NFR-PRIV-03) |
 | **Hide** | Make personal data unlinkable or unobservable | Coordinates never leave the device (H3 snapping); phone numbers encrypted with blind index; discreet push mode; third-party messages without patient fields |
 | **Separate** | Process data in separate places | Research store separate from operations; per-audience origins and sessions; module schemas |
 | **Aggregate** | Process at the highest useful level of aggregation | Distance bands to staff; small-cell suppression `P-58`; coarse product mode in exports; cell coarsening on pseudonymisation |
@@ -2136,6 +2137,17 @@ Each step names the signal that would trigger it, so growth is driven by evidenc
 
 This document describes the architecture of the public launch (R1-L). It is reached in steps, and SRS Appendix F says which requirement belongs to which step. Each step uses the same modules, database and invariants, so later steps add to earlier ones and do not replace them.
 
+**Since CR-35 the complete application is built before the pilot,** on the computers of the authors, and put online later. The phases below keep their dates and exit criteria for what the pilot needs. The other parts are built in this order, each as small pull requests:
+
+1. foundations: module borders, parameters, safe repeats, separate database accounts;
+2. search with names that people know, several medicines, better answers, typed names;
+3. reservations: worker and deadlines, protected pickup codes, the counter, limits and notices;
+4. alerts on a locked phone and complete screens for patients, counter staff and owners;
+5. administration: registration, catalogue, settings, safety, audit search;
+6. location and map;
+7. sign-in with phone codes, and with a password and a second step;
+8. study, deletion of old data, trading (switched off), hardening.
+
 ### 20.1 Phases until submission
 
 The dates assume submission on 31 May 2027. The authors expect May or June; the exact date is not confirmed (TBD-20).
@@ -2146,7 +2158,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | 1 Foundations | 26 Dec – 31 Jan (5) | Staging and CI, migrations, invitations and passkeys, catalogue import and search, pharmacy data and opening hours by script, push alerts with receipts | Push arrives on five phone brands, locked, overnight; a pharmacist can sign in on their own phone |
 | 2 Ask and answer | 1 – 21 Feb (3) | Requests, eligibility without location, broadcasts, answers and corrections, live updates, pause, check alert, deadlines and sweeper | QS-01, QS-03, QS-05, QS-19, QS-21 demonstrated; tests of INV-01, 02, 05, 07, 25, 30 green |
 | 3 Reserve and collect | 22 Feb – 14 Mar (3) | Reservations, confirmation, hold, pickup, cancellations, reopening, patient updates | QS-04, QS-09, QS-10, QS-22 demonstrated; NFR-REL-05 green |
-| 4 Study and safety | 15 – 28 Mar (2) | Quotas and answer cap (`abuse-policy`), consent, export script, status page, scripts for suspension, recall and deletion | One full rehearsal of the pilot on staging gives a clean export; **feature freeze on 28 March** |
+| 4 Study and safety | 15 – 28 Mar (2) | Quotas and answer cap (`abuse-policy`), consent, export script, status page, scripts for suspension, recall and deletion | One full rehearsal of the pilot on staging gives a clean export; **The version for the pilot is frozen on 28 March** |
 | 5 Hardening | 29 Mar – 18 Apr (3) | Security checks, load at twice the pilot peak, restore drill, usability tests, translations, runbooks, installation at pharmacies | SRS launch gate 1, except the soft start |
 | 6a Soft start | 19 – 25 Apr (1) | 3–5 pharmacies; the others are installed | No open serious problem; gate 1 signed |
 | 6b Pilot | 26 Apr – 9 May (2) | All pharmacies, at least 100 paired search tasks | SRS D-13 |
@@ -2156,7 +2168,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 
 **Reserve.** If the deadline is the end of June, keep these dates and use June as reserve. Do not fill it with features. The plan assumes that both authors can work on it steadily; their own examinations are not included, because the dates are not known.
 
-**If a phase is late,** cut in this order: correction of answers, status page, third language of the interface (after asking the pilot pharmacies which two they need). Do not cut the gates, the consent, the push receipts or the tests of the invariants.
+**If time runs out,** cut in this order: trading between pharmacies, the map, sign-in with phone codes; after them the status page and the third language of the interface (after asking the pilot pharmacies which two they need). Whatever is not finished on 28 March stays out of the pilot's version and waits until the pilot is over, so that the software does not change while it is measured. Do not cut the gates, the consent, the push receipts or the tests of the invariants.
 
 **Work that does not wait for code.** Ethics approval, the written answer of the health authority and the recruitment of pharmacies depend on other people and can take weeks. They start before Phase 1.
 
@@ -2176,7 +2188,9 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Deadlines | Requests end on time. The deadlines of reservations are stored, not acted on (issue 54) | 3 |
 | Pickup code (INV-15) | Stored as plain text; wrong codes are not limited (`P-27`) | 3 |
 
-### 20.2 What the pilot leaves out of this architecture
+### 20.2 What the pilot can do without
+
+These parts are not a condition for the pilot. CR-35 has most of them built before it all the same; Telegram is not built. If one is not ready, or its gate is not met, the pilot runs with the replacement below.
 
 | Element | In the pilot | Why |
 |---|---|---|
@@ -2188,19 +2202,19 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Research store | Export files, encrypted and access-limited to the authors (NFR-ETH-03) | One export at the end |
 | Audit hash chain and patient key destruction | Append-only audit records only; everything is deleted after the pilot | Short life of the data |
 | Tracing backend | Logs, metrics, alerts and error reports | Low volume |
-| Redistribution module (B2B) | Not built | D-11 |
+| Redistribution module (B2B) | Switched off, even if it is built | D-11 |
 
-What remains is the patient PWA, the staff PWA, one image with the `api` and `worker` roles, PostgreSQL, the edge, and Web Push. The multi-line data model, guarded transitions, lock order, deadline timers and channel port are built as described here from Phase 1, because adding them later would mean rewriting the core.
+What the pilot cannot do without is the patient PWA, the staff PWA, one image with the `api` and `worker` roles, PostgreSQL, the edge, and Web Push. The multi-line data model, guarded transitions, lock order, deadline timers and channel port are built as described here from Phase 1, because adding them later would mean rewriting the core.
 
 ### 20.3 After the pilot: towards the public launch
 
-Order of work, each item because the next depends on it or because the public cannot be served without it. No dates are given, because they depend on the pilot result and on who continues the project.
+The features are built earlier (§20.1). What follows is what has to be true before the public can use them. No dates are given, because they depend on the pilot result and on who continues the project.
 
 1. **Decide** from the pilot whether to continue (SRS G2-01). Change the design where the pilot showed it wrong.
-2. **Work without the authors:** phone sign-in and recovery (needs the code provider), self-registration, administration screens.
-3. **Work across the whole city:** location cells, radius and expansion, distance bands, map.
+2. **Work without the authors:** a contract with a code provider for phone sign-in and recovery; self-registration and administration screens tried by people who did not write them.
+3. **Work across the whole city:** location cells, radius, expansion and distance bands tested with the real density of pharmacies.
 4. **Serve real prescriptions:** what the pilot shows is missing from requests with several medicines, partial quantities and alternatives, which CR-32 moved into the pilot.
-5. **Protect at scale:** no-show rule, review queue, retention jobs, audit chain, tracing, load at design volume.
+5. **Protect at scale:** limits adjusted to pilot data, tracing, load at design volume.
 6. **SRS launch gate 2,** including legal entity, funding, support, standby database and external security test. Then the public launch in Sulaymaniyah.
 7. **Separately, when their conditions are met:** B2B (written confirmation of the authority), Telegram (if pharmacies ask for it), other cities, native apps.
 
@@ -2231,7 +2245,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 | R-13 | The operator's response table links answers to pharmacies, so over time it forms a partial stock map. That weakens the claim that pharmacies need not publish stock | QS-11 | M / M | Telemetry is kept out of this risk by design: no pharmacy identifiers or per-pharmacy outcomes in logs, traces or metrics (ADR-0019). Retention and access limits on the pharmacy link (SRS TBD-13); study codes in exports; no "who holds X" query (INV-11); stated in the threat model and thesis | Authors + supervisor |
 | R-14 | No telemetry backend meets the criteria (OTLP, EU region or TBD-07 residency, processor agreement, retention ≤ `P-60`, pilot volume in a free or low tier) | — | L / M | The Collector keeps the backend swappable; fallback is Collector → local Prometheus for metrics, with logs kept on the host for `P-60` days (TBD-14) | Authors |
 | R-15 | Telegram is blocked in the Kurdistan Region, as it is in federal Iraq since November 2026 | QS-21 | H / L | Not needed: Web Push is primary and Telegram optional (ADR-0020). Impact was high before this change | Authors |
-| R-16 | The pilot does not fit before submission: 16 weeks for the reduced build, by two people who also study | — | M / H | Reduced pilot (SRS Appendix F), feature freeze on 28 March, checkpoint on 29 March, June as reserve; the pre-pilot results of Chapter 4 stand on their own if the pilot moves | Authors + supervisor |
+| R-16 | The pilot does not fit before submission, because the complete application is built first (CR-35), by two people who also study | — | M / H | What the pilot needs works after every step; fixed cut order (§20.1); the version for the pilot is frozen on 28 March, checkpoint on 29 March, June as reserve; the pre-pilot results of Chapter 4 stand on their own if the pilot moves | Authors + supervisor |
 | R-17 | The health authority refuses or does not answer. The Kurdistan health ministry has publicly warned against buying medicines online | — | M / H | Ask early and in writing, explain that nothing is sold or delivered (DR-02); no pilot without an answer (SRS G1-03) | Authors + supervisor |
 | R-18 | Too few pharmacies take part or answer, so requests fail and patients leave | — | M / H | Recruit in clusters so that one area is well covered; training; response-rate monitoring; coverage target before the public launch (TBD-19) | Authors |
 | R-19 | Web Push is delayed or suppressed by battery saving on some Android phones, or staff do not install the app | QS-21 | M / H | Receipts, check alert, repeated reservation alerts, device test at every pharmacy (SRS G1-09); staff Android app as fallback (§19) | Authors |
@@ -2315,6 +2329,8 @@ These proposals keep the SRS and the architecture consistent. **Status:** CR-01�
 | CR-32 | SRS F.1, F.2, F.3 (FR-CAT-002, 014, FR-REQ-003, 015, FR-RSP-003, 026, FR-RES-003, 014) | The prototype stage is finished. Eight requirements move from the public launch to the pilot | Both authors decided on 2026-12-26 to build the full application now. A prescription often names several medicines, and pharmacies often have another brand or fewer packs. The data model has lines, so no table is rebuilt. The launch gates stay as they are |
 | CR-33 | SRS TBD-09, F.3 (FR-REQ-002, FR-CAT-010) | The source of the catalogue is the national master list of the Kurdistan Medicines Control Agency; controlled medicines are blocked by the UK list and two national code groups until a pharmacist confirms the national list | Medicines written by hand had no source. The authors asked on 2026-12-26 for an official list that stays up to date (ADR-0024) |
 | CR-34 | SRS §5.13, F.1, F.2, F.3 (FR-ACC-013, FR-ACC-019, FR-ACC-025, FR-PHA-030, FR-PHA-032) | The pilot has five roles instead of three: Patient, Assistant, Pharmacist, Owner and Administrator. Owners invite and remove their own staff and replace lost devices on a screen; administrators can do the same for every pharmacy | Issues 41 and 42, and the request of 2026-12-26 for role-based access. The matrix of §5.13 is the same one that the public launch needs, so nothing is built twice. A. E. Tariq reports that L. B. Taha agrees |
+| CR-35 | SRS Appendix F (F.1, F.2), SAD §20 | The complete application is built now: pilot, public launch, and eight features from "later" (FR-ACC-007, FR-ADM-025, FR-CAT-020…022, FR-REQ-013, 014, FR-RES-013). Trading (FR-B2B, FR-ADM-041, 043) is built last and stays switched off (D-11). Telegram, barcode search, device limits and reliability tiers stay "later" | Both authors agreed on 2026-12-26. The limits existed so that two people could finish a small pilot in time; the authors chose them and can change them. The launch gates stay: they decide when real people use the system, not what is built |
+| CR-36 | SRS FR-REQ-002, 004, 017 (new), FR-RSP-014 (new), INV-09, INV-25, DR-04, DR-13, NFR-SAF-03, UC-10, H-11 (new), §9.2, §9.4, `P-68`, `P-69` (new); SAD §10.3, §13.8, §14.1 | A patient can ask for a medicine that is not in the list by typing its name. It can be reserved only after the pharmacist has chosen a listed product for it and the patient has accepted that (ADR-0026) | The national list has almost no brand names, so a real search often ends with nothing. A. E. Tariq decided it on 2026-12-26. L. B. Taha has not confirmed it yet |
 
 ### 21.7 Review record
 

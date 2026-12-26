@@ -4,7 +4,7 @@ This page turns SRS §8.3 (NFR-ORG-01…12) into daily steps. The practices are 
 
 ## From idea to merge
 
-1. **Issue.** Use a template. Name the requirement and the stage. If the feature is not on the current stage's list (SRS Appendix F), label it for a later stage and stop there.
+1. **Issue.** Use a template. Name the requirement and the stage. If the feature is under "Later or optional" in SRS Appendix F, label it for later and stop there.
 2. **Branch** from `develop`: `<type>/<issue>-<slug>`, for example `feat/42-reservation-confirm`.
 3. **Work.** Write the test for the rule first where you can.
 4. **Check** with `pnpm check`.

@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.5.4 (draft for supervisor review) |
+| Version | 0.6.0 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -33,6 +33,7 @@
 | 0.5.2 | 2026-12-26 | A. E. Tariq | Five roles in the pilot instead of three, and screens for the staff of a pharmacy (CR-34): FR-ACC-019, FR-PHA-030 and FR-PHA-032 are built instead of done by script; administrators in the matrix of §5.13. A. E. Tariq decided to merge before both authors had read it. L. B. Taha has not confirmed it yet, and both still have to read the code before anybody real uses it (NFR-ORG-12) |
 | 0.5.3 | 2026-12-26 | A. E. Tariq | A. E. Tariq reports that L. B. Taha agrees to the five roles (CR-34). No requirement changes. Both still have to read the code of sign-in and audit before anybody real uses it (NFR-ORG-12) |
 | 0.5.4 | 2026-12-27 | A. E. Tariq | Opening hours, holidays and night duty decide who is asked and where a patient can reserve (FR-PHA-015…017, INV-01, INV-28). No requirement changes; F.3 updated |
+| 0.6.0 | 2026-12-27 | A. E. Tariq | Two decisions of 2026-12-26. **Scope (CR-35), agreed by both authors:** everything for the public launch is built now, with eight small features from "later"; trading between pharmacies is built last and stays switched off (Appendix F). **Typed names (CR-36, ADR-0026), decided by A. E. Tariq, not yet confirmed by L. B. Taha:** a patient can ask for a medicine that is not in the list (FR-REQ-002, 004, 017, FR-RSP-014, INV-09, DR-04, DR-13, NFR-SAF-03, H-11, `P-68`, `P-69`). The launch gates do not change |
 
 ### Approval
 
@@ -92,11 +93,11 @@ The SRS is the agreed basis for design, implementation, testing and the pilot ev
 | Stage | Purpose | Users | What it contains |
 |---|---|---|---|
 | **Prototype** | Show the idea and get feedback | None; invented pharmacies and data | One flow: ask, answer, reserve, confirm, pickup code; with search, cancelling and pausing |
-| **R1-P, pilot** | Learn whether pharmacists answer, and whether it beats phoning | At least 15 pharmacies in Sulaymaniyah and 20–30 invited adults; one soft-start week, then two measured weeks (D-13) | The same flow for one medicine per request, made safe for real use |
+| **R1-P, pilot** | Learn whether pharmacists answer, and whether it beats phoning | At least 15 pharmacies in Sulaymaniyah and 20–30 invited adults; one soft-start week, then two measured weeks (D-13) | The same flow with several medicines per request, made safe for real use |
 | **R1-L, public launch** | Serve the public without the authors' help | Any adult and any verified pharmacy in Sulaymaniyah | Everything marked Must, including phone sign-in, location search, several medicines per request, alternatives, self-registration and administration screens |
 | **Later** | Extend | — | B2B (only after the authority's written confirmation, TBD-01), Telegram, native apps |
 
-Appendix F gives the exact list. The rest of this document describes R1-L unless it says otherwise.
+All of it except Telegram and native apps is built before the pilot (CR-35); a stage says what must work, and which gate must be passed, before those users come. Appendix F gives the exact list. The rest of this document describes R1-L unless it says otherwise.
 
 Other cities and countries are later releases (§11).
 
@@ -485,7 +486,7 @@ The core use cases are specified below using a Cockburn-style template. The othe
 
 **Extensions**
 
-- 3a. *The product is not found:* the patient may search by generic name, or (staff only) suggest a product (UC-36). The patient cannot enter free text.
+- 3a. *The product is not found:* the patient may search by generic name, or (staff only) suggest a product (UC-36). If it is not in the list at all, the patient may type its name, strength and form (FR-REQ-017). Other free text cannot be entered.
 - 3b. *The product is flagged controlled:* it does not appear in results (INV-09). If it is reached by deep link, the system rejects it with a neutral message.
 - 3c. *The quantity is outside the allowed range* (`P-23`): the system rejects it and shows the allowed range.
 - 4a. *The same product is entered twice:* the system merges the lines and asks the patient to confirm the quantity.
@@ -755,9 +756,9 @@ Each requirement is atomic, uniquely identified, prioritised (Pri) and has a ver
 | ID | Requirement | Pri | Ver |
 |---|---|---|---|
 | FR-REQ-001 | The system shall let a signed-in, unrestricted patient create a request containing 1 to `P-05` lines. | M | T |
-| FR-REQ-002 | Each line shall reference exactly one catalogue product, or one equivalence group (FR-CAT-014), plus an integer quantity within `P-23`. | M | T |
+| FR-REQ-002 | Each line shall reference exactly one of these: a catalogue product, an equivalence group (FR-CAT-014), or a typed name (FR-REQ-017); plus an integer quantity within `P-23`. | M | T |
 | FR-REQ-003 | The system shall reject a request in which the same product or equivalence group appears on more than one line. | M | T |
-| FR-REQ-004 | The system shall prevent free-text medicine entry by patients. | M | T |
+| FR-REQ-004 | The system shall prevent free-text medicine entry by patients, except a typed name under FR-REQ-017. | M | T |
 | FR-REQ-005 | The system shall let the patient set the search location from device geolocation (with permission) or by placing a pin on the map. | M | T |
 | FR-REQ-006 | The patient client shall convert the chosen location to an H3 cell index at resolution `P-21` and send only that index. The server never receives coordinates: it rejects any payload that contains them and derives the cell centre for matching (D-06). | M | T, I |
 | FR-REQ-007 | The system shall show the patient the approximate area that will be used (the cell) and the broadcast radius on the map before submission. | S | D |
@@ -769,6 +770,7 @@ Each requirement is atomic, uniquely identified, prioritised (Pri) and has a ver
 | FR-REQ-014 | The system shall let the patient mark a request as *urgent*. Urgent requests are ordered first in staff digests and dashboards but are not broadcast any wider. | C | T |
 | FR-REQ-015 | The system shall let the patient duplicate a past request into a new draft. | S | T |
 | FR-REQ-016 | The system shall show, before submission, the prescription-required notice for Rx lines and the not-for-emergencies notice with the configured emergency number (`P-41`). | M | T |
+| FR-REQ-017 | When a medicine is not in the catalogue, the system shall let the patient enter its name, strength and form as text, in separate fields, up to `P-68` times per rolling 24 h. The system shall ask the patient not to enter anything personal, and shall reject text that contains a name on the blocked list (controlled medicines and their known brands, in Latin, Arabic and Kurdish script), a phone number, URL, e-mail address or handle. Typed text shall not be written to audit records, logs, notifications or research exports. | M | T |
 | FR-REQ-020 | On opening a request, the system shall compute the eligible set E = pharmacies that, at that instant, are `VERIFIED`, open or on duty (FR-PHA-017), not paused, have a working notification target (or are in dashboard-only mode with a dashboard connected, FR-PHA-038), and whose location lies within the radius of the patient's cell centre (INV-01). | M | T |
 | FR-REQ-021 | The system shall cap E at the `P-24` nearest pharmacies. | M | T |
 | FR-REQ-022 | The system shall create one broadcast record per pharmacy in E, storing the distance band (`P-20`) shown to that pharmacy and the time the broadcast was sent. | M | T |
@@ -802,6 +804,7 @@ Each requirement is atomic, uniquely identified, prioritised (Pri) and has a ver
 | FR-RSP-011 | The system shall let staff amend their pharmacy's response to a line while the request is `OPEN`, its broadcast to them is not closed, and the line has no active reservation at that pharmacy (INV-07). | S | T |
 | FR-RSP-012 | The system shall keep amended responses as history (superseded versions with timestamps). | S | T |
 | FR-RSP-013 | The system shall notify the patient when a positive response is amended to negative, and remove it from the selectable list. | S | T |
+| FR-RSP-014 | The system shall show staff a typed name marked as typed by the patient and not in the catalogue, and accept for it exactly one of: a catalogue product that the staff member chooses and that is not controlled, with a quantity; "we have it, but it is not in the list", without a reservation; `UNAVAILABLE`; "cannot be asked for here", which closes the line for every pharmacy. The patient shall accept the chosen product explicitly before reserving it. | M | T |
 | FR-RSP-020 | The system shall show the patient live updates of positive responses without a manual refresh (push or polling ≤ 5 s). | M | T |
 | FR-RSP-021 | The system shall show per pharmacy: trade name, address, distance from cell centre, open-now status and closing time, public phone number, map link, per-line status, alternative product details including prescription status, and price if shared. | M | D |
 | FR-RSP-022 | The system shall sort positive responses by number of lines covered (descending), then by distance (ascending). | M | T |
@@ -1020,7 +1023,7 @@ Domain requirements come from the application domain of community pharmacy pract
 | DR-01 | Only pharmacies holding a valid pharmacy licence, with a responsible pharmacist registered with the pharmacists' syndicate, shall participate. Verification evidence shall be checked by a human administrator before activation. **(TBC: exact licence fields and issuing authorities in Sulaymaniyah governorate.)** | Legal practice of pharmacy | M | I, T |
 | DR-02 | The system shall not sell, order, dispense or arrange delivery of medicines. It conveys availability information and records a pharmacy's voluntary hold. Every sale and dispensing happens in person at the pharmacy under the pharmacist's professional responsibility. | Keeps the system outside regulated online sale | M | I |
 | DR-03 | A reservation shall not waive any prescription requirement. Prescription-only (Rx) products shall be labelled as such to patients, and the patient shall be told that a valid prescription must be presented at pickup. | Dispensing law; patient safety | M | T |
-| DR-04 | Narcotic, psychotropic and other controlled medicines on the national control schedules shall be excluded from patient requests, alternatives, B2B listings and wanted posts. The controlled list is maintained by administrators from the official schedules. Products that the health authority restricts by instruction without formally scheduling them (for example pregabalin, where restricted) are also flagged controlled, on the advice of pilot pharmacists. **(TBC: source schedule and restriction instructions.)** | Diversion and drug-seeking risk; special legal regimes | M | T |
+| DR-04 | Narcotic, psychotropic and other controlled medicines on the national control schedules shall be excluded from patient requests, typed names, alternatives, B2B listings and wanted posts. The controlled list is maintained by administrators from the official schedules. Products that the health authority restricts by instruction without formally scheduling them (for example pregabalin, where restricted) are also flagged controlled, on the advice of pilot pharmacists. **(TBC: source schedule and restriction instructions.)** | Diversion and drug-seeking risk; special legal regimes | M | T |
 | DR-05 | Pharmacies shall communicate with patients only in reply to an explicit patient request. The system shall provide no promotional push, paid ranking or advertising channel. **(TBC: pharmacy advertising rules.)** | Health-professional advertising restrictions; trust | M | I |
 | DR-06 | An *alternative* offered by a pharmacy shall be a therapeutic equivalent: same active ingredient(s), same strength per ingredient, same dosage form and same route as the requested product. | Patient safety; the system makes no clinical judgement | M | T |
 | DR-06b | Products flagged *narrow therapeutic index / no brand switching* (e.g., certain antiepileptics, levothyroxine, warfarin, ciclosporin — the list is clinician-maintained) shall show a warning on any alternative, advising the patient to consult the prescriber or pharmacist before switching brands. | Brand switching can be clinically significant for these drugs | S | T |
@@ -1030,7 +1033,7 @@ Domain requirements come from the application domain of community pharmacy pract
 | DR-10 | For every completed B2B transfer, the system shall retain the product, batch number, expiry, quantity and the two pharmacies, so that a later batch recall can reach the buyer (FR-ADM-041). Invoicing and legal compliance of the transfer remain the parties' responsibility. **(TBC: whether inter-pharmacy transfer of near-expiry stock is permitted and what documentation is required.)** | Traceability; recall effectiveness | S | T |
 | DR-11 | The system shall support the *duty pharmacy* practice: pharmacies assigned to night, holiday or Friday duty can be open outside regular hours, and only open or on-duty pharmacies are notified. | Local practice of rotating out-of-hours duty | M | T |
 | DR-12 | The system shall state that it is not an emergency service and display the configured emergency number before each request is submitted and on the home screen. | Safety; liability | M | T |
-| DR-13 | Medicines shall be identified to the level at which they are dispensed: brand, strength, dosage form and pack. Patients shall also be able to search by generic name, because brands vary across importers. | Brand-dominated, multi-importer market | M | T |
+| DR-13 | Medicines shall be identified to the level at which they are dispensed: brand, strength, dosage form and pack. Patients shall also be able to search by generic name, because brands vary across importers. A typed name (FR-REQ-017) does not identify a medicine: only the product that the pharmacist chooses for it does, and only that can be reserved. | Brand-dominated, multi-importer market | M | T |
 | DR-14 | Prices shall be in Iraqi dinars (IQD) as integers (no fractional units). Where a price is shown, it shall be labelled as indicative and set by the pharmacy. **(TBC: official prices. Medicines in the Kurdistan Region carry an official price sticker. If a legal maximum applies, the system shall not show or accept a higher price, in responses or B2B listings; until this is confirmed, price sharing stays off.)** | Local currency practice; price regulation | S | T |
 | DR-15 | Quantities shall be expressed in whole packs (box, bottle, pen, tube, vial) of the selected product in R1. **(TBD-06: partial packs / strips.)** | Avoids unit-conversion errors | M | T |
 | DR-16 | A patient's medicine need shall be treated as health data (special-category personal data). It shall be minimised, protected (NFR-PRIV) and never linked to the patient's identity in any view available to pharmacies or third parties. | Health privacy | M | I, T |
@@ -1056,6 +1059,7 @@ Dawa gives no medical advice and dispenses nothing (DR-02), but wrong or late in
 | H-08 | Translation error in a warning or product name | Wrong choice or missed warning | NFR-LOC-05 | To be rated |
 | H-09 | Medicines collected from many pharmacies for misuse or resale | Dependence, diversion | DR-04, quotas (FR-ABU-001…005), staff reports (FR-ABU-031), DR-17 | To be rated |
 | H-10 | A cold-chain product is traded after a temperature break (B2B) | Loss of effect | DR-09 | To be rated |
+| H-11 | A typed name is misspelled, stands for another medicine than the pharmacist thinks, or gets a controlled medicine past the filter | Wrong medicine held; misuse | FR-REQ-017 (blocked names, limit `P-68`); FR-RSP-014 (the pharmacist chooses a listed product, the patient accepts it, otherwise no reservation; "cannot be asked for here"); the pharmacist checks at the counter (DR-02, DR-17) | To be rated |
 
 ---
 
@@ -1075,7 +1079,7 @@ An **invariant** is a condition that must hold in every reachable system state. 
 | INV-06 | Time-based limits (`expires_at`, `confirm_by`, `respond_by`, `handover_by`, hold durations) are fixed when the entity or transition is created, from parameter values in force at that moment. Later parameter changes do not alter them, except for parameters explicitly marked *live*. A deadline is extended only by FR-REQ-032, FR-REQ-045 and FR-RES-013. | FR-RES-008, FR-REQ-045, FR-ADM-021 |
 | INV-07 | A response may be amended only while its request is `OPEN`, its broadcast to that pharmacy is not closed, and the line has no active reservation at the responding pharmacy. | FR-RSP-011 |
 | INV-08 | Terminal states are final: requests `EXPIRED`, `CLOSED`, `CANCELLED`; reservations `COLLECTED`, `NOT_DISPENSED`, `EXPIRED`, `LAPSED`, `DECLINED`, `CANCELLED_BY_PATIENT`, `CANCELLED_BY_PHARMACY`; listings `SOLD_OUT`, `WITHDRAWN`, `EXPIRED`; offers `COMPLETED`, `DECLINED`, `LAPSED`, `CANCELLED`, `RESOLVED`; pharmacies `DEACTIVATED`; accounts `DELETED`. (`REJECTED` pharmacies may be resubmitted, see §7.3.6.) | §7.3 |
-| INV-09 | No request line, response alternative, listing or wanted post references a product flagged controlled. | FR-CAT-005, DR-04 |
+| INV-09 | No request line, response, reservation line, listing or wanted post references a product flagged controlled, and no typed name contains a name on the blocked list. | FR-CAT-005, FR-REQ-017, DR-04 |
 | INV-10 | Every `ACTIVE` or `FULLY_COMMITTED` listing has remaining shelf life ≥ `P-14` days. At creation it was ≤ `P-13` days. | FR-B2B-003, FR-B2B-007 |
 | INV-11 | No interface exposes a pharmacy's stock quantity on hand, or the set of pharmacies holding a product, except a request's own positive responses to its own patient (capped at `P-11`) and pseudonymised research exports. | FR-ABU-011, FR-ABU-012 |
 | INV-12 | For every listing, in every state including terminal ones: `listed_qty = available_qty + committed_qty + transferred_qty`, with all three ≥ 0. Here `committed_qty` is the sum of quantities in `ACCEPTED` and `DISPUTED` offers and `transferred_qty` is the sum of transferred quantities in `COMPLETED` and `RESOLVED` offers. | FR-B2B-025, FR-B2B-029, FR-B2B-030, FR-B2B-035 |
@@ -1091,7 +1095,7 @@ An **invariant** is a condition that must hold in every reachable system state. 
 | INV-22 | All persisted timestamps are in UTC. Opening-hour, duty and expiry-date evaluation uses the `Asia/Baghdad` calendar. | OE-05, FR-PHA-017 |
 | INV-23 | All quantities are positive integers in pack units (zero is allowed only for collected/transferred quantities). Prices are non-negative integers in IQD. | FR-CAT-009, DR-14, DR-15 |
 | INV-24 | A pharmacy cannot make an offer on, or answer a wanted post of, its own pharmacy. | FR-B2B-012 |
-| INV-25 | A request's lines (products and quantities) are immutable once the request leaves `DRAFT`. | FR-REQ-001, FR-REQ-010 |
+| INV-25 | A request's lines (products and quantities, or typed names) are immutable once the request leaves `DRAFT`. | FR-REQ-001, FR-REQ-010 |
 | INV-26 | A request's location cell never changes after `OPEN`. Its radius only increases, in steps of `P-02a`, at most `P-02b` times. | FR-REQ-030 |
 | INV-27 | All lines of a reservation belong to the same request, and the reservation belongs to exactly one pharmacy that has a current positive response for each of those lines. | FR-RES-001 |
 | INV-28 | A reservation can be created only at a pharmacy that is open (or on duty), and `VERIFIED`, at the time of creation. | FR-RSP-025 |
@@ -1432,7 +1436,7 @@ Non-functional requirements are classified following Sommerville (product, organ
 |---|---|---|---|
 | NFR-SAF-01 | A hazard log (§6.1) shall be maintained. A pharmacist reviews it and rates every residual risk before the pilot and before each release that changes discovery, alternatives, reservations or the catalogue. No hazard rated unacceptable may be open at a launch gate (§12.5). | M | I |
 | NFR-SAF-02 | A report that the service contributed to harm or nearly did shall be assessed within 24 hours by an author and a pharmacist, and recorded with its outcome. An administrator can withdraw a product from requests immediately. | M | I |
-| NFR-SAF-03 | Every catalogue entry's ingredient, strength, form, route, prescription status, control status and NTI flag shall be checked by a pharmacist before patients can request it. | M | I |
+| NFR-SAF-03 | Every catalogue entry's ingredient, strength, form, route, prescription status, control status and NTI flag shall be checked by a pharmacist before patients can request it. A typed name (FR-REQ-017) is not a catalogue entry; the blocked list that it is compared with shall be checked by a pharmacist in the same way. | M | I |
 | NFR-OPR-01 | Patients and pharmacies shall have a published support contact in Arabic and Kurdish, reachable without signing in, with stated hours and response times (TBD-18). | M | I |
 | NFR-OPR-02 | Each deployed environment shall have a documented monthly cost, a budget alert, and hard spending limits on per-message services (codes) (TBD-17). | M | I |
 | NFR-OPR-03 | When the service cannot process requests normally, patients and staff shall see a status message stating so, served independently of the application back end. | M | T |
@@ -1524,7 +1528,7 @@ erDiagram
 | NOTIFICATION_TARGET | id, pharmacy_id, staff_id (push, personal chat), kind {push, telegram_chat, telegram_group}, endpoint and keys (encrypted), last_confirmed_at, state {active, broken} | FR-NOT-014, FR-NOT-015 |
 | PRODUCT | id, ingredients[(INN, strength, unit)], dosage_form, route, brand, manufacturer, pack_description, pack_size, rx_status, controlled, cold_chain, nti_flag, gtins[], atc, names/synonyms{ar,ckb,en}, status, equivalence_group_id | INV-09 |
 | REQUEST | id, public_ref, patient_id, h3_cell (resolution `P-21`), cell_centre, radius_km, expansions, reopen_count, state, opened_at, expires_at, urgent, note | INV-25, INV-26, INV-29 |
-| REQUEST_LINE | id, request_id, product_id \| equivalence_group_id, quantity, line_state | INV-04, INV-23 |
+| REQUEST_LINE | id, request_id, product_id \| equivalence_group_id \| typed {name, strength, form}, quantity, line_state | INV-04, INV-09, INV-23 |
 | BROADCAST | request_id, pharmacy_id, distance_band, sent_at, ring (0 = initial, 1..n = expansion), answer_until | INV-01, INV-02 (unique request_id + pharmacy_id) |
 | RESPONSE | id, request_line_id, pharmacy_id, status, quantity, alt_product_id, unit_price_iqd, staff_id, channel, responded_at, superseded_by | INV-05, INV-07 |
 | RESERVATION | id, request_id, pharmacy_id, state, pickup_code_mac (HMAC, for lookup), pickup_code_enc (encrypted, for re-display), created_at, confirm_by, confirmed_at, expires_at, ended_at, end_reason | INV-06, INV-15, INV-27, INV-28 |
@@ -1552,6 +1556,7 @@ erDiagram
 |---|---|---|
 | OTP records | 24 h | Deleted |
 | Patient request contents, responses, reservations | `P-19` days (default 90), or earlier under FR-ACC-015 | Patient link removed for good: no per-patient pseudonym is kept; aggregate fields kept. Research exports of a period are made before this happens |
+| Typed medicine names (FR-REQ-017) | `P-69` days (default 30) | Text deleted; the line stays without it |
 | Pharmacy link on responses (which pharmacy answered what) | Until the pilot evaluation ends; long-term limit open (TBD-13) | Pharmacy replaced by a study code in research exports (FR-RSH-011) |
 | Patient account | Until deletion (FR-ACC-022) or 24 months of inactivity | Erased / pseudonymised within `P-18b` days |
 | Device fingerprints (if used) | `P-18c` days | Deleted |
@@ -1677,7 +1682,7 @@ Chapter 1 consolidates RQ1–RQ5 into three sub-questions. The SQ column gives t
 | UC-13 | FR-RSP-020…026, FR-ABU-010…012, FR-NOT-020 | INV-11 |
 | UC-14 | FR-REQ-030…033 | INV-02, INV-26 |
 | UC-15 | FR-REQ-040…045 | INV-08 |
-| UC-16 / UC-17 | FR-RSP-001…013, FR-NOT-004 | INV-03, 05, 07, 20, 21 |
+| UC-16 / UC-17 | FR-RSP-001…014, FR-NOT-004 | INV-03, 05, 07, 20, 21 |
 | UC-18 | FR-ABU-030…031 | — |
 | UC-20 | FR-RES-001…006, FR-RES-012 | INV-04, 05, 15, 27, 28, 29 |
 | UC-21 | FR-RES-007…010, FR-RES-024, FR-NOT-005, FR-NOT-016 | INV-06 |
@@ -1868,6 +1873,8 @@ The B2B module has its own condition at any stage: written confirmation that suc
 | P-65 | Time a staff device may skip the second factor (FR-ACC-010) | 30 | 0–90 | days | Live |
 | P-66 | Reopenings per request after failed holds (FR-REQ-045) | 3 | 0–5 | count | Fixed |
 | P-67 | Repeat interval of an unanswered reservation alert (FR-NOT-016) | 2 | 1–5 | min | Live |
+| P-68 | Typed medicine names per patient per rolling 24 h (FR-REQ-017) | 2 | 0–5 | count | Live |
+| P-69 | Retention of typed medicine names; must stay below `P-19` | 30 | 7–60 | days | Live |
 
 **Cross-parameter constraints** (validated by FR-ADM-020):
 - `P-03` + `P-02b` × `P-03b` ≤ `P-03max`.
@@ -1994,37 +2001,42 @@ Buyer: verified pharmacy · {district} · tier {tier}
 
 **Who decides.** The supervisor has asked the authors to build the prototype or pilot version and to choose its features themselves (2026-12-25). Changes to this list therefore need the agreement of both authors, not the approval of the supervisor. Changes to the research objectives (TBD-15), the ethics approval and the launch gates are not part of that choice.
 
+**What is built now (CR-35).** Both authors decided on 2026-12-26 to build the complete application: every row of F.2 except "Later or optional". A stage says what must work before that launch. It no longer says what may be built. The launch gates (§12.5) stay as they are: they decide when real people may use the system.
+
+**If time runs out,** features are cut in this order: trading between pharmacies, the map, sign-in with phone codes. What the pilot needs must work after every step.
+
 ### F.1 Features by stage
 
 | Feature | Prototype | Pilot (R1-P) | Public launch (R1-L) | Later |
 |---|---|---|---|---|
-| Choosing a medicine | Search in three languages over a fixed list of 40 generic medicines | Search over a pharmacist-checked list of a few hundred products | Full catalogue, "any brand" | Barcode, staff suggestions |
-| Request | One medicine and a quantity (`P-05` = 1), close | Also: cancel, up to five medicines, duplicate a past request | — | Notes, urgent flag |
+| Choosing a medicine | Search in three languages over a fixed list of 40 generic medicines | Search over a pharmacist-checked list of a few hundred products | Full catalogue, "any brand", staff suggestions | Barcode |
+| Request | One medicine and a quantity (`P-05` = 1), close | Also: cancel, up to five medicines, a typed name that is not in the list, duplicate a past request | Notes, urgent flag | — |
 | Who receives it | Every demo pharmacy that is not paused | Every pilot pharmacy that is open, not paused and reachable. **No patient location** | Location cell, radius, expansion, distance bands | — |
-| Pharmacy answer | Available / Not available; correct a wrong answer | Also: partial quantity, alternative brand | Price | Barcode scan |
+| Pharmacy answer | Available / Not available; correct a wrong answer | Also: partial quantity, alternative brand, answers to a typed name | Price | Barcode scan |
 | Patient sees | Live answers with address, opening hours and phone (all invented); a notice and a sound on an open page; when each step happened | The same with real data; the first five by medicines covered, then by time of answer | Sorting by distance | — |
-| Reservation | Reserve, confirm or decline, code, collect, cancel | Also: 10-minute confirmation, 2-hour hold, not dispensed, reopening after a failed hold, reminder | No-show rule, QR code | Extend a hold |
+| Reservation | Reserve, confirm or decline, code, collect, cancel | Also: 10-minute confirmation, 2-hour hold, not dispensed, reopening after a failed hold, reminder | No-show rule, QR code, longer hold, first name at pickup | — |
 | Staff alerts | Notice and sound on an open page, repeated for a reservation; pause | Push alerts with proof of arrival, daily check alert | Digests, mute | Telegram |
 | Sign-in | Role picker | Invitation and passkey for everybody; own devices and keys | Phone codes, passwords with a second step, recovery | — |
 | Pharmacy set-up | Fixed data | Done by the authors; owners manage their own staff | Self-registration, verification queue, owner screens, metrics | Reliability tiers |
-| Administration | — | Invitations and staff on a screen; otherwise reviewed scripts and one status page | Administration screens | Announcements |
+| Administration | — | Invitations and staff on a screen; otherwise reviewed scripts and one status page | Administration screens, announcements | — |
 | Abuse controls | — | Quotas and the cap on visible answers | No-show rule, location quota, review queue | Device limits |
 | Research | — | Consent, event log, export script | Decided after the pilot | Research console |
-| Near-expiry trading (B2B) | — | — | — | All of it |
+| Near-expiry trading (B2B) | — | — | Built, but switched off until the authority confirms it in writing (D-11) | — |
 
 ### F.2 Assignment of every functional requirement
 
-Each requirement appears once, at the first stage that needs it. Later stages include earlier ones. 262 requirements in total.
+Each requirement appears once, at the first stage that needs it. Later stages include earlier ones. 264 requirements in total.
 
 | Stage | Count | Requirements (`FR-<module>-nnn`) |
 |---|---|---|
 | Prototype | 36 | **PHA** 020…023 · **CAT** 010 · **REQ** 001, 002, 004, 012, 020, 024, 040, 041, 044 · **RSP** 001, 002, 004, 011…013, 020, 021, 023 · **RES** 001, 005…009, 011, 017…019 · **NOT** 010, 016, 020 |
-| Pilot, built | 80 | **ACC** 006, 008…010, 013, 019, 020, 024, 025 · **PHA** 005, 017, 030, 032, 036…038 · **CAT** 001, 002, 005, 008, 009, 011, 012, 014 · **REQ** 003, 010, 011, 015, 016, 022, 042, 043, 045 · **RSP** 003, 005, 007, 009, 010, 022, 024…026 · **RES** 002…004, 010, 012, 014, 015, 020…024 · **NOT** 001, 003…005, 011…015, 021, 032 · **ABU** 001…004, 010…012 · **ADM** 008, 021 · **AUD** 001…003 · **RSH** 001…003 |
+| Pilot, built | 82 | **ACC** 006, 008…010, 013, 019, 020, 024, 025 · **PHA** 005, 017, 030, 032, 036…038 · **CAT** 001, 002, 005, 008, 009, 011, 012, 014 · **REQ** 003, 010, 011, 015…017, 022, 042, 043, 045 · **RSP** 003, 005, 007, 009, 010, 014, 022, 024…026 · **RES** 002…004, 010, 012, 014, 015, 020…024 · **NOT** 001, 003…005, 011…015, 021, 032 · **ABU** 001…004, 010…012 · **ADM** 008, 021 · **AUD** 001…003 · **RSH** 001…003 |
 | Pilot, by script or by hand | 50 | **ACC** 014, 021…023 · **PHA** 001…004, 006, 008…010, 015, 016, 018, 033 · **CAT** 003, 004, 006, 007 · **ABU** 021, 030, 031, 033, 034, 040 · **ADM** 002…005, 007, 020, 022, 024, 030, 040, 042, 044 · **AUD** 005, 006 · **RSH** 004, 010…014, 020…023 |
-| Public launch | 43 | **ACC** 001…005, 011, 012, 015…018 · **PHA** 007, 019, 031, 039…041 · **REQ** 005…008, 021, 023, 030…033 · **RSP** 006 · **RES** 016 · **NOT** 022, 030, 031, 033 · **ABU** 005, 020, 032 · **ADM** 001, 006, 023 · **AUD** 004, 007 · **RSH** 015, 030 |
-| Later or optional | 53 | **ACC** 007 · **PHA** 034, 035, 042 · **CAT** 013, 020…022 · **REQ** 013, 014 · **RSP** 008 · **RES** 013 · **NOT** 002, 006…008 · **ABU** 006 · **ADM** 025, 041, 043 · **B2B** 001…012, 020…035, 040…044 |
+| Public launch | 51 | **ACC** 001…005, 007, 011, 012, 015…018 · **PHA** 007, 019, 031, 039…041 · **CAT** 020…022 · **REQ** 005…008, 013, 014, 021, 023, 030…033 · **RSP** 006 · **RES** 013, 016 · **NOT** 022, 030, 031, 033 · **ABU** 005, 020, 032 · **ADM** 001, 006, 023, 025 · **AUD** 004, 007 · **RSH** 015, 030 |
+| Built, switched off until D-11 is met | 35 | **ADM** 041, 043 · **B2B** 001…012, 020…035, 040…044 |
+| Later or optional | 10 | **PHA** 034, 035, 042 · **CAT** 013 · **RSP** 008 · **NOT** 002, 006…008 · **ABU** 006 |
 
-**By script or by hand** means that the result of the requirement must still be achieved in the pilot, but a tested script or a written procedure produces it instead of a screen. Scripts that change data run through the same commands as the application, so the invariants and the audit records still apply, and the other author reviews each run.
+**By script or by hand** means that the result of the requirement must still be achieved in the pilot, but a tested script or a written procedure produces it instead of a screen. Scripts that change data run through the same commands as the application, so the invariants and the audit records still apply, and the other author reviews each run. CR-35 replaces most of these scripts by screens before the pilot; until then the scripts stay.
 
 ### F.3 Reduced forms in the pilot and the prototype
 
