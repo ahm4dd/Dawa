@@ -197,3 +197,6 @@ CREATE TRIGGER invitation_audit AFTER INSERT OR UPDATE OR DELETE ON identity.inv
 --> statement-breakpoint
 CREATE TRIGGER passkey_audit AFTER INSERT OR DELETE ON identity.passkey
   FOR EACH ROW EXECUTE FUNCTION audit.record_change('passkey', 'person', 'algorithm');
+--> statement-breakpoint
+-- They run with the rights of the owner. Another role must not write records or work out codes.
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA audit FROM PUBLIC;

@@ -734,9 +734,9 @@ export const messages = {
     ar: 'إزالة المفتاح',
   },
   'account.removeKeyText': {
-    en: 'You can no longer sign in with this key.',
-    ckb: 'چیتر ناتوانیت بەم کلیلە بچیتە ژوورەوە.',
-    ar: 'لن تتمكن من تسجيل الدخول بهذا المفتاح.',
+    en: 'You can no longer sign in with this key, and all your other devices are signed out.',
+    ckb: 'چیتر ناتوانیت بەم کلیلە بچیتە ژوورەوە، و هەموو ئامێرەکانی ترت دەچنە دەرەوە.',
+    ar: 'لن تتمكن من تسجيل الدخول بهذا المفتاح، وسيتم تسجيل الخروج من كل أجهزتك الأخرى.',
   },
   'account.signOut': {
     en: 'Sign out',

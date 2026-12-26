@@ -10,7 +10,7 @@ import type { Settings } from '@/app/config/settings.js'
 import type { DynamicModule } from '@nestjs/common'
 
 /**
- * Invented pharmacies for every computer that is not in production. Only with `DEMO=on` can
+ * Invented pharmacies, for a computer without real ones. Only with `DEMO=on` can
  * people also use them without a sign-in.
  */
 @Module({})

@@ -32,7 +32,8 @@ Every state transition must produce exactly one audit record in the same transac
 - When time ends a request, the actor is `system`, also if the command of a person was the first to notice it.
 - Triggers refuse every UPDATE, DELETE and TRUNCATE of the records and keys. The application still connects as the owner of the tables, who could remove a trigger. Separate database roles come with the hosting (issue 60).
 - The daily keys are stored without the KEK until there is a place for secrets (issue 60). Sealing, anchors and key destruction belong to the public launch.
-- Searching and exporting is a command on the server, `pnpm audit:search`. It is recorded before the first line is read.
+- Searching and exporting is a command on the server, `pnpm audit:search`. It is recorded before the first line is read. Nobody proves a name to a command, so the record says `operator`, with the account that was named as a detail.
+- Only the owner of the tables may run the audit functions (`REVOKE … FROM PUBLIC`), so a later role cannot write records or work out codes.
 
 **Deletion.** A separate `audit_retention` role may delete records, only through a function that refuses rows younger than `P-18d`, after the chain has been verified and a signed anchor of the new start written.
 

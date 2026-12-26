@@ -28,7 +28,7 @@
 | 0.3.4 | 2026-12-26 | A. E. Tariq | One live stream for all pages of a browser (§11.1, §11.7); §20.1 with notices; CR-31 |
 | 0.4.0 | 2026-12-26 | A. E. Tariq, L. B. Taha | The prototype stage ends; the code moves to the root (ADR-0023) and Phase 1 starts early (§20.1); CR-32 |
 | 0.4.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | The catalogue comes from the national master list, with search and controlled medicines in the database (ADR-0024, §20.1); CR-33 |
-| 0.4.2 | 2026-12-26 | A. E. Tariq | Sign-in and roles with the official NestJS packages (ADR-0025, §7.2, §7.3, §8.2, §8.3, §11.1, §13.6); CR-34. Both authors have to read it before the merge (NFR-ORG-12) |
+| 0.4.2 | 2026-12-26 | A. E. Tariq | Sign-in and roles with the official NestJS packages (ADR-0025, §7.2, §7.3, §8.2, §8.3, §11.1, §13.6); CR-34. A. E. Tariq decided to merge before both authors had read it. L. B. Taha has not confirmed it yet, and both still have to read the code before anybody real uses it (NFR-ORG-12) |
 
 ### How to read this document
 
@@ -2160,14 +2160,14 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 
 | Element | In the prototype | Closed in phase |
 |---|---|---|
-| Identity | A random ID in the browser; the pharmacy is part of the address. So anyone who knows the address of a pharmacy's page can read its pause, although no answer to a patient contains it | 1 |
+| Identity | Closed by invitations, passkeys and roles (ADR-0025). Only the demo still has a random ID in the browser and the pharmacy in the address, and it cannot start in production. There is no way yet to suspend an administrator (FR-ADM-007) or a patient | 1 |
 | Applications | One web application for all roles; one process with no worker | 1 |
 | `Idempotency-Key` (§10.5) | Not used. Buttons are disabled while a call runs, and constraints stop second answers and reservations, but a repeated request is possible | 2 |
 | Audit records (INV-14) | Written by triggers (ADR-0016). The application still owns the tables, so separate database roles are missing (issue 60) | 1 |
 | Pause (FR-PHA-021) | Compared with the clock whenever it is read. Nothing runs when it ends, so an open page has to count down by itself | 2 |
 | Pharmacy details | Columns of `pharmacy.pharmacy` with one interval for every day, filled by the demo. No exceptions. The page works out "open now" by itself, and opening hours do not decide who is asked (INV-01, INV-28) | 1 and 2 |
 | Catalogue (FR-CAT-001, 008) | National master list with search in the database (ADR-0024). Prescription status, cold-chain mark, pack size and most brands are missing, because the source does not have them | 1 |
-| Deadlines | Stored, not acted on | 2 and 3 |
+| Deadlines | Requests end on time. The deadlines of reservations are stored, not acted on (issue 54) | 3 |
 | Pickup code (INV-15) | Stored as plain text; wrong codes are not limited (`P-27`) | 3 |
 
 ### 20.2 What the pilot leaves out of this architecture
@@ -2193,7 +2193,7 @@ Order of work, each item because the next depends on it or because the public ca
 1. **Decide** from the pilot whether to continue (SRS G2-01). Change the design where the pilot showed it wrong.
 2. **Work without the authors:** phone sign-in and recovery (needs the code provider), self-registration, administration screens.
 3. **Work across the whole city:** location cells, radius and expansion, distance bands, map.
-4. **Serve real prescriptions:** several medicines per request, partial quantities, alternatives with their safety warnings.
+4. **Serve real prescriptions:** what the pilot shows is missing from requests with several medicines, partial quantities and alternatives, which CR-32 moved into the pilot.
 5. **Protect at scale:** no-show rule, review queue, retention jobs, audit chain, tracing, load at design volume.
 6. **SRS launch gate 2,** including legal entity, funding, support, standby database and external security test. Then the public launch in Sulaymaniyah.
 7. **Separately, when their conditions are met:** B2B (written confirmation of the authority), Telegram (if pharmacies ask for it), other cities, native apps.
@@ -2271,7 +2271,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 
 ### 21.6 Change requests to the SRS
 
-These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1, CR-29 in SRS v0.4.2, CR-30 in SRS v0.4.3 CR-31 in SRS v0.4.4, CR-32 in SRS v0.5.0, CR-33 in SRS v0.5.1 and CR-34 in SRS v0.5.2 (all 2026-12-26). CR-34 needs the agreement of both authors before it is merged. CR-25, CR-27 and CR-30…CR-32 choose the features of the first version, which the supervisor has left to the authors. Both authors agreed on CR-30, CR-31 and CR-32 on 2026-12-26. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
+These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1, CR-29 in SRS v0.4.2, CR-30 in SRS v0.4.3 CR-31 in SRS v0.4.4, CR-32 in SRS v0.5.0, CR-33 in SRS v0.5.1 and CR-34 in SRS v0.5.2 (all 2026-12-26). CR-34 was merged on the decision of one author; the agreement of the second one is still open. CR-25, CR-27 and CR-30…CR-32 choose the features of the first version, which the supervisor has left to the authors. Both authors agreed on CR-30, CR-31 and CR-32 on 2026-12-26. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
 
 | ID | SRS item | Proposed change | Reason |
 |---|---|---|---|

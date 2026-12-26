@@ -50,6 +50,7 @@ export async function startServer(
       databaseUrl: own?.url,
       dataDir: own?.dataDir,
       webRoot,
+      samplePharmacies: !settings?.production,
       ...(settings ?? { demo: true }),
     }),
   )

@@ -466,12 +466,13 @@ describe('FR-AUD-005 searching', () => {
     const [entry, ...others] = await added(async () => search({ person: patientId, from }))
     expect(others).toEqual([])
     expect(entry).toMatchObject({
-      actor_type: 'admin',
-      actor_id: adminId,
+      // The name was only typed, so the record does not say that this administrator has done it.
+      actor_type: 'operator',
+      actor_id: null,
       channel: 'command',
       action: 'searched',
       entity_id: expect.stringMatching(CODE),
-      after: { from: from.toISOString() },
+      after: { claimedBy: adminId, from: from.toISOString() },
     })
   })
 

@@ -7,6 +7,7 @@ import { AuditLog } from '@/app/audit/audit-log.js'
 import { LiveService } from '@/app/live/live.service.js'
 import { AccountRepository } from '@/modules/identity/application/account.repository.js'
 import { Passkeys } from '@/modules/identity/application/passkeys.js'
+import { Sessions } from '@/modules/identity/application/sessions.js'
 import { Workplaces } from '@/modules/identity/application/workplaces.js'
 import {
   createInvitationCode,
@@ -53,6 +54,7 @@ export class InvitationService {
   constructor(
     private readonly accounts: AccountRepository,
     private readonly passkeys: Passkeys,
+    private readonly sessions: Sessions,
     private readonly workplaces: Workplaces,
     private readonly transactions: Transactions,
     private readonly live: LiveService,
@@ -64,6 +66,7 @@ export class InvitationService {
     assertMayInvite(actor, invitee)
     return this.transactions.run(async () => {
       if (invitee.kind === 'staff') await this.workplaces.assertRoom(invitee)
+      await this.assertMayIssue(actor)
       return this.issue({
         purpose: 'JOIN',
         kind: invitee.kind,
@@ -74,6 +77,20 @@ export class InvitationService {
         issuedBy: actor.accountId,
       })
     })
+  }
+
+  /**
+   * Inside a transaction. Somebody may have signed this person out a moment ago, for example
+   * because of a stolen phone, and has withdrawn everything they had sent out until then.
+   */
+  async assertMayIssue(
+    { accountId, sessionId }: Actor,
+    others: readonly string[] = [],
+  ): Promise<void> {
+    await this.accounts.lockAccounts([accountId, ...others])
+    if (sessionId !== null && !(await this.sessions.peek(sessionId))) {
+      throw new DomainError('signed-out', 'This session has ended')
+    }
   }
 
   /** For the command on the server: it brings in the first administrator, or one who is locked out. */

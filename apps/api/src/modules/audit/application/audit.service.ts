@@ -46,13 +46,18 @@ export class AuditService {
       throw new Error('Give --id together with --entity, and use --person to find people.')
     }
     const accountId = await this.#find(administrator)
-    const conditions = { from: from?.toISOString(), until: until?.toISOString(), ...rest }
+    // Nobody has proved this name with a passkey, so it is a detail and not who has acted.
+    const conditions = {
+      claimedBy: accountId,
+      from: from?.toISOString(),
+      until: until?.toISOString(),
+      ...rest,
+    }
     const given = Object.entries(conditions).flatMap(([name, value]) =>
       value === undefined ? [] : [[name, value] as const],
     )
     await this.context.asOperator(async () =>
       this.transactions.run(async () => {
-        await this.log.actAs({ accountId, kind: 'admin' })
         // Whom the search is about is not one of the details: it may be a patient.
         await this.log.searched(Object.fromEntries(given), person)
       }),

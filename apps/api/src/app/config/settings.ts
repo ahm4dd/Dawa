@@ -21,6 +21,8 @@ const environment = z.object({
   DATABASE_URL: optional,
   /** Anyone can be anyone. Only for invented data. */
   DEMO: z.enum(['on', 'off']).default('off'),
+  /** Three invented pharmacies. A PostgreSQL server may have real ones, so it needs a clear yes. */
+  SAMPLE_PHARMACIES: z.enum(['on', 'off']).optional(),
   PATIENT_ORIGIN: origin.optional(),
   STAFF_ORIGIN: origin.optional(),
   ADMIN_ORIGIN: origin.optional(),
@@ -45,6 +47,7 @@ export class Settings {
   readonly webRoot: string
   readonly demo: boolean
   readonly production: boolean
+  readonly samplePharmacies: boolean
   readonly origins: Origins
   readonly passkeyDomain: string
   readonly trustedProxies: number
@@ -61,6 +64,7 @@ export class Settings {
     this.webRoot = values.webRoot ?? inProject('apps/web/dist')
     this.demo = values.demo ?? false
     this.production = values.production ?? false
+    this.samplePharmacies = values.samplePharmacies ?? this.demo
     this.origins = values.origins ?? { patient: local, staff: local, admin: local }
     this.passkeyDomain = values.passkeyDomain ?? 'localhost'
     this.trustedProxies = values.trustedProxies ?? 0
@@ -93,6 +97,9 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings {
   }
   if (production) {
     if (demo) throw new Error('The demo has no sign-in. It must not run in production.')
+    if (read.SAMPLE_PHARMACIES === 'on') {
+      throw new Error('Invented pharmacies must not be in production: SAMPLE_PHARMACIES.')
+    }
     if (!read.DATABASE_URL) throw new Error('Production needs a PostgreSQL server: DATABASE_URL.')
     if (!origins) throw new Error('Production needs PATIENT_ORIGIN, STAFF_ORIGIN and ADMIN_ORIGIN.')
     if (new Set(Object.values(origins)).size < 3) {
@@ -116,6 +123,9 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings {
         : (read.DATA_DIR ?? inProject(demo ? '.data/database' : '.data/accounts')),
     demo,
     production,
+    samplePharmacies:
+      demo ||
+      (!production && (read.SAMPLE_PHARMACIES ?? (read.DATABASE_URL ? 'off' : 'on')) === 'on'),
     ...(origins && PASSKEY_DOMAIN && { origins, passkeyDomain: PASSKEY_DOMAIN }),
     ...(read.TRUSTED_PROXIES !== undefined && { trustedProxies: read.TRUSTED_PROXIES }),
   })

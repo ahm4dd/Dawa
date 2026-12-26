@@ -19,6 +19,8 @@ export abstract class Sessions {
   abstract end(): Promise<void>
   /** Signs the person out on every device, this one included. */
   abstract endAll(accountId: string): Promise<void>
+  /** Signs the person out everywhere but here. */
+  abstract endOthers(accountId: string, sessionId: string | null): Promise<void>
   /** False if the person has no such session. */
   abstract endOne(accountId: string, sessionId: string): Promise<boolean>
   abstract list(accountId: string): Promise<Place[]>

@@ -8,7 +8,7 @@ import {
   session,
 } from '@dawa/database/identity'
 import { Injectable } from '@nestjs/common'
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 
 import type {
   AccountRepository,
@@ -98,11 +98,17 @@ export class DrizzleAccountRepository implements AccountRepository {
     return revoked.length > 0
   }
 
-  async revokeInvitationsFor(accountId: string): Promise<void> {
+  async revokeInvitationsOf(accountId: string): Promise<void> {
     await this.database.current
       .update(invitation)
       .set({ revokedAt: sql`now()` })
-      .where(and(eq(invitation.accountId, accountId), isNull(usedAt), isNull(revokedAt)))
+      .where(
+        and(
+          or(eq(invitation.accountId, accountId), eq(invitation.issuedBy, accountId)),
+          isNull(usedAt),
+          isNull(revokedAt),
+        ),
+      )
   }
 
   async addAccount({ id, kind, name }: NewAccount): Promise<void> {
@@ -150,11 +156,13 @@ export class DrizzleAccountRepository implements AccountRepository {
     return found.length > 0
   }
 
-  async lockAccount(accountId: string): Promise<void> {
+  async lockAccounts(accountIds: readonly string[]): Promise<void> {
     await this.database.current
       .select({ id: account.id })
       .from(account)
-      .where(eq(account.id, accountId))
+      .where(inArray(account.id, [...accountIds]))
+      // Always in the same order, so that two people never wait for each other.
+      .orderBy(asc(account.id))
       // Weaker than FOR UPDATE: a sign-in that is just storing its session must be able to finish.
       .for('no key update')
   }

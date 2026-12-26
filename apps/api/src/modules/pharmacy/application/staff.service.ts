@@ -60,7 +60,7 @@ export class StaffService {
       await this.staff.end({ accountId, pharmacyId })
       const elsewhere = await this.staff.listWorkplaces(accountId)
       if (elsewhere.length === 0) await this.people.suspend(accountId)
-      await this.people.withdrawInvitationsFor(accountId)
+      await this.people.withdrawInvitationsOf(accountId)
       await this.people.signOut(accountId)
       await this.live.publish([`pharmacy:${pharmacyId}`])
     })

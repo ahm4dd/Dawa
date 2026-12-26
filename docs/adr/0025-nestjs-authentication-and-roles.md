@@ -66,4 +66,13 @@ For the demo: (h) a role picker beside the sign-in; (i) **a separate mode with a
 - Tests on PostgreSQL run a lost device against a sign-in, a joining and a confirmation at the same moment. No session is left.
 - CI refuses the packages outside the adapters, tables of other modules, and dependencies against the direction of the context map. A deliberate violation proves each rule.
 - A test asks every route as every role, at the own pharmacy and at another one.
-- Both authors read the pull request before the merge (NFR-ORG-12).
+- Still open: both authors read the code (NFR-ORG-12). It was merged into `develop` before that; nobody real may use it until they have.
+
+## Rules that a review added
+
+An independent review by an AI tool on 2026-12-26 found gaps, which are closed:
+
+- A lost device or a removal also ends the invitations that this account has sent out. Otherwise a thief could come back with one for 72 hours.
+- An invitation looks again, under a lock on its sender, whether the sender is still signed in.
+- Whoever removes a passkey is signed out on every other device.
+- Invented pharmacies are never written into a PostgreSQL database unless `SAMPLE_PHARMACIES=on` asks for them. Production refuses that setting.
