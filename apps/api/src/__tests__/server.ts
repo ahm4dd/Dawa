@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { Database } from '@dawa/database'
 import pg from 'pg'
 
+import { ActingContext } from '@/app/audit/acting.js'
 import { Settings } from '@/app/config/settings.js'
 import { createApp } from '@/create-app.js'
 
@@ -77,6 +78,12 @@ async function createDatabase(base: string): Promise<Store> {
   url.pathname = `/${name}`
   return { url: url.href, drop: async () => run(`DROP DATABASE ${name} WITH (FORCE)`) }
 }
+
+/** For statements that go around the API: the database wants to know who acts (INV-14). */
+export const bySystem = async <T>(
+  { app, database }: TestServer,
+  work: () => Promise<T>,
+): Promise<T> => app.get(ActingContext).asSystem(async () => database.transaction(work))
 
 /** Reads a live stream the way a browser does. `next()` gives the next event, without its topic. */
 export async function openStream(

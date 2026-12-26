@@ -1,6 +1,8 @@
 import { Database, openDatabase } from '@dawa/database'
 import { Global, Module } from '@nestjs/common'
 
+import { ActingContext } from '@/app/audit/acting.js'
+import { sayWhoActs } from '@/app/audit/audit-log.js'
 import { Settings } from '@/app/config/settings.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
@@ -11,9 +13,16 @@ import type { OnApplicationShutdown } from '@nestjs/common'
   providers: [
     {
       provide: Database,
-      inject: [Settings],
-      useFactory: async (settings: Settings) =>
-        openDatabase({ url: settings.databaseUrl, dataDir: settings.dataDir }),
+      inject: [Settings, ActingContext],
+      useFactory: async (settings: Settings, context: ActingContext) =>
+        openDatabase({
+          url: settings.databaseUrl,
+          dataDir: settings.dataDir,
+          onBegin: async (transaction) => {
+            const acting = context.current()
+            if (acting) await sayWhoActs(transaction, acting)
+          },
+        }),
     },
     {
       provide: Transactions,

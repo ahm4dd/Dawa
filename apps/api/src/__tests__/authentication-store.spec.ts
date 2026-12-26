@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Workplaces } from '@/modules/identity/index.js'
 import { DrizzleAuthenticationStore } from '@/modules/identity/infrastructure/drizzle-authentication-store.js'
 
-import { startServer } from './server.js'
+import { bySystem, startServer } from './server.js'
 
 import type { TestServer } from './server.js'
 import type { PasskeyRecord, SessionRecord } from '@nestjs/authentication'
@@ -51,7 +51,9 @@ class StoreForContract extends DrizzleAuthenticationStore {
   }
   override async savePasskey(record: PasskeyRecord): Promise<void> {
     await this.#know(record.userId)
-    await super.savePasskey({ ...record, userId: toId(record.userId) })
+    await bySystem(server, async () =>
+      super.savePasskey({ ...record, userId: toId(record.userId) }),
+    )
   }
   override async getPasskey(id: string): Promise<PasskeyRecord | undefined> {
     const found = await super.getPasskey(id)
@@ -60,13 +62,15 @@ class StoreForContract extends DrizzleAuthenticationStore {
   override listUserPasskeys = async (user: string): Promise<PasskeyRecord[]> =>
     (await super.listUserPasskeys(toId(user))).map(fromId)
   override deletePasskey = async (id: string, user: string): Promise<boolean> =>
-    super.deletePasskey(id, toId(user))
+    bySystem(server, async () => super.deletePasskey(id, toId(user)))
 
   async #know(user: string): Promise<void> {
-    await server.database.current
-      .insert(account)
-      .values({ id: toId(user), kind: 'staff', name: 'Contract' })
-      .onConflictDoNothing()
+    await bySystem(server, async () =>
+      server.database.current
+        .insert(account)
+        .values({ id: toId(user), kind: 'staff', name: 'Contract' })
+        .onConflictDoNothing(),
+    )
   }
 }
 const toId = (user: string): string => user.replace('user-', '')

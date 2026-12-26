@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { Catch, HttpException, Logger } from '@nestjs/common'
 
+import { ActingContext } from '@/app/audit/acting.js'
 import { DomainError, ERRORS } from '@/shared-kernel/domain-error.js'
 
 import type { Problem } from '@dawa/contracts'
@@ -15,8 +16,11 @@ type Known = Pick<Problem, 'status' | 'code' | 'detail'>
 export class ProblemFilter implements ExceptionFilter {
   readonly #logger = new Logger('Errors')
 
+  constructor(private readonly context: ActingContext) {}
+
   catch(error: unknown, host: ArgumentsHost): void {
-    const instance = `urn:uuid:${randomUUID()}`
+    // The same number as in the audit record, if the request came that far.
+    const instance = `urn:uuid:${this.context.current()?.correlationId ?? randomUUID()}`
     const known = describe(error)
     // The cause of an unexpected error stays in the log and never reaches the browser.
     if (known.status >= 500) this.#logger.error(instance, reason(error))

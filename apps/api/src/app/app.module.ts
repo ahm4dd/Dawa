@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { APP_FILTER } from '@nestjs/core'
 
+import { AuditModule } from '@/modules/audit/index.js'
 import { CatalogueModule } from '@/modules/catalogue/index.js'
 import { DemoModule } from '@/modules/demo/index.js'
 import { DiscoveryModule } from '@/modules/discovery/index.js'
@@ -9,6 +10,7 @@ import { PharmacyModule } from '@/modules/pharmacy/index.js'
 import { ReservationModule } from '@/modules/reservation/index.js'
 
 import { AccessModule } from './access/access.module.js'
+import { AuditLogModule } from './audit/audit.module.js'
 import { SettingsModule } from './config/settings.module.js'
 import { DatabaseModule } from './database/database.module.js'
 import { ProblemFilter } from './errors/problem.filter.js'
@@ -25,6 +27,7 @@ export class AppModule {
       module: AppModule,
       imports: [
         SettingsModule.with(settings),
+        AuditLogModule,
         DatabaseModule,
         // Global guards run in this order: how often, who, and then what they may do.
         LimitsModule,
@@ -35,6 +38,7 @@ export class AppModule {
         PharmacyModule,
         DiscoveryModule,
         ReservationModule,
+        AuditModule,
         // Invented pharmacies, and in the demo invented people. Never in production.
         ...(settings.production ? [] : [DemoModule.with(settings)]),
       ],

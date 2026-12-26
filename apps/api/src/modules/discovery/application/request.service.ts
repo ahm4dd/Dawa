@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
+import { ActingContext } from '@/app/audit/acting.js'
 import { LiveService } from '@/app/live/live.service.js'
 import { CatalogueService } from '@/modules/catalogue/index.js'
 import { RequestRepository } from '@/modules/discovery/application/request.repository.js'
@@ -30,6 +31,7 @@ export class RequestService {
     private readonly directory: PharmacyDirectory,
     private readonly transactions: Transactions,
     private readonly live: LiveService,
+    private readonly context: ActingContext,
   ) {}
 
   /** The patient asks every pharmacy that is not paused for one medicine. */
@@ -74,14 +76,16 @@ export class RequestService {
 
   /** Called by the clock (FR-REQ-042). */
   async endOverdue(): Promise<void> {
-    await this.transactions.run(async () => {
-      for (const { patientId, pharmacyIds } of await this.requests.endOverdue()) {
-        await this.live.publish([
-          `patient:${patientId}`,
-          ...pharmacyIds.map((id) => `pharmacy:${id}` as const),
-        ])
-      }
-    })
+    await this.context.asSystem(async () =>
+      this.transactions.run(async () => {
+        for (const { patientId, pharmacyIds } of await this.requests.endOverdue()) {
+          await this.live.publish([
+            `patient:${patientId}`,
+            ...pharmacyIds.map((id) => `pharmacy:${id}` as const),
+          ])
+        }
+      }),
+    )
   }
 
   async listForPatient(patientId: string): Promise<PatientRequestView[]> {

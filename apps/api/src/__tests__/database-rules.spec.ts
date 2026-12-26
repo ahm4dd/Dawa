@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { memberOf, Patient, sampleData } from './people.js'
-import { startServer } from './server.js'
+import { bySystem, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
 import type { TestServer } from './server.js'
@@ -35,7 +35,7 @@ afterAll(async () => server.stop())
 /** The reason why PostgreSQL refused a statement. */
 async function refused(statement: SQL): Promise<string> {
   try {
-    await server.database.current.execute(statement)
+    await bySystem(server, async () => server.database.current.execute(statement))
   } catch (error) {
     const { cause } = error as { cause: { message: string } }
     return cause.message

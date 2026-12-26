@@ -26,6 +26,14 @@ Every state transition must produce exactly one audit record in the same transac
 
 **Patient pseudonyms.** For patient actors the trigger stores `HMAC(key_of_day, account_id)`, never the account ID. Each day has its own random key, wrapped by the KEK. A job destroys each key `P-19` days after its day. From then on the row cannot be linked to an account, although neither the row nor the chain has changed. Alternatives rejected: one long-lived key (its holder could re-link two years of requests); nulling the actor after `P-19` days (breaks append-only storage and the hash chain).
 
+**As built for the pilot (2026-12-26, issue 58).** The triggers, the context and the daily codes of patients exist. Details that were open before:
+
+- A patient has two codes on each day: one for the account (joining, signing in, passkeys) and one for requests and reservations. The account keeps the exact time when it was made, and this time finds the record of joining. With one code, that record would lead on to the requests of the same day, also after the key is destroyed.
+- When time ends a request, the actor is `system`, also if the command of a person was the first to notice it.
+- Triggers refuse every UPDATE, DELETE and TRUNCATE of the records and keys. The application still connects as the owner of the tables, who could remove a trigger. Separate database roles come with the hosting (issue 60).
+- The daily keys are stored without the KEK until there is a place for secrets (issue 60). Sealing, anchors and key destruction belong to the public launch.
+- Searching and exporting is a command on the server, `pnpm audit:search`. It is recorded before the first line is read.
+
 **Deletion.** A separate `audit_retention` role may delete records, only through a function that refuses rows younger than `P-18d`, after the chain has been verified and a signed anchor of the new start written.
 
 ### Consequences
