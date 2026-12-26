@@ -1,6 +1,7 @@
 export * from './demo.ts'
 export * from './live.ts'
 export * from './medicine.ts'
+export * from './pharmacy.ts'
 export * from './problem.ts'
 export * from './request.ts'
 export * from './reservation.ts'

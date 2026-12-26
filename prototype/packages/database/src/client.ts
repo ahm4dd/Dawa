@@ -6,7 +6,7 @@ import * as schema from './schema/index.ts'
 
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 
-const migrationsFolder = fileURLToPath(new URL('../migrations', import.meta.url))
+const newestMigrations = fileURLToPath(new URL('../migrations', import.meta.url))
 
 export type Executor = PgDatabase<PgQueryResultHKT, typeof schema>
 type Handler = (payload: string) => void
@@ -17,6 +17,8 @@ export interface DatabaseOptions {
   readonly url?: string | undefined
   /** Folder of the embedded database. Without it, data live in memory only. */
   readonly dataDir?: string | undefined
+  /** Another folder of migrations. Only the test of an upgrade uses it. */
+  readonly migrationsFolder?: string | undefined
 }
 
 /** What differs between the two databases. */
@@ -60,13 +62,22 @@ export class Database {
 }
 
 /** Opens the database and brings it to the newest migration. */
-export async function openDatabase(options: DatabaseOptions = {}): Promise<Database> {
+export async function openDatabase({
+  url,
+  dataDir,
+  migrationsFolder = newestMigrations,
+}: DatabaseOptions = {}): Promise<Database> {
   return new Database(
-    options.url ? await connectToServer(options.url) : await openEmbedded(options.dataDir),
+    url
+      ? await connectToServer(url, migrationsFolder)
+      : await openEmbedded(dataDir, migrationsFolder),
   )
 }
 
-async function openEmbedded(dataDir?: string): Promise<Connection> {
+async function openEmbedded(
+  dataDir: string | undefined,
+  migrationsFolder: string,
+): Promise<Connection> {
   const [{ PGlite }, { drizzle }, { migrate }] = await Promise.all([
     import('@electric-sql/pglite'),
     import('drizzle-orm/pglite'),
@@ -84,7 +95,7 @@ async function openEmbedded(dataDir?: string): Promise<Connection> {
   }
 }
 
-async function connectToServer(url: string): Promise<Connection> {
+async function connectToServer(url: string, migrationsFolder: string): Promise<Connection> {
   const [{ default: pg }, { drizzle }, { migrate }] = await Promise.all([
     import('pg'),
     import('drizzle-orm/node-postgres'),

@@ -1,10 +1,19 @@
 import { reserveBody } from '@dawa/contracts'
-import { Controller, Get, Post } from '@nestjs/common'
+import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
-import { DemoPatient, JsonBody } from '@/app/http/input.js'
+import { DemoPatient, IdParam, JsonBody } from '@/app/http/input.js'
+import { toPharmacyDetails } from '@/modules/pharmacy/index.js'
 import { ReservationService } from '@/modules/reservation/application/reservation.service.js'
 
-import type { Created, PatientReservation, ReserveBody } from '@dawa/contracts'
+import { ENDED_STATES } from './ended-states.js'
+
+import type {
+  Created,
+  Done,
+  PatientEndedReservation,
+  PatientReservation,
+  ReserveBody,
+} from '@dawa/contracts'
 
 const STATES = {
   PENDING_CONFIRMATION: 'pending',
@@ -30,9 +39,31 @@ export class PatientReservationController {
     return views.map(({ id, requestId, pharmacy, state, pickupCode }) => ({
       id,
       requestId,
-      pharmacy,
+      pharmacy: toPharmacyDetails(pharmacy),
       state: STATES[state],
       pickupCode: state === 'CONFIRMED' ? pickupCode : null,
     }))
+  }
+
+  @Get('ended')
+  async listEnded(@DemoPatient() patientId: string): Promise<PatientEndedReservation[]> {
+    const views = await this.reservations.listEndedForPatient(patientId)
+    return views.map(({ id, requestId, pharmacy, state, endedAt }) => ({
+      id,
+      requestId,
+      pharmacy,
+      state: ENDED_STATES[state],
+      endedAt: endedAt.toISOString(),
+    }))
+  }
+
+  @Post(':reservationId/cancel')
+  @HttpCode(200)
+  async cancel(
+    @DemoPatient() patientId: string,
+    @IdParam('reservationId') reservationId: string,
+  ): Promise<Done> {
+    await this.reservations.cancel(patientId, reservationId)
+    return { done: true }
   }
 }

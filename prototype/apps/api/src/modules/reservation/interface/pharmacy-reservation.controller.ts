@@ -1,10 +1,25 @@
-import { pickupBody } from '@dawa/contracts'
+import { declineBody, pickupBody } from '@dawa/contracts'
 import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
 import { IdParam, JsonBody } from '@/app/http/input.js'
 import { ReservationService } from '@/modules/reservation/application/reservation.service.js'
 
-import type { Done, PharmacyReservation, Pickup, PickupBody } from '@dawa/contracts'
+import { ENDED_STATES } from './ended-states.js'
+
+import type {
+  DeclineBody,
+  Done,
+  PharmacyEndedReservation,
+  PharmacyReservation,
+  Pickup,
+  PickupBody,
+} from '@dawa/contracts'
+
+const REASONS = {
+  'out-of-stock': 'OUT_OF_STOCK',
+  'cannot-hold': 'CANNOT_HOLD',
+  'other': 'OTHER',
+} as const
 
 @Controller('v1/pharmacies/:pharmacyId')
 export class PharmacyReservationController {
@@ -20,6 +35,29 @@ export class PharmacyReservationController {
       state: state === 'CONFIRMED' ? 'confirmed' : 'pending',
       reservedAt: reservedAt.toISOString(),
     }))
+  }
+
+  @Get('reservations/ended')
+  async listEnded(@IdParam('pharmacyId') pharmacyId: string): Promise<PharmacyEndedReservation[]> {
+    const views = await this.reservations.listEndedForPharmacy(pharmacyId)
+    return views.map(({ id, medicine, packs, state, endedAt }) => ({
+      id,
+      medicine,
+      packs,
+      state: ENDED_STATES[state],
+      endedAt: endedAt.toISOString(),
+    }))
+  }
+
+  @Post('reservations/:reservationId/decline')
+  @HttpCode(200)
+  async decline(
+    @IdParam('pharmacyId') pharmacyId: string,
+    @IdParam('reservationId') reservationId: string,
+    @JsonBody(declineBody) body: DeclineBody,
+  ): Promise<Done> {
+    await this.reservations.decline(pharmacyId, reservationId, REASONS[body.reason])
+    return { done: true }
   }
 
   @Post('reservations/:reservationId/confirm')

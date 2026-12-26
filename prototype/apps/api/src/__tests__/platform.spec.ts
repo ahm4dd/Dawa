@@ -67,8 +67,15 @@ describe('platform', () => {
     stream.close()
   })
 
-  it('offers the twelve sample medicines in the shape of the contract', async () => {
+  it('FR-CAT-010 lists forty medicines, each with spellings to search for', async () => {
     const response = await fetch(`${server.url}/v1/medicines`)
-    expect(medicineList.parse(await response.json())).toHaveLength(12)
+    const medicines = medicineList.parse(await response.json())
+    expect(medicines).toHaveLength(40)
+    expect(new Set(medicines.map(({ name }) => name)).size).toBe(40)
+    for (const { spellings } of medicines) {
+      for (const words of [spellings.ckb, spellings.ar]) {
+        expect(words.join('')).toMatch(/^[\p{Script=Arabic}\s]+$/u)
+      }
+    }
   })
 })

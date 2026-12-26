@@ -11,8 +11,12 @@ import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type {
+  DeclineReason,
   NewReservation,
+  Owner,
+  PatientEndedView,
   PatientReservationView,
+  PharmacyEndedView,
   PharmacyReservationView,
 } from '@/modules/reservation/application/reservation.repository.js'
 
@@ -47,6 +51,40 @@ export class ReservationService {
     return this.reservations.listActiveForPharmacy(pharmacyId)
   }
 
+  async listEndedForPatient(patientId: string): Promise<PatientEndedView[]> {
+    return this.reservations.listEndedForPatient(patientId)
+  }
+
+  async listEndedForPharmacy(pharmacyId: string): Promise<PharmacyEndedView[]> {
+    return this.reservations.listEndedForPharmacy(pharmacyId)
+  }
+
+  /** The patient does not want it any more (FR-RES-017). */
+  async cancel(patientId: string, reservationId: string): Promise<void> {
+    await this.transactions.run(async () => {
+      const requestId = await this.#lockRequestOf(reservationId, { patientId })
+      if (!requestId) throw new DomainError('not-found', 'This patient has no such reservation')
+      const pharmacyId = await this.reservations.cancel(patientId, reservationId, new Date())
+      if (!pharmacyId) throw new DomainError('wrong-state', 'This reservation has already ended')
+      await this.requests.openAgain(requestId)
+      await this.#tell(patientId, pharmacyId)
+    })
+  }
+
+  /** The pharmacy cannot hold it, so it no longer offers it either (FR-RES-007, FR-RES-009). */
+  async decline(pharmacyId: string, reservationId: string, reason: DeclineReason): Promise<void> {
+    await this.transactions.run(async () => {
+      const requestId = await this.#lockRequestOf(reservationId, { pharmacyId })
+      const patientId =
+        requestId &&
+        (await this.reservations.decline(pharmacyId, reservationId, reason, new Date()))
+      if (!patientId) throw new DomainError('wrong-state', 'This reservation is not waiting')
+      await this.requests.openAgain(requestId)
+      await this.requests.withdrawOffer(requestId, pharmacyId)
+      await this.#tell(patientId, pharmacyId)
+    })
+  }
+
   /** The pharmacy has put the medicine aside. */
   async confirm(pharmacyId: string, reservationId: string): Promise<void> {
     await this.transactions.run(async () => {
@@ -75,6 +113,13 @@ export class ReservationService {
       if (!patientId) throw new DomainError('code-unknown', 'This code cannot be used here')
       await this.#tell(patientId, pharmacyId)
     })
+  }
+
+  /** The request comes first in the lock order, although we start from its reservation. */
+  async #lockRequestOf(reservationId: string, owner: Owner): Promise<string | undefined> {
+    const requestId = await this.reservations.requestOf(reservationId, owner)
+    if (requestId) await this.requests.lock(requestId)
+    return requestId
   }
 
   async #createWithFreeCode(input: Omit<NewReservation, 'pickupCode'>): Promise<string> {

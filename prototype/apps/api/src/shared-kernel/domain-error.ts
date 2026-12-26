@@ -5,6 +5,7 @@ export const ERRORS = {
   'code-unknown': 404,
   'already-answered': 409,
   'already-reserved': 409,
+  'no-pharmacy-available': 409,
   'not-offered': 409,
   'wrong-state': 409,
 } as const

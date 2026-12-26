@@ -8,7 +8,14 @@ export const medicine = z.object({
   strength: z.string(),
   form: medicineForm,
 })
-export const medicineList = z.array(medicine)
+
+/** The list also says how people write the name, so that they can search for it (FR-CAT-010). */
+export const listedMedicine = medicine.extend({
+  /** Drafts for searching. Never shown. */
+  spellings: z.object({ ckb: z.array(z.string()), ar: z.array(z.string()) }),
+})
+export const medicineList = z.array(listedMedicine)
 
 export type Medicine = z.infer<typeof medicine>
+export type ListedMedicine = z.infer<typeof listedMedicine>
 export type MedicineForm = z.infer<typeof medicineForm>

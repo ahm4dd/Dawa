@@ -1,4 +1,5 @@
 import type { AnswerStatus, RequestState } from '@/modules/discovery/domain/request.js'
+import type { PharmacyCard } from '@/modules/pharmacy/index.js'
 
 export interface AskedMedicine {
   readonly id: string
@@ -23,7 +24,8 @@ export interface PatientRequestView {
   readonly askedAt: Date
   readonly asked: number
   readonly answered: number
-  readonly offers: readonly { readonly id: string; readonly number: number }[]
+  readonly offers: readonly PharmacyCard[]
+  readonly closed: boolean
 }
 
 export interface BoardEntry {
@@ -32,6 +34,7 @@ export interface BoardEntry {
   readonly packs: number
   readonly askedAt: Date
   readonly answer: AnswerStatus | null
+  readonly closed: boolean
 }
 
 export interface AskedLine {
@@ -56,10 +59,21 @@ export abstract class RequestRepository {
   abstract listForPatient(patientId: string, maxOffers: number): Promise<PatientRequestView[]>
   abstract listForPharmacy(pharmacyId: string): Promise<BoardEntry[]>
   abstract findAsked(broadcastId: string, pharmacyId: string): Promise<AskedLine | undefined>
+  /** Like `findAsked`, but locks the request as `lockState` does. */
+  abstract lockAsked(
+    asked: { readonly broadcastId: string } | { readonly requestId: string },
+    pharmacyId: string,
+  ): Promise<AskedLine | undefined>
   /** False if this pharmacy has already answered (INV-05). */
   abstract addAnswer(line: AskedLine, pharmacyId: string, status: AnswerStatus): Promise<boolean>
-  /** Locks the request, so that simultaneous reservations wait for each other. */
-  abstract lockState(requestId: string, patientId: string): Promise<RequestState | undefined>
+  abstract currentAnswer(line: AskedLine, pharmacyId: string): Promise<AnswerStatus | undefined>
+  /** Keeps the old answer as history (FR-RSP-012). */
+  abstract replaceAnswer(line: AskedLine, pharmacyId: string, status: AnswerStatus): Promise<void>
+  /** Locks the request, so that everything that changes it waits in line. */
+  abstract lockState(requestId: string, patientId?: string): Promise<RequestState | undefined>
   abstract offersOf(requestId: string, pharmacyId: string): Promise<Offer[]>
   abstract markSatisfied(requestId: string): Promise<void>
+  abstract markOpenAgain(requestId: string): Promise<void>
+  abstract markClosed(requestId: string): Promise<void>
+  abstract askedPharmacies(requestId: string): Promise<string[]>
 }
