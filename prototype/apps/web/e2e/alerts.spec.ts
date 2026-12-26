@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { atRest, expectContrast, expectToFit, open } from './helpers'
+import { atRest, expectContrast, expectToFit, open, sizesAfterClick } from './helpers'
 
 import type { Locator, Page } from '@playwright/test'
 
@@ -160,21 +160,12 @@ test('a menu shrinks into its button until nothing is left', async ({ browser })
   const page = await open(browser, '/patient/settings', 'en')
   await page.getByRole('button', { name: 'Language: English' }).click()
   await atRest(page)
-  const widths = await page.evaluate(async () => {
-    const menu = document.querySelector('.menu')
-    if (!menu) return []
-    const seen: number[] = []
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    document.querySelector<HTMLElement>('.menu__button')?.click()
-    while (menu.isConnected && seen.length < 200) {
-      seen.push(menu.getBoundingClientRect().width)
-      await new Promise(requestAnimationFrame)
-    }
-    return seen
-  })
-  expect(widths.length).toBeGreaterThan(5)
+  const widths = await sizesAfterClick(page, '.menu__button', '.menu', 'width')
+  expect(widths).toHaveLength(7)
   expect(widths).toEqual(widths.toSorted((a, b) => b - a))
-  expect(widths.at(-1)).toBeLessThan((widths[0] ?? 0) * 0.12)
+  expect(widths[0]).toBeGreaterThan(100)
+  expect(widths.at(-1)).toBeLessThan(5)
+  await expect(page.locator('.menu')).toHaveCount(0)
 })
 
 test('several notices form a deck that unfolds, and each can be closed', async ({ browser }) => {
@@ -234,22 +225,7 @@ test('several notices form a deck that unfolds, and each can be closed', async (
 test('the tabs grow into the pack counter and back, as one piece of glass', async ({ browser }) => {
   const page = await open(browser, '/patient', 'en')
   const chosen = page.getByRole('radio', { name: 'Metformin' })
-  const sizes = async (selector: string): Promise<{ start: number[]; seen: number[] }> => {
-    const bar = await page.locator('.tabs__pill').boundingBox()
-    const seen = await page.evaluate(async (target) => {
-      const heights: number[] = []
-      document.querySelector<HTMLElement>(target)?.click()
-      for (let count = 0; count < 200; count += 1) {
-        await new Promise(requestAnimationFrame)
-        const dock = document.querySelector('.dock')
-        const isMoving = dock?.getAnimations().some(({ playState }) => playState === 'running')
-        if (dock) heights.push(dock.getBoundingClientRect().height)
-        if (heights.length > 0 && !isMoving) break
-      }
-      return heights
-    }, selector)
-    return { start: [bar?.height ?? 0], seen }
-  }
+  const bar = (await page.locator('.tabs__pill').boundingBox())?.height ?? 0
   await chosen.scrollIntoViewIfNeeded()
   await atRest(page)
   const id = await chosen.getAttribute('id')
@@ -262,24 +238,24 @@ test('the tabs grow into the pack counter and back, as one piece of glass', asyn
       return animate.apply(this, how)
     }
   })
-  const { start, seen } = await sizes(`#${id}`)
+  const grown = await sizesAfterClick(page, `#${id}`, '.dock', 'height')
   // Only the glass changes. The list stays where it is.
   expect(await page.evaluate(() => (globalThis as unknown as { moved: string[] }).moved)).toEqual([
     'glass dock',
   ])
-  const [bar = 0] = start
-  expect(seen.length).toBeGreaterThan(5)
-  expect(seen[0]).toBeLessThan(bar * 1.6)
-  expect(seen.at(-1)).toBeGreaterThan(bar * 2.4)
+  expect(grown).toHaveLength(7)
+  expect(grown[0]).toBeCloseTo(bar, 0)
+  expect(grown.at(-1)).toBeGreaterThan(bar * 2.4)
   await atRest(page)
   await expect(page.locator('.tabs__tab').first()).toBeHidden()
   // What was chosen is not covered by what has grown.
   const [row, dock] = await Promise.all([chosen.boundingBox(), page.locator('.dock').boundingBox()])
   expect((row?.y ?? 0) + (row?.height ?? 0)).toBeLessThanOrEqual(dock?.y ?? 0)
 
-  const back = await sizes('.dock .round--plain')
-  expect(back.seen).toEqual(back.seen.toSorted((a, b) => b - a))
-  expect(back.seen.at(-1)).toBeLessThan(bar * 1.2)
+  const back = await sizesAfterClick(page, '.dock .round--plain', '.dock', 'height')
+  expect(back).toHaveLength(7)
+  expect(back).toEqual(back.toSorted((a, b) => b - a))
+  expect(back.at(-1)).toBeCloseTo(bar, 0)
   await expect(page.locator('.dock')).toHaveCount(0)
   await expect(page.locator('.tabs__tab').first()).toBeVisible()
   await expect(chosen).toBeFocused()

@@ -37,6 +37,39 @@ export async function atRest(page: Page): Promise<void> {
   })
 }
 
+/**
+ * Clicks, and returns the size of what moves then, at exact moments from start to end.
+ * Counting drawn pictures instead would depend on the speed of the computer.
+ */
+export async function sizesAfterClick(
+  page: Page,
+  click: string,
+  moving: string,
+  side: 'width' | 'height',
+): Promise<number[]> {
+  return page.evaluate(
+    async ([button, target, measured]) => {
+      document.querySelector<HTMLElement>(button)?.click()
+      for (let count = 0; count < 120; count += 1) {
+        await new Promise(requestAnimationFrame)
+        const element = document.querySelector(target)
+        const movement = element?.getAnimations().find(({ playState }) => playState === 'running')
+        if (!element || !movement) continue
+        movement.pause()
+        const end = Number(movement.effect?.getComputedTiming().endTime)
+        const sizes = [0, 0.2, 0.4, 0.6, 0.8, 0.9, 0.99].map((part) => {
+          movement.currentTime = end * part
+          return element.getBoundingClientRect()[measured]
+        })
+        movement.play()
+        return sizes
+      }
+      return []
+    },
+    [click, moving, side] as const,
+  )
+}
+
 /** While a menu grows, its items move away from under a click. */
 export async function menuAtRest(page: Page): Promise<void> {
   await expect(page.getByRole('menu')).toBeVisible()
@@ -63,14 +96,14 @@ export async function expectToFit(page: Page): Promise<void> {
       if (label.scrollWidth > label.clientWidth) found.push(`shortened: ${label.textContent}`)
     }
 
+    // What floats lies on the content on purpose, wherever the page has been scrolled to.
+    const isFloating = (element: Element): boolean =>
+      element.closest('.tabs, .dock, .running, .toast, .alerts, .sheet, .menu, .finder') !== null
     const pieces: { text: string; box: DOMRect; parent: Element }[] = []
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     while (walker.nextNode()) {
       const { data = '', parentElement: parent } = walker.currentNode as Text
       if (!parent || parent.closest('script, style, .sr, .mantine-VisuallyHidden-root')) continue
-      // What floats lies on the content on purpose.
-      const isFloating =
-        parent.closest('.tabs, .dock, .running, .toast, .alerts, .sheet, .menu, .finder') !== null
       const range = document.createRange()
       for (const { 0: word, index } of data.matchAll(/\S+/gu)) {
         range.setStart(walker.currentNode, index)
@@ -80,11 +113,11 @@ export async function expectToFit(page: Page): Promise<void> {
       }
       range.selectNodeContents(walker.currentNode)
       const box = range.getBoundingClientRect()
-      if (box.width > 0 && !isFloating) pieces.push({ text: data, box, parent })
+      if (box.width > 0 && !isFloating(parent)) pieces.push({ text: data, box, parent })
     }
     // Pictures and signs count too: the fault was a green square on top of its own label.
     for (const mark of document.querySelectorAll('.page .icon, .page .picture, .page .mark')) {
-      if (mark.closest('.dock')) continue
+      if (isFloating(mark)) continue
       pieces.push({
         text: `<${mark.classList[0]}>`,
         box: mark.getBoundingClientRect(),
