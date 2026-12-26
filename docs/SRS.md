@@ -27,7 +27,7 @@
 | 0.4.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | Development process matched to the repository (CR-28): merge without the second approval in NFR-ORG-03, more commit scopes and checks in CI only in NFR-ORG-04 |
 | 0.4.2 | 2026-12-26 | A. E. Tariq, L. B. Taha | Prototype scope as the authors confirmed it (CR-29): closing and cancelling a request (FR-REQ-040) moves to the pilot; reduced forms of the prototype listed in F.3 |
 | 0.4.3 | 2026-12-26 | A. E. Tariq | Larger prototype (CR-30): 14 requirements move from the pilot to the prototype (search, close a request, cancel, decline, change an answer, pause, pharmacy details), with their reduced forms in F.3. Both authors agreed on 2026-12-26 |
-| 0.4.4 | 2026-12-26 | A. E. Tariq | Notices in the prototype (CR-31): FR-NOT-016 and FR-NOT-020 move from the pilot to the prototype, on open pages only, with their reduced forms in F.3; the patient sees when each step of a request happened. Asked for by A. E. Tariq; the agreement of L. B. Taha is still open |
+| 0.4.4 | 2026-12-26 | A. E. Tariq | Notices in the prototype (CR-31): FR-NOT-016 and FR-NOT-020 move from the pilot to the prototype, on open pages only, with their reduced forms in F.3; the patient sees when each step of a request happened. Agreed by both authors |
 
 ### Approval
 
