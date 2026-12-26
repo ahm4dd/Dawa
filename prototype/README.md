@@ -37,8 +37,8 @@ If a phone cannot open the page:
 | 2    | Pharmacies               | The request appears by itself                          | "They see the medicine, not who is asking."     |
 | 3    | Pharmacy 1 and 2         | **Available**, **Not available**                       | "One tap. Nobody has to publish a stock list."  |
 | 4    | Patient                  | **Reserve**                                            | "Only I see who has it."                        |
-| 5    | Pharmacy 1               | **Set aside**                                          | "Now I know it is waiting for me."              |
-| 6    | Patient, then Pharmacy 1 | Read out the code. Type it, **Check**, **Collected**   | "The code works once, only at this pharmacy."   |
+| 5    | Pharmacy 1               | Tab **Reserved**, **Set aside**                        | "Now I know it is waiting for me."              |
+| 6    | Patient, then Pharmacy 1 | Read out the code. **Pickup**, type it, **Collected**  | "The code works once, only at this pharmacy."   |
 
 Press **Reset demo** before the next person.
 
@@ -55,6 +55,10 @@ The prototype does not show that the system is fast on a server, that alerts arr
 ## Correct a translation
 
 All texts are in [`packages/i18n/src/messages.ts`](packages/i18n/src/messages.ts), with the three languages side by side. Change only the text between the quotes and keep the parts in `{braces}`. Then run `pnpm test`. Kurdish and Arabic are drafts until a native speaker and a pharmacist have read them.
+
+## How it looks
+
+It follows the light or dark setting of the device; people can choose under **Settings**. **Fewer effects** there switches off the glass and the movement, for example on an old phone. The rules are in [`docs/standards/design.md`](../docs/standards/design.md).
 
 ## For developers
 

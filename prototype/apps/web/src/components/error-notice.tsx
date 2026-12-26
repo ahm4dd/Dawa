@@ -1,7 +1,7 @@
-import { Alert } from '@mantine/core'
-
 import { ApiError } from '@/lib/api'
 import { useTexts } from '@/lib/i18n'
+
+import { Notice } from './notice'
 
 import type { MessageKey } from '@dawa/i18n'
 import type { ReactNode } from 'react'
@@ -22,8 +22,8 @@ export function ErrorNotice({ error }: { readonly error: Error | null }): ReactN
   if (!error) return null
   const key = error instanceof ApiError ? TEXTS[error.code] : undefined
   return (
-    <Alert color="red" role="alert">
+    <Notice role="alert" kind="problem">
       {t(key ?? 'error.unexpected')}
-    </Alert>
+    </Notice>
   )
 }

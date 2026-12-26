@@ -1,0 +1,164 @@
+// The functions inside `page.evaluate` run in the browser, so they cannot use anything from outside.
+/* oxlint-disable unicorn/consistent-function-scoping */
+import { expect } from '@playwright/test'
+
+import type { Language } from '@dawa/i18n'
+import type { Browser, BrowserContextOptions, Page } from '@playwright/test'
+
+export const SCREENSHOTS = 'test-results/screens'
+
+/** Opens a page as its own person, in one language. */
+export async function open(
+  browser: Browser,
+  path: string,
+  language: Language,
+  options: BrowserContextOptions = {},
+): Promise<Page> {
+  const context = await browser.newContext(options)
+  await context.addInitScript((value) => localStorage.setItem('dawa.language', value), language)
+  const page = await context.newPage()
+  await page.goto(path)
+  return page
+}
+
+/** Waits until every movement that ends has ended. */
+export async function atRest(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(({ effect }) => effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY),
+  )
+}
+
+/** Nothing scrolls sideways, is cut off, lies on something else, or is broken inside a word. */
+export async function expectToFit(page: Page): Promise<void> {
+  const faults = await page.evaluate(() => {
+    const found: string[] = []
+    const { scrollWidth, clientWidth } = document.documentElement
+    if (scrollWidth > clientWidth)
+      found.push(`the page is ${scrollWidth - clientWidth} px too wide`)
+
+    for (const label of document.querySelectorAll('.mantine-Button-label')) {
+      // Kurdish and Arabic letters have marks far below the line.
+      const clipped = getComputedStyle(label).overflowY !== 'visible'
+      const room = (clipped ? label : label.closest('button, a'))?.clientHeight ?? 0
+      if (label.scrollWidth > label.clientWidth || label.scrollHeight > room) {
+        found.push(`cut off: ${label.textContent}`)
+      }
+    }
+    for (const label of document.querySelectorAll('.tabs__label')) {
+      if (label.scrollWidth > label.clientWidth) found.push(`shortened: ${label.textContent}`)
+    }
+
+    const pieces: { text: string; box: DOMRect; parent: Element }[] = []
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) {
+      const { data = '', parentElement: parent } = walker.currentNode as Text
+      if (!parent || parent.closest('script, style, .sr, .mantine-VisuallyHidden-root')) continue
+      // What floats lies on the content on purpose.
+      const isFloating = parent.closest('.tabs, .dock, .running, .toast, .sheet') !== null
+      const range = document.createRange()
+      for (const { 0: word, index } of data.matchAll(/\S+/gu)) {
+        range.setStart(walker.currentNode, index)
+        range.setEnd(walker.currentNode, index + word.length)
+        const tops = new Set([...range.getClientRects()].map(({ top }) => Math.round(top)))
+        if (tops.size > 1) found.push(`broken word: ${word}`)
+      }
+      range.selectNodeContents(walker.currentNode)
+      const box = range.getBoundingClientRect()
+      if (box.width > 0 && !isFloating) pieces.push({ text: data, box, parent })
+    }
+    // Pictures and signs count too: the fault was a green square on top of its own label.
+    for (const mark of document.querySelectorAll('.page .icon, .page .picture, .page .mark')) {
+      if (mark.closest('.dock')) continue
+      pieces.push({
+        text: `<${mark.classList[0]}>`,
+        box: mark.getBoundingClientRect(),
+        parent: mark,
+      })
+    }
+    for (const [index, one] of pieces.entries()) {
+      for (const two of pieces.slice(index + 1)) {
+        if (one.parent.contains(two.parent) || two.parent.contains(one.parent)) continue
+        const x = Math.min(one.box.right, two.box.right) - Math.max(one.box.left, two.box.left)
+        const y = Math.min(one.box.bottom, two.box.bottom) - Math.max(one.box.top, two.box.top)
+        // Line boxes are higher than letters, so neighbouring lines may touch a little.
+        if (x > 2 && y > 6) found.push(`overlap: ${one.text} / ${two.text}`)
+      }
+    }
+    return found
+  })
+  expect(faults).toEqual([])
+}
+
+/** Every visible text is readable against the pixels that are really behind it (NFR-ACC-01). */
+export async function expectContrast(page: Page): Promise<void> {
+  await atRest(page)
+  const texts = await page.evaluate(() => {
+    const found = []
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) {
+      const { data = '', parentElement: parent } = walker.currentNode as Text
+      if (!data.trim() || !parent || parent.closest('script, style, :disabled')) continue
+      const range = document.createRange()
+      range.selectNodeContents(walker.currentNode)
+      const { x, y, width, height, top, bottom } = range.getBoundingClientRect()
+      if (width < 3 || height < 3 || top < 0 || bottom > innerHeight) continue
+      // Text of the page that passes behind a floating control is not read there.
+      const isOnTop = [0.02, 0.5, 0.98].every((part) => {
+        const there = document.elementFromPoint(x + width / 2, y + height * part)
+        return there !== null && (there.contains(parent) || parent.contains(there))
+      })
+      if (!isOnTop) continue
+      const { color, fontSize, fontWeight } = getComputedStyle(parent)
+      const size = Number(fontSize.replace('px', ''))
+      const isLarge = size >= 24 || (size >= 18.66 && Number(fontWeight) >= 700)
+      found.push({ text: data.trim(), x, y, width, height, color, least: isLarge ? 3 : 4.5 })
+    }
+    return found
+  })
+  const photograph = async (style = ''): Promise<string> =>
+    (await page.screenshot({ scale: 'css', animations: 'disabled', style })).toString('base64')
+  const shown = await photograph()
+  const hidden = await photograph('* { color: transparent !important }')
+  const faults = await page.evaluate(
+    async ([found, before, after]) => {
+      const load = async (picture: string): Promise<OffscreenCanvasRenderingContext2D> => {
+        const bytes = Uint8Array.from(atob(picture), (each) => each.codePointAt(0) ?? 0)
+        const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+        const context = new OffscreenCanvas(image.width, image.height).getContext('2d')
+        if (!context) throw new Error('no canvas')
+        context.drawImage(image, 0, 0)
+        return context
+      }
+      const light = (rgb: readonly number[]): number => {
+        const [red = 0, green = 0, blue = 0] = rgb.map((value) => {
+          const part = value / 255
+          return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+      }
+      const [withText, without] = await Promise.all([load(before), load(after)])
+      return found.flatMap(({ text, x, y, width, height, color, least }) => {
+        const letters = withText.getImageData(x, y, width, height).data
+        const behind = without.getImageData(x, y, width, height).data
+        const ink = (color.match(/[\d.]+/gu) ?? []).slice(0, 3).map(Number)
+        const far = (one: readonly number[], two: readonly number[]): number =>
+          one.reduce((sum, value, index) => sum + Math.abs(value - (two[index] ?? 0)), 0)
+        const ratios: number[] = []
+        for (let at = 0; at < letters.length; at += 4) {
+          const letter = [...letters.subarray(at, at + 3)]
+          const ground = [...behind.subarray(at, at + 3)]
+          // Only the inside of the letters: there the text colour is really visible.
+          if (far(letter, ink) > 90) continue
+          const [low = 0, high = 0] = [light(ink), light(ground)].toSorted((a, b) => a - b)
+          ratios.push((high + 0.05) / (low + 0.05))
+        }
+        const worst = ratios.toSorted((a, b) => a - b)[Math.floor(ratios.length * 0.03)] ?? 99
+        return worst < least ? [`${text}: ${worst.toFixed(1)}`] : []
+      })
+    },
+    [texts, shown, hidden] as const,
+  )
+  expect(faults, 'texts with too little contrast').toEqual([])
+}

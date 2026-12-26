@@ -1,0 +1,113 @@
+/* Two themes with the same names. Content is solid; only what floats above it is glass. */
+:root {
+  --gutter: 20px;
+  --bar: 66px;
+  --edge: max(14px, env(safe-area-inset-bottom, 0px));
+  --keyboard: 0px;
+  /* Springs: the first settles softly, the second swings a little past its end. */
+  --soft: linear(
+    0,
+    0.013,
+    0.05 4%,
+    0.186,
+    0.352 12.2%,
+    0.692 22.5%,
+    0.834,
+    0.93 35.2%,
+    0.978 41.8%,
+    1.003 49.6%,
+    1.008 57.4%,
+    1
+  );
+  --spring: linear(
+    0,
+    0.009,
+    0.037 2.6%,
+    0.153 5.6%,
+    0.74 16%,
+    0.936 20.6%,
+    1.05 25.7%,
+    1.084 30.6%,
+    1.079 36%,
+    1.012 49.7%,
+    0.993 58.6%,
+    1
+  );
+}
+
+:root[data-mantine-color-scheme='light'] {
+  --ground: #e9edec;
+  --paper: #ffffff;
+  --well: #eef2f1;
+  --ink: #0d1513;
+  --ink-soft: #4f5c58;
+  --line: rgb(13 21 19 / 0.09);
+  --accent: #067a48;
+  --on-accent: #ffffff;
+  --accent-soft: #dcf4e7;
+  /* The accent as a sign on glass, where any colour may be behind. */
+  --accent-on-glass: #045c37;
+  --tone: saturate(1.9);
+  --danger: #ad2318;
+  --danger-soft: #fdebe8;
+  --glass: rgb(252 254 254 / 0.38);
+  --glass-solid: #f8fafa;
+  --drop: rgb(13 21 19 / 0.09);
+  --rim: rgb(255 255 255 / 0.95);
+  --rim-low: rgb(255 255 255 / 0.35);
+  --glass-edge: rgb(13 21 19 / 0.1);
+  --glass-shadow: 0 10px 30px -8px rgb(13 21 19 / 0.28), 0 2px 6px rgb(13 21 19 / 0.08);
+  --shade: rgb(13 21 19 / 0.28);
+  --mantine-color-dimmed: var(--ink-soft);
+  --mantine-color-error: var(--danger);
+}
+
+:root[data-mantine-color-scheme='dark'] {
+  --ground: #0a0c0d;
+  --paper: #171b1c;
+  --well: #242a2b;
+  --ink: #f2f5f4;
+  --ink-soft: #a9b5b1;
+  --line: rgb(242 245 244 / 0.09);
+  --accent: #3ddc8e;
+  --on-accent: #0d1513;
+  --accent-soft: #14352a;
+  --accent-on-glass: #6cebae;
+  --tone: saturate(1.6) brightness(0.5);
+  --danger: #ffa79c;
+  --danger-soft: #3a1b18;
+  --glass: rgb(38 44 46 / 0.62);
+  --glass-solid: #23292b;
+  --drop: rgb(242 245 244 / 0.13);
+  --rim: rgb(255 255 255 / 0.5);
+  --rim-low: rgb(255 255 255 / 0.06);
+  --glass-edge: rgb(0 0 0 / 0.5);
+  --glass-shadow: 0 12px 34px -8px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.4);
+  --shade: rgb(0 0 0 / 0.55);
+  --mantine-color-dimmed: var(--ink-soft);
+  --mantine-color-error: var(--danger);
+}
+
+:root[data-mantine-color-scheme] {
+  --mantine-color-body: var(--ground);
+  --mantine-color-text: var(--ink);
+  --mantine-color-placeholder: var(--ink-soft);
+}
+
+html {
+  background: var(--ground);
+  scroll-padding-block: 24px calc(var(--bar) + 60px);
+}
+
+body {
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--ground);
+  font-variant-numeric: lining-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent) !important;
+  outline-offset: 2px;
+}
