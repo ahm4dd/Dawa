@@ -8,16 +8,13 @@ import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
-import type {
-  KnownPharmacy,
-  PharmacyCard,
-} from '@/modules/pharmacy/application/pharmacy-directory.js'
+import type { KnownPharmacy, OpenCard } from '@/modules/pharmacy/application/pharmacy-directory.js'
 import type { Participation, StateReason } from '@/modules/pharmacy/domain/licence.js'
 import type { Pause } from '@/modules/pharmacy/domain/pause.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
 export interface PharmacyProfileView {
-  readonly card: PharmacyCard
+  readonly card: OpenCard
   /** Null when it is not paused. `until` is null when somebody has to resume. */
   readonly pause: { readonly until: Date | null } | null
   readonly participation: Participation
@@ -43,8 +40,9 @@ export class PharmacyService {
     const found = await this.directory.find(pharmacyId)
     if (!found) throw unknownPharmacy()
     const { standing, licenceExpiresOn } = found
+    const openings = await this.directory.openings([pharmacyId])
     return {
-      card: found,
+      card: { ...found, openings: openings.get(pharmacyId) ?? [] },
       participation: participationOf(standing),
       reason: standing.reason,
       licenceEndsOn: endsSoon(standing) ? licenceExpiresOn : null,

@@ -35,6 +35,7 @@ const current = isNull(response.supersededAt)
 const stateNow = sql<RequestState>`discovery.state_now("request")`
 const inTime = sql<boolean>`${broadcast.answerUntil} > now()`
 const WITH_TIME = ['OPEN', 'SATISFIED'] as const
+const NOT_OVER = [...WITH_TIME, 'HOLDING'] as const
 
 @Injectable()
 export class DrizzleRequestRepository implements RequestRepository {
@@ -296,7 +297,7 @@ export class DrizzleRequestRepository implements RequestRepository {
       .selectDistinct({ patientId: request.patientId })
       .from(request)
       .innerJoin(broadcast, eq(broadcast.requestId, request.id))
-      .where(and(eq(broadcast.pharmacyId, pharmacyId), eq(request.state, 'OPEN')))
+      .where(and(eq(broadcast.pharmacyId, pharmacyId), inArray(request.state, NOT_OVER)))
     return rows.map(({ patientId }) => patientId)
   }
 

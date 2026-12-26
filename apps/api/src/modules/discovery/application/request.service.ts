@@ -21,6 +21,7 @@ import type {
   PatientRequestView,
 } from '@/modules/discovery/application/request.repository.js'
 import type { AnswerStatus, RequestState } from '@/modules/discovery/domain/request.js'
+import type { OpenCard } from '@/modules/pharmacy/index.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
 @Injectable()
@@ -34,7 +35,7 @@ export class RequestService {
     private readonly context: ActingContext,
   ) {}
 
-  /** The patient asks every pharmacy that takes part and is not paused for one medicine. */
+  /** The patient asks every pharmacy that takes part, is open and is not paused for one medicine. */
   async ask(patientId: string, medicineId: string, packs: number): Promise<string> {
     return this.transactions.run(async () => {
       if (!(await this.catalogue.isOffered(medicineId))) {
@@ -88,8 +89,18 @@ export class RequestService {
     )
   }
 
-  async listForPatient(patientId: string): Promise<PatientRequestView[]> {
-    return this.requests.listForPatient(patientId, MAX_VISIBLE_OFFERS)
+  async listForPatient(patientId: string): Promise<PatientRequestView<OpenCard>[]> {
+    const views = await this.requests.listForPatient(patientId, MAX_VISIBLE_OFFERS)
+    const openings = await this.directory.openings(
+      views.flatMap(({ offers }) => offers.map(({ pharmacy }) => pharmacy.id)),
+    )
+    return views.map((view) => ({
+      ...view,
+      offers: view.offers.map(({ pharmacy, answeredAt }) => ({
+        pharmacy: { ...pharmacy, openings: openings.get(pharmacy.id) ?? [] },
+        answeredAt,
+      })),
+    }))
   }
 
   async listForPharmacy(pharmacyId: string): Promise<BoardEntry[]> {
@@ -136,6 +147,9 @@ export class RequestService {
     if (offers.length === 0 || !(await this.directory.lockActive(pharmacyId))) {
       throw new DomainError('not-offered', 'This pharmacy has not offered the medicine')
     }
+    if (!(await this.directory.isOpen(pharmacyId))) {
+      throw new DomainError('pharmacy-closed', 'This pharmacy is closed now')
+    }
     await this.requests.markSatisfied(requestId)
     return offers
   }
@@ -174,7 +188,7 @@ export class RequestService {
     if (!(await this.requests.reopen(requestId, until))) await this.requests.release(requestId)
   }
 
-  /** For the reservation module: the offers of this pharmacy disappear or come back. */
+  /** For the reservation module: whoever has a request there sees this pharmacy as it is now. */
   async tellWhoAsks(pharmacyId: string): Promise<void> {
     const patients = await this.requests.patientsAskingAt(pharmacyId)
     await this.live.publish(patients.map((patientId) => `patient:${patientId}` as const))

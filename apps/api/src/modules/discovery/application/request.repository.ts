@@ -22,14 +22,14 @@ export interface NewRequest {
   readonly expiresAt: Date
 }
 
-export interface PatientRequestView {
+export interface PatientRequestView<Card = PharmacyCard> {
   readonly id: string
   readonly medicine: AskedMedicine
   readonly packs: number
   readonly askedAt: Date
   readonly asked: number
   readonly answered: number
-  readonly offers: readonly { readonly pharmacy: PharmacyCard; readonly answeredAt: Date }[]
+  readonly offers: readonly { readonly pharmacy: Card; readonly answeredAt: Date }[]
   readonly withdrawn: readonly {
     readonly pharmacy: KnownPharmacy
     readonly answeredAt: Date
@@ -106,7 +106,7 @@ export abstract class RequestRepository {
   abstract reopen(requestId: string, until: Date): Promise<boolean>
   /** The last reservation was collected: nothing is held any more. */
   abstract finish(requestId: string): Promise<void>
-  /** Who has an open request that this pharmacy was asked about. */
+  /** Who has a request that this pharmacy was asked about and that is not over. */
   abstract patientsAskingAt(pharmacyId: string): Promise<string[]>
   /** Ends requests whose time is over, and returns whom to tell. */
   abstract endOverdue(): Promise<EndedRequest[]>

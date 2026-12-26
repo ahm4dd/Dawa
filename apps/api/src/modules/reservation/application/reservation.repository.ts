@@ -26,10 +26,10 @@ export interface NewReservation {
   readonly confirmBy: Date
 }
 
-export interface PatientReservationView {
+export interface PatientReservationView<Card = PharmacyCard> {
   readonly id: string
   readonly requestId: string
-  readonly pharmacy: PharmacyCard
+  readonly pharmacy: Card
   readonly state: LiveState
   readonly pickupCode: string
   readonly reservedAt: Date

@@ -5,6 +5,7 @@ export interface NewPharmacy {
   readonly addressCkb: string
   readonly addressAr: string
   readonly addressEn: string
+  /** The same every day at first. */
   readonly opensAt: string
   readonly closesAt: string
   readonly phone: string

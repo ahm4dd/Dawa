@@ -57,6 +57,13 @@
       "when": 1798311600000,
       "tag": "0007_pharmacy_licences",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798315200000,
+      "tag": "0008_opening_hours",
+      "breakpoints": true
     }
   ]
 }

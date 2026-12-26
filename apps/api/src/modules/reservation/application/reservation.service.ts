@@ -11,7 +11,7 @@ import { DEADLINES, minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
-import type { OpenReservations } from '@/modules/pharmacy/index.js'
+import type { OpenCard, OpenReservations } from '@/modules/pharmacy/index.js'
 import type {
   DeclineReason,
   NewReservation,
@@ -51,8 +51,13 @@ export class ReservationService implements OpenReservations {
     })
   }
 
-  async listForPatient(patientId: string): Promise<PatientReservationView[]> {
-    return this.reservations.listForPatient(patientId)
+  async listForPatient(patientId: string): Promise<PatientReservationView<OpenCard>[]> {
+    const views = await this.reservations.listForPatient(patientId)
+    const openings = await this.directory.openings(views.map(({ pharmacy }) => pharmacy.id))
+    return views.map((view) => ({
+      ...view,
+      pharmacy: { ...view.pharmacy, openings: openings.get(view.pharmacy.id) ?? [] },
+    }))
   }
 
   async listForPharmacy(pharmacyId: string): Promise<PharmacyReservationView[]> {
@@ -144,7 +149,7 @@ export class ReservationService implements OpenReservations {
     return patients.length
   }
 
-  async isBack(pharmacyId: string): Promise<void> {
+  async tellPatients(pharmacyId: string): Promise<void> {
     await this.requests.tellWhoAsks(pharmacyId)
   }
 

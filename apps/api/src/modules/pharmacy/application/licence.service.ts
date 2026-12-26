@@ -9,7 +9,7 @@ import { changeBy, hasLeft } from '@/modules/pharmacy/domain/licence.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
-import { tryOut } from './try-out.js'
+import { asOperator } from './as-operator.js'
 
 import type {
   NewPharmacy,
@@ -88,7 +88,7 @@ export class LicenceService {
         throw new DomainError('wrong-state', 'Somebody else has just changed this pharmacy')
       }
       if (before.state === 'SUSPENDED' && change.state === 'VERIFIED') {
-        await this.reservations.isBack(before.id)
+        await this.reservations.tellPatients(before.id)
       }
       await this.live.publish([`pharmacy:${before.id}`])
       return { changed: true, pharmacy: await this.#find(number), endedReservations }
@@ -134,8 +134,6 @@ export class LicenceService {
   }
 
   async #asOperator<T>(store: boolean, work: () => Promise<T>): Promise<T> {
-    return this.context.asOperator(async () =>
-      store ? this.transactions.run(work) : tryOut(this.transactions, work),
-    )
+    return asOperator(this.context, this.transactions, store, work)
   }
 }

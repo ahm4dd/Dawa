@@ -1,5 +1,10 @@
 import { Database } from '@dawa/database'
-import { pharmacy, pharmacyIsActive, staffMembership } from '@dawa/database/pharmacy'
+import {
+  openingInterval,
+  pharmacy,
+  pharmacyIsActive,
+  staffMembership,
+} from '@dawa/database/pharmacy'
 import { Injectable } from '@nestjs/common'
 import { and, asc, eq, isNull, not, sql } from 'drizzle-orm'
 
@@ -13,6 +18,8 @@ import type { SQL } from 'drizzle-orm'
 
 export const daysLeft = sql<number | null>`${pharmacy.licenceExpiresOn} - pharmacy.today()`
 
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7]
+
 const toColumns = ({ number, authority, expiresOn }: Licence) => ({
   licenceNo: number,
   licenceAuthority: authority,
@@ -23,8 +30,12 @@ const toColumns = ({ number, authority, expiresOn }: Licence) => ({
 export class DrizzleLicenceRepository implements LicenceRepository {
   constructor(private readonly database: Database) {}
 
-  async register({ licence, ...details }: NewPharmacy, decidedBy: string): Promise<number> {
-    const [row] = await this.database.current
+  async register(
+    { licence, opensAt, closesAt, ...details }: NewPharmacy,
+    decidedBy: string,
+  ): Promise<number> {
+    const db = this.database.current
+    const [row] = await db
       .insert(pharmacy)
       .values({
         ...details,
@@ -33,8 +44,11 @@ export class DrizzleLicenceRepository implements LicenceRepository {
         // Two at the same time: the second one is refused, because a number is unique.
         number: sql`(SELECT coalesce(max(p.number), 0) + 1 FROM pharmacy.pharmacy p)`,
       })
-      .returning({ number: pharmacy.number })
+      .returning({ id: pharmacy.id, number: pharmacy.number })
     if (!row) throw new Error('The pharmacy was not stored')
+    await db
+      .insert(openingInterval)
+      .values(WEEKDAYS.map((weekday) => ({ pharmacyId: row.id, weekday, opensAt, closesAt })))
     return row.number
   }
 
