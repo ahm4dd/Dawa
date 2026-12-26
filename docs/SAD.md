@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.4.1 (draft for supervisor review) |
+| Version | 0.4.2 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-26 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.5.1 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.5.2 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -28,6 +28,7 @@
 | 0.3.4 | 2026-12-26 | A. E. Tariq | One live stream for all pages of a browser (§11.1, §11.7); §20.1 with notices; CR-31 |
 | 0.4.0 | 2026-12-26 | A. E. Tariq, L. B. Taha | The prototype stage ends; the code moves to the root (ADR-0023) and Phase 1 starts early (§20.1); CR-32 |
 | 0.4.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | The catalogue comes from the national master list, with search and controlled medicines in the database (ADR-0024, §20.1); CR-33 |
+| 0.4.2 | 2026-12-26 | A. E. Tariq | Sign-in and roles with the official NestJS packages (ADR-0025, §8.2, §8.3, §11.1, §13.6); CR-34. Both authors have to read it before the merge (NFR-ORG-12) |
 
 ### How to read this document
 
@@ -596,7 +597,7 @@ The apps sit behind sign-in, so server-side rendering brings no SEO benefit whil
 | Live updates (ADR-0012) | **Server-Sent Events** | WebSocket; polling | Traffic is one-way (server → client); SSE works over plain HTTP through CDNs and proxies, reconnects automatically, and needs no extra protocol. Clients send commands over normal REST. Polling at ≤ 5 s (FR-RSP-020) would multiply request volume by ~10×. |
 | Sessions (ADR-0009) | **Opaque server-side sessions** in cookies | JWT access + refresh tokens | Immediate revocation (FR-ACC-006, FR-PHA-032, NFR-SEC-10) is trivial with a session table and hard with JWTs; no token in JavaScript reach; no signing-key management. The cost (one indexed lookup per request) is negligible at this scale. R2 native apps use the same opaque tokens in an `Authorization` header. |
 | Location grid (ADR-0010) | **H3 hexagonal cells, snapped in the browser** | Square grid in a local projection; geohash; server-side snapping | Snapping on the client means the server never receives raw coordinates — a stronger guarantee than "received then discarded" (FR-REQ-006, D-06). H3 has equal-area-ish cells with uniform neighbours and mature libraries for browser (`h3-js`) and database (`h3-pg`). Geohash cells are rectangles whose size varies with latitude. |
-| Authentication implementation | **In-house module on vetted primitives** (Argon2id via `@node-rs/argon2`, TOTP via `otplib`, passkeys via `@simplewebauthn/server`, `crypto.randomBytes`) | Keycloak; hosted identity (Auth0, Firebase Auth); auth libraries | Requirements are specific (phone codes and passkeys for patients, blind-indexed phones, staff-linked detection INV-17, pharmacy-scoped roles). A separate identity server is another system to run and secure; hosted identity sends phone numbers to another processor. The risk of "rolling your own auth" is contained by using only standard primitives, following ASVS V6/V7, and requiring review by both authors (NFR-ORG-12). |
+| Authentication implementation (ADR-0025) | **`@nestjs/authentication` and `@nestjs/authorization` behind our own module**; for the public launch also Argon2id via `@node-rs/argon2` and TOTP via `otplib` | `@simplewebauthn/server` with our own sessions; `@nestjs/passport`; Keycloak; hosted identity (Auth0, Firebase Auth); auth libraries | Requirements are specific (phone codes and passkeys for patients, blind-indexed phones, staff-linked detection INV-17, pharmacy-scoped roles). A separate identity server is another system to run and secure; hosted identity sends phone numbers to another processor. Tokens, cookies and WebAuthn come from the packages; accounts, invitations and roles are ours. The risk is contained by exact versions, attack tests, ASVS V6/V7 and a review by both authors (NFR-ORG-12). |
 | Catalogue search | **PostgreSQL `pg_trgm`** on a normalised search key | Elasticsearch / OpenSearch; Meilisearch | 20,000 products (NFR-PERF-03) is small. Trigram similarity on a key normalised per FR-CAT-010 (Arabic and Kurdish letter folding, diacritics stripped) handles typos and mixed scripts. A search engine would be another stateful system. |
 | Maps (ADR-0018) | **MapLibre GL JS** with a self-hosted **PMTiles** extract of OpenStreetMap | Google Maps; Mapbox; hosted OSM tiles | No third party learns which area a patient views (NFR-PRIV-07, TBD-08); no per-load fees; one static file on object storage behind the CDN. OSM attribution displayed (NFR-LEG-02). |
 | Telegram library | **grammY** (API client and update types only) | node-telegram-bot-api; Telegraf; raw HTTP | TypeScript-first, maintained, typed Bot API. Its throttling plugin is *not* used: pacing is done by our own dispatcher because it must be global, prioritised and persistent (ADR-0011). |
@@ -617,7 +618,9 @@ The apps sit behind sign-in, so server-side rendering brings no SEO benefit whil
 | Telegram | grammY (client only) | Latest stable | Bot API calls and types |
 | Password hashing | `@node-rs/argon2` (Argon2id) | Latest stable | NFR-SEC-04 |
 | TOTP | `otplib` | Latest stable | NFR-SEC-13 |
-| Passkeys (WebAuthn) | `@simplewebauthn/server`, `@simplewebauthn/browser` | Latest stable | FR-ACC-010, FR-ACC-016 |
+| Sessions and passkeys (WebAuthn) | `@nestjs/authentication`; in the browser the standard API without a library | Exact version, read before each update (ADR-0025) | FR-ACC-006, FR-ACC-010, FR-ACC-016 |
+| Permissions | `@nestjs/authorization` | Exact version | FR-ACC-013, FF-03 |
+| Limits against guessing | `@nestjs/throttler` | Exact version | NFR-SEC-10 |
 | Web Push | `web-push` | Latest stable | FR-NOT-014 |
 | Images | `sharp` | Latest stable | Re-encode uploads, strip EXIF (FR-B2B-011) |
 | File type detection | `file-type` | Latest stable | Content sniffing (NFR-SEC-12) |
@@ -1177,14 +1180,14 @@ Research exports (FR-RSH-010…014) are written by a worker job into a **separat
 | Pagination | Cursor-based (`?cursor=…&limit=…`), opaque cursors |
 | Time | ISO 8601 UTC with `Z` (IF-COM-01) |
 | Rate limits | `429` with `Retry-After`; `RateLimit` headers per the IETF draft |
-| Live updates | `GET /v1/streams?topic=…` (SSE, §11.7), with one `topic` for each patient or pharmacy; from the pilot on, the server checks each topic against the session |
+| Live updates | `GET /v1/streams` (SSE, §11.7). The server chooses the topics from the session: the own patient or the own pharmacies. The stream ends with the session |
 | Same-origin | Each web app calls `/api/*` on its own origin; Cloudflare routes it to the API. No CORS is needed, cookies stay host-only, and CSRF is simpler (§13.6) |
 
 Main resources (illustrative):
 
 | Resource | Operations | Actor |
 |---|---|---|
-| `/v1/auth/otp`, `/v1/auth/otp/verify`, `/v1/auth/staff/login`, `/v1/auth/totp`, `/v1/auth/passkeys`, `/v1/auth/recovery`, `/v1/sessions` | sign-in, sign-out, list/revoke sessions | All |
+| `/v1/session`, `/v1/join`, `/v1/account/*` (pilot, §13.6); `/v1/auth/otp`, `/v1/auth/otp/verify`, `/v1/auth/staff/login`, `/v1/auth/totp`, `/v1/auth/passkeys`, `/v1/auth/recovery`, `/v1/sessions` | sign-in, sign-out, list/revoke sessions | All |
 | `/v1/catalogue/search`, `/v1/catalogue/products/{id}` | search, detail | All signed-in |
 | `/v1/requests`, `/{id}/submit`, `/{id}/expand`, `/{id}/close`, `/{id}/cancel`, `/{id}/responses` | create draft, transitions, live responses | Patient (own) |
 | `/v1/reservations`, `/{id}/cancel` | create, cancel, view | Patient (own) |
@@ -1526,6 +1529,16 @@ Abuse cases describe misuse by people who are *allowed* to use the system. They 
 - **Tests**: a generator produces one positive and one negative test per matrix cell and role, covering the automated half of NFR-SEC-15.
 
 PostgreSQL row-level security was considered as an extra layer and **deferred**: with pooled connections it requires setting the actor per transaction (`SET LOCAL`) — which the audit trigger already does, so the path is open — but the policies would duplicate the application rules and double the testing effort for R1. It is listed as a hardening step for R2 (§19).
+
+**In the pilot (ADR-0025).** Everybody joins with a personal invitation and signs in with a passkey; phone codes, passwords and TOTP belong to the public launch. An administrator and the owner of a pharmacy can end a member's access or replace a lost device, which ends the old passkeys and sessions at once. Whoever is removed also loses the open live streams.
+
+| Resource in the pilot | Who |
+|---|---|
+| `/v1/session`, `/end`, `/end-everywhere`, `/confirm` | Everybody who is signed in; signing in is public |
+| `/v1/join`, `/look-up`, `/options` | Whoever has an invitation code |
+| `/v1/account/places`, `/v1/account/passkeys` | Everybody, only the own ones |
+| `/v1/invitations`, `/v1/administrators`, `/v1/pharmacies` | Administrator |
+| `/v1/pharmacies/{id}/staff`, `/invitations`, `/{accountId}/role`, `/remove`, `/new-device` | Owner of that pharmacy, administrator |
 
 ### 13.7 Cryptography and key management
 
@@ -2256,7 +2269,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 
 ### 21.6 Change requests to the SRS
 
-These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1, CR-29 in SRS v0.4.2, CR-30 in SRS v0.4.3 CR-31 in SRS v0.4.4 and CR-32 in SRS v0.5.0 (all 2026-12-26). CR-25, CR-27 and CR-30…CR-32 choose the features of the first version, which the supervisor has left to the authors. Both authors agreed on CR-30, CR-31 and CR-32 on 2026-12-26. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
+These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1, CR-29 in SRS v0.4.2, CR-30 in SRS v0.4.3 CR-31 in SRS v0.4.4, CR-32 in SRS v0.5.0, CR-33 in SRS v0.5.1 and CR-34 in SRS v0.5.2 (all 2026-12-26). CR-34 needs the agreement of both authors before it is merged. CR-25, CR-27 and CR-30…CR-32 choose the features of the first version, which the supervisor has left to the authors. Both authors agreed on CR-30, CR-31 and CR-32 on 2026-12-26. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
 
 | ID | SRS item | Proposed change | Reason |
 |---|---|---|---|
@@ -2293,6 +2306,7 @@ These proposals keep the SRS and the architecture consistent. **Status:** CR-01�
 | CR-31 | SRS F.1, F.2, F.3 (FR-NOT-016, FR-NOT-020) | Both move from the pilot to the prototype, on open pages only | The screens gave no sign of a reservation unless the right page was open (A. E. Tariq, 2026-12-26). Push alerts stay in the pilot, because they need HTTPS and a service worker |
 | CR-32 | SRS F.1, F.2, F.3 (FR-CAT-002, 014, FR-REQ-003, 015, FR-RSP-003, 026, FR-RES-003, 014) | The prototype stage is finished. Eight requirements move from the public launch to the pilot | Both authors decided on 2026-12-26 to build the full application now. A prescription often names several medicines, and pharmacies often have another brand or fewer packs. The data model has lines, so no table is rebuilt. The launch gates stay as they are |
 | CR-33 | SRS TBD-09, F.3 (FR-REQ-002, FR-CAT-010) | The source of the catalogue is the national master list of the Kurdistan Medicines Control Agency; controlled medicines are blocked by the UK list and two national code groups until a pharmacist confirms the national list | Medicines written by hand had no source. The authors asked on 2026-12-26 for an official list that stays up to date (ADR-0024) |
+| CR-34 | SRS §5.13, F.1, F.2, F.3 (FR-ACC-013, FR-ACC-019, FR-ACC-025, FR-PHA-030, FR-PHA-032) | The pilot has five roles instead of three: Patient, Assistant, Pharmacist, Owner and Administrator. Owners invite and remove their own staff and replace lost devices on a screen; administrators can do the same for every pharmacy | Issues 41 and 42, and the request of 2026-12-26 for role-based access. The matrix of §5.13 is the same one that the public launch needs, so nothing is built twice. The second author has not yet confirmed it |
 
 ### 21.7 Review record
 
@@ -2341,6 +2355,7 @@ Full records are in [`adr/`](adr/README.md), in MADR format.
 | [0022](adr/0022-toolchain-oxlint-dependabot.md) | oxlint, oxfmt, Dependabot and CI-side commit checks | Proposed |
 | [0023](adr/0023-prototype-folder-embedded-postgresql.md) | Prototype in its own folder, with embedded PostgreSQL | Proposed |
 | [0024](adr/0024-official-medicine-list.md) | The national master list as the source of the catalogue | Proposed |
+| [0025](adr/0025-nestjs-authentication-and-roles.md) | Sign-in and roles with the official NestJS packages | Proposed |
 
 ADR-0001 is accepted; the others are *Proposed* until the supervisor review in §21.1, after which each becomes *Accepted* (or is revised) by PR.
 
