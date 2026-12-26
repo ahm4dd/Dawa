@@ -1,11 +1,25 @@
 // The functions inside `page.evaluate` run in the browser, so they cannot use anything from outside.
 /* oxlint-disable unicorn/consistent-function-scoping */
-import { expect } from '@playwright/test'
+import { expect, test as base } from '@playwright/test'
 
 import type { Language } from '@dawa/i18n'
 import type { Browser, BrowserContextOptions, FrameLocator, Locator, Page } from '@playwright/test'
 
 export const SCREENSHOTS = 'test-results/screens'
+
+/**
+ * Closes every page that the test has opened. Each keeps its live connection, so pages of earlier
+ * tests would slow down all later ones. Not for the accounts, whose tests continue one story.
+ */
+export const test = base.extend<{ closesPages: null }>({
+  closesPages: [
+    async ({ browser }, use) => {
+      await use(null)
+      await Promise.all(browser.contexts().map(async (context) => context.close()))
+    },
+    { auto: true },
+  ],
+})
 
 /** Opens a page as its own person, in one language. */
 export async function open(

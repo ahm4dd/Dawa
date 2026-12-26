@@ -1,7 +1,7 @@
 import { languages, messagesIn } from '@dawa/i18n'
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 
-import { atRest, expectContrast, expectToFit, open, pick, SCREENSHOTS, tab } from './helpers'
+import { atRest, expectContrast, expectToFit, open, pick, SCREENSHOTS, tab, test } from './helpers'
 import { DOOR_PORT } from './ports'
 
 import type { MessageKey } from '@dawa/i18n'

@@ -1,8 +1,8 @@
 import { foundMedicines } from '@dawa/contracts'
 import { languages, messagesIn } from '@dawa/i18n'
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 
-import { atRest, expectContrast, expectToFit, open, tab, pick } from './helpers'
+import { atRest, expectContrast, expectToFit, open, tab, pick, test } from './helpers'
 
 import type { APIRequestContext, Page } from '@playwright/test'
 
