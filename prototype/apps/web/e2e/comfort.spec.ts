@@ -183,6 +183,8 @@ test('tabs can be dragged, and a sheet closes when it is pulled down', async ({ 
     await page.mouse.move(to.x, to.y, { steps: 4 })
     await page.mouse.up()
   }
+  // The mouse does not wait for the page by itself, as a click on a button does.
+  await expect(page.getByRole('navigation')).toBeVisible()
   // Right to left: the first tab is on the right side.
   await drag({ x: 300, y: 690 }, { x: 60, y: 690 })
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(texts['settings.title'])
