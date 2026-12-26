@@ -1,6 +1,7 @@
 import type { Form } from '@/modules/catalogue/index.js'
 import type { AnswerStatus, RequestState } from '@/modules/discovery/domain/request.js'
 import type { KnownPharmacy, PharmacyCard } from '@/modules/pharmacy/index.js'
+import type { Member } from '@/shared-kernel/actor.js'
 
 export interface AskedMedicine {
   readonly id: string
@@ -88,10 +89,10 @@ export abstract class RequestRepository {
     pharmacyId: string,
   ): Promise<AskedLine | undefined>
   /** False if this pharmacy has already answered (INV-05). */
-  abstract addAnswer(line: AskedLine, pharmacyId: string, status: AnswerStatus): Promise<boolean>
+  abstract addAnswer(line: AskedLine, member: Member, status: AnswerStatus): Promise<boolean>
   abstract currentAnswer(line: AskedLine, pharmacyId: string): Promise<AnswerStatus | undefined>
   /** Keeps the old answer as history (FR-RSP-012). */
-  abstract replaceAnswer(line: AskedLine, pharmacyId: string, status: AnswerStatus): Promise<void>
+  abstract replaceAnswer(line: AskedLine, member: Member, status: AnswerStatus): Promise<void>
   /**
    * Locks the request, so that everything that changes it waits in line. A request whose time is
    * over has ended after this, also if the clock has not come round yet.

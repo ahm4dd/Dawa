@@ -14,9 +14,11 @@ import {
   pharmacyReservationList,
   pickup,
 } from '@dawa/contracts'
+import { sql } from 'drizzle-orm'
 
 import type { TestServer } from './server.js'
 import type { Answer, DeclineBody, Medicine, PauseBody, ZodType } from '@dawa/contracts'
+import type { SQL } from 'drizzle-orm'
 
 /** What came back: every answer is checked against the contract, as SAD §11.1 asks. */
 export interface Refusal {
@@ -35,6 +37,11 @@ class Caller {
   protected async get<T>(path: string, shape: ZodType<T>): Promise<T> {
     const response = await fetch(this.server.url + path, { headers: this.headers })
     return shape.parse(await response.json())
+  }
+
+  /** What the server says, word for word. */
+  async read(path: string): Promise<string> {
+    return (await fetch(this.server.url + path, { headers: this.headers })).text()
   }
 
   async send(path: string, body: unknown = {}): Promise<Response> {
@@ -57,7 +64,7 @@ export class Patient extends Caller {
   readonly id: string
 
   constructor(server: TestServer, id: string = randomUUID()) {
-    super(server, { 'x-demo-patient': id })
+    super(server, { 'x-demo-as': `patient:${id}` })
     this.id = id
   }
 
@@ -87,8 +94,9 @@ export class Pharmacy extends Caller {
   constructor(
     server: TestServer,
     readonly id: string,
+    readonly number: number,
   ) {
-    super(server)
+    super(server, { 'x-demo-as': `pharmacy:${number}` })
     this.path = `/v1/pharmacies/${id}`
   }
 
@@ -136,6 +144,13 @@ export class Pharmacy extends Caller {
   }
 }
 
+/** Whoever may read everything that has no owner. */
+export const asAdministrator = { headers: { 'x-demo-as': 'admin' } }
+
+/** For statements that go around the API: some member of this pharmacy. */
+export const memberOf = (pharmacy: Pharmacy): SQL => sql`(
+  SELECT account_id FROM pharmacy.staff_membership WHERE pharmacy_id = ${pharmacy.id} LIMIT 1)`
+
 export async function refusal(response: Promise<Response> | Response): Promise<Refusal> {
   const { status, code } = (await (await response).json()) as Refusal
   return { status, code }
@@ -145,16 +160,16 @@ export async function sampleData(
   server: TestServer,
 ): Promise<{ medicines: Medicine[]; pharmacies: [Pharmacy, Pharmacy, Pharmacy] }> {
   const read = async <T>(path: string, shape: ZodType<T>): Promise<T> =>
-    shape.parse(await (await fetch(server.url + path)).json())
+    shape.parse(await (await fetch(server.url + path, asAdministrator)).json())
   const { medicines } = await read('/v1/medicines?text=insulin%20glargine', foundMedicines)
   const [one, two, three] = await read('/v1/pharmacies', pharmacyList)
   if (!one || !two || !three) throw new Error('Expected three sample pharmacies')
   return {
     medicines,
     pharmacies: [
-      new Pharmacy(server, one.id),
-      new Pharmacy(server, two.id),
-      new Pharmacy(server, three.id),
+      new Pharmacy(server, one.id, one.number),
+      new Pharmacy(server, two.id, two.number),
+      new Pharmacy(server, three.id, three.number),
     ],
   }
 }

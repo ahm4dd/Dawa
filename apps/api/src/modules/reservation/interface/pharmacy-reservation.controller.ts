@@ -1,11 +1,13 @@
 import { declineBody, pickupBody } from '@dawa/contracts'
 import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
+import { ActingMember, Allow } from '@/app/access/allow.js'
 import { IdParam, JsonBody } from '@/app/http/input.js'
 import { ReservationService } from '@/modules/reservation/application/reservation.service.js'
 
 import { ENDED_STATES } from './ended-states.js'
 
+import type { Member } from '@/shared-kernel/actor.js'
 import type {
   DeclineBody,
   Done,
@@ -22,6 +24,7 @@ const REASONS = {
 } as const
 
 @Controller('v1/pharmacies/:pharmacyId')
+@Allow('pharmacy.serve')
 export class PharmacyReservationController {
   constructor(private readonly reservations: ReservationService) {}
 
@@ -52,21 +55,21 @@ export class PharmacyReservationController {
   @Post('reservations/:reservationId/decline')
   @HttpCode(200)
   async decline(
-    @IdParam('pharmacyId') pharmacyId: string,
+    @ActingMember() member: Member,
     @IdParam('reservationId') reservationId: string,
     @JsonBody(declineBody) body: DeclineBody,
   ): Promise<Done> {
-    await this.reservations.decline(pharmacyId, reservationId, REASONS[body.reason])
+    await this.reservations.decline(member, reservationId, REASONS[body.reason])
     return { done: true }
   }
 
   @Post('reservations/:reservationId/confirm')
   @HttpCode(200)
   async confirm(
-    @IdParam('pharmacyId') pharmacyId: string,
+    @ActingMember() member: Member,
     @IdParam('reservationId') reservationId: string,
   ): Promise<Done> {
-    await this.reservations.confirm(pharmacyId, reservationId)
+    await this.reservations.confirm(member, reservationId)
     return { done: true }
   }
 
@@ -84,11 +87,11 @@ export class PharmacyReservationController {
   @Post('reservations/:reservationId/collect')
   @HttpCode(200)
   async collect(
-    @IdParam('pharmacyId') pharmacyId: string,
+    @ActingMember() member: Member,
     @IdParam('reservationId') reservationId: string,
     @JsonBody(pickupBody) body: PickupBody,
   ): Promise<Done> {
-    await this.reservations.collect(pharmacyId, reservationId, body.code)
+    await this.reservations.collect(member, reservationId, body.code)
     return { done: true }
   }
 }

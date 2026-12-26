@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-09
-- **Relates to:** NFR-SEC-10, NFR-SEC-13, FR-ACC-006, FR-PHA-032, ASVS V3/V7, SAD §13.6, ADR-0021
+- **Relates to:** NFR-SEC-10, NFR-SEC-13, FR-ACC-006, FR-PHA-032, ASVS V3/V7, SAD §13.6, ADR-0021, ADR-0025
 
 ## Context and problem statement
 
@@ -31,6 +31,8 @@ Patients, staff and administrators use different web apps with very different ri
 - Good: an XSS on the patient app cannot reach staff or admin sessions.
 - Bad: one indexed lookup per request — negligible at this scale; cached per request.
 - Bad: three origins to configure — handled once in IaC.
+
+**Implementation (2026-12-26).** `@nestjs/authentication` provides the tokens, cookies and refusals (ADR-0025). The address of a request is compared with the kind of account. In development all three share one address.
 
 ## Confirmation
 

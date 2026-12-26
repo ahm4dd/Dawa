@@ -7,6 +7,7 @@ import { MedicinePicture } from '@/components/medicine-picture'
 import { Stays } from '@/components/stays'
 import { TabBar } from '@/components/tab-bar'
 import { useTexts } from '@/lib/i18n'
+import { usePerson } from '@/lib/session'
 import { useLive } from '@/lib/use-live'
 
 import { AskDock } from './ask-dock'
@@ -14,14 +15,14 @@ import { ChosenMedicine } from './chosen'
 import { laterPages } from './later-pages'
 import { PatientAlerts } from './patient-alerts'
 import { isRunning, statusOf, stepOf } from './request-state'
-import { patientTopic, useOwnActivity } from './use-patient'
+import { useOwnActivity } from './use-patient'
 
 import type { Medicine } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
 export function PatientApp(): ReactNode {
   const { t } = useTexts()
-  const { connected, round } = useLive(patientTopic)
+  const { connected, round } = useLive(`patient:${usePerson().id}`)
   const navigate = useNavigate()
   const [medicine, setMedicine] = useState<Medicine | null>(null)
   useEffect(() => void laterPages(), [])

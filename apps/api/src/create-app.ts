@@ -21,11 +21,20 @@ const SECURITY_HEADERS = {
 export async function createApp(settings: Settings): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.with(settings),
-    new FastifyAdapter({ bodyLimit: 16 * 1024, forceCloseConnections: true }),
-    { logger: ['error', 'warn'], abortOnError: false },
+    new FastifyAdapter({
+      bodyLimit: 16 * 1024,
+      forceCloseConnections: true,
+      // Only the proxies next to us are believed when they say who is asking.
+      trustProxy: (_address, hop) => hop < settings.trustedProxies,
+    }),
+    { logger: ['error', 'warn'], abortOnError: false, bodyParser: false },
   )
   app.enableShutdownHooks()
+  // No other site, not even our own at another address, can make a browser change something here.
+  app.enableCsrfProtection()
   const server = app.getHttpAdapter().getInstance()
+  // Fastify then reads only JSON, which no form of another site can send (ADR-0009).
+  server.removeContentTypeParser('text/plain')
   server.addHook('onRequest', async (_request, reply) => {
     reply.headers(SECURITY_HEADERS)
   })

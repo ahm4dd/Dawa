@@ -36,7 +36,11 @@ export async function createStore(): Promise<Store> {
 }
 
 /** A server on a free port with an empty database of its own, or with the data in `store`. */
-export async function startServer(store?: Store, webRoot = '/nowhere'): Promise<TestServer> {
+export async function startServer(
+  store?: Store,
+  webRoot = '/nowhere',
+  settings?: Partial<Settings>,
+): Promise<TestServer> {
   const own = store ?? (serverUrl ? await createDatabase(serverUrl) : undefined)
   const app = await createApp(
     new Settings({
@@ -45,6 +49,8 @@ export async function startServer(store?: Store, webRoot = '/nowhere'): Promise<
       databaseUrl: own?.url,
       dataDir: own?.dataDir,
       webRoot,
+      samplePharmacies: !settings?.production,
+      ...(settings ?? { demo: true }),
     }),
   )
   await app.listen(0, '127.0.0.1')
@@ -76,9 +82,10 @@ async function createDatabase(base: string): Promise<Store> {
 /** Reads a live stream the way a browser does. `next()` gives the next event, without its topic. */
 export async function openStream(
   address: string,
+  headers: Record<string, string> = {},
 ): Promise<{ next: () => Promise<string>; close: () => void }> {
   const abort = new AbortController()
-  const response = await fetch(address, { signal: abort.signal })
+  const response = await fetch(address, { signal: abort.signal, headers })
   if (!response.ok || !response.body) throw new Error(`Stream failed: ${response.status}`)
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
@@ -107,7 +114,7 @@ export async function openStream(
  * the answer, and a stream that the test opens next would hear it.
  */
 export async function resetDemo(url: string): Promise<void> {
-  const everyone = await openStream(`${url}/v1/streams`)
+  const everyone = await openStream(`${url}/v1/demo/streams`)
   await fetch(`${url}/v1/demo/reset`, { method: 'POST' })
   while ((await everyone.next()) !== 'reset');
   everyone.close()

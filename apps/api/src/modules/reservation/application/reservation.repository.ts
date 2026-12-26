@@ -1,6 +1,7 @@
 import type { Form } from '@/modules/catalogue/index.js'
 import type { Offer } from '@/modules/discovery/index.js'
 import type { KnownPharmacy, PharmacyCard } from '@/modules/pharmacy/index.js'
+import type { Member } from '@/shared-kernel/actor.js'
 
 /** Reservations that count. The others have ended without collection. */
 export type LiveState = 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'COLLECTED'
@@ -80,19 +81,19 @@ export abstract class ReservationRepository {
   ): Promise<PharmacyReservationView | undefined>
   /** All changes happen only from the right state, and return whom to tell. */
   abstract confirm(
-    pharmacyId: string,
+    member: Member,
     reservationId: string,
     at: Date,
     expiresAt: Date,
   ): Promise<string | undefined>
   abstract collect(
-    pharmacyId: string,
+    member: Member,
     reservationId: string,
     code: string,
     at: Date,
   ): Promise<string | undefined>
   abstract decline(
-    pharmacyId: string,
+    member: Member,
     reservationId: string,
     reason: DeclineReason,
     at: Date,

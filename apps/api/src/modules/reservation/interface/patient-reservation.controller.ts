@@ -1,7 +1,8 @@
 import { reserveBody } from '@dawa/contracts'
 import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
-import { DemoPatient, IdParam, JsonBody } from '@/app/http/input.js'
+import { Allow, PatientId } from '@/app/access/allow.js'
+import { IdParam, JsonBody } from '@/app/http/input.js'
 import { toPharmacyDetails } from '@/modules/pharmacy/index.js'
 import { ReservationService } from '@/modules/reservation/application/reservation.service.js'
 
@@ -22,19 +23,20 @@ const STATES = {
 } as const
 
 @Controller('v1/reservations')
+@Allow('requests.manage')
 export class PatientReservationController {
   constructor(private readonly reservations: ReservationService) {}
 
   @Post()
   async reserve(
-    @DemoPatient() patientId: string,
+    @PatientId() patientId: string,
     @JsonBody(reserveBody) body: ReserveBody,
   ): Promise<Created> {
     return { id: await this.reservations.reserve(patientId, body.requestId, body.pharmacyId) }
   }
 
   @Get()
-  async list(@DemoPatient() patientId: string): Promise<PatientReservation[]> {
+  async list(@PatientId() patientId: string): Promise<PatientReservation[]> {
     const views = await this.reservations.listForPatient(patientId)
     return views.map((view) => ({
       id: view.id,
@@ -49,7 +51,7 @@ export class PatientReservationController {
   }
 
   @Get('ended')
-  async listEnded(@DemoPatient() patientId: string): Promise<PatientEndedReservation[]> {
+  async listEnded(@PatientId() patientId: string): Promise<PatientEndedReservation[]> {
     const views = await this.reservations.listEndedForPatient(patientId)
     return views.map((view) => ({
       id: view.id,
@@ -65,7 +67,7 @@ export class PatientReservationController {
   @Post(':reservationId/cancel')
   @HttpCode(200)
   async cancel(
-    @DemoPatient() patientId: string,
+    @PatientId() patientId: string,
     @IdParam('reservationId') reservationId: string,
   ): Promise<Done> {
     await this.reservations.cancel(patientId, reservationId)

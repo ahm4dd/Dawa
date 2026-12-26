@@ -21,22 +21,24 @@ let waiting: ReturnType<typeof setTimeout> | undefined
 
 /** Connects again if the pages now want to hear about something else. */
 function update(): void {
-  const topics = [...new Set(tabs.values())].toSorted()
-  const wanted = JSON.stringify(topics)
+  const listeners = [...tabs.values()]
+  const wanted = [...new Set(listeners.map((each) => JSON.stringify(each)))].toSorted().join(' ')
   if (wanted === heard) return
   heard = wanted
   state = undefined
   const stopOld = stop
-  if (topics.length === 0) {
+  if (listeners.length === 0) {
     stopOld()
     stop = () => {}
     return
   }
-  const stopNew = listenTo(topics, (news, topic) => {
+  const stopNew = listenTo(listeners, (news, topic) => {
     // The old connection stays until the new one hears, so that nothing is missed.
     if (news === 'connected') stopOld()
     if (news === 'connected' || news === 'lost') state = news
-    for (const [tab, own] of tabs) if (topic === '*' || topic === own) tab.postMessage(news)
+    for (const [tab, own] of tabs) {
+      if (topic === '*' || topic === own.topic) tab.postMessage(news)
+    }
   })
   stop = () => {
     stopOld()
@@ -47,8 +49,8 @@ function update(): void {
 addEventListener('connect', (event) => {
   const [tab] = (event as MessageEvent).ports
   if (!tab) return
-  tab.addEventListener('message', ({ data }: MessageEvent<{ topic: Listener } | null>) => {
-    if (data) tabs.set(tab, data.topic)
+  tab.addEventListener('message', ({ data }: MessageEvent<Listener | null>) => {
+    if (data) tabs.set(tab, data)
     else tabs.delete(tab)
     clearTimeout(waiting)
     waiting = setTimeout(update, TOGETHER_MS)

@@ -10,12 +10,11 @@ import { Frame } from '@/components/frame'
 import { LanguageMenu } from '@/components/language-menu'
 import { Notice } from '@/components/notice'
 import { Page } from '@/components/page'
+import { QrCode } from '@/components/qr-code'
 import { Section } from '@/components/section'
 import { get, post } from '@/lib/api'
 import { useTexts } from '@/lib/i18n'
-import { usePharmacies } from '@/lib/use-pharmacies'
-
-import { QrCode } from './qr-code'
+import { useDemoPharmacies } from '@/lib/use-pharmacies'
 
 import type { ReactNode } from 'react'
 
@@ -25,7 +24,7 @@ const PHONE = { width: 390, height: 780 }
 /** For the laptop: every screen side by side, and a code that opens each one on a phone. */
 export function DemoPage(): ReactNode {
   const { t } = useTexts()
-  const pharmacies = usePharmacies()
+  const pharmacies = useDemoPharmacies()
   const reset = useMutation({ mutationFn: async () => post('/v1/demo/reset', done) })
   const screens = [
     { path: '/patient', name: t('start.patient') },

@@ -1,14 +1,17 @@
 import { answerBody } from '@dawa/contracts'
 import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
+import { ActingMember, Allow } from '@/app/access/allow.js'
 import { IdParam, JsonBody } from '@/app/http/input.js'
 import { RequestService } from '@/modules/discovery/application/request.service.js'
 
+import type { Member } from '@/shared-kernel/actor.js'
 import type { AnswerBody, Done, PharmacyRequest } from '@dawa/contracts'
 
 const STATUS = { available: 'AVAILABLE', unavailable: 'UNAVAILABLE' } as const
 
 @Controller('v1/pharmacies/:pharmacyId/broadcasts')
+@Allow('pharmacy.serve')
 export class PharmacyBoardController {
   constructor(private readonly requests: RequestService) {}
 
@@ -29,11 +32,11 @@ export class PharmacyBoardController {
   @Post(':broadcastId/responses')
   @HttpCode(200)
   async answer(
-    @IdParam('pharmacyId') pharmacyId: string,
+    @ActingMember() member: Member,
     @IdParam('broadcastId') broadcastId: string,
     @JsonBody(answerBody) body: AnswerBody,
   ): Promise<Done> {
-    await this.requests.answer(pharmacyId, broadcastId, STATUS[body.answer])
+    await this.requests.answer(member, broadcastId, STATUS[body.answer])
     return { done: true }
   }
 
@@ -41,11 +44,11 @@ export class PharmacyBoardController {
   @Post(':broadcastId/responses/change')
   @HttpCode(200)
   async change(
-    @IdParam('pharmacyId') pharmacyId: string,
+    @ActingMember() member: Member,
     @IdParam('broadcastId') broadcastId: string,
     @JsonBody(answerBody) body: AnswerBody,
   ): Promise<Done> {
-    await this.requests.changeAnswer(pharmacyId, broadcastId, STATUS[body.answer])
+    await this.requests.changeAnswer(member, broadcastId, STATUS[body.answer])
     return { done: true }
   }
 }

@@ -10,5 +10,7 @@ const app = await createApp(settings)
 await app.listen(settings.port, settings.host)
 
 process.stdout.write(
-  `\n  Dawa demo (invented pharmacies and patients)\n  Open http://localhost:${settings.port}/demo\n\n`,
+  settings.demo
+    ? `\n  Dawa demo (invented pharmacies and patients)\n  Open http://localhost:${settings.port}/demo\n\n`
+    : `\n  Dawa\n  Open ${settings.origins.patient}\n\n`,
 )

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { OfficialList } from '@/modules/catalogue/application/official-list.js'
 
-import { Patient, refusal, sampleData } from './people.js'
+import { asAdministrator, Patient, refusal, sampleData } from './people.js'
 import { startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
@@ -25,7 +25,7 @@ afterAll(async () => server.stop())
 
 async function search(text: string, form = ''): Promise<FoundMedicines> {
   const query = new URLSearchParams({ text, ...(form && { form }) })
-  const response = await fetch(`${server.url}/v1/medicines?${query}`)
+  const response = await fetch(`${server.url}/v1/medicines?${query}`, asAdministrator)
   return foundMedicines.parse(await response.json())
 }
 
@@ -80,7 +80,7 @@ describe('FR-CAT-010 search', () => {
   it('treats signs as text, and refuses what is too long or unknown', async () => {
     expect((await search("%_'\\")).total).toBe((await search('')).total)
     for (const query of [`text=${'a'.repeat(81)}`, 'form=pen']) {
-      const response = await fetch(`${server.url}/v1/medicines?${query}`)
+      const response = await fetch(`${server.url}/v1/medicines?${query}`, asAdministrator)
       expect(await refusal(response)).toEqual({ status: 400, code: 'request-invalid' })
     }
   })

@@ -20,6 +20,7 @@ import type {
   PatientRequestView,
 } from '@/modules/discovery/application/request.repository.js'
 import type { AnswerStatus, RequestState } from '@/modules/discovery/domain/request.js'
+import type { Member } from '@/shared-kernel/actor.js'
 
 @Injectable()
 export class RequestService {
@@ -92,12 +93,13 @@ export class RequestService {
   }
 
   /** The pharmacy says whether it has the medicine. */
-  async answer(pharmacyId: string, broadcastId: string, status: AnswerStatus): Promise<void> {
+  async answer(member: Member, broadcastId: string, status: AnswerStatus): Promise<void> {
+    const { pharmacyId } = member
     await this.transactions.run(async () => {
       const line = await this.requests.findAsked(broadcastId, pharmacyId)
       if (!line) throw new DomainError('not-found', 'This pharmacy was not asked')
       assertAcceptsAnswers(line)
-      if (!(await this.requests.addAnswer(line, pharmacyId, status))) {
+      if (!(await this.requests.addAnswer(line, member, status))) {
         throw new DomainError('already-answered', 'This pharmacy has already answered')
       }
       await this.live.publish([`patient:${line.patientId}`, `pharmacy:${pharmacyId}`])
@@ -105,7 +107,8 @@ export class RequestService {
   }
 
   /** The pharmacy corrects its answer (FR-RSP-011). */
-  async changeAnswer(pharmacyId: string, broadcastId: string, status: AnswerStatus): Promise<void> {
+  async changeAnswer(member: Member, broadcastId: string, status: AnswerStatus): Promise<void> {
+    const { pharmacyId } = member
     await this.transactions.run(async () => {
       const line = await this.requests.lockAsked({ broadcastId }, pharmacyId)
       if (!line) throw new DomainError('not-found', 'This pharmacy was not asked')
@@ -114,7 +117,7 @@ export class RequestService {
       if (!current) throw new DomainError('wrong-state', 'This pharmacy has not answered yet')
       // A second tap on the same button is not a change.
       if (current === status) return
-      await this.requests.replaceAnswer(line, pharmacyId, status)
+      await this.requests.replaceAnswer(line, member, status)
       await this.live.publish([`patient:${line.patientId}`, `pharmacy:${pharmacyId}`])
     })
   }
@@ -149,14 +152,14 @@ export class RequestService {
    * For the reservation module: the pharmacy failed, so it does not offer the medicine any more
    * (FR-RES-009) and the patient gets time to choose another one (FR-REQ-045).
    */
-  async holdFailed(requestId: string, pharmacyId: string): Promise<void> {
+  async holdFailed(requestId: string, member: Member): Promise<void> {
     const until = minutesAfter(new Date(), DEADLINES.afterFailedHold)
     if (!(await this.requests.reopen(requestId, until))) await this.requests.release(requestId)
-    const line = await this.requests.lockAsked({ requestId }, pharmacyId)
+    const line = await this.requests.lockAsked({ requestId }, member.pharmacyId)
     if (!line) throw new Error('A pharmacy without a broadcast had a reservation')
     // Over: nobody can choose any more, and the answers stay as they were.
     if (line.state !== 'OPEN') return
-    await this.requests.replaceAnswer(line, pharmacyId, 'UNAVAILABLE')
+    await this.requests.replaceAnswer(line, member, 'UNAVAILABLE')
   }
 
   async #lockOwn(requestId: string, patientId: string): Promise<RequestState> {

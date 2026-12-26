@@ -39,18 +39,29 @@ function describe(error: unknown): Known {
   if (error instanceof DomainError) {
     return { status: ERRORS[error.code], code: error.code, detail: error.message }
   }
-  // Somebody asked, answered or reserved while the medicine was being blocked.
-  if (
-    error instanceof Error &&
-    error.cause instanceof Error &&
-    error.cause.message.startsWith('INV-09')
-  ) {
-    return { status: 409, code: 'not-offered' }
-  }
+  // Something else happened between the check and the write, and the database refused.
+  const rule = error instanceof Error ? ruleBroken(error) : undefined
+  if (rule) return { status: ERRORS[rule], code: rule }
   const status = error instanceof HttpException ? error.getStatus() : statusOf(error)
+  if (status === 401) return { status, code: 'signed-out' }
+  if (status === 403) return { status, code: 'forbidden' }
   if (status === 404) return { status, code: 'not-found' }
   if (status >= 400 && status < 500) return { status, code: 'request-invalid' }
   return { status: 500, code: 'unexpected' }
+}
+
+const RULES = {
+  'INV-09': 'not-offered',
+  'INV-16': 'owner-needed',
+  'FR-ACC-025': 'invitation-invalid',
+  'FR-PHA-036': 'forbidden',
+} as const
+
+/** An error at the end of a transaction comes without the wrapper of a query. */
+function ruleBroken(error: Error): (typeof RULES)[keyof typeof RULES] | undefined {
+  const { message } = error.cause instanceof Error ? error.cause : error
+  const [name = ''] = message.split(':')
+  return name in RULES ? RULES[name as keyof typeof RULES] : undefined
 }
 
 /** The database driver's own error, not the wrapper, whose text contains the query values. */

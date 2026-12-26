@@ -22,3 +22,6 @@ coverage/
 # Browser tests
 playwright-report/
 test-results/
+
+# The first administrator of the browser tests
+.first-invitation

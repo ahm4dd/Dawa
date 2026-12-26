@@ -4,12 +4,15 @@ import { APP_FILTER } from '@nestjs/core'
 import { CatalogueModule } from '@/modules/catalogue/index.js'
 import { DemoModule } from '@/modules/demo/index.js'
 import { DiscoveryModule } from '@/modules/discovery/index.js'
+import { IdentityModule } from '@/modules/identity/index.js'
 import { PharmacyModule } from '@/modules/pharmacy/index.js'
 import { ReservationModule } from '@/modules/reservation/index.js'
 
+import { AccessModule } from './access/access.module.js'
 import { SettingsModule } from './config/settings.module.js'
 import { DatabaseModule } from './database/database.module.js'
 import { ProblemFilter } from './errors/problem.filter.js'
+import { LimitsModule } from './limits/limits.module.js'
 import { LiveModule } from './live/live.module.js'
 
 import type { Settings } from './config/settings.js'
@@ -23,12 +26,18 @@ export class AppModule {
       imports: [
         SettingsModule.with(settings),
         DatabaseModule,
+        // Global guards run in this order: how often, who, and then what they may do.
+        LimitsModule,
+        IdentityModule,
+        AccessModule,
         LiveModule,
         CatalogueModule,
         PharmacyModule,
         DiscoveryModule,
         ReservationModule,
-        DemoModule,
+        // Invented pharmacies, and in the demo invented people. Never in production, and never
+        // over the real pharmacies of a database on a server.
+        ...(settings.samplePharmacies ? [DemoModule.with(settings)] : []),
       ],
       providers: [{ provide: APP_FILTER, useClass: ProblemFilter }],
     }

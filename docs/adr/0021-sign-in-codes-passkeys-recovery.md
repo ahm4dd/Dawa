@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-25
-- **Relates to:** D-05, A-08, FR-ACC-001…019, FR-PHA-039, NFR-SEC-01, NFR-SEC-13, TBD-05, `P-62`, `P-64`, `P-65`, T-01, T-02, T-24, T-25, L-10, SAD §9.1, §11.3, §13.6, §13.12, ADR-0009
+- **Relates to:** D-05, A-08, FR-ACC-001…019, FR-PHA-039, NFR-SEC-01, NFR-SEC-13, TBD-05, `P-62`, `P-64`, `P-65`, T-01, T-02, T-24, T-25, L-10, SAD §9.1, §11.3, §13.6, §13.12, ADR-0009, ADR-0025
 
 ## Context and problem statement
 
@@ -29,7 +29,7 @@ For stronger sign-in: (e) **optional passkeys for patients, mandatory second fac
 
 **Chosen: (b) and (e).** The structure is decided; the provider and the order of channels stay open until the delivery test (TBD-05, SRS G2-10).
 
-- **Pilot.** Phone codes are not used. Patients and staff join by a personal invitation, and staff enrol a passkey with it (SRS D-14, FR-ACC-025). One invitation per person replaces the phone number as the scarce resource behind the quotas. Everything below applies from the public launch.
+- **Pilot.** Phone codes are not used. Patients and staff join by a personal invitation and create a passkey with it (SRS D-14, FR-ACC-025, ADR-0025). One invitation per person replaces the phone number as the scarce resource behind the quotas. Everything below applies from the public launch.
 - **Codes.** One `OtpSender` port, one adapter per channel. `P-62` sets the order, WhatsApp then SMS by default. The patient can ask for the other channel. The preferred provider offers both through one contract.
 - **Patients.** Code or passkey. Single-factor sign-in with a code is a documented deviation from `6.3.3` (SAD §13.12).
 - **Staff, administrators, researchers.** Password plus TOTP, or a passkey with user verification. Pharmacy staff may have the second factor remembered on a device for `P-65` days.

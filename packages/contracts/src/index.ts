@@ -1,4 +1,5 @@
 export * from './demo.ts'
+export * from './identity.ts'
 export * from './live.ts'
 export * from './medicine.ts'
 export * from './pharmacy.ts'

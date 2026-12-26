@@ -28,6 +28,7 @@ Decisions for Dawa, in [MADR](https://adr.github.io/madr/) format (ADR-0001). Ea
 | [0022](0022-toolchain-oxlint-dependabot.md) | oxlint, oxfmt, Dependabot and CI-side commit checks | Proposed |
 | [0023](0023-prototype-folder-embedded-postgresql.md) | Prototype in its own folder, with embedded PostgreSQL | Proposed |
 | [0024](0024-official-medicine-list.md) | The national master list as the source of the catalogue | Proposed |
+| [0025](0025-nestjs-authentication-and-roles.md) | Sign-in and roles with the official NestJS packages | Proposed |
 
 ## Template
 

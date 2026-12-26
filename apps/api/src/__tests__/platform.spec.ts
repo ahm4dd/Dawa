@@ -14,8 +14,8 @@ import type { TestServer } from './server.js'
 
 const expectedKind = process.env['TEST_DATABASE_URL'] ? 'postgresql' : 'embedded'
 
-const a = `pharmacy:${randomUUID()}` as const
-const c = `pharmacy:${randomUUID()}` as const
+const a = `patient:${randomUUID()}` as const
+const c = `patient:${randomUUID()}` as const
 
 let server: TestServer
 beforeAll(async () => {
@@ -67,7 +67,7 @@ describe('platform', () => {
   })
 
   it('brings a database change to an open browser stream', async () => {
-    const stream = await openStream(`${server.url}/v1/streams`)
+    const stream = await openStream(`${server.url}/v1/demo/streams`)
     expect(await stream.next()).toBe('changed')
     await server.app.get(LiveService).publishToEveryone('reset')
     expect(await stream.next()).toBe('reset')
@@ -75,14 +75,14 @@ describe('platform', () => {
   })
 
   it('one stream carries the news for several pages, and says whose it is', async () => {
-    const response = await fetch(`${server.url}/v1/streams?topic=${a}&topic=${c}`)
+    const response = await fetch(`${server.url}/v1/demo/streams?as=${a}&as=${c}`)
     const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader()
     await server.app.get(LiveService).publish([c, a])
     let text = ''
     while (!text.includes(`changed ${a}`)) text += (await reader?.read())?.value ?? ''
     await reader?.cancel()
     expect(text.indexOf(`data: changed ${c}`)).toBeGreaterThan(text.indexOf('data: changed *'))
-    expect((await fetch(`${server.url}/v1/streams?topic=*`)).status).toBe(400)
+    expect((await fetch(`${server.url}/v1/demo/streams?as=*`)).status).toBe(400)
   })
 
   it('serves the files of a new build without a restart', async () => {

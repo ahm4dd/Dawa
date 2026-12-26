@@ -39,6 +39,8 @@ export const response = discovery.table('response', {
   pharmacyId: uuid().notNull(),
   status: text({ enum: ['AVAILABLE', 'UNAVAILABLE'] }).notNull(),
   quantity: integer(),
+  /** The member of staff. Null only for answers from before there were accounts. */
+  answeredBy: uuid(),
   createdAt: time().notNull().defaultNow(),
   supersededAt: time(),
 })

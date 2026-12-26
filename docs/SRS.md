@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.5.1 (draft for supervisor review) |
+| Version | 0.5.2 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-26 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -30,6 +30,7 @@
 | 0.4.4 | 2026-12-26 | A. E. Tariq | Notices in the prototype (CR-31): FR-NOT-016 and FR-NOT-020 move from the pilot to the prototype, on open pages only, with their reduced forms in F.3; the patient sees when each step of a request happened. Agreed by both authors |
 | 0.5.0 | 2026-12-26 | A. E. Tariq, L. B. Taha | The prototype stage is finished and the full application is built from now on (CR-32). Eight requirements move from the public launch to the pilot: several medicines in one request, partial quantities, alternative brands, asking again and the reminder before a hold ends. The launch gates do not change |
 | 0.5.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | The catalogue comes from the national master list of the Kurdistan Medicines Control Agency (CR-33): TBD-09 answered for the source, open for the controlled list; F.3 updated |
+| 0.5.2 | 2026-12-26 | A. E. Tariq | Five roles in the pilot instead of three, and screens for the staff of a pharmacy (CR-34): FR-ACC-019, FR-PHA-030 and FR-PHA-032 are built instead of done by script; administrators in the matrix of §5.13. A. E. Tariq decided to merge before both authors had read it. L. B. Taha has not confirmed it yet, and both still have to read the code before anybody real uses it (NFR-ORG-12) |
 
 ### Approval
 
@@ -686,7 +687,7 @@ Each requirement is atomic, uniquely identified, prioritised (Pri) and has a ver
 | FR-ACC-022 | The system shall let a patient delete their account. Personal data is erased or irreversibly pseudonymised within `P-18b` days, except records that must be kept for audit (pseudonymised, §9.4). | M | T |
 | FR-ACC-023 | The system shall cancel the patient's active reservations and open requests when the account is deleted, notifying affected pharmacies. | M | T |
 | FR-ACC-024 | The system shall let a patient change the language and default search location. | M | T |
-| FR-ACC-025 | During the pilot, the system shall create patient and staff accounts only from a personal invitation issued by an administrator: a single-use code, typed or opened as a link, valid for `P-36` hours and bound to a role and, for staff, a pharmacy. It records no phone number for patients. Staff use it once to enrol a passkey. A lost device is replaced with a new invitation, given in person. | M | T |
+| FR-ACC-025 | During the pilot, the system shall create patient and staff accounts only from a personal invitation issued by an administrator or, for Assistants and Pharmacists, by the owner of their pharmacy: a single-use code, typed or opened as a link, valid for `P-36` hours and bound to a role and, for staff, a pharmacy. It records no phone number for patients. Everybody uses it once to create a passkey. A lost device is replaced with a new invitation, given in person. | M | T |
 
 ### 5.2 Pharmacy onboarding and management (PHA)
 
@@ -995,7 +996,8 @@ All B2B requirements apply only while the B2B feature flag is on (FR-ADM-030). O
 | Pause / resume pharmacy | — | P | P | P | — | — |
 | Manage own alert devices and Telegram link | — | ✓ | ✓ | ✓ | — | — |
 | Edit pharmacy profile, hours, settings | — | — | — | P | — | — |
-| Manage staff, including second-factor re-enrolment | — | — | — | P | — | — |
+| Manage staff, including second-factor re-enrolment | — | — | — | P | ✓ | — |
+| Invite patients, owners and administrators (FR-ACC-025) | — | — | — | — | ✓ | — |
 | View pharmacy metrics | — | — | P | P | ✓ | aggregate |
 | B2B listings, offers, wanted posts | — | — | P | P | view | — |
 | Report request / pharmacy | O | P | P | P | — | — |
@@ -2001,9 +2003,9 @@ Buyer: verified pharmacy · {district} · tier {tier}
 | Patient sees | Live answers with address, opening hours and phone (all invented); a notice and a sound on an open page; when each step happened | The same with real data; the first five by medicines covered, then by time of answer | Sorting by distance | — |
 | Reservation | Reserve, confirm or decline, code, collect, cancel | Also: 10-minute confirmation, 2-hour hold, not dispensed, reopening after a failed hold, reminder | No-show rule, QR code | Extend a hold |
 | Staff alerts | Notice and sound on an open page, repeated for a reservation; pause | Push alerts with proof of arrival, daily check alert | Digests, mute | Telegram |
-| Sign-in | Role picker | Invitation; staff use a passkey | Phone codes, passwords with a second step, patient passkeys, recovery | — |
-| Pharmacy set-up | Fixed data | Done by the authors | Self-registration, verification queue, owner screens, metrics | Reliability tiers |
-| Administration | — | Reviewed scripts and one status page | Administration screens | Announcements |
+| Sign-in | Role picker | Invitation and passkey for everybody; own devices and keys | Phone codes, passwords with a second step, recovery | — |
+| Pharmacy set-up | Fixed data | Done by the authors; owners manage their own staff | Self-registration, verification queue, owner screens, metrics | Reliability tiers |
+| Administration | — | Invitations and staff on a screen; otherwise reviewed scripts and one status page | Administration screens | Announcements |
 | Abuse controls | — | Quotas and the cap on visible answers | No-show rule, location quota, review queue | Device limits |
 | Research | — | Consent, event log, export script | Decided after the pilot | Research console |
 | Near-expiry trading (B2B) | — | — | — | All of it |
@@ -2015,8 +2017,8 @@ Each requirement appears once, at the first stage that needs it. Later stages in
 | Stage | Count | Requirements (`FR-<module>-nnn`) |
 |---|---|---|
 | Prototype | 36 | **PHA** 020…023 · **CAT** 010 · **REQ** 001, 002, 004, 012, 020, 024, 040, 041, 044 · **RSP** 001, 002, 004, 011…013, 020, 021, 023 · **RES** 001, 005…009, 011, 017…019 · **NOT** 010, 016, 020 |
-| Pilot, built | 77 | **ACC** 006, 008…010, 013, 020, 024, 025 · **PHA** 005, 017, 036…038 · **CAT** 001, 002, 005, 008, 009, 011, 012, 014 · **REQ** 003, 010, 011, 015, 016, 022, 042, 043, 045 · **RSP** 003, 005, 007, 009, 010, 022, 024…026 · **RES** 002…004, 010, 012, 014, 015, 020…024 · **NOT** 001, 003…005, 011…015, 021, 032 · **ABU** 001…004, 010…012 · **ADM** 008, 021 · **AUD** 001…003 · **RSH** 001…003 |
-| Pilot, by script or by hand | 53 | **ACC** 014, 019, 021…023 · **PHA** 001…004, 006, 008…010, 015, 016, 018, 030, 032, 033 · **CAT** 003, 004, 006, 007 · **ABU** 021, 030, 031, 033, 034, 040 · **ADM** 002…005, 007, 020, 022, 024, 030, 040, 042, 044 · **AUD** 005, 006 · **RSH** 004, 010…014, 020…023 |
+| Pilot, built | 80 | **ACC** 006, 008…010, 013, 019, 020, 024, 025 · **PHA** 005, 017, 030, 032, 036…038 · **CAT** 001, 002, 005, 008, 009, 011, 012, 014 · **REQ** 003, 010, 011, 015, 016, 022, 042, 043, 045 · **RSP** 003, 005, 007, 009, 010, 022, 024…026 · **RES** 002…004, 010, 012, 014, 015, 020…024 · **NOT** 001, 003…005, 011…015, 021, 032 · **ABU** 001…004, 010…012 · **ADM** 008, 021 · **AUD** 001…003 · **RSH** 001…003 |
+| Pilot, by script or by hand | 50 | **ACC** 014, 021…023 · **PHA** 001…004, 006, 008…010, 015, 016, 018, 033 · **CAT** 003, 004, 006, 007 · **ABU** 021, 030, 031, 033, 034, 040 · **ADM** 002…005, 007, 020, 022, 024, 030, 040, 042, 044 · **AUD** 005, 006 · **RSH** 004, 010…014, 020…023 |
 | Public launch | 43 | **ACC** 001…005, 011, 012, 015…018 · **PHA** 007, 019, 031, 039…041 · **REQ** 005…008, 021, 023, 030…033 · **RSP** 006 · **RES** 016 · **NOT** 022, 030, 031, 033 · **ABU** 005, 020, 032 · **ADM** 001, 006, 023 · **AUD** 004, 007 · **RSH** 015, 030 |
 | Later or optional | 53 | **ACC** 007 · **PHA** 034, 035, 042 · **CAT** 013, 020…022 · **REQ** 013, 014 · **RSP** 008 · **RES** 013 · **NOT** 002, 006…008 · **ABU** 006 · **ADM** 025, 041, 043 · **B2B** 001…012, 020…035, 040…044 |
 
@@ -2034,7 +2036,10 @@ Each requirement appears once, at the first stage that needs it. Later stages in
 | FR-NOT-020, FR-NOT-021 | Patients see updates on the open page, and by push where their phone allows it. Pushes never name the medicine |
 | FR-ACC-009 | The authors check the age when they hand over the invitation; the user confirms it in the application |
 | FR-ACC-010 | Passkey only; no passwords |
-| FR-ACC-013 | Three roles: patient, pharmacy staff, administrator (the authors) |
+| FR-ACC-008 | The texts are drafts until the authors and the ethics committee have approved them |
+| FR-ACC-013 | Every role except Researcher; administrators are the authors |
+| FR-ACC-019 | A new invitation, given in person. For staff by the owner or an administrator, for an owner or administrator by an administrator. A patient who loses the only device gets a new account, because no name is stored |
+| FR-PHA-030 | By invitation code instead of phone number |
 | FR-ACC-024 | Language only |
 | FR-ABU-003 | Same product within `P-08` minutes; location is not used |
 | FR-ACC-014 | The authors do not invite pharmacy staff as patients |
@@ -2044,11 +2049,11 @@ The prototype reduces these further:
 
 | Requirement | Reduced form in the prototype |
 |---|---|
-| FR-REQ-001, FR-REQ-020 | No sign-in; a role picker. Every demo pharmacy that is not paused is asked; opening hours do not count |
+| FR-REQ-001, FR-REQ-020 | In the demo no sign-in, but a role picker. Every demo pharmacy that is not paused is asked; opening hours do not count |
 | FR-REQ-002, FR-REQ-004, FR-RSP-002 | One medicine from the national master list, never a controlled one; answers `AVAILABLE` (full quantity) and `UNAVAILABLE` only |
 | FR-CAT-001, FR-CAT-008 | Only what the national master list has: code, name, strength, form and route. No prescription status, cold-chain mark or pack size |
 | FR-CAT-010 | Kurdish and Arabic spellings for 41 medicines only, as drafts until a pharmacist has read them. All others are found by the names of the national master list |
-| FR-PHA-020…023 | Whoever has the pharmacy's page open can pause it, because there is no staff sign-in. No bot command |
+| FR-PHA-020…023 | In the demo, whoever has the pharmacy's page open can pause it. With real sign-in only its staff. No bot command |
 | FR-RES-006, FR-RES-008 | The deadlines of reservations are stored; nothing happens when they pass. Requests do end on time (FR-REQ-012, FR-REQ-042, FR-REQ-045) |
 | FR-REQ-024 | If every pharmacy is paused, the request is refused with a message that does not say why, and nothing is stored |
 | FR-REQ-040 | Close only, and only while nothing is reserved; the patient cancels the reservation first. Every pharmacy that was asked sees the same "closed" mark, as FR-REQ-043 asks |

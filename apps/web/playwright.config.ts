@@ -1,8 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const PORT = 4173
+const DEMO_PORT = 4173
+const ACCOUNTS_PORT = 4174
 /** Set when the demo already runs, for example `BASE_URL=http://192.168.1.7:4000`. */
 const running = process.env['BASE_URL']
+const at = (port: number): string => `http://localhost:${port}`
 
 export default defineConfig({
   testDir: 'e2e',
@@ -13,18 +15,32 @@ export default defineConfig({
   timeout: 30_000,
   use: {
     ...devices['Desktop Chrome'],
-    baseURL: running ?? `http://localhost:${PORT}`,
     viewport: { width: 360, height: 740 },
     trace: 'retain-on-failure',
   },
+  projects: [
+    { name: 'demo', testIgnore: 'accounts.spec.ts', use: { baseURL: running ?? at(DEMO_PORT) } },
+    // With real sign-in, which exists only over HTTPS and on localhost.
+    ...(running
+      ? []
+      : [{ name: 'accounts', testMatch: 'accounts.spec.ts', use: { baseURL: at(ACCOUNTS_PORT) } }]),
+  ],
   ...(running
     ? {}
     : {
-        webServer: {
-          command: 'node ../api/dist/main.js',
-          env: { PORT: String(PORT), DATA_DIR: 'memory' },
-          url: `http://localhost:${PORT}/v1/medicines`,
-          reuseExistingServer: false,
-        },
+        webServer: [
+          {
+            command: 'node --env-file=../api/demo.env ../api/dist/main.js',
+            env: { PORT: String(DEMO_PORT), DATA_DIR: 'memory' },
+            url: `${at(DEMO_PORT)}/v1/session`,
+            reuseExistingServer: false,
+          },
+          {
+            command: 'node e2e/accounts-server.mjs',
+            env: { PORT: String(ACCOUNTS_PORT) },
+            url: `${at(ACCOUNTS_PORT)}/v1/session`,
+            reuseExistingServer: false,
+          },
+        ],
       }),
 })

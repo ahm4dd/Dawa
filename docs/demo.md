@@ -2,7 +2,7 @@
 
 Shows one idea: a patient asks pharmacies for a medicine, they answer, the patient reserves it and collects it with a code. The pharmacies, the patients and the requests are invented. The medicines are real: they come from the [national master list](https://blazor.kmcakrg.org/master-list) of the Kurdistan Medicines Control Agency. Controlled medicines cannot be found, and a pharmacist has not checked the list yet.
 
-**It is not a real service.** There is no sign-in, so anyone who can open it can choose any role. Use it only on your own network, never with real people's data. It refuses to start with `NODE_ENV=production`.
+**It is not a real service.** The demo has no sign-in, so anyone who can open it can choose any role. Use it only on your own network, never with real people's data. It refuses to start with `NODE_ENV=production`.
 
 ## Start
 
@@ -64,9 +64,35 @@ Someone may ask why pharmacy 3 still sees the request. That is on purpose: other
 
 ## Not included
 
-Sign-in, time limits for reservations, alerts on a locked phone or a closed page, map, prices, administration, hosting. A request ends after 60 minutes, but a reservation stays until someone ends it. [SRS Appendix F](SRS.md) says when each feature comes.
+Time limits for reservations, alerts on a locked phone or a closed page, map, prices, administration, hosting. A request ends after 60 minutes, but a reservation stays until someone ends it. [SRS Appendix F](SRS.md) says when each feature comes.
 
 The prototype does not show that the system is fast on a server, that alerts arrive, or that it is secure. The pilot has to show that.
+
+## Real sign-in
+
+The same application with invitations, passkeys and roles instead of the role picker ([ADR-0025](adr/0025-nestjs-authentication-and-roles.md)). The pharmacies are still invented. Until the ethics approval it is only for the authors, never for real patients.
+
+1. Stop the server, and invite the first administrator. The command prints a link that works once, for 72 hours.
+
+   ```bash
+   pnpm invite:administrator "Your name"
+   ```
+
+2. Start the server.
+
+   ```bash
+   pnpm start
+   ```
+
+3. Open the link **on this computer**, in Chrome or Edge. Then invite an owner for a pharmacy, and patients.
+
+Each person needs their own browser profile or a private window, because a browser is signed in as one person. Safari refuses the cookie on `http://localhost`.
+
+**Phones cannot use it yet.** A passkey works only over HTTPS or on the same computer, so phones need the hosted version (issue 60). The demo works on phones as before.
+
+With `DATABASE_URL`, no invented pharmacies are added, because a server may have real ones. For your own test database set `SAMPLE_PHARMACIES=on`.
+
+The data of the demo are in `.data/database`, the accounts in `.data/accounts`. They can never be mixed. If nobody can sign in any more, invite a new administrator with the command.
 
 ## Correct a translation
 
@@ -80,7 +106,7 @@ It follows the light or dark setting of the device; people can choose under **Se
 
 | Command             | What it does                                                                                                 |
 | ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `pnpm dev`          | Server on port 4000 and web app on <http://localhost:5173>, both reload on changes                           |
+| `pnpm dev`          | Demo server on port 4000 and web app on <http://localhost:5173>, both reload on changes                           |
 | `pnpm check`        | Everything CI checks, except PostgreSQL 18 and the browser tests                                             |
 | `pnpm test:browser` | Browser tests. Needs `pnpm build` first, and once `pnpm --filter @dawa/web exec playwright install chromium` |
 | `pnpm format`       | Formats all files                                                                                            |

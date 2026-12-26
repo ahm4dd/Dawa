@@ -12,6 +12,7 @@ import type {
   PharmacyCard,
 } from '@/modules/pharmacy/application/pharmacy-directory.js'
 import type { Pause } from '@/modules/pharmacy/domain/pause.js'
+import type { Member } from '@/shared-kernel/actor.js'
 
 export interface PharmacyProfileView {
   readonly card: PharmacyCard
@@ -42,23 +43,23 @@ export class PharmacyService {
   }
 
   /** No new requests for some minutes, or until resumed. Reservations still arrive (FR-PHA-022). */
-  async pause(pharmacyId: string, minutes: number | null): Promise<void> {
+  async pause(member: Member, minutes: number | null): Promise<void> {
     const now = new Date()
-    await this.#setPause(pharmacyId, {
+    await this.#setPause(member, {
       pausedAt: now,
       pausedUntil: minutes === null ? null : minutesAfter(now, minutes),
     })
   }
 
-  async resume(pharmacyId: string): Promise<void> {
-    await this.#setPause(pharmacyId, { pausedAt: null, pausedUntil: null })
+  async resume(member: Member): Promise<void> {
+    await this.#setPause(member, { pausedAt: null, pausedUntil: null })
   }
 
   /** Only the pharmacy itself hears about its pause. */
-  async #setPause(pharmacyId: string, pause: Pause): Promise<void> {
+  async #setPause(member: Member, pause: Pause): Promise<void> {
     await this.transactions.run(async () => {
-      if (!(await this.directory.setPause(pharmacyId, pause))) throw unknownPharmacy()
-      await this.live.publish([`pharmacy:${pharmacyId}`])
+      if (!(await this.directory.setPause(member, pause))) throw unknownPharmacy()
+      await this.live.publish([`pharmacy:${member.pharmacyId}`])
     })
   }
 }

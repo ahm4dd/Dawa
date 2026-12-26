@@ -2,17 +2,42 @@ import { fileURLToPath } from 'node:url'
 
 import { z } from 'zod'
 
+import type { AccountKind } from '@/shared-kernel/actor.js'
+
+const optional = z
+  .string()
+  .optional()
+  .transform((value) => value || undefined)
+const origin = z.url({ protocol: /^https?$/u }).refine((url) => new URL(url).origin === url, {
+  error: 'must be an origin such as https://app.example.com',
+})
+
 const environment = z.object({
   NODE_ENV: z.string().default('development'),
   HOST: z.string().default('0.0.0.0'),
   PORT: z.coerce.number().int().min(0).max(65_535).default(4000),
   /** `memory` forgets everything when the server stops. The browser tests use it. */
-  DATA_DIR: z.string().optional(),
-  DATABASE_URL: z
-    .string()
-    .optional()
-    .transform((url) => url || undefined),
+  DATA_DIR: optional,
+  DATABASE_URL: optional,
+  /** Anyone can be anyone. Only for invented data. */
+  DEMO: z.enum(['on', 'off']).default('off'),
+  /** Three invented pharmacies. A PostgreSQL server may have real ones, so it needs a clear yes. */
+  SAMPLE_PHARMACIES: z.enum(['on', 'off']).optional(),
+  PATIENT_ORIGIN: origin.optional(),
+  STAFF_ORIGIN: origin.optional(),
+  ADMIN_ORIGIN: origin.optional(),
+  /** The domain that passkeys belong to. It must never change: every passkey would stop working. */
+  PASSKEY_DOMAIN: optional,
+  /** How many proxies stand before the server. Without it, everybody has the proxy's address. */
+  TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).optional(),
 })
+
+/** Each group of people has its own address, so that their cookies never meet (ADR-0009). */
+export interface Origins {
+  readonly patient: string
+  readonly staff: string
+  readonly admin: string
+}
 
 export class Settings {
   readonly host: string
@@ -20,13 +45,33 @@ export class Settings {
   readonly databaseUrl: string | undefined
   readonly dataDir: string | undefined
   readonly webRoot: string
+  readonly demo: boolean
+  readonly production: boolean
+  readonly samplePharmacies: boolean
+  readonly origins: Origins
+  readonly passkeyDomain: string
+  readonly trustedProxies: number
 
-  constructor(values: Omit<Settings, 'webRoot'> & { webRoot?: string }) {
+  constructor(
+    values: Pick<Settings, 'host' | 'port' | 'databaseUrl' | 'dataDir'> &
+      Partial<Omit<Settings, 'originOf'>>,
+  ) {
+    const local = `http://localhost:${values.port}`
     this.host = values.host
     this.port = values.port
     this.databaseUrl = values.databaseUrl
     this.dataDir = values.dataDir
     this.webRoot = values.webRoot ?? inProject('apps/web/dist')
+    this.demo = values.demo ?? false
+    this.production = values.production ?? false
+    this.samplePharmacies = values.samplePharmacies ?? this.demo
+    this.origins = values.origins ?? { patient: local, staff: local, admin: local }
+    this.passkeyDomain = values.passkeyDomain ?? 'localhost'
+    this.trustedProxies = values.trustedProxies ?? 0
+  }
+
+  originOf(kind: AccountKind): string {
+    return kind === 'researcher' ? this.origins.admin : this.origins[kind]
   }
 }
 
@@ -34,16 +79,61 @@ const inProject = (path: string): string =>
   fileURLToPath(new URL(`../../../../../${path}`, import.meta.url))
 
 export function readSettings(env: NodeJS.ProcessEnv): Settings {
-  const { NODE_ENV, HOST, PORT, DATA_DIR, DATABASE_URL } = environment.parse(env)
-  if (NODE_ENV === 'production') {
-    throw new Error(
-      'There is no sign-in yet: anyone can choose any role. It must not run in production (ADR-0023).',
-    )
+  const read = environment.parse(env)
+  const { PATIENT_ORIGIN, STAFF_ORIGIN, ADMIN_ORIGIN, PASSKEY_DOMAIN } = read
+  const demo = read.DEMO === 'on'
+  const production = read.NODE_ENV === 'production'
+  const given = [PATIENT_ORIGIN, STAFF_ORIGIN, ADMIN_ORIGIN]
+  const origins =
+    PATIENT_ORIGIN && STAFF_ORIGIN && ADMIN_ORIGIN
+      ? { patient: PATIENT_ORIGIN, staff: STAFF_ORIGIN, admin: ADMIN_ORIGIN }
+      : undefined
+  if (!origins && given.some(Boolean)) {
+    throw new Error('Set PATIENT_ORIGIN, STAFF_ORIGIN and ADMIN_ORIGIN together.')
+  }
+  if (origins && !PASSKEY_DOMAIN) throw new Error('Set PASSKEY_DOMAIN together with the origins.')
+  if (origins && PASSKEY_DOMAIN) {
+    for (const url of Object.values(origins)) assertBelongsTo(url, PASSKEY_DOMAIN)
+  }
+  if (production) {
+    if (demo) throw new Error('The demo has no sign-in. It must not run in production.')
+    if (read.SAMPLE_PHARMACIES === 'on') {
+      throw new Error('Invented pharmacies must not be in production: SAMPLE_PHARMACIES.')
+    }
+    if (!read.DATABASE_URL) throw new Error('Production needs a PostgreSQL server: DATABASE_URL.')
+    if (!origins) throw new Error('Production needs PATIENT_ORIGIN, STAFF_ORIGIN and ADMIN_ORIGIN.')
+    if (new Set(Object.values(origins)).size < 3) {
+      throw new Error('Patients, staff and administrators need different origins (ADR-0009).')
+    }
+    if (Object.values(origins).some((url) => !url.startsWith('https://'))) {
+      throw new Error('Production needs https origins (NFR-SEC-02).')
+    }
+    if (read.TRUSTED_PROXIES === undefined) {
+      throw new Error('Say how many proxies stand before the server: TRUSTED_PROXIES.')
+    }
   }
   return new Settings({
-    host: HOST,
-    port: PORT,
-    databaseUrl: DATABASE_URL,
-    dataDir: DATA_DIR === 'memory' ? undefined : (DATA_DIR ?? inProject('.data/database')),
+    host: read.HOST,
+    port: read.PORT,
+    databaseUrl: read.DATABASE_URL,
+    // Two folders, because demo accounts and real accounts never share a database.
+    dataDir:
+      read.DATA_DIR === 'memory'
+        ? undefined
+        : (read.DATA_DIR ?? inProject(demo ? '.data/database' : '.data/accounts')),
+    demo,
+    production,
+    samplePharmacies:
+      demo ||
+      (!production && (read.SAMPLE_PHARMACIES ?? (read.DATABASE_URL ? 'off' : 'on')) === 'on'),
+    ...(origins && PASSKEY_DOMAIN && { origins, passkeyDomain: PASSKEY_DOMAIN }),
+    ...(read.TRUSTED_PROXIES !== undefined && { trustedProxies: read.TRUSTED_PROXIES }),
   })
+}
+
+function assertBelongsTo(url: string, domain: string): void {
+  const { hostname } = new URL(url)
+  if (hostname !== domain && !hostname.endsWith(`.${domain}`)) {
+    throw new Error(`${url} does not belong to PASSKEY_DOMAIN ${domain}.`)
+  }
 }

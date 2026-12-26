@@ -50,19 +50,15 @@ async function rows<T>(query: ReturnType<typeof sql>): Promise<T[]> {
 async function readsOf(pharmacy: Pharmacy): Promise<string> {
   const paths = ['broadcasts', 'reservations', 'reservations/ended', 'profile']
   const bodies = await Promise.all(
-    paths.map(async (path) => (await fetch(`${server.url}${pharmacy.path}/${path}`)).text()),
+    paths.map(async (path) => pharmacy.read(`${pharmacy.path}/${path}`)),
   )
   return bodies.join('\n')
 }
 
 /** Every body that this patient can read. */
-async function readsOfPatient({ id }: Patient): Promise<string> {
-  const paths = ['requests', 'reservations', 'reservations/ended', 'pharmacies', 'medicines']
-  const bodies = await Promise.all(
-    paths.map(async (path) =>
-      (await fetch(`${server.url}/v1/${path}`, { headers: { 'x-demo-patient': id } })).text(),
-    ),
-  )
+async function readsOfPatient(person: Patient): Promise<string> {
+  const paths = ['requests', 'reservations', 'reservations/ended', 'medicines']
+  const bodies = await Promise.all(paths.map(async (path) => person.read(`/v1/${path}`)))
   return bodies.join('\n')
 }
 
@@ -313,7 +309,7 @@ describe('the pharmacy pauses', () => {
     }
     for (const path of ['pause', 'resume']) {
       const attempt = one.send(`/v1/pharmacies/${UNKNOWN}/${path}`, { minutes: 15 })
-      expect(await refusal(attempt)).toEqual(NOT_FOUND)
+      expect(await refusal(attempt)).toEqual({ status: 403, code: 'forbidden' })
     }
   })
 
@@ -442,8 +438,8 @@ describe('details of a pharmacy', () => {
       const numbers = Object.values(address).map((text) => text.match(/\p{Nd}+/gu))
       expect(numbers).toEqual([numbers[2], numbers[2], [expect.stringMatching(/^[0-9]+$/u)]])
     }
-    const unknown = fetch(`${server.url}/v1/pharmacies/${UNKNOWN}/profile`)
-    expect(await refusal(unknown)).toEqual(NOT_FOUND)
+    const unknown = one.send(`/v1/pharmacies/${UNKNOWN}/pause`, { minutes: 15 })
+    expect(await refusal(unknown)).toEqual({ status: 403, code: 'forbidden' })
   })
 })
 
@@ -492,12 +488,10 @@ describe('privacy', () => {
     const stranger = new Patient(server)
     expect(await stranger.requests()).toEqual([])
     expect(await stranger.ended()).toEqual([])
-    const list = await (await fetch(`${server.url}/v1/pharmacies`)).json()
-    expect(list).toEqual(
-      [one, two, three].map(({ id: own }, index) => ({ id: own, number: index + 1 })),
-    )
-    const profile = await (await fetch(`${server.url}${one.path}/profile`)).text()
-    expect(profile).not.toContain(insulin.id)
+    // Nor who is on the platform at all, or anything that a pharmacy sees of itself.
+    for (const path of ['/v1/pharmacies', `${one.path}/profile`, `${one.path}/broadcasts`]) {
+      expect(await stranger.read(path)).toContain('"code":"forbidden"')
+    }
   })
 
   it('INV-11 the patient sees details only of pharmacies that have it', async () => {
@@ -523,7 +517,7 @@ describe('privacy', () => {
 
 /** A stream that has already said hello. */
 async function freshStream(topic: string) {
-  const stream = await openStream(`${server.url}/v1/streams?topic=${topic}`)
+  const stream = await openStream(`${server.url}/v1/demo/streams?as=${topic}`)
   expect(await stream.next()).toBe('changed')
   return stream
 }
@@ -534,9 +528,9 @@ describe('live updates', () => {
     const heardBy = async (step: () => Promise<unknown>): Promise<string[]> => {
       const streams = await Promise.all([
         freshStream(`patient:${patient.id}`),
-        freshStream(`pharmacy:${one.id}`),
-        freshStream(`pharmacy:${two.id}`),
-        freshStream(`pharmacy:${three.id}`),
+        freshStream('pharmacy:1'),
+        freshStream('pharmacy:2'),
+        freshStream('pharmacy:3'),
       ])
       await step()
       await server.database.current.execute(sql`SELECT pg_notify('dawa_live', 'reset *')`)

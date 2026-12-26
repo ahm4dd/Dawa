@@ -19,6 +19,8 @@ This is the graduation research project of Ahmed Emad Tariq and Lawand Bestoon T
 
 With Node 26.15 and pnpm 12: `pnpm install`, then `pnpm demo`, then open <http://localhost:4000/demo>. The [demo guide](docs/demo.md) has a two-minute script and explains how to use phones.
 
+With real accounts instead of the role picker: [Real sign-in](docs/demo.md#real-sign-in).
+
 ## Stages
 
 | Stage | What | When |

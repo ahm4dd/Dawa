@@ -29,3 +29,6 @@ export const SAMPLE_PHARMACIES = [
     phone: '+964 000 000 0003',
   },
 ] as const
+
+/** Nobody is called that. */
+export const DEMO_NAMES = { staff: 'Demo owner', admin: 'Demo administrator' } as const

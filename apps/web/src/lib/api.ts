@@ -1,5 +1,7 @@
 import { problem } from '@dawa/contracts'
 
+import { demoHeaders } from './demo-actor'
+
 import type { ZodType } from 'zod'
 
 /** `code` is a key of the translated error texts; it is never shown itself (NFR-USE-04). */
@@ -11,26 +13,21 @@ export class ApiError extends Error {
     this.name = 'ApiError'
     this.code = code
   }
+
+  /** Asking again would give the same answer. */
+  get isFinal(): boolean {
+    return this.code !== 'offline' && this.code !== 'unexpected'
+  }
 }
 
-export async function get<T>(
-  path: string,
-  shape: ZodType<T>,
-  headers?: HeadersInit,
-  signal?: AbortSignal,
-): Promise<T> {
-  return call(path, shape, { ...(headers && { headers }), ...(signal && { signal }) })
+export async function get<T>(path: string, shape: ZodType<T>, signal?: AbortSignal): Promise<T> {
+  return call(path, shape, { headers: demoHeaders(), ...(signal && { signal }) })
 }
 
-export async function post<T>(
-  path: string,
-  shape: ZodType<T>,
-  body: unknown = {},
-  headers: Record<string, string> = {},
-): Promise<T> {
+export async function post<T>(path: string, shape: ZodType<T>, body: unknown = {}): Promise<T> {
   return call(path, shape, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...headers },
+    headers: { 'content-type': 'application/json', ...demoHeaders() },
     body: JSON.stringify(body),
   })
 }

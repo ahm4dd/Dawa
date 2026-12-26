@@ -1,11 +1,7 @@
-import {
-  Database,
-  pharmacy,
-  pharmacyCard,
-  product,
-  reservation,
-  reservationLine,
-} from '@dawa/database'
+import { Database } from '@dawa/database'
+import { product } from '@dawa/database/catalogue'
+import { pharmacy, pharmacyCard } from '@dawa/database/pharmacy'
+import { reservation, reservationLine } from '@dawa/database/reservation'
 import { Injectable } from '@nestjs/common'
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 
@@ -20,6 +16,7 @@ import type {
   PharmacyReservationView,
   ReservationRepository,
 } from '@/modules/reservation/application/reservation.repository.js'
+import type { Member } from '@/shared-kernel/actor.js'
 import type { SQL } from 'drizzle-orm'
 
 const ACTIVE = ['PENDING_CONFIRMATION', 'CONFIRMED'] as const
@@ -151,14 +148,14 @@ export class DrizzleReservationRepository implements ReservationRepository {
   }
 
   async confirm(
-    pharmacyId: string,
+    { pharmacyId, accountId }: Member,
     reservationId: string,
     at: Date,
     expiresAt: Date,
   ): Promise<string | undefined> {
     const [row] = await this.database.current
       .update(reservation)
-      .set({ state: 'CONFIRMED', confirmedAt: at, expiresAt })
+      .set({ state: 'CONFIRMED', confirmedAt: at, expiresAt, confirmedBy: accountId })
       .where(
         and(
           eq(reservation.id, reservationId),
@@ -171,14 +168,14 @@ export class DrizzleReservationRepository implements ReservationRepository {
   }
 
   async collect(
-    pharmacyId: string,
+    { pharmacyId, accountId }: Member,
     reservationId: string,
     code: string,
     at: Date,
   ): Promise<string | undefined> {
     const [row] = await this.database.current
       .update(reservation)
-      .set({ state: 'COLLECTED', collectedAt: at })
+      .set({ state: 'COLLECTED', collectedAt: at, collectedBy: accountId })
       .where(
         and(
           eq(reservation.id, reservationId),
@@ -192,14 +189,14 @@ export class DrizzleReservationRepository implements ReservationRepository {
   }
 
   async decline(
-    pharmacyId: string,
+    { pharmacyId, accountId }: Member,
     reservationId: string,
     declineReason: DeclineReason,
     at: Date,
   ): Promise<string | undefined> {
     const [row] = await this.database.current
       .update(reservation)
-      .set({ state: 'DECLINED', declineReason, endedAt: at })
+      .set({ state: 'DECLINED', declineReason, endedAt: at, declinedBy: accountId })
       .where(
         and(
           eq(reservation.id, reservationId),

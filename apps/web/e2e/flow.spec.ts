@@ -123,9 +123,9 @@ test('the page says when the connection is lost', async ({ browser }) => {
   await expect(page.getByText('No requests yet')).toBeVisible()
   // Playwright cannot stop what a shared worker asks for, so this page connects by itself.
   await page.addInitScript(() => Reflect.deleteProperty(globalThis, 'SharedWorker'))
-  await page.route('**/v1/streams?*', async (route) => route.abort())
+  await page.route('**/v1/demo/streams?*', async (route) => route.abort())
   await page.reload()
   await expect(page.getByText('Connection lost')).toBeVisible()
-  await page.unroute('**/v1/streams?*')
+  await page.unroute('**/v1/demo/streams?*')
   await expect(page.getByText('Connection lost')).toBeHidden()
 })

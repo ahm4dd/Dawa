@@ -41,6 +41,10 @@ catalog:
   '@nestjs/testing': ^12.6.3
   '@nestjs/cli': ^12.0.15
   '@nestjs/schematics': ^12.0.17
+  # Sign-in, roles and rate limits. Exact versions: read what changed before an update (ADR-0025).
+  '@nestjs/authentication': 1.1.0
+  '@nestjs/authorization': 1.0.0
+  '@nestjs/throttler': 6.8.0
   fastify: ^5.12.0
   '@fastify/static': ^10.1.10
   reflect-metadata: ^0.2.2

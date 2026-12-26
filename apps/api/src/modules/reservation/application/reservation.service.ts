@@ -19,6 +19,7 @@ import type {
   PharmacyEndedView,
   PharmacyReservationView,
 } from '@/modules/reservation/application/reservation.repository.js'
+import type { Member } from '@/shared-kernel/actor.js'
 
 const CODE_ATTEMPTS = 5
 
@@ -72,24 +73,25 @@ export class ReservationService {
   }
 
   /** The pharmacy cannot hold it, so it no longer offers it either (FR-RES-007, FR-RES-009). */
-  async decline(pharmacyId: string, reservationId: string, reason: DeclineReason): Promise<void> {
+  async decline(member: Member, reservationId: string, reason: DeclineReason): Promise<void> {
+    const { pharmacyId } = member
     await this.transactions.run(async () => {
       const requestId = await this.#lockRequestOf(reservationId, { pharmacyId })
       const patientId =
-        requestId &&
-        (await this.reservations.decline(pharmacyId, reservationId, reason, new Date()))
+        requestId && (await this.reservations.decline(member, reservationId, reason, new Date()))
       if (!patientId) throw new DomainError('wrong-state', 'This reservation is not waiting')
-      await this.requests.holdFailed(requestId, pharmacyId)
+      await this.requests.holdFailed(requestId, member)
       await this.#tell(patientId, pharmacyId)
     })
   }
 
   /** The pharmacy has put the medicine aside. */
-  async confirm(pharmacyId: string, reservationId: string): Promise<void> {
+  async confirm(member: Member, reservationId: string): Promise<void> {
+    const { pharmacyId } = member
     await this.transactions.run(async () => {
       const now = new Date()
       const expiresAt = minutesAfter(now, DEADLINES.hold)
-      const patientId = await this.reservations.confirm(pharmacyId, reservationId, now, expiresAt)
+      const patientId = await this.reservations.confirm(member, reservationId, now, expiresAt)
       if (!patientId) throw new DomainError('wrong-state', 'This reservation is not waiting')
       await this.#tell(patientId, pharmacyId)
     })
@@ -104,12 +106,13 @@ export class ReservationService {
   }
 
   /** The patient has the medicine. The code is needed again, so it works exactly once. */
-  async collect(pharmacyId: string, reservationId: string, typed: string): Promise<void> {
+  async collect(member: Member, reservationId: string, typed: string): Promise<void> {
+    const { pharmacyId } = member
     await this.transactions.run(async () => {
       const code = readPickupCode(typed)
       const requestId = code && (await this.#lockRequestOf(reservationId, { pharmacyId }))
       const patientId =
-        requestId && (await this.reservations.collect(pharmacyId, reservationId, code, new Date()))
+        requestId && (await this.reservations.collect(member, reservationId, code, new Date()))
       if (!patientId) throw new DomainError('code-unknown', 'This code cannot be used here')
       await this.requests.finish(requestId)
       await this.#tell(patientId, pharmacyId)
