@@ -1,4 +1,4 @@
-import { stepOf } from './request-state'
+import { isOver, stepOf } from './request-state'
 
 import type { PatientEndedReservation, PatientRequest, PatientReservation } from '@dawa/contracts'
 import type { MessageKey } from '@dawa/i18n'
@@ -22,6 +22,7 @@ export const HAPPENING_TEXTS = {
   declined: 'patient.declined',
   cancelled: 'patient.cancelled',
   closed: 'patient.closed',
+  ended: 'patient.ended',
 } as const satisfies Record<string, MessageKey>
 
 export interface Happening {
@@ -64,7 +65,14 @@ export function happeningsOf({ request, reservation, ended }: Activity): Happeni
   }
   const timed = all.toSorted((one, two) => Date.parse(one.at ?? '') - Date.parse(two.at ?? ''))
   const step = stepOf(request, reservation)
-  return step === 'none' || step === 'closed'
-    ? [...timed, { key: `${request.id} ${step}`, kind: step, at: null }]
+  return step === 'none' || isOver(step)
+    ? [
+        ...timed,
+        {
+          key: `${request.id} ${step}`,
+          kind: step,
+          at: step === 'ended' ? request.expiresAt : null,
+        },
+      ]
     : timed
 }

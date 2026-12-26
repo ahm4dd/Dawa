@@ -28,8 +28,14 @@ export const patientRequest = z.strictObject({
       withdrawnAt: z.iso.datetime(),
     }),
   ),
+  /** Pharmacies can answer until then. */
+  answersUntil: z.iso.datetime(),
+  /** The patient can reserve until then. Later than `answersUntil` after a failed hold. */
+  expiresAt: z.iso.datetime(),
   /** The patient has closed it: no more answers or reservations. */
   closed: z.boolean(),
+  /** Its time is over, and nothing is reserved any more. */
+  ended: z.boolean(),
 })
 export const patientRequestList = z.array(patientRequest)
 export type PatientRequest = z.infer<typeof patientRequest>
@@ -46,6 +52,7 @@ export const pharmacyRequest = z.strictObject({
   packs,
   askedAt: z.iso.datetime(),
   answer: answer.nullable(),
+  answerUntil: z.iso.datetime(),
   /** The same for every pharmacy that was asked. Says nothing about reservations (FR-REQ-043). */
   closed: z.boolean(),
 })

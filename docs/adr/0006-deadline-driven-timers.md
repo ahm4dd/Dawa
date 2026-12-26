@@ -33,6 +33,10 @@ Requests, reservations, listings, offers and pauses have deadlines (`expires_at`
 - Bad: a little redundant work (sweeper queries) — cheap with partial indexes on deadline columns.
 - Note: the database clock decides, not application clocks.
 
+### Implementation so far
+
+For requests (issue 47): (a) and (b) are built, and the sweeper of (d) runs in the server every 10 seconds instead of every minute. The delayed job of (c) is not built yet: it needs the separate worker, and with a sweep every 10 seconds it would only make the news a few seconds faster. The function `discovery.state_now` is the one place that says which state a request has at this moment, and database triggers refuse late answers, late reservations and an end before its time.
+
 ## Confirmation
 
 Tests with a controllable clock and a stopped worker show zero late acceptances and transitions applied within one sweep interval of restart (QS-05).

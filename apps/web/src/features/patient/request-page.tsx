@@ -12,13 +12,14 @@ import { Quantity } from '@/components/quantity'
 import { Ring } from '@/components/ring'
 import { RollingNumber } from '@/components/rolling-number'
 import { Section } from '@/components/section'
+import { TimeLeft } from '@/components/time-left'
 import { useTexts } from '@/lib/i18n'
 import { scrollToTop } from '@/lib/rest'
 import { useSound } from '@/lib/sound'
 
 import { CancelReservation, CloseRequest } from './change-mind'
 import { OpeningState, PharmacyOffer } from './pharmacy-offer'
-import { isRunning, stepOf } from './request-state'
+import { isOver, isRunning, stepOf } from './request-state'
 import { Timeline } from './timeline'
 import { useOwnActivity, useReserve } from './use-patient'
 
@@ -60,7 +61,7 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
         <MedicineName medicine={request.medicine} />
         <Quantity packs={request.packs} size={34} />
       </div>
-      {ended && !reservation && step !== 'closed' ? (
+      {ended && !reservation && !isOver(step) ? (
         <Notice kind={ended.state === 'declined' ? 'problem' : 'plain'}>
           {t(ended.state === 'declined' ? 'patient.declined' : 'patient.cancelled', {
             pharmacy: t('pharmacy.name', { number: ended.pharmacy.number }),
@@ -68,13 +69,13 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
         </Notice>
       ) : null}
       {reservation ? <Reserved reservation={reservation} /> : null}
-      {step === 'closed' ? (
+      {isOver(step) ? (
         <div className="empty">
-          <Icon name="close" size={44} />
-          <p role="status">{t('patient.closed')}</p>
+          <Icon name={step === 'closed' ? 'close' : 'activity'} size={44} />
+          <p role="status">{t(step === 'closed' ? 'patient.closed' : 'patient.ended')}</p>
         </div>
       ) : null}
-      {reservation || step === 'closed' ? null : <Answers request={request} />}
+      {reservation || isOver(step) ? null : <Answers request={request} />}
       {step === 'choose' ? <Offers request={request} /> : null}
       {step === 'none' ? <Notice>{t('patient.none')}</Notice> : null}
       <Timeline activity={activity} />
@@ -86,7 +87,7 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
       {reservation && step !== 'collected' ? (
         <CancelReservation reservationId={reservation.id} />
       ) : null}
-      {reservation || step === 'closed' ? null : <CloseRequest requestId={request.id} />}
+      {reservation || isOver(step) ? null : <CloseRequest requestId={request.id} />}
     </>
   )
 }
@@ -123,6 +124,7 @@ function Answers({ request }: { readonly request: PatientRequest }): ReactNode {
           ) : null
         })}
       </ul>
+      <TimeLeft until={request.expiresAt} />
       {answered < asked && sound && !isCompact ? (
         <p className="soft">{t('patient.keepOpen')}</p>
       ) : null}

@@ -1,4 +1,4 @@
-import { integer, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, integer, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 export const discovery = pgSchema('discovery')
 
@@ -7,12 +7,14 @@ const time = () => timestamp({ withTimezone: true })
 export const request = discovery.table('request', {
   id: uuid().primaryKey().defaultRandom(),
   patientId: uuid().notNull(),
-  state: text({ enum: ['DRAFT', 'OPEN', 'SATISFIED', 'CLOSED'] })
+  state: text({ enum: ['DRAFT', 'OPEN', 'SATISFIED', 'HOLDING', 'CLOSED', 'EXPIRED'] })
     .notNull()
     .default('DRAFT'),
   createdAt: time().notNull().defaultNow(),
   submittedAt: time(),
   expiresAt: time(),
+  closedByPatient: boolean().notNull().default(false),
+  reopened: integer().notNull().default(0),
 })
 
 export const requestLine = discovery.table('request_line', {

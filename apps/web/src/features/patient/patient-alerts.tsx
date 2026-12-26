@@ -18,6 +18,7 @@ const TUNES: Partial<Record<Happening['kind'], Tune>> = {
   collected: 'good',
   declined: 'problem',
   none: 'problem',
+  ended: 'problem',
 }
 
 export function PatientAlerts(): ReactNode {

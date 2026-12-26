@@ -3,6 +3,7 @@ import { Button } from '@mantine/core'
 import { ErrorNotice } from '@/components/error-notice'
 import { MedicineName } from '@/components/medicine-name'
 import { Quantity } from '@/components/quantity'
+import { TimeLeft } from '@/components/time-left'
 import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
 
@@ -25,8 +26,11 @@ export function RequestCard({ pharmacyId, request }: RequestCardProps): ReactNod
       <MedicineName medicine={request.medicine} size={72} />
       <div className="card__facts">
         <Quantity packs={request.packs} size={44} />
-        <span className="soft">
-          <When at={request.askedAt} />
+        <span className="card__times">
+          <span className="soft">
+            <When at={request.askedAt} />
+          </span>
+          <TimeLeft until={request.answerUntil} />
         </span>
       </div>
       <div className="pair">

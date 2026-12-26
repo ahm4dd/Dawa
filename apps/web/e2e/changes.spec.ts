@@ -192,6 +192,44 @@ for (const { language, typed } of [
   })
 }
 
+for (const language of ['en', 'ckb', 'ar'] as const) {
+  test(`FR-REQ-012 both sides see the time that is left, and the end: ${language}`, async ({
+    browser,
+  }) => {
+    const text = textsIn(language)
+    const [patient, one] = await Promise.all([
+      open(browser, '/patient', language),
+      open(browser, '/pharmacy/1', language),
+    ])
+    await pick(patient, 'Salbutamol')
+    await patient.getByRole('button', { name: text('patient.ask') }).click()
+    await expect(patient.locator('.left')).toContainText('60')
+    await expect(one.locator('.left')).toContainText('60')
+    await atRest(one)
+    await expectToFit(one)
+    await expectToFit(patient)
+
+    // Nobody waits an hour here: the server seems to say that the time is nearly over, then over.
+    let change = { expiresAt: new Date(Date.now() + 30_000).toISOString(), ended: false }
+    await patient.route('**/v1/requests', async (route) => {
+      const response = await route.fetch()
+      const all = (await response.json()) as object[]
+      await route.fulfill({ response, json: all.map((each) => ({ ...each, ...change })) })
+    })
+    await patient.reload()
+    await expect(patient.getByText(text('time.leftSoon'))).toBeVisible()
+    await atRest(patient)
+    await patient.screenshot({ path: `${SCREENSHOTS}/soon-${language}.png` })
+    change = { expiresAt: new Date(Date.now() - 1000).toISOString(), ended: true }
+    await patient.reload()
+    await expect(patient.getByRole('status').getByText(text('patient.ended'))).toBeVisible()
+    await expect(patient.getByRole('button', { name: text('patient.close') })).toBeHidden()
+    await expect(patient.getByRole('link', { name: text('patient.again') })).toBeVisible()
+    await atRest(patient)
+    await expectToFit(patient)
+  })
+}
+
 for (const language of ['en', 'ckb'] as const) {
   test(`a small phone reaches the last form in the menu: ${language}`, async ({ browser }) => {
     const text = textsIn(language)

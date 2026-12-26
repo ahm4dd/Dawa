@@ -28,6 +28,16 @@ export const messages = {
     ckb: 'پێش {minutes} خولەک',
     ar: '{minutes, plural, one {قبل دقيقة} two {قبل دقيقتين} few {قبل {minutes} دقائق} other {قبل {minutes} دقيقة}}',
   },
+  'time.left': {
+    en: '{minutes} minutes left',
+    ckb: '{minutes} خولەک ماوە',
+    ar: '{minutes, plural, two {بقيت دقيقتان} few {بقيت {minutes} دقائق} other {بقيت {minutes} دقيقة}}',
+  },
+  'time.leftSoon': {
+    en: 'Less than a minute left',
+    ckb: 'کەمتر لە خولەکێک ماوە',
+    ar: 'بقي أقل من دقيقة',
+  },
 
   'sound.title': { en: 'Sound', ckb: 'دەنگ', ar: 'الصوت' },
   'sound.staff': {
@@ -277,6 +287,11 @@ export const messages = {
     en: 'You closed this request.',
     ckb: 'ئەم داواکارییەت داخست.',
     ar: 'لقد أغلقت هذا الطلب.',
+  },
+  'patient.ended': {
+    en: 'The time of this request is over.',
+    ckb: 'کاتی ئەم داواکارییە تەواو بوو.',
+    ar: 'انتهى وقت هذا الطلب.',
   },
   'patient.declined': {
     en: '{pharmacy} could not hold it for you.',

@@ -20,6 +20,7 @@ const SIGNS = {
   declined: 'warning',
   cancelled: 'close',
   closed: 'close',
+  ended: 'activity',
 } as const satisfies Record<Happening['kind'], IconName>
 
 /** What happened, when, and at which pharmacy. The newest stands at the end. */

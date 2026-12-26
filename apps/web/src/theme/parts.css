@@ -94,6 +94,24 @@ button.row > .icon:last-child {
   justify-content: space-between;
 }
 
+.card__times {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  text-align: end;
+}
+
+/* The time that is left. Heavier in the last minutes, so colour is not the only sign. */
+.left {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.left[data-soon='true'] {
+  color: var(--danger);
+  font-weight: 650;
+}
+
 .pair .mantine-Button-root {
   padding-inline: 10px;
 }
@@ -528,7 +546,7 @@ button.row > .icon:last-child {
   color: var(--accent);
 }
 
-.entry__status:is([data-step='none'], [data-step='closed']) {
+.entry__status:is([data-step='none'], [data-step='closed'], [data-step='ended']) {
   font-weight: 400;
 }
 

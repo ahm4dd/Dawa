@@ -66,7 +66,7 @@ export class ReservationService {
       if (!requestId) throw new DomainError('not-found', 'This patient has no such reservation')
       const pharmacyId = await this.reservations.cancel(patientId, reservationId, new Date())
       if (!pharmacyId) throw new DomainError('wrong-state', 'This reservation has already ended')
-      await this.requests.openAgain(requestId)
+      await this.requests.release(requestId)
       await this.#tell(patientId, pharmacyId)
     })
   }
@@ -79,8 +79,7 @@ export class ReservationService {
         requestId &&
         (await this.reservations.decline(pharmacyId, reservationId, reason, new Date()))
       if (!patientId) throw new DomainError('wrong-state', 'This reservation is not waiting')
-      await this.requests.openAgain(requestId)
-      await this.requests.withdrawOffer(requestId, pharmacyId)
+      await this.requests.holdFailed(requestId, pharmacyId)
       await this.#tell(patientId, pharmacyId)
     })
   }
@@ -108,9 +107,11 @@ export class ReservationService {
   async collect(pharmacyId: string, reservationId: string, typed: string): Promise<void> {
     await this.transactions.run(async () => {
       const code = readPickupCode(typed)
+      const requestId = code && (await this.#lockRequestOf(reservationId, { pharmacyId }))
       const patientId =
-        code && (await this.reservations.collect(pharmacyId, reservationId, code, new Date()))
+        requestId && (await this.reservations.collect(pharmacyId, reservationId, code, new Date()))
       if (!patientId) throw new DomainError('code-unknown', 'This code cannot be used here')
+      await this.requests.finish(requestId)
       await this.#tell(patientId, pharmacyId)
     })
   }
