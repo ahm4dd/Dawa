@@ -1,7 +1,7 @@
 import { Database } from '@dawa/database'
 import { product } from '@dawa/database/catalogue'
 import { broadcast, request, requestLine, response } from '@dawa/database/discovery'
-import { pharmacy, pharmacyCard } from '@dawa/database/pharmacy'
+import { pharmacy, pharmacyCard, pharmacyIsActive } from '@dawa/database/pharmacy'
 import { Injectable } from '@nestjs/common'
 import { and, asc, count, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 
@@ -102,6 +102,7 @@ export class DrizzleRequestRepository implements RequestRepository {
           requestId: response.requestId,
           status: response.status,
           pharmacy: pharmacyCard,
+          isActive: pharmacyIsActive,
           answeredAt: response.createdAt,
           withdrawnAt: response.supersededAt,
         })
@@ -120,7 +121,8 @@ export class DrizzleRequestRepository implements RequestRepository {
         answersUntil: sent?.answersUntil ?? row.expiresAt,
         answered: own.length,
         offers: own
-          .filter(({ status }) => status === 'AVAILABLE')
+          // Nobody is sent to a pharmacy that does not take part any more (INV-21).
+          .filter(({ status, isActive }) => status === 'AVAILABLE' && isActive)
           .slice(0, maxOffers)
           .map(({ pharmacy: card, answeredAt }) => ({ pharmacy: card, answeredAt })),
         withdrawn: all.flatMap(({ status, pharmacy: { id, number }, answeredAt, withdrawnAt }) =>

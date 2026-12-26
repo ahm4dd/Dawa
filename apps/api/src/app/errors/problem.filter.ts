@@ -55,8 +55,11 @@ function describe(error: unknown): Known {
 }
 
 const RULES = {
+  'INV-01': 'no-pharmacy-available',
   'INV-09': 'not-offered',
   'INV-16': 'owner-needed',
+  'INV-21': 'pharmacy-not-active',
+  'INV-28': 'not-offered',
   'FR-ACC-025': 'invitation-invalid',
   'FR-PHA-036': 'forbidden',
 } as const

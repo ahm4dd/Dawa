@@ -12,6 +12,7 @@ import { useTexts } from '@/lib/i18n'
 
 import { AnsweredRow } from './answered-row'
 import { useCurrentPharmacy } from './current-pharmacy'
+import { ParticipationNotice, useTakesPart } from './participation'
 import { PauseNotice } from './pause'
 import { RequestCard } from './request-card'
 import { isToAnswer, useBoard } from './use-pharmacy'
@@ -22,32 +23,34 @@ export function RequestsPage(): ReactNode {
   const { t } = useTexts()
   const { id, number } = useCurrentPharmacy()
   const requests = useBoard(id)
+  const takesPart = useTakesPart(id)
   const open = requests.data?.filter(isToAnswer) ?? []
   const answered = requests.data?.filter(({ answer, closed: over }) => answer && !over) ?? []
   const closed = requests.data?.filter(({ closed: over }) => over) ?? []
   return (
     <Page title={t('staff.requests')}>
       <p className="soft lead">{t('pharmacy.name', { number })}</p>
-      <PauseNotice pharmacyId={id} />
+      <ParticipationNotice pharmacyId={id} />
+      {takesPart ? <PauseNotice pharmacyId={id} /> : null}
       <SilenceNotice />
       <ErrorNotice error={requests.error} />
       {requests.isPending ? <Loader aria-label={t('app.loading')} /> : null}
-      {requests.data?.length === 0 ? (
+      {takesPart && requests.data?.length === 0 ? (
         <div className="empty">
           <Icon name="requests" size={44} />
           <p role="status">{t('staff.noRequests')}</p>
         </div>
       ) : null}
-      {requests.data?.length ? (
+      {takesPart && requests.data?.length ? (
         <p className="tally" role="status">
           <span className="sr">{open.length} </span>
           <RollingNumber value={open.length} size={88} />
           <strong>{t('staff.toAnswer')}</strong>
         </p>
       ) : null}
-      {open.map((request) => (
-        <RequestCard key={request.id} pharmacyId={id} request={request} />
-      ))}
+      {takesPart
+        ? open.map((request) => <RequestCard key={request.id} pharmacyId={id} request={request} />)
+        : null}
       {answered.length > 0 ? (
         <Section title={t('staff.answered')}>
           <div className="rows">

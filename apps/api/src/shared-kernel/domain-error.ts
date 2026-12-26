@@ -17,6 +17,7 @@ export const ERRORS = {
   'not-offered': 409,
   'owner-exists': 409,
   'owner-needed': 409,
+  'pharmacy-not-active': 409,
   'wrong-state': 409,
   'too-many-tries': 429,
 } as const

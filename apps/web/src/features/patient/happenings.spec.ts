@@ -107,6 +107,26 @@ describe('happeningsOf', () => {
     expect(story({ request: late, reservation: undefined, ended: [] }).at(-1)).toBe('none')
   })
 
+  it('FR-ADM-004 names a pharmacy that has stopped, also after the end', () => {
+    const stopped = {
+      id: 'e',
+      requestId: 'r',
+      pharmacy: { id: 'p2', number: 2 },
+      state: 'stopped' as const,
+      reservedAt: at(2),
+      setAsideAt: at(3),
+      endedAt: at(5),
+    }
+    const over = { ...request, offers: [], ended: true, expiresAt: at(9) }
+    expect(story({ request: over, reservation: undefined, ended: [stopped] })).toEqual([
+      'asked',
+      'reserved 2',
+      'ready 2',
+      'stopped 2',
+      'ended',
+    ])
+  })
+
   it('ends with the closing of the request', () => {
     const closed = { ...request, closed: true }
     expect(story({ request: closed, reservation: undefined, ended: [] }).at(-1)).toBe('closed')

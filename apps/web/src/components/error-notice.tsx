@@ -27,6 +27,7 @@ const TEXTS: Record<string, MessageKey> = {
   'not-offered': 'error.changed',
   'wrong-state': 'error.changed',
   'not-found': 'error.changed',
+  'pharmacy-not-active': 'error.notActive',
   'no-pharmacy-available': 'error.noPharmacy',
 }
 

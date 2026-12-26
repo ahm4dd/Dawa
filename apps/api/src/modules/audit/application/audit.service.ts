@@ -45,7 +45,7 @@ export class AuditService {
     if (entityId !== undefined && (entityType === undefined || PEOPLE.has(entityType))) {
       throw new Error('Give --id together with --entity, and use --person to find people.')
     }
-    const accountId = await this.#find(administrator)
+    const accountId = await this.people.findAdministrator(administrator)
     // Nobody has proved this name with a passkey, so it is a detail and not who has acted.
     const conditions = {
       claimedBy: accountId,
@@ -66,14 +66,5 @@ export class AuditService {
     for await (const entries of this.trail.search(search)) {
       yield entries.map((entry) => csvLine(COLUMNS.map((column) => entry[column]))).join('')
     }
-  }
-
-  async #find(name: string): Promise<string> {
-    const found = (await this.people.administrators()).filter((each) => each.name === name)
-    const [only] = found
-    if (!only || found.length > 1) {
-      throw new Error(`${found.length} administrators have the name "${name}", and not one.`)
-    }
-    return only.accountId
   }
 }

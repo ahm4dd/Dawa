@@ -21,9 +21,10 @@ export const patientReservation = z.strictObject({
 export const patientReservationList = z.array(patientReservation)
 export type PatientReservation = z.infer<typeof patientReservation>
 
-const endedState = z.enum(['declined', 'cancelled'])
+/** `stopped`: the pharmacy does not take part any more, so nobody must go there (FR-ADM-004). */
+const endedState = z.enum(['declined', 'cancelled', 'stopped'])
 
-/** The pharmacy could not hold it, or the patient cancelled. Its request can be reserved again. */
+/** The pharmacy could not hold it or had to stop, or the patient cancelled. Its request can be reserved again. */
 export const patientEndedReservation = z.strictObject({
   id: z.uuid(),
   requestId: z.uuid(),

@@ -1,6 +1,7 @@
-import { Module } from '@nestjs/common'
+import { Global, Module } from '@nestjs/common'
 
 import { DiscoveryModule } from '@/modules/discovery/index.js'
+import { OpenReservations, PharmacyModule } from '@/modules/pharmacy/index.js'
 
 import { ReservationRepository } from './application/reservation.repository.js'
 import { ReservationService } from './application/reservation.service.js'
@@ -8,12 +9,19 @@ import { DrizzleReservationRepository } from './infrastructure/drizzle-reservati
 import { PatientReservationController } from './interface/patient-reservation.controller.js'
 import { PharmacyReservationController } from './interface/pharmacy-reservation.controller.js'
 
+/**
+ * Global only because the pharmacy module needs `OpenReservations` and must not import this module:
+ * the dependency goes the other way (SAD §7.2).
+ */
+@Global()
 @Module({
-  imports: [DiscoveryModule],
+  imports: [DiscoveryModule, PharmacyModule],
   controllers: [PatientReservationController, PharmacyReservationController],
   providers: [
     ReservationService,
     { provide: ReservationRepository, useClass: DrizzleReservationRepository },
+    { provide: OpenReservations, useExisting: ReservationService },
   ],
+  exports: [OpenReservations],
 })
 export class ReservationModule {}

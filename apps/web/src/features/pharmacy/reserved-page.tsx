@@ -10,6 +10,7 @@ import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
 
 import { useCurrentPharmacy } from './current-pharmacy'
+import { ParticipationNotice } from './participation'
 import { ReservationCard } from './reservation-card'
 import { useEnded, useReservations } from './use-pharmacy'
 
@@ -19,6 +20,7 @@ const ENDED_TEXTS = {
   collected: 'staff.handedOver',
   cancelled: 'staff.cancelled',
   declined: 'staff.declined',
+  stopped: 'staff.stopped',
 } as const
 
 export function ReservedPage(): ReactNode {
@@ -31,6 +33,7 @@ export function ReservedPage(): ReactNode {
   return (
     <Page title={t('staff.reservations')}>
       <p className="soft lead">{t('pharmacy.name', { number })}</p>
+      <ParticipationNotice pharmacyId={id} />
       <ErrorNotice error={reservations.error} />
       {reservations.isPending ? <Loader aria-label={t('app.loading')} /> : null}
       {reservations.data?.length === 0 ? (

@@ -21,7 +21,7 @@ import type { SQL } from 'drizzle-orm'
 
 const ACTIVE = ['PENDING_CONFIRMATION', 'CONFIRMED'] as const
 const LIVE = [...ACTIVE, 'COLLECTED'] as const
-const ENDED = ['DECLINED', 'CANCELLED_BY_PATIENT'] as const
+const ENDED = ['DECLINED', 'CANCELLED_BY_PATIENT', 'CANCELLED_BY_PHARMACY'] as const
 const OVER = [...ENDED, 'COLLECTED'] as const
 
 /** The state, for queries that ask only for these states. */
@@ -204,6 +204,23 @@ export class DrizzleReservationRepository implements ReservationRepository {
           eq(reservation.state, 'PENDING_CONFIRMATION'),
         ),
       )
+      .returning({ patientId: reservation.patientId })
+    return row?.patientId
+  }
+
+  async listOpenAt(pharmacyId: string): Promise<{ id: string; requestId: string }[]> {
+    return this.database.current
+      .select({ id: reservation.id, requestId: reservation.requestId })
+      .from(reservation)
+      .where(and(eq(reservation.pharmacyId, pharmacyId), inArray(reservation.state, ACTIVE)))
+      .orderBy(asc(reservation.requestId))
+  }
+
+  async stop(reservationId: string, at: Date): Promise<string | undefined> {
+    const [row] = await this.database.current
+      .update(reservation)
+      .set({ state: 'CANCELLED_BY_PHARMACY', cancelReason: 'PHARMACY_INACTIVE', endedAt: at })
+      .where(and(eq(reservation.id, reservationId), inArray(reservation.state, ACTIVE)))
       .returning({ patientId: reservation.patientId })
     return row?.patientId
   }

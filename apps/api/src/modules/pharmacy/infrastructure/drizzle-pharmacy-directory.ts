@@ -1,9 +1,11 @@
 import { Database } from '@dawa/database'
-import { pharmacy, pharmacyCard } from '@dawa/database/pharmacy'
+import { pharmacy, pharmacyCard, pharmacyIsActive } from '@dawa/database/pharmacy'
 import { Injectable } from '@nestjs/common'
-import { asc, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 
 import { isPaused } from '@/modules/pharmacy/domain/pause.js'
+
+import { daysLeft } from './drizzle-licence.repository.js'
 
 import type {
   KnownPharmacy,
@@ -24,10 +26,11 @@ export class DrizzlePharmacyDirectory implements PharmacyDirectory {
     return this.database.current.select({ id, number }).from(pharmacy).orderBy(asc(number))
   }
 
-  async listNotPaused(now: Date): Promise<KnownPharmacy[]> {
+  async listAskable(now: Date): Promise<KnownPharmacy[]> {
     const rows = await this.database.current
       .select({ id, number, pausedAt, pausedUntil })
       .from(pharmacy)
+      .where(pharmacyIsActive)
       .orderBy(asc(number))
       .for('share')
     return rows
@@ -35,9 +38,24 @@ export class DrizzlePharmacyDirectory implements PharmacyDirectory {
       .map((row) => ({ id: row.id, number: row.number }))
   }
 
+  async lockActive(pharmacyId: string): Promise<boolean> {
+    const found = await this.database.current
+      .select({ id })
+      .from(pharmacy)
+      .where(and(eq(id, pharmacyId), pharmacyIsActive))
+      .for('share')
+    return found.length > 0
+  }
+
   async find(pharmacyId: string): Promise<OwnPharmacy | undefined> {
     const [row] = await this.database.current
-      .select({ ...pharmacyCard, pausedAt, pausedUntil })
+      .select({
+        ...pharmacyCard,
+        pausedAt,
+        pausedUntil,
+        standing: { state: pharmacy.state, reason: pharmacy.stateReason, daysLeft },
+        licenceExpiresOn: pharmacy.licenceExpiresOn,
+      })
       .from(pharmacy)
       .where(eq(id, pharmacyId))
     return row

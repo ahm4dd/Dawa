@@ -5,7 +5,7 @@ import type { Member } from '@/shared-kernel/actor.js'
 
 /** Reservations that count. The others have ended without collection. */
 export type LiveState = 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'COLLECTED'
-export type EndedState = 'DECLINED' | 'CANCELLED_BY_PATIENT'
+export type EndedState = 'DECLINED' | 'CANCELLED_BY_PATIENT' | 'CANCELLED_BY_PHARMACY'
 export type DeclineReason = 'OUT_OF_STOCK' | 'CANNOT_HOLD' | 'OTHER'
 
 export interface ReservedMedicine {
@@ -98,6 +98,10 @@ export abstract class ReservationRepository {
     reason: DeclineReason,
     at: Date,
   ): Promise<string | undefined>
+  /** Those that still wait, in the order of their requests (SAD §10.5). */
+  abstract listOpenAt(pharmacyId: string): Promise<{ id: string; requestId: string }[]>
+  /** The pharmacy does not take part any more. Undefined if it has ended in the meantime. */
+  abstract stop(reservationId: string, at: Date): Promise<string | undefined>
   /** Returns the pharmacy. */
   abstract cancel(patientId: string, reservationId: string, at: Date): Promise<string | undefined>
 }

@@ -17,6 +17,7 @@ const TUNES: Partial<Record<Happening['kind'], Tune>> = {
   ready: 'reserved',
   collected: 'good',
   declined: 'problem',
+  stopped: 'problem',
   none: 'problem',
   ended: 'problem',
 }
@@ -30,13 +31,17 @@ export function PatientAlerts(): ReactNode {
   )
   useNews(happenings, (fresh) => {
     const newest = new Map<string, Alert>()
+    const stopped = new Set<string>()
     for (const { kind, pharmacy = 0, activity: about } of fresh) {
       const { request, reservation } = about
       const tune = TUNES[kind]
       // Other offers do not matter while one is reserved (FR-REQ-044).
       if (!tune || (reservation && (kind === 'offer' || kind === 'withdrawn'))) continue
       const to = `/patient/activity/${request.id}`
-      // Later news about a request says more than earlier news.
+      // Later news about a request says more than earlier news, but nothing is more important than
+      // not to go to a pharmacy that has stopped (FR-ADM-004).
+      if (stopped.has(request.id)) continue
+      if (kind === 'stopped') stopped.add(request.id)
       newest.set(request.id, {
         key: request.id,
         tune,

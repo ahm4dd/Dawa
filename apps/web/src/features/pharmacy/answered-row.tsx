@@ -4,6 +4,7 @@ import { MedicineName } from '@/components/medicine-name'
 import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
 
+import { useTakesPart } from './participation'
 import { useChangeAnswer } from './use-pharmacy'
 
 import type { PharmacyRequest } from '@dawa/contracts'
@@ -19,6 +20,7 @@ export function AnsweredRow({ pharmacyId, request }: AnsweredRowProps): ReactNod
   const { t } = useTexts()
   const { id, medicine, packs, askedAt, answer } = request
   const change = useChangeAnswer(pharmacyId, id)
+  const takesPart = useTakesPart(pharmacyId)
   return (
     <article className="row answered enter">
       <MedicineName medicine={medicine}>
@@ -29,7 +31,7 @@ export function AnsweredRow({ pharmacyId, request }: AnsweredRowProps): ReactNod
           <ChoiceMenu
             label={`${t('staff.changeAnswer')}, ${medicine.name}`}
             value={answer ?? 'unavailable'}
-            disabled={change.isPending}
+            disabled={change.isPending || !takesPart}
             choices={[
               { value: 'available', label: t('staff.available') },
               { value: 'unavailable', label: t('staff.unavailable') },

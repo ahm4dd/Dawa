@@ -20,6 +20,14 @@ export type PharmacyDetails = z.infer<typeof pharmacyDetails>
 export const pharmacyProfile = pharmacyDetails.extend({
   /** Null while the pharmacy gets new requests. `until` is null when it is paused until resumed. */
   pause: z.strictObject({ until: z.iso.datetime().nullable() }).nullable(),
+  /** Only an active pharmacy is asked and can answer (INV-21). */
+  participation: z.enum(['active', 'waiting', 'refused', 'licence-ended', 'suspended', 'left']),
+  /** Why it was refused or suspended (FR-PHA-006). */
+  reason: z
+    .enum(['licence-ended', 'licence-problem', 'owner-request', 'safety', 'other'])
+    .nullable(),
+  /** The last day of the licence, once that is at most 30 days away (FR-PHA-009). */
+  licenceEndsOn: z.iso.date().nullable(),
 })
 export type PharmacyProfile = z.infer<typeof pharmacyProfile>
 

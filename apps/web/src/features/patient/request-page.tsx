@@ -18,6 +18,7 @@ import { scrollToTop } from '@/lib/rest'
 import { useSound } from '@/lib/sound'
 
 import { CancelReservation, CloseRequest } from './change-mind'
+import { HAPPENING_TEXTS } from './happenings'
 import { OpeningState, PharmacyOffer } from './pharmacy-offer'
 import { isOver, isRunning, stepOf } from './request-state'
 import { Timeline } from './timeline'
@@ -61,11 +62,13 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
         <MedicineName medicine={request.medicine} />
         <Quantity packs={request.packs} size={34} />
       </div>
-      {ended && !reservation && !isOver(step) ? (
-        <Notice kind={ended.state === 'declined' ? 'problem' : 'plain'}>
-          {t(ended.state === 'declined' ? 'patient.declined' : 'patient.cancelled', {
+      {/* Nobody may go to a pharmacy that has stopped, so that is said after the end, too. */}
+      {ended && !reservation && (!isOver(step) || ended.state === 'stopped') ? (
+        <Notice kind={ended.state === 'cancelled' ? 'plain' : 'problem'}>
+          {t(HAPPENING_TEXTS[ended.state], {
             pharmacy: t('pharmacy.name', { number: ended.pharmacy.number }),
           })}
+          {ended.state === 'stopped' && step === 'choose' ? ` ${t('patient.chooseOther')}` : null}
         </Notice>
       ) : null}
       {reservation ? <Reserved reservation={reservation} /> : null}

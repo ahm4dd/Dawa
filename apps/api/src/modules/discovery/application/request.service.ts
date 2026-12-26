@@ -34,14 +34,14 @@ export class RequestService {
     private readonly context: ActingContext,
   ) {}
 
-  /** The patient asks every pharmacy that is not paused for one medicine. */
+  /** The patient asks every pharmacy that takes part and is not paused for one medicine. */
   async ask(patientId: string, medicineId: string, packs: number): Promise<string> {
     return this.transactions.run(async () => {
       if (!(await this.catalogue.isOffered(medicineId))) {
         throw new DomainError('not-found', 'This medicine is not in the list')
       }
       const submittedAt = new Date()
-      const pharmacies = await this.directory.listNotPaused(submittedAt)
+      const pharmacies = await this.directory.listAskable(submittedAt)
       if (pharmacies.length === 0) {
         throw new DomainError('no-pharmacy-available', 'No pharmacy can be asked at the moment')
       }
@@ -103,6 +103,7 @@ export class RequestService {
       const line = await this.requests.findAsked(broadcastId, pharmacyId)
       if (!line) throw new DomainError('not-found', 'This pharmacy was not asked')
       assertAcceptsAnswers(line)
+      await this.#lockActive(pharmacyId)
       if (!(await this.requests.addAnswer(line, member, status))) {
         throw new DomainError('already-answered', 'This pharmacy has already answered')
       }
@@ -121,6 +122,7 @@ export class RequestService {
       if (!current) throw new DomainError('wrong-state', 'This pharmacy has not answered yet')
       // A second tap on the same button is not a change.
       if (current === status) return
+      await this.#lockActive(pharmacyId)
       await this.requests.replaceAnswer(line, member, status)
       await this.live.publish([`patient:${line.patientId}`, `pharmacy:${pharmacyId}`])
     })
@@ -130,7 +132,8 @@ export class RequestService {
   async takeOffers(requestId: string, patientId: string, pharmacyId: string): Promise<Offer[]> {
     assertNothingReserved(await this.#lockOwn(requestId, patientId))
     const offers = await this.requests.offersOf(requestId, pharmacyId)
-    if (offers.length === 0) {
+    // The patient learns only that nothing is offered there, not why.
+    if (offers.length === 0 || !(await this.directory.lockActive(pharmacyId))) {
       throw new DomainError('not-offered', 'This pharmacy has not offered the medicine')
     }
     await this.requests.markSatisfied(requestId)
@@ -157,13 +160,24 @@ export class RequestService {
    * (FR-RES-009) and the patient gets time to choose another one (FR-REQ-045).
    */
   async holdFailed(requestId: string, member: Member): Promise<void> {
-    const until = minutesAfter(new Date(), DEADLINES.afterFailedHold)
-    if (!(await this.requests.reopen(requestId, until))) await this.requests.release(requestId)
+    await this.openAgain(requestId)
     const line = await this.requests.lockAsked({ requestId }, member.pharmacyId)
     if (!line) throw new Error('A pharmacy without a broadcast had a reservation')
     // Over: nobody can choose any more, and the answers stay as they were.
     if (line.state !== 'OPEN') return
     await this.requests.replaceAnswer(line, member, 'UNAVAILABLE')
+  }
+
+  /** For the reservation module: not the patient's fault, so there is more time (FR-REQ-045). */
+  async openAgain(requestId: string): Promise<void> {
+    const until = minutesAfter(new Date(), DEADLINES.afterFailedHold)
+    if (!(await this.requests.reopen(requestId, until))) await this.requests.release(requestId)
+  }
+
+  async #lockActive(pharmacyId: string): Promise<void> {
+    if (!(await this.directory.lockActive(pharmacyId))) {
+      throw new DomainError('pharmacy-not-active', 'This pharmacy does not take part now')
+    }
   }
 
   async #lockOwn(requestId: string, patientId: string): Promise<RequestState> {

@@ -4,9 +4,9 @@ import { account, patientProfile } from '@dawa/database/identity'
 import { pharmacy, staffMembership } from '@dawa/database/pharmacy'
 import { reservation } from '@dawa/database/reservation'
 import { Injectable } from '@nestjs/common'
-import { and, asc, eq, isNull, notExists, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, notExists, sql } from 'drizzle-orm'
 
-import { DEMO_NAMES, SAMPLE_PHARMACIES } from '@/modules/demo/domain/sample-data.js'
+import { DEMO_NAMES, SAMPLE_LICENCE, SAMPLE_PHARMACIES } from '@/modules/demo/domain/sample-data.js'
 
 import type { DemoData, DemoRole } from '@/modules/demo/application/demo-data.js'
 import type { Actor } from '@/shared-kernel/actor.js'
@@ -34,6 +34,26 @@ export class DrizzleDemoData implements DemoData {
           phone: sql`excluded.phone`,
         },
       })
+    // Only once, so that a restart does not undo what an administrator has decided.
+    await db.execute(sql`SELECT set_config('dawa.licence_checked', 'yes', true)`)
+    await db
+      .update(pharmacy)
+      .set({
+        state: 'VERIFIED',
+        licenceNo: sql`${SAMPLE_LICENCE.prefix}::text || ${pharmacy.number}`,
+        licenceAuthority: SAMPLE_LICENCE.authority,
+        licenceExpiresOn: SAMPLE_LICENCE.expiresOn,
+      })
+      .where(
+        and(
+          inArray(
+            pharmacy.number,
+            SAMPLE_PHARMACIES.map(({ number }) => number),
+          ),
+          eq(pharmacy.state, 'PENDING'),
+          isNull(pharmacy.licenceNo),
+        ),
+      )
   }
 
   async addPeople(): Promise<void> {

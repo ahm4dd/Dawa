@@ -1,0 +1,114 @@
+import { DomainError } from '@/shared-kernel/domain-error.js'
+
+/** SRS §7.3.6. PENDING_CHANGE needs a queue for administrators and comes with the public launch. */
+export type PharmacyState = 'PENDING' | 'VERIFIED' | 'REJECTED' | 'SUSPENDED' | 'DEACTIVATED'
+
+/** What an administrator can name. The other reason is the clock's own. */
+export const REASONS = ['LICENCE_PROBLEM', 'OWNER_REQUEST', 'SAFETY', 'OTHER'] as const
+export type GivenReason = (typeof REASONS)[number]
+export type StateReason = GivenReason | 'LICENCE_EXPIRED'
+
+/** What the authors write down from the paper (SRS F.4). */
+export interface Licence {
+  readonly number: string
+  readonly authority: string
+  /** `YYYY-MM-DD`: the last day on which it is valid, in Asia/Baghdad (INV-22). */
+  readonly expiresOn: string
+}
+
+/** Where a pharmacy stands. The database says what day it is, so that all clocks agree. */
+export interface Standing {
+  readonly state: PharmacyState
+  readonly reason: StateReason | null
+  /** Zero on the last day, negative after it. Null without a licence. */
+  readonly daysLeft: number | null
+}
+
+export type Decision =
+  | { readonly to: 'verify' | 'reinstate' | 'deactivate' }
+  | { readonly to: 'reject' | 'suspend'; readonly reason: GivenReason }
+  | { readonly to: 'renew'; readonly licence: Licence; readonly daysLeft: number }
+
+export interface Change {
+  readonly state: PharmacyState
+  readonly reason: StateReason | null
+  readonly licence?: Licence
+}
+
+const FROM = {
+  verify: ['PENDING'],
+  reject: ['PENDING'],
+  renew: ['PENDING', 'VERIFIED', 'SUSPENDED'],
+  suspend: ['VERIFIED', 'SUSPENDED'],
+  reinstate: ['SUSPENDED'],
+  deactivate: ['VERIFIED', 'SUSPENDED'],
+} as const satisfies Record<Decision['to'], readonly PharmacyState[]>
+
+const RESULT = {
+  verify: 'VERIFIED',
+  reject: 'REJECTED',
+  suspend: 'SUSPENDED',
+  reinstate: 'VERIFIED',
+  deactivate: 'DEACTIVATED',
+} as const
+
+/** What a decision changes (SRS §7.3.6). Undefined if it is so already. */
+export function changeBy(now: Standing, decision: Decision): Change | undefined {
+  const reason = 'reason' in decision ? decision.reason : null
+  if (decision.to !== 'renew' && now.state === RESULT[decision.to] && now.reason === reason) {
+    return undefined
+  }
+  if (!FROM[decision.to].some((state) => state === now.state)) {
+    throw new DomainError('wrong-state', `A pharmacy that is ${now.state} cannot do this`)
+  }
+  if (decision.to === 'renew') {
+    assertLasts(decision.daysLeft)
+    // Only the licence was in the way. Any other suspension needs its own decision.
+    const comesBack = now.state === 'SUSPENDED' && now.reason === 'LICENCE_EXPIRED'
+    const after = comesBack ? ({ state: 'VERIFIED', reason: null } as const) : now
+    return { state: after.state, reason: after.reason, licence: decision.licence }
+  }
+  if (RESULT[decision.to] === 'VERIFIED') assertLasts(now.daysLeft)
+  return { state: RESULT[decision.to], reason }
+}
+
+function assertLasts(daysLeft: number | null): void {
+  if (daysLeft === null || daysLeft < 0) {
+    throw new DomainError('wrong-state', 'This licence has already ended')
+  }
+}
+
+/** Such a pharmacy may have no reservation that is still open (INV-21). */
+export const hasLeft = ({ state }: Pick<Standing, 'state'>): boolean =>
+  state === 'SUSPENDED' || state === 'DEACTIVATED'
+
+/** P-34: how many days before the end of its licence a pharmacy is warned. */
+const WARNING_DAYS = 30
+
+export type Participation =
+  | 'active'
+  | 'waiting'
+  | 'refused'
+  | 'licence-ended'
+  | 'suspended'
+  | 'left'
+
+const PARTICIPATION = {
+  PENDING: 'waiting',
+  VERIFIED: 'active',
+  REJECTED: 'refused',
+  SUSPENDED: 'suspended',
+  DEACTIVATED: 'left',
+} as const
+
+/** What a pharmacy is told about itself. A licence ends at midnight, not when the clock comes. */
+export function participationOf({ state, reason, daysLeft }: Standing): Participation {
+  const hasEnded = state === 'VERIFIED' && (daysLeft === null || daysLeft < 0)
+  return hasEnded || reason === 'LICENCE_EXPIRED' ? 'licence-ended' : PARTICIPATION[state]
+}
+
+/** FR-PHA-009. */
+export const endsSoon = (standing: Standing): boolean =>
+  participationOf(standing) === 'active' &&
+  standing.daysLeft !== null &&
+  standing.daysLeft <= WARNING_DAYS

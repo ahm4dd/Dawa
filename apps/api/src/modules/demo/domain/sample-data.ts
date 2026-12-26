@@ -30,5 +30,12 @@ export const SAMPLE_PHARMACIES = [
   },
 ] as const
 
+/** No authority has this name, and no licence this number. */
+export const SAMPLE_LICENCE = {
+  prefix: 'DEMO-',
+  authority: 'Demo',
+  expiresOn: '2099-12-31',
+} as const
+
 /** Nobody is called that. */
 export const DEMO_NAMES = { staff: 'Demo owner', admin: 'Demo administrator' } as const
