@@ -119,8 +119,8 @@ export const SAMPLE_MEDICINES = [
 export const SAMPLE_PHARMACIES = [
   {
     number: 1,
-    addressCkb: 'شەقامی نموونە ١، گەڕەکی دیمۆ',
-    addressAr: 'شارع المثال ١، حي العرض',
+    addressCkb: 'شەقامی نموونە 1، گەڕەکی دیمۆ',
+    addressAr: 'شارع المثال 1، حي العرض',
     addressEn: '1 Example Street, Demo Quarter',
     opensAt: '08:00',
     closesAt: '22:00',
@@ -128,8 +128,8 @@ export const SAMPLE_PHARMACIES = [
   },
   {
     number: 2,
-    addressCkb: 'شەقامی نموونە ٢٢، گەڕەکی دیمۆ',
-    addressAr: 'شارع المثال ٢٢، حي العرض',
+    addressCkb: 'شەقامی نموونە 22، گەڕەکی دیمۆ',
+    addressAr: 'شارع المثال 22، حي العرض',
     addressEn: '22 Example Street, Demo Quarter',
     opensAt: '09:30',
     closesAt: '21:00',
@@ -137,8 +137,8 @@ export const SAMPLE_PHARMACIES = [
   },
   {
     number: 3,
-    addressCkb: 'گۆڕەپانی تاقیکردنەوە ٣، گەڕەکی دیمۆ',
-    addressAr: 'ساحة التجربة ٣، حي العرض',
+    addressCkb: 'گۆڕەپانی تاقیکردنەوە 3، گەڕەکی دیمۆ',
+    addressAr: 'ساحة التجربة 3، حي العرض',
     addressEn: '3 Test Square, Demo Quarter',
     opensAt: '16:00',
     closesAt: '02:00',

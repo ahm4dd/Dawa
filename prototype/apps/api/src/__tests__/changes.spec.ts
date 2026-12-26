@@ -122,6 +122,25 @@ describe('the patient cancels a reservation', () => {
   })
 })
 
+describe('lists', () => {
+  it('put the newest first, and an ended reservation never hides the current one', async () => {
+    const { requestId, id: first } = await reserved()
+    await patient.cancel(first)
+    const second = await patient.reserve(requestId, one)
+    await one.decline(second, 'other')
+    const third = await patient.reserve(requestId, two)
+    expect((await patient.ended()).map(({ id }) => id)).toEqual([second, first])
+    expect((await one.ended()).map(({ id }) => id)).toEqual([second, first])
+    expect((await patient.reservations()).map(({ id }) => id)).toEqual([third])
+
+    const newer = await patient.ask(insulin)
+    await two.answer('available')
+    const fourth = await patient.reserve(newer, two)
+    expect((await patient.requests()).map(({ id }) => id)).toEqual([newer, requestId])
+    expect((await patient.reservations()).map(({ id }) => id)).toEqual([fourth, third])
+  })
+})
+
 describe('the patient closes a request', () => {
   it('FR-REQ-040 FR-REQ-043 every pharmacy sees the same, and nothing more happens', async () => {
     const requestId = await patient.ask(insulin)
@@ -364,6 +383,9 @@ describe('details of a pharmacy', () => {
       const { phone, address } = await pharmacy.profile()
       expect(phone).toMatch(/^\+964 000 000 000\d$/u)
       expect(address.en).toMatch(/Example|Test/u)
+      // NFR-LOC-03: the same Western digits in every language.
+      const numbers = Object.values(address).map((text) => text.match(/\p{Nd}+/gu))
+      expect(numbers).toEqual([numbers[2], numbers[2], [expect.stringMatching(/^[0-9]+$/u)]])
     }
     const unknown = fetch(`${server.url}/v1/pharmacies/${UNKNOWN}/profile`)
     expect(await refusal(unknown)).toEqual(NOT_FOUND)
