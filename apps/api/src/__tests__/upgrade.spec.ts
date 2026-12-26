@@ -13,8 +13,9 @@ import { Patient, refusal, sampleData } from './people.js'
 import { createStore, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
-import type { TestServer } from './server.js'
+import type { Store, TestServer } from './server.js'
 import type { Medicine } from '@dawa/contracts'
+import type { Database } from '@dawa/database'
 
 const MIGRATIONS = fileURLToPath(
   new URL('../../../../packages/database/migrations', import.meta.url),
@@ -27,16 +28,23 @@ let medicines: Medicine[]
 let one: Pharmacy
 let patient: Patient
 
-/** Fills a database as the version before migration 0002 left it, then starts the new version on it. */
-beforeAll(async () => {
-  const store = await createStore()
+/** The database as it was after the first `count` migrations. */
+async function openOldVersion(store: Store, count: number): Promise<Database> {
   const migrationsFolder = await mkdtemp(join(tmpdir(), 'dawa-migrations-'))
   await cp(MIGRATIONS, migrationsFolder, { recursive: true })
   const journalFile = join(migrationsFolder, 'meta/_journal.json')
   const journal = JSON.parse(await readFile(journalFile, 'utf8')) as { entries: unknown[] }
-  await writeFile(journalFile, JSON.stringify({ ...journal, entries: journal.entries.slice(0, 2) }))
+  const entries = journal.entries.slice(0, count)
+  await writeFile(journalFile, JSON.stringify({ ...journal, entries }))
+  const database = await openDatabase({ ...store, migrationsFolder })
+  await rm(migrationsFolder, { recursive: true, force: true })
+  return database
+}
 
-  const old = await openDatabase({ ...store, migrationsFolder })
+/** Fills a database as the version before migration 0002 left it, then starts the new version on it. */
+beforeAll(async () => {
+  const store = await createStore()
+  const old = await openOldVersion(store, 2)
   const run = async (query: ReturnType<typeof sql>): Promise<void> => {
     await old.current.execute(query)
   }
@@ -85,10 +93,7 @@ beforeAll(async () => {
       UPDATE reservation.reservation SET state = 'COLLECTED', collected_at = now()
       WHERE id = ${reservation}`)
   }
-  // Not one of the samples, so nothing gives it other hours.
-  await run(sql`INSERT INTO pharmacy.pharmacy (id, number) VALUES (${id(19)}, 9)`)
   await old.close()
-  await rm(migrationsFolder, { recursive: true, force: true })
 
   server = await startServer(store)
   const sample = await sampleData(server)
@@ -139,12 +144,6 @@ describe('migrations 0002 and 0003 on a database that is already in use', () => 
     for (const text of Object.values(address)) expect(text).not.toBe('')
   })
 
-  it('0008 keeps the hours that a real pharmacy had, for every weekday', async () => {
-    const { schedule } = await server.app.get(HoursService).show(9)
-    const hours = [{ opensAt: '08:00', closesAt: '22:00' }]
-    expect(schedule).toEqual({ week: Array.from({ length: 7 }, () => hours), days: [] })
-  })
-
   it('lets old requests and reservations use the new changes', async () => {
     await patient.cancel(id(51))
     expect(await patient.ended()).toMatchObject([{ id: id(51), state: 'cancelled' }])
@@ -153,4 +152,33 @@ describe('migrations 0002 and 0003 on a database that is already in use', () => 
     await one.pause(15)
     expect(await patient.requests()).toMatchObject([{}, { closed: true }, { closed: false }])
   })
+})
+
+const everyDay = (opensAt: string, closesAt: string) =>
+  Array.from({ length: 7 }, () => [{ opensAt, closesAt }])
+
+it('migration 0008 keeps the hours of a pharmacy for every weekday, and opens the samples', async () => {
+  const store = await createStore()
+  const old = await openOldVersion(store, 8)
+  await old.transaction(async () => {
+    // Without the triggers, which would ask who does this.
+    await old.current.execute(sql`SET LOCAL session_replication_role = replica`)
+    for (const [number, licence] of [
+      [1, 'DEMO-1'],
+      [9, 'A-9'],
+    ]) {
+      await old.current.execute(sql`
+        INSERT INTO pharmacy.pharmacy (number, address_ckb, address_ar, address_en, phone, opens_at,
+          closes_at, state, licence_no, licence_authority, licence_expires_on)
+        VALUES (${number}, 'x', 'x', 'x', '0', '09:00', '21:00', 'VERIFIED', ${licence}, 'x', '2099-12-31')`)
+    }
+  })
+  await old.close()
+
+  const upgraded = await startServer(store)
+  const weekOf = async (number: number) =>
+    (await upgraded.app.get(HoursService).show(number)).schedule.week
+  expect(await weekOf(9)).toEqual(everyDay('09:00', '21:00'))
+  expect(await weekOf(1)).toEqual(everyDay('00:00', '00:00'))
+  await upgraded.stop()
 })
