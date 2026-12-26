@@ -1,7 +1,8 @@
+import { foundMedicines } from '@dawa/contracts'
 import { languages, messagesIn } from '@dawa/i18n'
 import { expect, test } from '@playwright/test'
 
-import { atRest, expectContrast, expectToFit, open, tab } from './helpers'
+import { atRest, expectContrast, expectToFit, open, tab, pick } from './helpers'
 
 import type { APIRequestContext, Page } from '@playwright/test'
 
@@ -11,11 +12,9 @@ test.beforeEach(async ({ request }) => {
 
 /** Another invented patient asks, so that the pharmacies have something to do. */
 async function ask(request: APIRequestContext, name: string): Promise<void> {
-  const medicines = (await (await request.get('/v1/medicines')).json()) as {
-    id: string
-    name: string
-  }[]
-  const medicineId = medicines.find((medicine) => medicine.name === name)?.id
+  const found = await request.get('/v1/medicines', { params: { text: name } })
+  const { medicines } = foundMedicines.parse(await found.json())
+  const medicineId = medicines[0]?.id
   await request.post('/v1/requests', {
     headers: { 'x-demo-patient': '11111111-1111-4111-8111-111111111111' },
     data: { medicineId, packs: 10 },
@@ -43,7 +42,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.context().close()
     }
     const patient = await open(browser, '/patient', 'en', { colorScheme })
-    await patient.getByRole('radio', { name: 'Metformin' }).click()
+    await pick(patient, 'Metformin')
     await expectContrast(patient)
     // Coloured pictures now pass behind the glass.
     await patient.mouse.wheel(0, 170)
@@ -93,9 +92,9 @@ test('NFR-ACC-02 targets are at least 44 px high', async ({ browser, request }) 
   }
 })
 
-/** Reserves Salbutamol at pharmacy 1 and returns the code. */
-async function prepare(patient: Page, pharmacy: Page): Promise<string> {
-  await patient.getByRole('radio', { name: 'Salbutamol' }).click()
+/** Reserves a medicine at pharmacy 1 and returns the code. */
+async function prepare(patient: Page, pharmacy: Page, name = 'Salbutamol'): Promise<string> {
+  await pick(patient, name)
   await patient.getByRole('button', { name: 'Ask pharmacies' }).click()
   await pharmacy.getByRole('button', { name: 'Available', exact: true }).click()
   await patient.getByRole('button', { name: 'Reserve' }).click()
@@ -104,40 +103,45 @@ async function prepare(patient: Page, pharmacy: Page): Promise<string> {
   return (await patient.getByTestId('pickup-code').textContent()) ?? ''
 }
 
-test('FR-RES-011 pickup needs no scrolling, also above an open keyboard', async ({ browser }) => {
-  const viewport = { width: 360, height: 640 }
-  const [patient, pharmacy] = await Promise.all([
-    open(browser, '/patient', 'en', { viewport }),
-    open(browser, '/pharmacy/1', 'en', { viewport }),
-  ])
-  const code = await prepare(patient, pharmacy)
-  await pharmacy.getByRole('button', { name: 'Pickup' }).click()
-  // A keyboard covers the lower 290 pixels without changing the size of the page.
-  const setKeyboard = async (height: number): Promise<void> =>
-    pharmacy.evaluate((covered) => {
-      const view = window.visualViewport
-      if (!view) return
-      Object.defineProperty(view, 'height', {
-        configurable: true,
-        value: window.innerHeight - covered,
-      })
-      view.dispatchEvent(new Event('resize'))
-    }, height)
-  await setKeyboard(290)
-  await atRest(pharmacy)
-  const field = pharmacy.getByLabel('Code from the patient')
-  const box = await field.boundingBox()
-  expect((box?.y ?? 0) + (box?.height ?? 999)).toBeLessThan(350)
-  await field.pressSequentially(code)
-  const collected = pharmacy.getByRole('button', { name: 'Collected' })
-  await expect(collected).toBeInViewport({ ratio: 1 })
-  await atRest(pharmacy)
-  const button = await collected.boundingBox()
-  expect((button?.y ?? 0) + (button?.height ?? 999)).toBeLessThan(350)
-  await setKeyboard(0)
-  await collected.click()
-  await expect(pharmacy.getByText('Done.')).toBeVisible()
-})
+// The second one has a name and a strength of many lines.
+for (const name of ['Salbutamol', 'Glucose anhydrous']) {
+  test(`FR-RES-011 pickup needs no scrolling, also above an open keyboard: ${name}`, async ({
+    browser,
+  }) => {
+    const viewport = { width: 360, height: 640 }
+    const [patient, pharmacy] = await Promise.all([
+      open(browser, '/patient', 'en', { viewport }),
+      open(browser, '/pharmacy/1', 'en', { viewport }),
+    ])
+    const code = await prepare(patient, pharmacy, name)
+    await pharmacy.getByRole('button', { name: 'Pickup' }).click()
+    // A keyboard covers the lower 290 pixels without changing the size of the page.
+    const setKeyboard = async (height: number): Promise<void> =>
+      pharmacy.evaluate((covered) => {
+        const view = window.visualViewport
+        if (!view) return
+        Object.defineProperty(view, 'height', {
+          configurable: true,
+          value: window.innerHeight - covered,
+        })
+        view.dispatchEvent(new Event('resize'))
+      }, height)
+    await setKeyboard(290)
+    await atRest(pharmacy)
+    const field = pharmacy.getByLabel('Code from the patient')
+    const box = await field.boundingBox()
+    expect((box?.y ?? 0) + (box?.height ?? 999)).toBeLessThan(350)
+    await field.pressSequentially(code)
+    const collected = pharmacy.getByRole('button', { name: 'Collected' })
+    await expect(collected).toBeInViewport({ ratio: 1 })
+    await atRest(pharmacy)
+    const button = await collected.boundingBox()
+    expect((button?.y ?? 0) + (button?.height ?? 999)).toBeLessThan(350)
+    await setKeyboard(0)
+    await collected.click()
+    await expect(pharmacy.getByText('Done.')).toBeVisible()
+  })
+}
 
 test('after a wrong code, the next one can be typed at once', async ({ browser }) => {
   const [patient, pharmacy] = await Promise.all([
@@ -157,7 +161,7 @@ test('NFR-ACC-01 a patient can ask with the keyboard alone', async ({ browser })
   const page = await open(browser, '/patient', 'en')
   await page.getByRole('radio').first().focus()
   await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('radio', { name: 'Salbutamol' })).toBeChecked()
+  await expect(page.getByRole('radio').nth(1)).toBeChecked()
   const press = async (name: string): Promise<void> => {
     const button = page.getByRole('button', { name })
     for (let step = 0; step < 6; step += 1) {

@@ -1,21 +1,68 @@
-import { Database, product } from '@dawa/database'
+import { Database, product, productName } from '@dawa/database'
 import { Injectable } from '@nestjs/common'
-import { asc } from 'drizzle-orm'
+import { and, asc, desc, eq, sql } from 'drizzle-orm'
+
+import { LONG } from '@/modules/catalogue/domain/search.js'
 
 import type {
   CatalogueMedicine,
   CatalogueRepository,
+  Form,
 } from '@/modules/catalogue/application/catalogue.repository.js'
+import type { SQL } from 'drizzle-orm'
+
+/** Low enough for one mistake in a word of five letters. Whatever is too far off is ranked out. */
+const LEAST_SIMILARITY = 0.3
+
+/** INV-09: the triggers refuse what this would let through. */
+const offered = and(eq(product.status, 'active'), eq(product.controlled, false))
+
+// `${product}.name`, because Drizzle writes `product.name` as "name", which is that of `n` in here.
+const spellings = sql<string[]>`ARRAY(
+  SELECT n.name FROM ${productName} n WHERE n.product_id = ${product}.id AND n.name <> ${product}.name
+)`
+
+const contains = (word: string): SQL => {
+  const pattern = `%${word.replaceAll(/[\\%_]/gu, String.raw`\$&`)}%`
+  const similar =
+    word.length < LONG
+      ? sql`false`
+      : sql`word_similarity(${word}, n.search_key) >= ${LEAST_SIMILARITY}`
+  return sql`EXISTS (
+    SELECT FROM ${productName} n
+    WHERE n.product_id = ${product}.id AND (n.search_key LIKE ${pattern} OR ${similar}))`
+}
 
 @Injectable()
 export class DrizzleCatalogueRepository implements CatalogueRepository {
   constructor(private readonly database: Database) {}
 
-  async list(): Promise<CatalogueMedicine[]> {
-    const { id, name, strength, form, searchCkb, searchAr } = product
+  async find(words: readonly string[], form?: Form): Promise<CatalogueMedicine[]> {
     return this.database.current
-      .select({ id, name, strength, form, searchCkb, searchAr })
+      .select({
+        id: product.id,
+        name: product.name,
+        strength: product.strength,
+        officialForm: sql<string>`coalesce(${product.officialForm}, '')`,
+        route: sql<string>`coalesce(${product.route}, '')`,
+        form: product.form,
+        spellings,
+      })
       .from(product)
-      .orderBy(asc(product.position))
+      .where(and(offered, form && eq(product.form, form), ...words.map((word) => contains(word))))
+      .orderBy(
+        desc(sql`cardinality(${spellings}) > 0`),
+        asc(product.name),
+        asc(product.strength),
+        asc(product.id),
+      )
+  }
+
+  async isOffered(medicineId: string): Promise<boolean> {
+    const rows = await this.database.current
+      .select({ id: product.id })
+      .from(product)
+      .where(and(offered, eq(product.id, medicineId)))
+    return rows.length > 0
   }
 }

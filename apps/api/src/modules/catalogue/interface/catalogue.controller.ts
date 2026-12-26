@@ -1,19 +1,23 @@
-import { Controller, Get } from '@nestjs/common'
+import { medicineSearch } from '@dawa/contracts'
+import { Controller, Get, Query } from '@nestjs/common'
 
-import { CatalogueRepository } from '@/modules/catalogue/application/catalogue.repository.js'
+import { checked } from '@/app/http/input.js'
+import { CatalogueService } from '@/modules/catalogue/application/catalogue.service.js'
 
-import type { ListedMedicine } from '@dawa/contracts'
+import type { FoundMedicines, MedicineSearch } from '@dawa/contracts'
 
 @Controller('v1/medicines')
 export class CatalogueController {
-  constructor(private readonly catalogue: CatalogueRepository) {}
+  constructor(private readonly catalogue: CatalogueService) {}
 
   @Get()
-  async list(): Promise<ListedMedicine[]> {
-    const medicines = await this.catalogue.list()
-    return medicines.map(({ searchCkb, searchAr, ...medicine }) => ({
-      ...medicine,
-      spellings: { ckb: [...searchCkb], ar: [...searchAr] },
-    }))
+  async search(
+    @Query(checked(medicineSearch)) { text, form }: MedicineSearch,
+  ): Promise<FoundMedicines> {
+    const { total, medicines } = await this.catalogue.search(text, form)
+    return {
+      total,
+      medicines: medicines.map(({ spellings: _, ...medicine }) => medicine),
+    }
   }
 }

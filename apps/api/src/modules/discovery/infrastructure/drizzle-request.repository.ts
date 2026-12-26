@@ -29,6 +29,9 @@ const medicine = {
   name: product.name,
   strength: product.strength,
   form: product.form,
+  // Medicines from before the official list have none.
+  officialForm: sql<string>`coalesce(${product.officialForm}, '')`,
+  route: sql<string>`coalesce(${product.route}, '')`,
 }
 const current = isNull(response.supersededAt)
 /** All that a list may say about the state of a request. */

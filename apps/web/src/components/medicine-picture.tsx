@@ -87,17 +87,23 @@ const DRAWINGS: Record<MedicineForm, ReactNode> = {
       <path d="M43 34v26" className="p-shine" />
     </g>
   ),
-  pen: (
-    <g transform="rotate(-42 50 50)">
-      <rect x="9" y="46" width="76" height="19" rx="8" className="p-deep" opacity=".28" />
-      <rect x="4" y="43" width="9" height="14" rx="3" className="p-deep" />
-      <rect x="11" y="40" width="44" height="20" rx="6" className="p-main" />
-      <path d="M11 54h44v0a6 6 0 0 1-6 6H17a6 6 0 0 1-6-6z" className="p-deep" opacity=".5" />
-      <rect x="25" y="45" width="17" height="8" rx="2.5" fill="#fff" />
-      <rect x="55" y="42" width="24" height="16" rx="3" fill="#f4f7f8" />
-      <rect x="55" y="42" width="24" height="5" fill="#fff" />
-      <path d="M79 45h7l3 3v4l-3 3h-7z" fill="#aab5bd" />
-      <path d="M89 50h9" stroke="#7d8a93" strokeWidth="2" strokeLinecap="round" />
+  injection: (
+    <g>
+      <path d="M31 36h34v44a9 9 0 0 1-9 9H40a9 9 0 0 1-9-9z" className="p-deep" opacity=".28" />
+      <rect x="29" y="10" width="28" height="12" rx="3" className="p-main" />
+      <rect x="32" y="21" width="22" height="9" fill="#aab5bd" />
+      <path
+        d="M32 30h22c0 5 6 6 6 13v35a8 8 0 0 1-8 8H34a8 8 0 0 1-8-8V43c0-7 6-8 6-13z"
+        fill="#fff"
+      />
+      <path d="M26 57h34v21a8 8 0 0 1-8 8H34a8 8 0 0 1-8-8z" className="p-main" />
+      <path d="M52 57h8v21a8 8 0 0 1-8 8h-5c3-1 5-4 5-8z" className="p-deep" opacity=".45" />
+      <path d="M33 41v9" className="p-line" />
+      <rect x="70" y="18" width="14" height="4" rx="2" className="p-deep" />
+      <rect x="75" y="20" width="4" height="16" fill="#aab5bd" />
+      <rect x="70" y="34" width="14" height="34" rx="3" fill="#fff" />
+      <path d="M70 49h14v16a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3z" className="p-main" />
+      <path d="M77 68v20" stroke="#7d8a93" strokeWidth="2" strokeLinecap="round" />
     </g>
   ),
   sachet: (
@@ -139,6 +145,53 @@ const DRAWINGS: Record<MedicineForm, ReactNode> = {
       />
       <rect x="22" y="54" width="55" height="22" fill="#fff" />
       <path d="M31 62h25M31 69h15" className="p-line" />
+    </g>
+  ),
+  drops: (
+    <g>
+      <path d="M37 46h30v36a9 9 0 0 1-9 9H46a9 9 0 0 1-9-9z" className="p-deep" opacity=".28" />
+      <path d="M46 8h10l3 18H43z" fill="#fff" />
+      <rect x="37" y="25" width="28" height="13" rx="3" className="p-deep" />
+      <path d="M34 38h34v39a10 10 0 0 1-10 10H44a10 10 0 0 1-10-10z" className="p-main" />
+      <path d="M60 38h8v39a10 10 0 0 1-10 10h-5c4-1 7-4 7-9z" className="p-deep" opacity=".45" />
+      <path d="M51 47c6 8 9 12 9 16a9 9 0 0 1-18 0c0-4 3-8 9-16z" fill="#fff" />
+    </g>
+  ),
+  cream: (
+    <g transform="rotate(-32 50 50)">
+      <path d="M12 36l58-6v46l-58-6z" className="p-deep" opacity=".28" />
+      <rect x="7" y="29" width="7" height="39" rx="2" fill="#e7ecef" />
+      <path d="M13 30l55-5v47l-55-5z" className="p-main" />
+      <path d="M13 53l55 2v17l-55-5z" className="p-deep" opacity=".45" />
+      <rect x="26" y="37" width="30" height="21" rx="4" fill="#fff" />
+      <path d="M32 44h18M32 51h11" className="p-line" />
+      <rect x="68" y="35" width="7" height="27" rx="2" fill="#aab5bd" />
+      <rect x="75" y="32" width="16" height="33" rx="4" fill="#fff" />
+    </g>
+  ),
+  suppository: (
+    <g transform="rotate(-24 50 50)">
+      {[24, 54].map((y) => (
+        <g key={y}>
+          <path
+            d={`M22 ${y + 4}h40c14 0 21 6 24 12-3 6-10 12-24 12H22z`}
+            className="p-deep"
+            opacity=".28"
+          />
+          <path d={`M18 ${y}h40c14 0 21 6 24 12-3 6-10 12-24 12H18z`} className="p-main" />
+          <path d={`M18 ${y + 14}h64c-4 5-11 10-24 10H18z`} className="p-deep" opacity=".4" />
+          <rect x="12" y={y - 2} width="9" height="28" rx="3" fill="#fff" />
+        </g>
+      ))}
+    </g>
+  ),
+  other: (
+    <g>
+      <rect x="24" y="24" width="58" height="64" rx="6" className="p-deep" opacity=".28" />
+      <rect x="20" y="19" width="58" height="64" rx="6" className="p-main" />
+      <path d="M66 19h6a6 6 0 0 1 6 6v52a6 6 0 0 1-6 6h-6z" className="p-deep" opacity=".45" />
+      <circle cx="43" cy="51" r="18" fill="#fff" />
+      <path d="M43 41v20M33 51h20" className="p-line" />
     </g>
   ),
 }

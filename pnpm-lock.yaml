@@ -356,6 +356,9 @@ importers:
       '@dawa/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@dawa/medicines':
+        specifier: workspace:*
+        version: link:../../packages/medicines
       '@fastify/static':
         specifier: 'catalog:'
         version: 10.1.12
@@ -542,6 +545,18 @@ importers:
         version: typescript@7.1.2
 
   packages/i18n:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript7:
+        specifier: 'catalog:'
+        version: typescript@7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0))
+
+  packages/medicines:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import { languages, messagesIn } from '@dawa/i18n'
 import { expect, test } from '@playwright/test'
 
-import { atRest, expectToFit, open, SCREENSHOTS, tab } from './helpers'
+import { atRest, expectToFit, open, SCREENSHOTS, tab, pick } from './helpers'
 
 import type { MessageKey } from '@dawa/i18n'
 import type { Page } from '@playwright/test'
@@ -37,7 +37,7 @@ for (const language of languages) {
     )
 
     // 1. Ask
-    await patient.getByRole('radio', { name: 'Salbutamol' }).click()
+    await pick(patient, 'Salbutamol')
     await patient.getByRole('button', { name: text('patient.more') }).click()
     await shot(patient, '1-ask')
     await patient.getByRole('button', { name: text('patient.ask') }).click()
@@ -46,7 +46,7 @@ for (const language of languages) {
     ).toBeVisible()
 
     // 2 and 3. The request appears by itself, and so do the answers
-    await expect(two.getByText('Salbutamol')).toBeVisible()
+    await expect(two.getByText('Salbutamol').first()).toBeVisible()
     await shot(one, '2-request')
     await one.getByRole('button', { name: text('staff.available'), exact: true }).click()
     await two.getByRole('button', { name: text('staff.unavailable'), exact: true }).click()
@@ -81,13 +81,13 @@ for (const language of languages) {
     await expect(patient.locator('.answers').getByText(text('patient.collected'))).toBeVisible()
     await shot(patient, '8-collected')
     await patient.getByRole('link', { name: text('patient.again') }).click()
-    await expect(patient.getByRole('radio')).toHaveCount(40)
+    await expect(patient.getByRole('radio')).toHaveCount(50)
   })
 }
 
 test('no pharmacy has the medicine', async ({ browser }) => {
   const patient = await open(browser, '/patient', 'en')
-  await patient.getByRole('radio', { name: 'Warfarin' }).click()
+  await pick(patient, 'Warfarin')
   await patient.getByRole('button', { name: 'Ask pharmacies' }).click()
   for (const number of [1, 2, 3]) {
     const pharmacy = await open(browser, `/pharmacy/${number}`, 'en')
@@ -107,15 +107,15 @@ test('the demo page shows every screen, a code for each, and resets all of them'
   await page.goto('/demo')
   const patient = page.frameLocator('iframe[title="Patient"]')
   const pharmacy = page.frameLocator('iframe[title="Demo Pharmacy 3"]')
-  await patient.getByRole('radio', { name: 'Metformin' }).click()
+  await pick(patient, 'Metformin')
   await patient.getByRole('button', { name: 'Ask pharmacies' }).click()
-  await expect(pharmacy.getByText('Metformin')).toBeVisible()
+  await expect(pharmacy.getByText('Metformin').first()).toBeVisible()
   await page.screenshot({ path: `${SCREENSHOTS}/demo.png`, fullPage: true })
 
   await page.getByRole('button', { name: 'Reset demo' }).click()
   await expect(pharmacy.getByText('No requests yet')).toBeVisible()
   await expect(patient.getByRole('radio', { checked: true })).toHaveCount(0)
-  await expect(patient.getByRole('radio')).toHaveCount(40)
+  await expect(patient.getByRole('radio')).toHaveCount(50)
 })
 
 test('the page says when the connection is lost', async ({ browser }) => {

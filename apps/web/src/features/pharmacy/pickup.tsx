@@ -43,6 +43,7 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
         </div>
         <ErrorNotice error={collect.error} />
         <Button
+          className="pickup__done"
           size="xl"
           fullWidth
           autoFocus

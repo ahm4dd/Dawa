@@ -1,3 +1,4 @@
+import type { Form } from '@/modules/catalogue/index.js'
 import type { AnswerStatus, RequestState } from '@/modules/discovery/domain/request.js'
 import type { KnownPharmacy, PharmacyCard } from '@/modules/pharmacy/index.js'
 
@@ -5,7 +6,10 @@ export interface AskedMedicine {
   readonly id: string
   readonly name: string
   readonly strength: string
-  readonly form: 'tablet' | 'capsule' | 'inhaler' | 'pen' | 'sachet' | 'syrup'
+  readonly form: Form
+  /** Empty if the source does not say. */
+  readonly officialForm: string
+  readonly route: string
 }
 
 export interface NewRequest {

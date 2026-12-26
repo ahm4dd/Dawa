@@ -41,6 +41,9 @@ const medicine = {
   name: product.name,
   strength: product.strength,
   form: product.form,
+  // Medicines from before the official list have none.
+  officialForm: sql<string>`coalesce(${product.officialForm}, '')`,
+  route: sql<string>`coalesce(${product.route}, '')`,
 }
 
 @Injectable()

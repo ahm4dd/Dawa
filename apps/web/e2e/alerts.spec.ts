@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { atRest, expectContrast, expectToFit, open, sizesAfterClick, tab } from './helpers'
+import { atRest, expectContrast, expectToFit, open, sizesAfterClick, tab, pick } from './helpers'
 
 import type { Page } from '@playwright/test'
 
@@ -24,7 +24,7 @@ async function listenTo(page: Page): Promise<() => Promise<number>> {
 }
 
 async function ask(patient: Page, medicine: string): Promise<void> {
-  await patient.getByRole('radio', { name: medicine }).click()
+  await pick(patient, medicine)
   await patient.getByRole('button', { name: 'Ask pharmacies' }).click()
 }
 
@@ -139,7 +139,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 test('every page loads, however many tabs are open', async ({ browser }) => {
   const first = await open(browser, '/demo', 'en', { viewport: { width: 1440, height: 900 } })
-  await expect(first.frameLocator('iframe[title="Patient"]').getByRole('radio')).toHaveCount(40)
+  await expect(first.frameLocator('iframe[title="Patient"]').getByRole('radio')).toHaveCount(50)
   const paths = ['/pharmacy/1', '/pharmacy/2', '/pharmacy/3', '/patient', '/pharmacy/1', '/demo']
   const tabs: Page[] = []
   for (const path of paths) {
@@ -223,7 +223,7 @@ test('several notices form a deck that unfolds, and each can be closed', async (
 
 test('the tabs grow into the pack counter and back, as one piece of glass', async ({ browser }) => {
   const page = await open(browser, '/patient', 'en')
-  const chosen = page.getByRole('radio', { name: 'Metformin' })
+  const chosen = page.getByRole('radio').nth(3)
   const bar = (await page.locator('.tabs__pill').boundingBox())?.height ?? 0
   await chosen.scrollIntoViewIfNeeded()
   await atRest(page)
@@ -258,4 +258,25 @@ test('the tabs grow into the pack counter and back, as one piece of glass', asyn
   await expect(page.locator('.dock')).toHaveCount(0)
   await expect(page.locator('.tabs__tab').first()).toBeVisible()
   await expect(chosen).toBeFocused()
+})
+
+test('a very long medicine name does not make what floats large', async ({ browser }) => {
+  const [patient, one] = await Promise.all([
+    open(browser, '/patient', 'en'),
+    open(browser, '/pharmacy/1', 'en'),
+  ])
+  await pick(patient, '10.0% T-Lysyal')
+  await patient.getByRole('button', { name: 'Ask pharmacies' }).click()
+  await one.getByRole('button', { name: 'Available', exact: true }).click()
+  await patient.getByRole('button', { name: 'Reserve' }).click()
+  await expect(one.locator('.running')).toBeVisible()
+  await expect(one.locator('.alert__about')).toBeVisible()
+  await tab(patient, 'Find').click()
+  await expect(patient.locator('.running')).toBeVisible()
+  const floating = [
+    one.locator('.running'),
+    one.locator('.alert__about'),
+    patient.locator('.running'),
+  ]
+  for (const each of floating) expect((await each.boundingBox())?.height).toBeLessThan(100)
 })

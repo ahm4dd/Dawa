@@ -16,30 +16,31 @@ import { PatientAlerts } from './patient-alerts'
 import { isRunning, statusOf, stepOf } from './request-state'
 import { patientTopic, useOwnActivity } from './use-patient'
 
+import type { Medicine } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
 export function PatientApp(): ReactNode {
   const { t } = useTexts()
   const { connected, round } = useLive(patientTopic)
   const navigate = useNavigate()
-  const [medicineId, setMedicineId] = useState('')
+  const [medicine, setMedicine] = useState<Medicine | null>(null)
   useEffect(() => void laterPages(), [])
   return (
     <Frame connected={connected}>
-      <ChosenMedicine value={{ medicineId, choose: setMedicineId }}>
+      <ChosenMedicine value={{ medicine, choose: setMedicine }}>
         <Outlet key={round} />
       </ChosenMedicine>
       <Stays>{useRunning()}</Stays>
       {/* Before the tabs, because their names lie on its glass while one becomes the other. */}
       <AskDock
-        medicineId={medicineId}
+        medicine={medicine}
         onClose={() => {
           // Whoever uses a keyboard stays at the same medicine.
           document.querySelector<HTMLElement>('.medicine[data-checked]')?.focus()
-          setMedicineId('')
+          setMedicine(null)
         }}
         onAsked={(requestId) => {
-          setMedicineId('')
+          setMedicine(null)
           void navigate({ to: '/patient/activity/$requestId', params: { requestId } })
         }}
       />

@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.4.0 (draft for supervisor review) |
+| Version | 0.4.1 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-26 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.5.0 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.5.1 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -27,6 +27,7 @@
 | 0.3.3 | 2026-12-26 | A. E. Tariq | §20.1 follows the larger prototype; CR-30, agreed by both authors on 2026-12-26 |
 | 0.3.4 | 2026-12-26 | A. E. Tariq | One live stream for all pages of a browser (§11.1, §11.7); §20.1 with notices; CR-31 |
 | 0.4.0 | 2026-12-26 | A. E. Tariq, L. B. Taha | The prototype stage ends; the code moves to the root (ADR-0023) and Phase 1 starts early (§20.1); CR-32 |
+| 0.4.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | The catalogue comes from the national master list, with search and controlled medicines in the database (ADR-0024, §20.1); CR-33 |
 
 ### How to read this document
 
@@ -82,7 +83,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.5.0 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.5.1 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -2140,7 +2141,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 
 **Work that does not wait for code.** Ethics approval, the written answer of the health authority and the recruitment of pharmacies depend on other people and can take weeks. They start before Phase 1.
 
-**The code at the end of the prototype.** The code that Phase 1 starts from follows the module boundaries, the multi-line data model, the guarded transitions, the lock order and the live updates described here. The database enforces INV-02, 04, 05, 07, 08, 15, 25 and 27 as in §10.3. It differs in the points below; each one must be closed in the phase named, before real people use the system.
+**The code at the end of the prototype.** The code that Phase 1 starts from follows the module boundaries, the multi-line data model, the guarded transitions, the lock order and the live updates described here. The database enforces INV-02, 04, 05, 07, 08, 09, 15, 25 and 27 as in §10.3. It differs in the points below; each one must be closed in the phase named, before real people use the system.
 
 | Element | In the prototype | Closed in phase |
 |---|---|---|
@@ -2150,7 +2151,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Audit records (INV-14) | None | 2 |
 | Pause (FR-PHA-021) | Compared with the clock whenever it is read. Nothing runs when it ends, so an open page has to count down by itself | 2 |
 | Pharmacy details | Columns of `pharmacy.pharmacy` with one interval for every day, filled by the demo. No exceptions. The page works out "open now" by itself, and opening hours do not decide who is asked (INV-01, INV-28) | 1 and 2 |
-| Search (FR-CAT-010) | The browser gets the whole list with its spellings and searches there. No search index | 1 |
+| Catalogue (FR-CAT-001, 008) | National master list with search in the database (ADR-0024). Prescription status, cold-chain mark, pack size and most brands are missing, because the source does not have them | 1 |
 | Deadlines | Stored, not acted on | 2 and 3 |
 | Pickup code (INV-15) | Stored as plain text; wrong codes are not limited (`P-27`) | 3 |
 
@@ -2291,6 +2292,7 @@ These proposals keep the SRS and the architecture consistent. **Status:** CR-01�
 | CR-30 | SRS F.1, F.2, F.3 (FR-CAT-010, FR-REQ-024, 040, 041, FR-RSP-011…013, 021, FR-RES-009, 017, FR-PHA-020…023) | 14 requirements move from the pilot to the prototype, in reduced forms: search, close, cancel, decline, change an answer, pause, pharmacy details. Partly reverses CR-29 | A demo without a way back ends at the first mistake, and pharmacists can comment on these steps before the pilot is built. No new table is needed: `holds_line` and `superseded_at` were already there for this |
 | CR-31 | SRS F.1, F.2, F.3 (FR-NOT-016, FR-NOT-020) | Both move from the pilot to the prototype, on open pages only | The screens gave no sign of a reservation unless the right page was open (A. E. Tariq, 2026-12-26). Push alerts stay in the pilot, because they need HTTPS and a service worker |
 | CR-32 | SRS F.1, F.2, F.3 (FR-CAT-002, 014, FR-REQ-003, 015, FR-RSP-003, 026, FR-RES-003, 014) | The prototype stage is finished. Eight requirements move from the public launch to the pilot | Both authors decided on 2026-12-26 to build the full application now. A prescription often names several medicines, and pharmacies often have another brand or fewer packs. The data model has lines, so no table is rebuilt. The launch gates stay as they are |
+| CR-33 | SRS TBD-09, F.3 (FR-REQ-002, FR-CAT-010) | The source of the catalogue is the national master list of the Kurdistan Medicines Control Agency; controlled medicines are blocked by the UK list and two national code groups until a pharmacist confirms the national list | Medicines written by hand had no source. The authors asked on 2026-12-26 for an official list that stays up to date (ADR-0024) |
 
 ### 21.7 Review record
 
@@ -2338,6 +2340,7 @@ Full records are in [`adr/`](adr/README.md), in MADR format.
 | [0021](adr/0021-sign-in-codes-passkeys-recovery.md) | Sign-in codes by WhatsApp or SMS, passkeys, and account recovery | Proposed |
 | [0022](adr/0022-toolchain-oxlint-dependabot.md) | oxlint, oxfmt, Dependabot and CI-side commit checks | Proposed |
 | [0023](adr/0023-prototype-folder-embedded-postgresql.md) | Prototype in its own folder, with embedded PostgreSQL | Proposed |
+| [0024](adr/0024-official-medicine-list.md) | The national master list as the source of the catalogue | Proposed |
 
 ADR-0001 is accepted; the others are *Proposed* until the supervisor review in §21.1, after which each becomes *Accepted* (or is revised) by PR.
 
@@ -2372,7 +2375,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.5.0, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.5.1, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.

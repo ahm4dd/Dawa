@@ -814,6 +814,13 @@ button.row > .icon:last-child {
   padding: 14px;
 }
 
+/* Official names can be long. They scroll behind the button, which always stays in reach. */
+.pickup__done {
+  position: sticky;
+  bottom: 8px;
+  z-index: 1;
+}
+
 .side .pickup .card {
   background: var(--well);
 }

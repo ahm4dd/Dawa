@@ -1,6 +1,6 @@
 # Dawa demo
 
-Shows one idea: a patient asks pharmacies for a medicine, they answer, the patient reserves it and collects it with a code. Everything in it is invented: the pharmacies, the patients and the requests.
+Shows one idea: a patient asks pharmacies for a medicine, they answer, the patient reserves it and collects it with a code. The pharmacies, the patients and the requests are invented. The medicines are real: they come from the [national master list](https://blazor.kmcakrg.org/master-list) of the Kurdistan Medicines Control Agency. Controlled medicines cannot be found, and a pharmacist has not checked the list yet.
 
 **It is not a real service.** There is no sign-in, so anyone who can open it can choose any role. Use it only on your own network, never with real people's data. It refuses to start with `NODE_ENV=production`.
 

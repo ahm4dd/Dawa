@@ -7,8 +7,8 @@ const pkg = (...names) => {
   return `(^|/)node_modules/(${any})(/|$)|^(${any})(/|$)`
 }
 const DATABASE = [
-  pkg('@dawa/database', 'drizzle-orm', 'pg', '@electric-sql/pglite'),
-  '(^|/)packages/database/',
+  pkg('@dawa/database', '@dawa/medicines', 'drizzle-orm', 'pg', '@electric-sql/pglite'),
+  '(^|/)packages/(database|medicines)/',
 ]
 const CONTRACTS = [pkg('@dawa/contracts', 'zod'), '(^|/)packages/contracts/']
 const NOT_TESTS = '\\.spec\\.ts$'

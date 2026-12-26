@@ -123,7 +123,7 @@
 .tabs__tab {
   transition:
     opacity 0.26s 0.14s,
-    scale 0.4s 0.1s var(--soft),
+    scale 0.4s 0.1s var(--ink-soft),
     visibility 0s;
 }
 
@@ -175,7 +175,7 @@
   border-radius: 28px;
   background: var(--drop);
   box-shadow: inset 0 1px 0 var(--rim-low);
-  animation: stretch 0.55s var(--soft);
+  animation: stretch 0.55s var(--ink-soft);
 }
 
 .tabs__pill[data-dragged='true'] .tabs__drop {
@@ -425,7 +425,7 @@
   width: min(100% - 20px, 440px);
   margin-inline: auto;
   pointer-events: none;
-  transition: transform 0.5s var(--soft);
+  transition: transform 0.5s var(--ink-soft);
 }
 
 .frame:has([data-shown='true'] > .toast) .alerts {
@@ -525,6 +525,16 @@
   font-weight: 650;
 }
 
+/* Some official names fill half a screen. What floats stays small; a touch opens the whole name. */
+.alert__text > bdi,
+.running__text bdi,
+.entry strong > bdi {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 /* ---------- Pack counter ---------- */
 
 .dock {
@@ -559,6 +569,30 @@
   transition: opacity 0.14s;
 }
 
+.dock__name {
+  margin: 0;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.dock__name > * {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.dock__name > bdi {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dock__name > small {
+  color: var(--ink-soft);
+  font-size: 14px;
+  -webkit-line-clamp: 1;
+}
+
 .dock__counter {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -578,11 +612,11 @@
 
 /* Always, or the end of the list would jump when the counter goes. */
 .frame:has(.medicine) {
-  padding-bottom: 250px;
+  padding-bottom: 300px;
 }
 
 .medicine {
-  scroll-margin-block: 84px 236px;
+  scroll-margin-block: 84px 286px;
 }
 
 /* A phone held sideways has little height, so the counter becomes one low row. */
@@ -599,6 +633,14 @@
 
   .dock__content > .cells {
     display: none;
+  }
+
+  .dock__content > .dock__name {
+    flex: 1 1 100%;
+  }
+
+  .dock__name > bdi {
+    -webkit-line-clamp: 1;
   }
 
   .dock__content > .dock__counter {

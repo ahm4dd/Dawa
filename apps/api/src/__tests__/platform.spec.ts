@@ -3,7 +3,6 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { medicineList } from '@dawa/contracts'
 import { firstValueFrom, take, toArray } from 'rxjs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -106,18 +105,6 @@ describe('platform', () => {
     } finally {
       await web.stop()
       await rm(folder, { recursive: true })
-    }
-  })
-
-  it('FR-CAT-010 lists forty medicines, each with spellings to search for', async () => {
-    const response = await fetch(`${server.url}/v1/medicines`)
-    const medicines = medicineList.parse(await response.json())
-    expect(medicines).toHaveLength(40)
-    expect(new Set(medicines.map(({ name }) => name)).size).toBe(40)
-    for (const { spellings } of medicines) {
-      for (const words of [spellings.ckb, spellings.ar]) {
-        expect(words.join('')).toMatch(/^[\p{Script=Arabic}\s]+$/u)
-      }
     }
   })
 })

@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.5.0 (draft for supervisor review) |
+| Version | 0.5.1 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-26 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -29,6 +29,7 @@
 | 0.4.3 | 2026-12-26 | A. E. Tariq | Larger prototype (CR-30): 14 requirements move from the pilot to the prototype (search, close a request, cancel, decline, change an answer, pause, pharmacy details), with their reduced forms in F.3. Both authors agreed on 2026-12-26 |
 | 0.4.4 | 2026-12-26 | A. E. Tariq | Notices in the prototype (CR-31): FR-NOT-016 and FR-NOT-020 move from the pilot to the prototype, on open pages only, with their reduced forms in F.3; the patient sees when each step of a request happened. Agreed by both authors |
 | 0.5.0 | 2026-12-26 | A. E. Tariq, L. B. Taha | The prototype stage is finished and the full application is built from now on (CR-32). Eight requirements move from the public launch to the pilot: several medicines in one request, partial quantities, alternative brands, asking again and the reminder before a hold ends. The launch gates do not change |
+| 0.5.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | The catalogue comes from the national master list of the Kurdistan Medicines Control Agency (CR-33): TBD-09 answered for the source, open for the controlled list; F.3 updated |
 
 ### Approval
 
@@ -1956,7 +1957,7 @@ Buyer: verified pharmacy · {district} · tier {tier}
 | TBD-06 | Whether partial packs or strips must be supported. | Pilot pharmacists | Before R2 | DR-15, FR-CAT-009 |
 | TBD-07 | Applicable personal data law and residency requirements, including for the telemetry and error-tracking services (IF-SW-07). | Supervisor | Before pilot | NFR-LEG-01, NFR-PRIV |
 | TBD-08 | ~~Map tile provider.~~ **Resolved in v0.2.0:** self-hosted OpenStreetMap vector tiles (PMTiles), ADR-0018. | Authors | — | IF-SW-03, NFR-PRIV-07 |
-| TBD-09 | Source of catalogue master data and the controlled-substances list. | Authors + pharmacists | Sprint 1 | FR-CAT-001, DR-04, A-09 |
+| TBD-09 | **Source decided (2026-12-26):** the public national master list of the Kurdistan Medicines Control Agency, updated by a command and reviewed (ADR-0024). Open: the national list of controlled substances. Until a pharmacist has confirmed it, the UK list and two national code groups are blocked as a precaution. To decide by the pharmacist: among others ephedrine, pseudoephedrine, carisoprodol, modafinil, trihexyphenidyl, quetiapine and the newer antiepileptics, which are not blocked now. | Pharmacist | Before the pilot (G1-05) | FR-CAT-001, DR-04, A-09 |
 | TBD-10 | Pilot city decided: Sulaymaniyah. Open: the exact service polygon. | Authors | Before pilot | P-39, A-04 |
 | TBD-11 | Emergency number and wording per language. | Authors | Sprint 1 | P-41, DR-12 |
 | TBD-12 | Validate default parameter values (radius, TTL, hold, quotas) with pilot pharmacists and the formative survey, using the decision rules in Chapter 3 §3.3.3–3.3.4. Check `P-01` and `P-24` against pharmacy density in central Sulaymaniyah. | Authors | Before pilot | Appendix B |
@@ -2044,8 +2045,9 @@ The prototype reduces these further:
 | Requirement | Reduced form in the prototype |
 |---|---|
 | FR-REQ-001, FR-REQ-020 | No sign-in; a role picker. Every demo pharmacy that is not paused is asked; opening hours do not count |
-| FR-REQ-002, FR-REQ-004, FR-RSP-002 | One of 40 medicines from a fixed list, none of them controlled; answers `AVAILABLE` (full quantity) and `UNAVAILABLE` only |
-| FR-CAT-010 | Generic names only, no brand names. The Kurdish and Arabic spellings are drafts until a pharmacist has read them |
+| FR-REQ-002, FR-REQ-004, FR-RSP-002 | One medicine from the national master list, never a controlled one; answers `AVAILABLE` (full quantity) and `UNAVAILABLE` only |
+| FR-CAT-001, FR-CAT-008 | Only what the national master list has: code, name, strength, form and route. No prescription status, cold-chain mark or pack size |
+| FR-CAT-010 | Kurdish and Arabic spellings for 41 medicines only, as drafts until a pharmacist has read them. All others are found by the names of the national master list |
 | FR-PHA-020…023 | Whoever has the pharmacy's page open can pause it, because there is no staff sign-in. No bot command |
 | FR-REQ-012, FR-RES-006, FR-RES-008 | The deadlines are stored; nothing happens when they pass |
 | FR-REQ-024 | If every pharmacy is paused, the request is refused with a message that does not say why, and nothing is stored |

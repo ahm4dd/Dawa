@@ -13,8 +13,13 @@ export class ApiError extends Error {
   }
 }
 
-export async function get<T>(path: string, shape: ZodType<T>, headers?: HeadersInit): Promise<T> {
-  return call(path, shape, headers ? { headers } : {})
+export async function get<T>(
+  path: string,
+  shape: ZodType<T>,
+  headers?: HeadersInit,
+  signal?: AbortSignal,
+): Promise<T> {
+  return call(path, shape, { ...(headers && { headers }), ...(signal && { signal }) })
 }
 
 export async function post<T>(
@@ -34,7 +39,9 @@ async function call<T>(path: string, shape: ZodType<T>, init: RequestInit): Prom
   let response: Response
   try {
     response = await fetch(path, init)
-  } catch {
+  } catch (error) {
+    // Nobody waits for this answer any more, for example after the next letter was typed.
+    if (init.signal?.aborted) throw error
     throw new ApiError('offline')
   }
   const body: unknown = await response.json().catch(() => null)

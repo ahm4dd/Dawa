@@ -1,8 +1,8 @@
-import { Database, pharmacy, product, request, reservation } from '@dawa/database'
+import { Database, pharmacy, request, reservation } from '@dawa/database'
 import { Injectable } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 
-import { SAMPLE_MEDICINES, SAMPLE_PHARMACIES } from '@/modules/demo/domain/sample-data.js'
+import { SAMPLE_PHARMACIES } from '@/modules/demo/domain/sample-data.js'
 
 import type { DemoData } from '@/modules/demo/application/demo-data.js'
 
@@ -12,13 +12,6 @@ export class DrizzleDemoData implements DemoData {
 
   async addSamples(): Promise<void> {
     const db = this.database.current
-    await db
-      .insert(product)
-      .values(SAMPLE_MEDICINES.map((medicine, position) => ({ ...medicine, position })))
-      .onConflictDoUpdate({
-        target: [product.name, product.strength, product.form],
-        set: { searchCkb: sql`excluded.search_ckb`, searchAr: sql`excluded.search_ar` },
-      })
     await db
       .insert(pharmacy)
       .values([...SAMPLE_PHARMACIES])

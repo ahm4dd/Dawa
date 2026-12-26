@@ -1,29 +1,34 @@
 import {
   created,
   done,
-  medicineList,
+  foundMedicines,
   patientEndedReservationList,
   patientRequestList,
   patientReservationList,
 } from '@dawa/contracts'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { get, post } from '@/lib/api'
 
 import { demoPatientId } from './patient-id'
 
 import type { Activity } from './happenings'
-import type { AskBody, ReserveBody } from '@dawa/contracts'
+import type { AskBody, MedicineForm, ReserveBody } from '@dawa/contracts'
 
 const patientId = demoPatientId()
 const headers = { 'x-demo-patient': patientId }
 
 export const patientTopic = `patient:${patientId}` as const
 
-export const useMedicines = () =>
+/** The last results stay until the next ones are there, so the list does not flicker. */
+export const useMedicines = (text: string, form: MedicineForm | 'all') =>
   useQuery({
-    queryKey: ['medicines'],
-    queryFn: async () => get('/v1/medicines', medicineList),
+    queryKey: ['medicines', text, form],
+    queryFn: async ({ signal }) => {
+      const query = new URLSearchParams({ text, ...(form === 'all' ? {} : { form }) })
+      return get(`/v1/medicines?${query}`, foundMedicines, undefined, signal)
+    },
+    placeholderData: keepPreviousData,
   })
 
 /**

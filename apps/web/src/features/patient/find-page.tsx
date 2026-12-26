@@ -1,5 +1,6 @@
 import { medicineForm } from '@dawa/contracts'
 import { Loader, Radio } from '@mantine/core'
+import { useDebouncedValue } from '@mantine/hooks'
 import { useEffect, useState } from 'react'
 
 import { ChoiceMenu } from '@/components/choice-menu'
@@ -12,29 +13,37 @@ import { wantsRest } from '@/lib/rest'
 
 import { useChosen } from './chosen'
 import { Finder } from './finder'
-import { search } from './search'
 import { useMedicines } from './use-patient'
 
 import type { MedicineForm } from '@dawa/contracts'
+import type { MessageKey } from '@dawa/i18n'
 import type { ReactNode } from 'react'
+
+const countText = (total: number, shown: number): MessageKey => {
+  if (total === 0) return 'find.none'
+  return total > shown ? 'find.more' : 'find.count'
+}
+
+/** Short enough to feel immediate, long enough not to ask for every letter. */
+const TYPING_MS = 180
 
 export function FindPage(): ReactNode {
   const { t } = useTexts()
-  const medicines = useMedicines()
   const [text, setText] = useState('')
   const [form, setForm] = useState<MedicineForm | 'all'>('all')
-  const { medicineId, choose } = useChosen()
+  const [asked] = useDebouncedValue(text, TYPING_MS)
+  const medicines = useMedicines(asked, form)
+  const { medicine: chosen, choose } = useChosen()
+  const medicineId = chosen?.id ?? ''
   // On any other page there is nothing to count.
-  useEffect(() => () => choose(''), [choose])
+  useEffect(() => () => choose(null), [choose])
   useEffect(() => {
     // The bar grows over the lower part of the list.
     document
       .querySelector(`#medicine-${medicineId}`)
       ?.scrollIntoView({ block: 'nearest', behavior: wantsRest() ? 'instant' : 'smooth' })
   }, [medicineId])
-  const found = search(medicines.data ?? [], text).filter(
-    (medicine) => form === 'all' || medicine.form === form,
-  )
+  const { total = 0, medicines: found = [] } = medicines.data ?? {}
   return (
     <Page title={t('patient.choose')}>
       <p className="soft lead">{t('patient.private')}</p>
@@ -43,7 +52,7 @@ export function FindPage(): ReactNode {
         onType={(next) => {
           setText(next)
           // Nothing stays chosen that the list may no longer show.
-          choose('')
+          choose(null)
         }}
       />
       {medicines.isPending ? <Loader aria-label={t('app.loading')} /> : null}
@@ -52,7 +61,7 @@ export function FindPage(): ReactNode {
         <>
           <div className="filter">
             <p className="soft" role="status">
-              {t(found.length > 0 ? 'find.count' : 'find.none', { count: found.length })}
+              {t(countText(total, found.length), { count: total, shown: found.length })}
             </p>
             <ChoiceMenu
               label={t('find.form')}
@@ -63,14 +72,14 @@ export function FindPage(): ReactNode {
               ]}
               onChoose={(next) => {
                 setForm(next)
-                choose('')
+                choose(null)
               }}
             />
           </div>
           <Radio.Group
             aria-label={t('patient.choose')}
             value={medicineId}
-            onChange={choose}
+            onChange={(id) => choose(found.find((medicine) => medicine.id === id) ?? null)}
             className="rows"
           >
             {found.map((medicine, index) => (
@@ -79,7 +88,12 @@ export function FindPage(): ReactNode {
                 id={`medicine-${medicine.id}`}
                 value={medicine.id}
                 className="medicine"
-                aria-label={medicine.name}
+                aria-label={[
+                  medicine.name,
+                  medicine.strength,
+                  medicine.officialForm,
+                  medicine.route,
+                ].join(' ')}
                 // One stop for the Tab key; the arrow keys move inside the list.
                 tabIndex={medicine.id === medicineId || (!medicineId && index === 0) ? 0 : -1}
               >
