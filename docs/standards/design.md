@@ -10,6 +10,7 @@ For everyone who changes a screen in [`prototype/apps/web`](../../prototype/apps
 |---|---|
 | Never put glass on a card or on other glass | Text on glass on text is hard to read |
 | Green means "yes" or "the next step", nothing else | The eye finds it at once |
+| Red means "something went wrong" or "this ends something", and always comes with words | Nobody ends something by accident; a question comes first |
 | Other colours come only from the medicine pictures | They help to recognise a medicine. They are invented: no real packages |
 | A number that matters is large, and a text beside it says the same | It can be read at arm's length, and by a screen reader |
 | Colour is never the only sign | Add a word or a sign, such as ✓ |

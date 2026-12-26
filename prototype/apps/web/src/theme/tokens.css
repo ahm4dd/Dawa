@@ -49,6 +49,7 @@
   --accent-on-glass: #045c37;
   --tone: saturate(1.9);
   --danger: #ad2318;
+  --on-danger: #ffffff;
   --danger-soft: #fdebe8;
   --glass: rgb(252 254 254 / 0.38);
   --glass-solid: #f8fafa;
@@ -75,6 +76,7 @@
   --accent-on-glass: #6cebae;
   --tone: saturate(1.6) brightness(0.5);
   --danger: #ffa79c;
+  --on-danger: #0d1513;
   --danger-soft: #3a1b18;
   --glass: rgb(38 44 46 / 0.62);
   --glass-solid: #23292b;

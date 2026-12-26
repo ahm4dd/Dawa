@@ -11,7 +11,7 @@ import { useTexts } from '@/lib/i18n'
 
 import { useCurrentPharmacy } from './current-pharmacy'
 import { ReservationCard } from './reservation-card'
-import { useReservations } from './use-pharmacy'
+import { useEnded, useReservations } from './use-pharmacy'
 
 import type { ReactNode } from 'react'
 
@@ -19,6 +19,7 @@ export function ReservedPage(): ReactNode {
   const { t } = useTexts()
   const { id, number } = useCurrentPharmacy()
   const reservations = useReservations(id)
+  const ended = useEnded(id).data ?? []
   const pending = reservations.data?.filter(({ state }) => state === 'pending') ?? []
   const ready = reservations.data?.filter(({ state }) => state === 'confirmed') ?? []
   return (
@@ -50,6 +51,25 @@ export function ReservedPage(): ReactNode {
                 <MedicineName medicine={medicine}>
                   <span className="soft">
                     {t('packs.count', { packs })} · {time(reservedAt)}
+                  </span>
+                </MedicineName>
+              </article>
+            ))}
+          </div>
+        </Section>
+      ) : null}
+      {ended.length > 0 ? (
+        <Section title={t('staff.ended')}>
+          <div className="rows">
+            {ended.map(({ id: reservationId, medicine, packs, state, endedAt }) => (
+              <article key={reservationId} className="row enter">
+                <MedicineName medicine={medicine}>
+                  <span className="soft">
+                    {t('packs.count', { packs })} · {time(endedAt)}
+                  </span>
+                  <span className="verdict">
+                    <Icon name="close" size={16} />
+                    {t(state === 'cancelled' ? 'staff.cancelled' : 'staff.declined')}
                   </span>
                 </MedicineName>
               </article>

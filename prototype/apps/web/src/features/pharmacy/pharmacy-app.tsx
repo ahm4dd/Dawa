@@ -12,7 +12,7 @@ import { useLive } from '@/lib/use-live'
 
 import { CurrentPharmacy } from './current-pharmacy'
 import { Pickup } from './pickup'
-import { pharmacyStream, useBoard, useReservations } from './use-pharmacy'
+import { isToAnswer, pharmacyStream, useBoard, useReservations } from './use-pharmacy'
 
 import type { PharmacyRef } from '@dawa/contracts'
 import type { ReactNode } from 'react'
@@ -36,7 +36,7 @@ export function PharmacyApp({ pharmacy }: { readonly pharmacy: PharmacyRef }): R
               to: `${base}/requests`,
               label: t('staff.requests'),
               icon: 'requests',
-              waiting: requests.filter(({ answer }) => answer === null).length,
+              waiting: requests.filter((request) => isToAnswer(request)).length,
             },
             {
               to: `${base}/reserved`,

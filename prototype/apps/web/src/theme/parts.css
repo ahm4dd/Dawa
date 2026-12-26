@@ -467,6 +467,118 @@ button.row > .icon:last-child {
   color: var(--danger);
 }
 
+/* ---------- Pharmacies ---------- */
+
+.offer__about {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: min-content;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.5;
+  text-align: start;
+  cursor: pointer;
+}
+
+.offer__name {
+  /* The number of a pharmacy never stands alone on the second line. */
+  text-wrap: balance;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.offer__name > .icon {
+  margin-inline-start: 4px;
+  vertical-align: -2px;
+}
+
+.opening {
+  font-weight: 600;
+}
+
+.opening[data-open='true'] {
+  color: var(--accent);
+}
+
+.facts {
+  margin: 0;
+}
+
+.facts > .row {
+  justify-content: space-between;
+}
+
+.facts dd {
+  margin: 0;
+  text-align: end;
+}
+
+.sheet .mantine-Button-root[data-variant='default'] {
+  background: var(--drop);
+}
+
+.sheet .facts,
+.sheet .card {
+  background: var(--paper);
+}
+
+.facts__note {
+  margin: 10px 18px 0 !important;
+  font-size: 14px;
+}
+
+.answered {
+  flex-wrap: wrap;
+}
+
+.answered > .notice {
+  width: 100%;
+}
+
+.answered .menu__button {
+  margin-top: 8px;
+  font-weight: 650;
+}
+
+.verdict[data-good='true'] .menu__button {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.notice--pause {
+  flex-wrap: wrap;
+}
+
+.notice--pause > p {
+  text-wrap: balance;
+  flex: 1 1 9rem;
+}
+
+.card__title {
+  font-size: 19px;
+  font-weight: 650;
+}
+
+/* Ending something: a red that is used for nothing else. */
+.mantine-Button-root.danger {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+.quiet-link.danger-link {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--danger);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* ---------- The pickup ticket ---------- */
 
 .ticket {

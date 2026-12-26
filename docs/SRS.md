@@ -2051,7 +2051,7 @@ The prototype reduces these further:
 | FR-REQ-041 | The request opens again when its reservation is declined or cancelled, also after `expires_at` |
 | FR-RSP-004 | No distance, note, reference or remaining time |
 | FR-RSP-013, FR-RES-009, FR-RES-017 | Shown on the open page only; no alerts |
-| FR-RSP-021 | Invented address, the same opening hours every day, and a phone number that nobody can dial. No distance, open-now status, map link or prescription status |
+| FR-RSP-021 | Invented address, the same opening hours every day, and a phone number that nobody can dial. The page works out from the hours whether the pharmacy is open. No distance, map link or prescription status |
 | FR-RES-011 | Status, pharmacy details and code; no countdown and no QR code of the pickup code |
 | FR-RES-019 | The full reserved quantity is collected |
 

@@ -17,6 +17,7 @@ const PATHS = {
   down: 'M6.5 9.5 12 15l5.5-5.5',
   next: 'M9.5 6l6 6-6 6',
   back: 'M14.5 6l-6 6 6 6',
+  pause: 'M8.5 5v14M15.5 5v14',
   warning: 'M12 8v5M12 16.5v.01M12 3.5 21.5 20h-19z',
 } as const
 
