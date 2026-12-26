@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.4.4 (draft for supervisor review) |
+| Version | 0.5.0 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-26 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -28,6 +28,7 @@
 | 0.4.2 | 2026-12-26 | A. E. Tariq, L. B. Taha | Prototype scope as the authors confirmed it (CR-29): closing and cancelling a request (FR-REQ-040) moves to the pilot; reduced forms of the prototype listed in F.3 |
 | 0.4.3 | 2026-12-26 | A. E. Tariq | Larger prototype (CR-30): 14 requirements move from the pilot to the prototype (search, close a request, cancel, decline, change an answer, pause, pharmacy details), with their reduced forms in F.3. Both authors agreed on 2026-12-26 |
 | 0.4.4 | 2026-12-26 | A. E. Tariq | Notices in the prototype (CR-31): FR-NOT-016 and FR-NOT-020 move from the pilot to the prototype, on open pages only, with their reduced forms in F.3; the patient sees when each step of a request happened. Agreed by both authors |
+| 0.5.0 | 2026-12-26 | A. E. Tariq, L. B. Taha | The prototype stage is finished and the full application is built from now on (CR-32). Eight requirements move from the public launch to the pilot: several medicines in one request, partial quantities, alternative brands, asking again and the reminder before a hold ends. The launch gates do not change |
 
 ### Approval
 
@@ -1993,11 +1994,11 @@ Buyer: verified pharmacy · {district} · tier {tier}
 | Feature | Prototype | Pilot (R1-P) | Public launch (R1-L) | Later |
 |---|---|---|---|---|
 | Choosing a medicine | Search in three languages over a fixed list of 40 generic medicines | Search over a pharmacist-checked list of a few hundred products | Full catalogue, "any brand" | Barcode, staff suggestions |
-| Request | One medicine and a quantity (`P-05` = 1), close | Also: cancel | Up to five medicines, duplicate a past request | Notes, urgent flag |
+| Request | One medicine and a quantity (`P-05` = 1), close | Also: cancel, up to five medicines, duplicate a past request | — | Notes, urgent flag |
 | Who receives it | Every demo pharmacy that is not paused | Every pilot pharmacy that is open, not paused and reachable. **No patient location** | Location cell, radius, expansion, distance bands | — |
-| Pharmacy answer | Available / Not available; correct a wrong answer | The same | Partial quantity, alternative brand, price | Barcode scan |
-| Patient sees | Live answers with address, opening hours and phone (all invented); a notice and a sound on an open page; when each step happened | The same with real data; first five by time of answer | Sorting by items covered and distance | — |
-| Reservation | Reserve, confirm or decline, code, collect, cancel | Also: 10-minute confirmation, 2-hour hold, not dispensed, reopening after a failed hold | Reminders, no-show rule, QR code | Extend a hold |
+| Pharmacy answer | Available / Not available; correct a wrong answer | Also: partial quantity, alternative brand | Price | Barcode scan |
+| Patient sees | Live answers with address, opening hours and phone (all invented); a notice and a sound on an open page; when each step happened | The same with real data; the first five by medicines covered, then by time of answer | Sorting by distance | — |
+| Reservation | Reserve, confirm or decline, code, collect, cancel | Also: 10-minute confirmation, 2-hour hold, not dispensed, reopening after a failed hold, reminder | No-show rule, QR code | Extend a hold |
 | Staff alerts | Notice and sound on an open page, repeated for a reservation; pause | Push alerts with proof of arrival, daily check alert | Digests, mute | Telegram |
 | Sign-in | Role picker | Invitation; staff use a passkey | Phone codes, passwords with a second step, patient passkeys, recovery | — |
 | Pharmacy set-up | Fixed data | Done by the authors | Self-registration, verification queue, owner screens, metrics | Reliability tiers |
@@ -2013,9 +2014,9 @@ Each requirement appears once, at the first stage that needs it. Later stages in
 | Stage | Count | Requirements (`FR-<module>-nnn`) |
 |---|---|---|
 | Prototype | 36 | **PHA** 020…023 · **CAT** 010 · **REQ** 001, 002, 004, 012, 020, 024, 040, 041, 044 · **RSP** 001, 002, 004, 011…013, 020, 021, 023 · **RES** 001, 005…009, 011, 017…019 · **NOT** 010, 016, 020 |
-| Pilot, built | 69 | **ACC** 006, 008…010, 013, 020, 024, 025 · **PHA** 005, 017, 036…038 · **CAT** 001, 005, 008, 009, 011, 012 · **REQ** 010, 011, 016, 022, 042, 043, 045 · **RSP** 005, 007, 009, 010, 022, 024, 025 · **RES** 002, 004, 010, 012, 015, 020…024 · **NOT** 001, 003…005, 011…015, 021, 032 · **ABU** 001…004, 010…012 · **ADM** 008, 021 · **AUD** 001…003 · **RSH** 001…003 |
+| Pilot, built | 77 | **ACC** 006, 008…010, 013, 020, 024, 025 · **PHA** 005, 017, 036…038 · **CAT** 001, 002, 005, 008, 009, 011, 012, 014 · **REQ** 003, 010, 011, 015, 016, 022, 042, 043, 045 · **RSP** 003, 005, 007, 009, 010, 022, 024…026 · **RES** 002…004, 010, 012, 014, 015, 020…024 · **NOT** 001, 003…005, 011…015, 021, 032 · **ABU** 001…004, 010…012 · **ADM** 008, 021 · **AUD** 001…003 · **RSH** 001…003 |
 | Pilot, by script or by hand | 53 | **ACC** 014, 019, 021…023 · **PHA** 001…004, 006, 008…010, 015, 016, 018, 030, 032, 033 · **CAT** 003, 004, 006, 007 · **ABU** 021, 030, 031, 033, 034, 040 · **ADM** 002…005, 007, 020, 022, 024, 030, 040, 042, 044 · **AUD** 005, 006 · **RSH** 004, 010…014, 020…023 |
-| Public launch | 51 | **ACC** 001…005, 011, 012, 015…018 · **PHA** 007, 019, 031, 039…041 · **CAT** 002, 014 · **REQ** 003, 005…008, 015, 021, 023, 030…033 · **RSP** 003, 006, 026 · **RES** 003, 014, 016 · **NOT** 022, 030, 031, 033 · **ABU** 005, 020, 032 · **ADM** 001, 006, 023 · **AUD** 004, 007 · **RSH** 015, 030 |
+| Public launch | 43 | **ACC** 001…005, 011, 012, 015…018 · **PHA** 007, 019, 031, 039…041 · **REQ** 005…008, 021, 023, 030…033 · **RSP** 006 · **RES** 016 · **NOT** 022, 030, 031, 033 · **ABU** 005, 020, 032 · **ADM** 001, 006, 023 · **AUD** 004, 007 · **RSH** 015, 030 |
 | Later or optional | 53 | **ACC** 007 · **PHA** 034, 035, 042 · **CAT** 013, 020…022 · **REQ** 013, 014 · **RSP** 008 · **RES** 013 · **NOT** 002, 006…008 · **ABU** 006 · **ADM** 025, 041, 043 · **B2B** 001…012, 020…035, 040…044 |
 
 **By script or by hand** means that the result of the requirement must still be achieved in the pilot, but a tested script or a written procedure produces it instead of a screen. Scripts that change data run through the same commands as the application, so the invariants and the audit records still apply, and the other author reviews each run.
@@ -2024,9 +2025,9 @@ Each requirement appears once, at the first stage that needs it. Later stages in
 
 | Requirement | Reduced form in the pilot |
 |---|---|
-| FR-REQ-002, FR-RSP-002, FR-RSP-004 | One product per request; answers `AVAILABLE` (full quantity) and `UNAVAILABLE` only; no distance band. The data model keeps lines, so nothing is rebuilt later |
+| FR-RSP-004 | No distance band |
 | FR-REQ-020, FR-REQ-022, FR-REQ-024 | No radius and no distance band; expansion is not offered |
-| FR-RSP-021, FR-RSP-022 | No distance; answers in the order they arrive |
+| FR-RSP-021, FR-RSP-022 | No distance; sorted by number of medicines covered, then in the order they arrive |
 | FR-RES-005, FR-RES-018 | Typed code only |
 | FR-NOT-001, FR-NOT-005 | Dashboard and Web Push only |
 | FR-NOT-020, FR-NOT-021 | Patients see updates on the open page, and by push where their phone allows it. Pushes never name the medicine |
@@ -2043,7 +2044,7 @@ The prototype reduces these further:
 | Requirement | Reduced form in the prototype |
 |---|---|
 | FR-REQ-001, FR-REQ-020 | No sign-in; a role picker. Every demo pharmacy that is not paused is asked; opening hours do not count |
-| FR-REQ-002, FR-REQ-004 | One of 40 medicines from a fixed list, none of them controlled |
+| FR-REQ-002, FR-REQ-004, FR-RSP-002 | One of 40 medicines from a fixed list, none of them controlled; answers `AVAILABLE` (full quantity) and `UNAVAILABLE` only |
 | FR-CAT-010 | Generic names only, no brand names. The Kurdish and Arabic spellings are drafts until a pharmacist has read them |
 | FR-PHA-020…023 | Whoever has the pharmacy's page open can pause it, because there is no staff sign-in. No bot command |
 | FR-REQ-012, FR-RES-006, FR-RES-008 | The deadlines are stored; nothing happens when they pass |

@@ -1,4 +1,4 @@
-# Dawa prototype
+# Dawa demo
 
 Shows one idea: a patient asks pharmacies for a medicine, they answer, the patient reserves it and collects it with a code. Everything in it is invented: the pharmacies, the patients and the requests.
 
@@ -64,17 +64,17 @@ Someone may ask why pharmacy 3 still sees the request. That is on purpose: other
 
 ## Not included
 
-Sign-in, time limits, alerts on a locked phone or a closed page, map, prices, administration, hosting. The deadlines are stored but nothing happens when they pass. [SRS Appendix F](../docs/SRS.md) says when each feature comes.
+Sign-in, time limits, alerts on a locked phone or a closed page, map, prices, administration, hosting. The deadlines are stored but nothing happens when they pass. [SRS Appendix F](SRS.md) says when each feature comes.
 
 The prototype does not show that the system is fast on a server, that alerts arrive, or that it is secure. The pilot has to show that.
 
 ## Correct a translation
 
-All texts are in [`packages/i18n/src/messages.ts`](packages/i18n/src/messages.ts), with the three languages side by side. Change only the text between the quotes and keep the parts in `{braces}`. Then run `pnpm test`. Kurdish and Arabic are drafts until a native speaker and a pharmacist have read them.
+All texts are in [`packages/i18n/src/messages.ts`](../packages/i18n/src/messages.ts), with the three languages side by side. Change only the text between the quotes and keep the parts in `{braces}`. Then run `pnpm test`. Kurdish and Arabic are drafts until a native speaker and a pharmacist have read them.
 
 ## How it looks
 
-It follows the light or dark setting of the device; people can choose under **Settings**. **Fewer effects** there switches off the glass and the movement, for example on an old phone. The rules are in [`docs/standards/design.md`](../docs/standards/design.md).
+It follows the light or dark setting of the device; people can choose under **Settings**. **Fewer effects** there switches off the glass and the movement, for example on an old phone. The rules are in [`docs/standards/design.md`](standards/design.md).
 
 ## For developers
 
@@ -85,7 +85,7 @@ It follows the light or dark setting of the device; people can choose under **Se
 | `pnpm test:browser` | Browser tests. Needs `pnpm build` first, and once `pnpm --filter @dawa/web exec playwright install chromium` |
 | `pnpm format`       | Formats all files                                                                                            |
 
-To use real PostgreSQL, see [`docker-compose.yml`](docker-compose.yml).
+To use real PostgreSQL, see [`docker-compose.yml`](../docker-compose.yml).
 
 | Folder               | Content                                                                |
 | -------------------- | ---------------------------------------------------------------------- |
@@ -95,4 +95,4 @@ To use real PostgreSQL, see [`docker-compose.yml`](docker-compose.yml).
 | `packages/database`  | SQL migrations and the connection to either database                   |
 | `packages/i18n`      | All texts                                                              |
 
-Rules for working on it are in [`AGENTS.md`](../AGENTS.md) and [How we work](../docs/standards/contributing.md).
+Rules for working on it are in [`AGENTS.md`](../AGENTS.md) and [How we work](standards/contributing.md).

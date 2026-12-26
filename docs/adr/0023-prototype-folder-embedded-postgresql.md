@@ -33,7 +33,7 @@ Roles come from a picker, not from sign-in. The server refuses to start with `NO
 - Good: constraints, triggers and notifications are tested on real PostgreSQL 18 in every pull request.
 - Bad: PGlite has one connection, so simultaneous access is only tested in CI.
 - Bad: PostGIS is not used. The prototype has no locations.
-- When the pilot starts, `apps/` and `packages/` move to the root with `git mv`.
+- When the pilot starts, `apps/` and `packages/` move to the root with `git mv`. **Done on 2026-12-26** (CR-32). The embedded database stays for the demo and the tests; the demo keeps the role picker until sign-in exists.
 
 ## Confirmation
 

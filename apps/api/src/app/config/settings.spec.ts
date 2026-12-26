@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { readSettings } from './settings.js'
 
 describe('settings', () => {
-  it('refuses to run in production, because the prototype has no sign-in', () => {
+  it('refuses to run in production, because there is no sign-in yet', () => {
     expect(() => readSettings({ NODE_ENV: 'production' })).toThrow('must not run in production')
   })
 
   it('listens on the local network and uses the embedded database by default', () => {
     const settings = readSettings({ DATABASE_URL: '' })
     expect(settings).toMatchObject({ host: '0.0.0.0', port: 4000, databaseUrl: undefined })
-    expect(settings.dataDir).toMatch(/prototype\/\.data\/database$/u)
+    expect(settings.dataDir).toMatch(/\/\.data\/database$/u)
   })
 
   it('can keep the data in memory, for tests', () => {

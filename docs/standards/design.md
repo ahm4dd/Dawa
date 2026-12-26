@@ -1,6 +1,6 @@
 # Design rules
 
-For everyone who changes a screen in [`prototype/apps/web`](../../prototype/apps/web). The values are in [`src/theme/`](../../prototype/apps/web/src/theme/tokens.css).
+For everyone who changes a screen in [`apps/web`](../../apps/web). The values are in [`src/theme/`](../../apps/web/src/theme/tokens.css).
 
 ## The idea
 

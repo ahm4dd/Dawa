@@ -7,7 +7,7 @@ This page turns SRS §8.3 (NFR-ORG-01…12) into daily steps. The practices are 
 1. **Issue.** Use a template. Name the requirement and the stage. If the feature is not on the current stage's list (SRS Appendix F), label it for a later stage and stop there.
 2. **Branch** from `develop`: `<type>/<issue>-<slug>`, for example `feat/42-reservation-confirm`.
 3. **Work.** Write the test for the rule first where you can.
-4. **Check** with `pnpm check` in `prototype/`.
+4. **Check** with `pnpm check`.
 5. **Pull request** into `develop`, with every section of the template filled in and `Closes #42`.
 6. **Merge** when all checks pass. Pull requests into `develop` are squashed, so the title becomes the commit.
 
