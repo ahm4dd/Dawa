@@ -1,6 +1,15 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 
-import { atRest, expectContrast, expectToFit, open, sizesAfterClick, tab, pick } from './helpers'
+import {
+  atRest,
+  expectContrast,
+  expectToFit,
+  open,
+  sizesAfterClick,
+  tab,
+  pick,
+  test,
+} from './helpers'
 
 import type { Page } from '@playwright/test'
 

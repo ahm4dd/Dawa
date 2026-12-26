@@ -1,9 +1,9 @@
 import { mkdir } from 'node:fs/promises'
 
 import { languages, messagesIn } from '@dawa/i18n'
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 
-import { atRest, expectToFit, open, SCREENSHOTS, tab, pick } from './helpers'
+import { atRest, expectToFit, open, SCREENSHOTS, tab, pick, test } from './helpers'
 
 import type { MessageKey } from '@dawa/i18n'
 import type { Page } from '@playwright/test'
