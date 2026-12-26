@@ -804,7 +804,7 @@ Each requirement is atomic, uniquely identified, prioritised (Pri) and has a ver
 | FR-RSP-010 | The system shall reject responses from staff whose pharmacy is not in E for the request. | M | T |
 | FR-RSP-011 | The system shall let staff amend their pharmacy's response to a line while the request is `OPEN`, its broadcast to them is not closed, and the line has no active reservation at that pharmacy (INV-07). | S | T |
 | FR-RSP-012 | The system shall keep amended responses as history (superseded versions with timestamps). | S | T |
-| FR-RSP-013 | The system shall notify the patient when a positive response is amended to negative, and remove it from the selectable list. | S | T |
+| FR-RSP-013 | The system shall notify the patient when a positive or `UNLISTED` response is amended to negative, and remove it from the list. | S | T |
 | FR-RSP-014 | The system shall show staff a typed name marked as typed by the patient and not in the catalogue, and accept for it exactly one of: `ALTERNATIVE`, with a catalogue product that the staff member chooses (active, not controlled, not recalled) and a quantity from 1 to the requested one; `UNLISTED` ("we have it, but it is not in the list"), which asks the patient to phone or visit and cannot be reserved; `UNAVAILABLE`; `NOT_ASKABLE` ("cannot be asked for here"), which counts as not available for this pharmacy, is not shown to the patient as a reason, and is reported to the administrator (FR-CAT-021). `ALTERNATIVE` and `UNLISTED` notify the patient and count towards `P-11`. | M | T |
 | FR-RSP-020 | The system shall show the patient live updates of positive responses without a manual refresh (push or polling ≤ 5 s). | M | T |
 | FR-RSP-021 | The system shall show per pharmacy: trade name, address, distance from cell centre, open-now status and closing time, public phone number, map link, per-line status, alternative product details including prescription status, and price if shared. | M | D |
@@ -1082,7 +1082,7 @@ An **invariant** is a condition that must hold in every reachable system state. 
 | INV-08 | Terminal states are final: requests `EXPIRED`, `CLOSED`, `CANCELLED`; reservations `COLLECTED`, `NOT_DISPENSED`, `EXPIRED`, `LAPSED`, `DECLINED`, `CANCELLED_BY_PATIENT`, `CANCELLED_BY_PHARMACY`; listings `SOLD_OUT`, `WITHDRAWN`, `EXPIRED`; offers `COMPLETED`, `DECLINED`, `LAPSED`, `CANCELLED`, `RESOLVED`; pharmacies `DEACTIVATED`; accounts `DELETED`. (`REJECTED` pharmacies may be resubmitted, see §7.3.6.) | §7.3 |
 | INV-09 | No request line, response, reservation line, listing or wanted post references a product flagged controlled, and no typed name contains a name that was on the blocked list when it was entered. | FR-CAT-005, FR-REQ-017, DR-04 |
 | INV-10 | Every `ACTIVE` or `FULLY_COMMITTED` listing has remaining shelf life ≥ `P-14` days. At creation it was ≤ `P-13` days. | FR-B2B-003, FR-B2B-007 |
-| INV-11 | No interface exposes a pharmacy's stock quantity on hand, or the set of pharmacies holding a product, except a request's own positive responses to its own patient (capped at `P-11`) and pseudonymised research exports. | FR-ABU-011, FR-ABU-012 |
+| INV-11 | No interface exposes a pharmacy's stock quantity on hand, or the set of pharmacies holding a product, except a request's own positive or `UNLISTED` responses to its own patient (capped at `P-11`) and pseudonymised research exports. | FR-ABU-011, FR-ABU-012 |
 | INV-12 | For every listing, in every state including terminal ones: `listed_qty = available_qty + committed_qty + transferred_qty`, with all three ≥ 0. Here `committed_qty` is the sum of quantities in `ACCEPTED` and `DISPUTED` offers and `transferred_qty` is the sum of transferred quantities in `COMPLETED` and `RESOLVED` offers. | FR-B2B-025, FR-B2B-029, FR-B2B-030, FR-B2B-035 |
 | INV-13 | Before an offer is `ACCEPTED`, neither party can see the other's identity, address, contact details or staff. Listing and offer notes contain no contact data. | FR-B2B-008, FR-B2B-021 |
 | INV-14 | Every state transition of the core entities produces exactly one audit record in the same transaction as the transition. | FR-AUD-001 |
@@ -2005,7 +2005,7 @@ Buyer: verified pharmacy · {district} · tier {tier}
 
 **What is built now (CR-35).** Both authors decided on 2026-12-26, as A. E. Tariq reports, to build the complete application: every row of F.2 except "Later or optional". A stage says what must work before that launch. It no longer says what may be built. The launch gates (§12.5) stay as they are: they decide when real people may use the system.
 
-**What the pilot switches on.** The pilot uses the reduced forms of F.3 and F.4, even if more is built. Switching on more (for example location, phone codes or uploads) needs the agreement of both authors, and the privacy assessment and the ethics approval must cover it. Its requirements then count for gate G1-06.
+**What the pilot switches on.** The pilot uses the reduced forms of F.3 and F.4, even if more is built. What collects more personal data or changes the study (location, phone codes, uploads, trading) needs the agreement of both authors, and the privacy assessment and the ethics approval must cover it. Its requirements then count for gate G1-06. Administration screens only replace the scripts, so they are used as soon as they are ready.
 
 **Typed names wait for one agreement.** FR-REQ-017 and FR-RSP-014 are in the list below on the decision of A. E. Tariq (CR-36). They are built once L. B. Taha has agreed as well.
 
@@ -2062,6 +2062,7 @@ Each requirement appears once, at the first stage that needs it. Later stages in
 | FR-PHA-030 | By invitation code instead of phone number |
 | FR-ACC-024 | Language only |
 | FR-ABU-003 | Same product within `P-08` minutes; location is not used |
+| FR-CAT-021 | Typed names and `NOT_ASKABLE` reports are reviewed every day, with a script if the screen is not ready. Suggestions by staff come later |
 | FR-ACC-014 | The authors do not invite pharmacy staff as patients |
 | FR-AUD-006, INV-31 | All operational pilot data, audit records included, are deleted within `P-19` days after the pilot. Only the pseudonymised research export is kept |
 

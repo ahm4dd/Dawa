@@ -967,6 +967,7 @@ erDiagram
         uuid request_line_id PK
         uuid request_id "composite FKs"
         uuid response_id FK
+        uuid product_id FK
         int quantity
         int collected_qty
         bool holds_line "partial unique on request_line_id"
@@ -1019,7 +1020,7 @@ SRS §7.1 requires the design to name the mechanism for each invariant. The *pri
 | INV-24 no self-dealing | `CHECK (buyer_pharmacy_id <> seller_pharmacy_id)` | Marketplace hides own listings (FR-B2B-012) |
 | INV-25 lines immutable after draft | Trigger on `request_line` rejects insert/update/delete unless parent `request.state = 'DRAFT'`. The one update it allows later removes the typed text and sets `typed_deleted_at` | No update endpoint exists |
 | INV-26 cell fixed; radius only grows | Trigger on `request`: `h3_cell`/`cell_centre` immutable after `OPEN`; `NEW.radius_m >= OLD.radius_m`; `expansions <= max_expansions` | Command validation |
-| INV-27 reservation lines from one request with positive responses | Composite FKs `(request_line_id, request_id)` → `request_line(id, request_id)` and `(reservation_id, request_id)` → `reservation(id, request_id)`; trigger checks the response is current, positive and from the same pharmacy | Command validation |
+| INV-27 reservation lines from one request with positive responses | Composite FKs `(request_line_id, request_id)` → `request_line(id, request_id)` and `(reservation_id, request_id)` → `reservation(id, request_id)`; trigger checks the response is current, positive and from the same pharmacy, and that the product is the requested one or the one in the response | Command validation |
 | INV-28 reserve only at open, verified pharmacy | Trigger: pharmacy row `FOR SHARE`, then `pharmacy.is_open(id, now())` in a statement of its own, so that it sees the hours after a wait ⚡ | UI marks "closed now" (FR-RSP-025) |
 | INV-29 patient concurrency quotas | Patient row `FOR UPDATE` before counting open requests / active reservations, so two parallel submissions cannot both pass ⚡ | Trust & Safety policy messages |
 | INV-30 no broadcast to own pharmacy | Eligibility query excludes pharmacies with an active staff member whose `phone_bidx` equals the patient's | Staff-linked quota `P-06s` |
@@ -2193,7 +2194,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 
 ### 20.2 What the pilot can do without
 
-These parts are not a condition for the pilot. CR-35 has most of them built before it all the same; Telegram is not built. The pilot runs with the replacement below, even if the part is built. Switching one on needs the agreement of both authors, and the privacy assessment and the ethics approval must cover it (SRS Appendix F).
+These parts are not a condition for the pilot. CR-35 has most of them built before it all the same; Telegram is not built. The pilot runs with the replacement below, even if the part is built. Switching on what collects more personal data or changes the study needs the agreement of both authors, and the privacy assessment and the ethics approval must cover it (SRS Appendix F). Administration screens only replace the scripts, so they are used as soon as they are ready.
 
 | Element | In the pilot | Why |
 |---|---|---|
@@ -2201,7 +2202,7 @@ These parts are not a condition for the pilot. CR-35 has most of them built befo
 | Telegram and its dispatcher | Not used | Optional (ADR-0020) |
 | Map, tiles, H3 cells, PostGIS queries | Not used; every open pilot pharmacy is asked | At most 30 pharmacies in one city, so distance does not decide who is asked. No patient location is collected |
 | Object storage for uploads, malware scanner | Not used | No uploads; licences are checked on paper |
-| Administration and research consoles | Scripts and one status page | Two users, who are the authors |
+| Administration and research consoles | Scripts and one status page, until the screens are ready | Two users, who are the authors |
 | Research store | Export files, encrypted and access-limited to the authors (NFR-ETH-03) | One export at the end |
 | Audit hash chain and patient key destruction | Append-only audit records only; everything is deleted after the pilot | Short life of the data |
 | Tracing backend | Logs, metrics, alerts and error reports | Low volume |
