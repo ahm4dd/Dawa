@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { Patient, refusal, sampleData } from './people.js'
-import { openStream, startServer } from './server.js'
+import { openStream, resetDemo, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
 import type { TestServer } from './server.js'
@@ -21,7 +21,7 @@ beforeAll(async () => {
   ;[one, two, three] = pharmacies
 })
 beforeEach(async () => {
-  await fetch(`${server.url}/v1/demo/reset`, { method: 'POST' })
+  await resetDemo(server.url)
   patient = new Patient(server)
 })
 afterAll(async () => server.stop())
