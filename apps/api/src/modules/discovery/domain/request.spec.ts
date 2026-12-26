@@ -4,10 +4,10 @@ import { assertAcceptsAnswers, assertAnswerCanChange, assertNothingReserved } fr
 
 describe('request', () => {
   it('FR-REQ-044 accepts answers while open and after it is satisfied', () => {
-    expect(() => assertAcceptsAnswers('OPEN')).not.toThrow()
-    expect(() => assertAcceptsAnswers('SATISFIED')).not.toThrow()
-    expect(() => assertAcceptsAnswers('DRAFT')).toThrow('not open')
-    expect(() => assertAcceptsAnswers('CLOSED')).toThrow('not open')
+    expect(() => assertAcceptsAnswers({ state: 'OPEN', inTime: true })).not.toThrow()
+    expect(() => assertAcceptsAnswers({ state: 'SATISFIED', inTime: true })).not.toThrow()
+    expect(() => assertAcceptsAnswers({ state: 'DRAFT', inTime: true })).toThrow('not open')
+    expect(() => assertAcceptsAnswers({ state: 'CLOSED', inTime: true })).toThrow('not open')
   })
 
   it('FR-REQ-044 FR-REQ-040 can be reserved or closed only while open', () => {
@@ -18,9 +18,11 @@ describe('request', () => {
   })
 
   it('INV-07 an answer changes only while the request is open, with one reason for all', () => {
-    expect(() => assertAnswerCanChange('OPEN')).not.toThrow()
+    expect(() => assertAnswerCanChange({ state: 'OPEN', inTime: true })).not.toThrow()
     for (const state of ['DRAFT', 'SATISFIED', 'CLOSED'] as const) {
-      expect(() => assertAnswerCanChange(state)).toThrow('This answer cannot change now')
+      expect(() => assertAnswerCanChange({ state, inTime: true })).toThrow(
+        'This answer cannot change now',
+      )
     }
   })
 })

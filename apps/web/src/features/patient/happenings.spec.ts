@@ -30,7 +30,10 @@ const request: Activity['request'] = {
     { pharmacy: pharmacy(3), answeredAt: at(4) },
   ],
   withdrawn: [],
+  answersUntil: '2999-01-01T00:00:00.000Z',
+  expiresAt: '2999-01-01T00:00:00.000Z',
   closed: false,
+  ended: false,
 }
 const story = (activity: Activity): string[] =>
   happeningsOf(activity).map(({ kind, pharmacy: number }) => [kind, number].join(' ').trim())
@@ -87,6 +90,21 @@ describe('happeningsOf', () => {
   it('FR-RSP-009 INV-11 never names a pharmacy that does not have the medicine', () => {
     const nobody = { ...request, offers: [] }
     expect(story({ request: nobody, reservation: undefined, ended: [] })).toEqual(['asked', 'none'])
+  })
+
+  it('FR-REQ-042 ends when its time is over', () => {
+    const over = { ...request, ended: true, expiresAt: at(9) }
+    expect(story({ request: over, reservation: undefined, ended: [] }).at(-1)).toBe('ended')
+  })
+
+  it('FR-REQ-045 does not wait for pharmacies that can no longer answer', () => {
+    const late = {
+      ...request,
+      offers: [],
+      progress: { asked: 3, answered: 1 },
+      answersUntil: at(9),
+    }
+    expect(story({ request: late, reservation: undefined, ended: [] }).at(-1)).toBe('none')
   })
 
   it('ends with the closing of the request', () => {

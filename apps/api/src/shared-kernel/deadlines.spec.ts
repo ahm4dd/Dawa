@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { DEADLINES, minutesAfter } from './deadlines.js'
 
 describe('deadlines', () => {
-  it('P-03, P-22 and P-04 have the values of SRS Appendix B', () => {
-    expect(DEADLINES).toEqual({ requestOpen: 60, confirm: 10, hold: 120 })
+  it('P-03, P-22, P-04 and P-63 have the values of SRS Appendix B', () => {
+    expect(DEADLINES).toEqual({ requestOpen: 60, confirm: 10, hold: 120, afterFailedHold: 20 })
   })
 
   it('counts minutes across midnight', () => {

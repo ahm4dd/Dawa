@@ -34,7 +34,14 @@ export interface PatientRequestView {
     readonly answeredAt: Date
     readonly withdrawnAt: Date
   }[]
+  /** Pharmacies can answer until then. */
+  readonly answersUntil: Date
+  /** The patient can reserve until then. */
+  readonly expiresAt: Date
+  /** The patient has closed it. */
   readonly closed: boolean
+  /** Its time is over, and nothing is held any more. */
+  readonly ended: boolean
 }
 
 export interface BoardEntry {
@@ -43,6 +50,7 @@ export interface BoardEntry {
   readonly packs: number
   readonly askedAt: Date
   readonly answer: AnswerStatus | null
+  readonly answerUntil: Date
   readonly closed: boolean
 }
 
@@ -50,8 +58,14 @@ export interface AskedLine {
   readonly requestId: string
   readonly patientId: string
   readonly state: RequestState
+  readonly inTime: boolean
   readonly lineId: string
   readonly packs: number
+}
+
+export interface EndedRequest {
+  readonly patientId: string
+  readonly pharmacyIds: readonly string[]
 }
 
 /** One medicine that a pharmacy has offered for a request. */
@@ -78,11 +92,21 @@ export abstract class RequestRepository {
   abstract currentAnswer(line: AskedLine, pharmacyId: string): Promise<AnswerStatus | undefined>
   /** Keeps the old answer as history (FR-RSP-012). */
   abstract replaceAnswer(line: AskedLine, pharmacyId: string, status: AnswerStatus): Promise<void>
-  /** Locks the request, so that everything that changes it waits in line. */
+  /**
+   * Locks the request, so that everything that changes it waits in line. A request whose time is
+   * over has ended after this, also if the clock has not come round yet.
+   */
   abstract lockState(requestId: string, patientId?: string): Promise<RequestState | undefined>
   abstract offersOf(requestId: string, pharmacyId: string): Promise<Offer[]>
   abstract markSatisfied(requestId: string): Promise<void>
-  abstract markOpenAgain(requestId: string): Promise<void>
+  /** A reservation ended without collection. In time, the request opens again; later it is over. */
+  abstract release(requestId: string): Promise<void>
+  /** Opens it again and gives the patient more time. False if that has happened too often. */
+  abstract reopen(requestId: string, until: Date): Promise<boolean>
+  /** The last reservation was collected: nothing is held any more. */
+  abstract finish(requestId: string): Promise<void>
+  /** Ends requests whose time is over, and returns whom to tell. */
+  abstract endOverdue(): Promise<EndedRequest[]>
   abstract markClosed(requestId: string): Promise<void>
   abstract askedPharmacies(requestId: string): Promise<string[]>
 }

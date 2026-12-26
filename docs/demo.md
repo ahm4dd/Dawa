@@ -64,7 +64,7 @@ Someone may ask why pharmacy 3 still sees the request. That is on purpose: other
 
 ## Not included
 
-Sign-in, time limits, alerts on a locked phone or a closed page, map, prices, administration, hosting. The deadlines are stored but nothing happens when they pass. [SRS Appendix F](SRS.md) says when each feature comes.
+Sign-in, time limits for reservations, alerts on a locked phone or a closed page, map, prices, administration, hosting. A request ends after 60 minutes, but a reservation stays until someone ends it. [SRS Appendix F](SRS.md) says when each feature comes.
 
 The prototype does not show that the system is fast on a server, that alerts arrive, or that it is secure. The pilot has to show that.
 

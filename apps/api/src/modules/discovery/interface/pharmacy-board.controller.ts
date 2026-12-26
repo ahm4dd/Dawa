@@ -15,12 +15,13 @@ export class PharmacyBoardController {
   @Get()
   async list(@IdParam('pharmacyId') pharmacyId: string): Promise<PharmacyRequest[]> {
     const entries = await this.requests.listForPharmacy(pharmacyId)
-    return entries.map(({ id, medicine, packs, askedAt, answer, closed }) => ({
+    return entries.map(({ id, medicine, packs, askedAt, answer, answerUntil, closed }) => ({
       id,
       medicine,
       packs,
       askedAt: askedAt.toISOString(),
       answer: answer && (answer === 'AVAILABLE' ? 'available' : 'unavailable'),
+      answerUntil: answerUntil.toISOString(),
       closed,
     }))
   }

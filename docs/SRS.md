@@ -2049,14 +2049,14 @@ The prototype reduces these further:
 | FR-CAT-001, FR-CAT-008 | Only what the national master list has: code, name, strength, form and route. No prescription status, cold-chain mark or pack size |
 | FR-CAT-010 | Kurdish and Arabic spellings for 41 medicines only, as drafts until a pharmacist has read them. All others are found by the names of the national master list |
 | FR-PHA-020…023 | Whoever has the pharmacy's page open can pause it, because there is no staff sign-in. No bot command |
-| FR-REQ-012, FR-RES-006, FR-RES-008 | The deadlines are stored; nothing happens when they pass |
+| FR-RES-006, FR-RES-008 | The deadlines of reservations are stored; nothing happens when they pass. Requests do end on time (FR-REQ-012, FR-REQ-042, FR-REQ-045) |
 | FR-REQ-024 | If every pharmacy is paused, the request is refused with a message that does not say why, and nothing is stored |
 | FR-REQ-040 | Close only, and only while nothing is reserved; the patient cancels the reservation first. Every pharmacy that was asked sees the same "closed" mark, as FR-REQ-043 asks |
-| FR-REQ-041 | The request opens again when its reservation is declined or cancelled, also after `expires_at` |
-| FR-RSP-004 | No distance, note, reference or remaining time |
+| FR-REQ-041 | The request opens again when its reservation is declined or cancelled before `expires_at`. After that it opens again only for a declined one (FR-REQ-045) |
+| FR-RSP-004 | No distance, note or reference |
 | FR-RSP-013, FR-RES-009, FR-RES-017 | Notice and sound on an open page only; no push |
 | FR-NOT-016 | Notice and sound on an open page, repeated every `P-67` minutes until the reservation is set aside or refused. A browser allows sound only after the page was touched once; until then the page says that it is silent |
-| FR-NOT-020 | Notice and sound on an open page only, for a positive answer, an answer that is taken back, set aside, refused, collected, and when no pharmacy has the medicine. A new notice about a request replaces the older one instead of waiting `P-46` seconds. No expiry reminders. A pharmacy without the medicine is counted and never named (FR-RSP-009) |
+| FR-NOT-020 | Notice and sound on an open page only, for a positive answer, an answer that is taken back, set aside, refused, collected, when no pharmacy has the medicine, and when the time of the request is over. A new notice about a request replaces the older one instead of waiting `P-46` seconds. No expiry reminders. A pharmacy without the medicine is counted and never named (FR-RSP-009) |
 | FR-RSP-021 | Invented address, the same opening hours every day, and a phone number that nobody can dial. The page works out from the hours whether the pharmacy is open. No distance, map link or prescription status |
 | FR-RES-011 | Status, pharmacy details and code; no countdown and no QR code of the pickup code |
 | FR-RES-019 | The full reserved quantity is collected |

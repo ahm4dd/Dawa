@@ -34,7 +34,10 @@ export class PatientRequestController {
         answeredAt: answeredAt.toISOString(),
         withdrawnAt: withdrawnAt.toISOString(),
       })),
+      answersUntil: view.answersUntil.toISOString(),
+      expiresAt: view.expiresAt.toISOString(),
       closed: view.closed,
+      ended: view.ended,
     }))
   }
 

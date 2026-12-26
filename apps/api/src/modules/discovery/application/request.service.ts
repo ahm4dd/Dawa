@@ -71,6 +71,18 @@ export class RequestService {
     })
   }
 
+  /** Called by the clock (FR-REQ-042). */
+  async endOverdue(): Promise<void> {
+    await this.transactions.run(async () => {
+      for (const { patientId, pharmacyIds } of await this.requests.endOverdue()) {
+        await this.live.publish([
+          `patient:${patientId}`,
+          ...pharmacyIds.map((id) => `pharmacy:${id}` as const),
+        ])
+      }
+    })
+  }
+
   async listForPatient(patientId: string): Promise<PatientRequestView[]> {
     return this.requests.listForPatient(patientId, MAX_VISIBLE_OFFERS)
   }
@@ -84,7 +96,7 @@ export class RequestService {
     await this.transactions.run(async () => {
       const line = await this.requests.findAsked(broadcastId, pharmacyId)
       if (!line) throw new DomainError('not-found', 'This pharmacy was not asked')
-      assertAcceptsAnswers(line.state)
+      assertAcceptsAnswers(line)
       if (!(await this.requests.addAnswer(line, pharmacyId, status))) {
         throw new DomainError('already-answered', 'This pharmacy has already answered')
       }
@@ -97,7 +109,7 @@ export class RequestService {
     await this.transactions.run(async () => {
       const line = await this.requests.lockAsked({ broadcastId }, pharmacyId)
       if (!line) throw new DomainError('not-found', 'This pharmacy was not asked')
-      assertAnswerCanChange(line.state)
+      assertAnswerCanChange(line)
       const current = await this.requests.currentAnswer(line, pharmacyId)
       if (!current) throw new DomainError('wrong-state', 'This pharmacy has not answered yet')
       // A second tap on the same button is not a change.
@@ -123,15 +135,27 @@ export class RequestService {
     await this.requests.lockState(requestId)
   }
 
-  /** For the reservation module: a reservation ended without collection (FR-REQ-041). */
-  async openAgain(requestId: string): Promise<void> {
-    await this.requests.markOpenAgain(requestId)
+  /** For the reservation module: the patient gave it back (FR-REQ-041). */
+  async release(requestId: string): Promise<void> {
+    await this.requests.release(requestId)
   }
 
-  /** For the reservation module: the pharmacy does not have it after all (FR-RES-009). */
-  async withdrawOffer(requestId: string, pharmacyId: string): Promise<void> {
+  /** For the reservation module: the patient has the medicine. */
+  async finish(requestId: string): Promise<void> {
+    await this.requests.finish(requestId)
+  }
+
+  /**
+   * For the reservation module: the pharmacy failed, so it does not offer the medicine any more
+   * (FR-RES-009) and the patient gets time to choose another one (FR-REQ-045).
+   */
+  async holdFailed(requestId: string, pharmacyId: string): Promise<void> {
+    const until = minutesAfter(new Date(), DEADLINES.afterFailedHold)
+    if (!(await this.requests.reopen(requestId, until))) await this.requests.release(requestId)
     const line = await this.requests.lockAsked({ requestId }, pharmacyId)
     if (!line) throw new Error('A pharmacy without a broadcast had a reservation')
+    // Over: nobody can choose any more, and the answers stay as they were.
+    if (line.state !== 'OPEN') return
     await this.requests.replaceAnswer(line, pharmacyId, 'UNAVAILABLE')
   }
 
