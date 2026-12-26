@@ -54,6 +54,7 @@ If they ask "what if…", you can show:
 | The pharmacy sold the last pack         | Pharmacy, **Reserved**: **Can't hold**. The patient is told and can choose another pharmacy |
 | The pharmacist touched the wrong button | Pharmacy, **Requests**, **Answered**: change the answer. Not once it is reserved            |
 | Who said yes, and when?                 | Patient, **Activity**: open a request, **What happened**                                    |
+| Several patients reserve at once        | The notices form a deck. **+2** unfolds it                                                  |
 | Nobody is looking at the screen         | Reserve and wait: the pharmacy rings again every 2 minutes, and the tab shows a number      |
 | The pharmacy is too busy                | Pharmacy, **Pharmacy**: **Pause**. New requests go to the others only                       |
 

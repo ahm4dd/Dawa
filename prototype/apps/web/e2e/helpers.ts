@@ -23,11 +23,18 @@ export async function open(
 
 /** Waits until every movement that ends has ended. */
 export async function atRest(page: Page): Promise<void> {
-  await page.waitForFunction(() =>
-    document
+  await page.waitForFunction(() => {
+    // Soft scrolling is no animation for the browser, so the place is compared.
+    const rest = globalThis as unknown as { place?: number; still?: number }
+    rest.still = rest.place === scrollY ? (rest.still ?? 0) + 1 : 0
+    rest.place = scrollY
+    const isStill = document
       .getAnimations()
-      .every(({ effect }) => effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY),
-  )
+      .every(({ effect }) => effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY)
+    if (!isStill || rest.still < 6) return false
+    rest.still = 0
+    return true
+  })
 }
 
 /** While a menu grows, its items move away from under a click. */

@@ -47,6 +47,11 @@ export const messages = {
   },
   'sound.allow': { en: 'Turn on sound', ckb: 'دەنگ بکەرەوە', ar: 'تشغيل الصوت' },
 
+  'news.all': {
+    en: 'All notices',
+    ckb: 'هەموو ئاگادارکردنەوەکان',
+    ar: 'كل الإشعارات',
+  },
   'news.request': { en: 'New request', ckb: 'داواکاریی نوێ', ar: 'طلب جديد' },
   'news.reserved': {
     en: 'Reserved. Please set it aside.',

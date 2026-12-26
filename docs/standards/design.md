@@ -18,6 +18,7 @@ For everyone who changes a screen in [`prototype/apps/web`](../../prototype/apps
 | What the pharmacist needs next appears in the same place | No scrolling at the counter |
 | What the person can do next is visible without scrolling | Pictures and numbers get smaller to make room for it |
 | A notice never says something that stands nowhere else | It leaves after 8 seconds, and people miss it |
+| Several notices form a deck: the newest in front, at most five, and one button unfolds them | A busy pharmacy still sees its page |
 | Rising notes are good news, falling notes are not. Only a reservation repeats | A pharmacist knows without looking whether it is urgent |
 
 ## Themes
@@ -28,6 +29,7 @@ There are two, light and dark, with the same names in `tokens.css`. Use the name
 
 - Use `--soft` for things that arrive, and `--spring` for things that were touched.
 - Use `--away` for things that leave. They get smaller until nothing is left; nothing disappears at once.
+- What takes the place of something else grows out of it. The tabs and the pack counter are one piece of glass that changes its height.
 - Move only position, size and opacity.
 - Do not fade an element that is glass: while it fades, the browser cannot show what is behind it. Move or scale it.
 - "Fewer effects" and the setting of the device for less motion switch all of it off.

@@ -1,5 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { useTexts } from '@/lib/i18n'
 import { scrollToTop } from '@/lib/rest'
@@ -11,15 +11,21 @@ import { MedicinePicture } from './medicine-picture'
 
 import type { Tune } from '@/lib/sound'
 import type { Medicine } from '@dawa/contracts'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 const SHOWN_MS = 8000
+/** Whoever unfolds the notices wants to read them. */
+const UNFOLDED_MS = 20_000
+/** More would cover a small phone. Older ones stand on the pages, like all the others. */
+const MOST = 5
+/** In a folded deck, the first card and the edges of this many others are seen. */
+const EDGES = 2
 /** At the top of a page, in pixels, what is new can be seen without a notice. */
 const TOP = 120
 
 export interface Alert {
-  /** A newer notice takes the place of an older one of the same kind. */
-  readonly kind: string
+  /** What it is about. A newer notice about the same thing takes the place of the older one. */
+  readonly key: string
   readonly tune: Tune
   readonly title: string
   readonly medicine: Medicine
@@ -33,13 +39,26 @@ interface Shown extends Alert {
   readonly id: number
   /** The page on which it appeared. */
   readonly shownOn: string
+  /** Its place in the deck when it began to leave. */
+  readonly leftFrom?: number
 }
 
 interface Alerts {
   readonly shown: readonly Shown[]
-  /** Rings, and shows a notice unless the person already looks at the place. */
-  readonly tell: (alert: Alert) => void
-  readonly close: (id: number) => void
+  /** Rings once, and shows the notices unless the person already looks at the place. */
+  readonly tell: (alerts: readonly Alert[]) => void
+  readonly leave: (does: (alert: Shown) => boolean) => void
+  readonly remove: (id: number) => void
+}
+
+const isStaying = ({ leftFrom }: Shown): boolean => leftFrom === undefined
+
+const letGo = (all: readonly Shown[], does: (alert: Shown, place: number) => boolean): Shown[] => {
+  const staying = all.filter((each) => isStaying(each))
+  return all.map((each) => {
+    const place = staying.indexOf(each)
+    return place >= 0 && does(each, place) ? { ...each, leftFrom: place } : each
+  })
 }
 
 export function useAlerts(): Alerts {
@@ -47,53 +66,121 @@ export function useAlerts(): Alerts {
   const next = useRef(0)
   return {
     shown,
-    tell: (alert) => {
-      play(alert.tune)
+    tell: (alerts) => {
+      const [first] = alerts
+      if (!first) return
+      play(first.tune)
       const { pathname } = location
-      if (alert.plainOn?.includes(pathname) || (pathname === alert.to && scrollY < TOP)) return
-      next.current += 1
-      const id = next.current
+      const fresh = alerts
+        .filter(
+          ({ to, plainOn }) => !plainOn?.includes(pathname) && !(pathname === to && scrollY < TOP),
+        )
+        .slice(0, MOST)
+        .map((alert) => {
+          next.current += 1
+          return { ...alert, id: next.current, shownOn: pathname }
+        })
+      if (fresh.length === 0) return
       setShown((all) => [
-        { ...alert, id, shownOn: pathname },
-        ...all.filter(({ kind }) => kind !== alert.kind),
+        ...fresh,
+        ...letGo(
+          all,
+          ({ key }, place) =>
+            place + fresh.length >= MOST || fresh.some((alert) => alert.key === key),
+        ),
       ])
     },
-    close: (id) => setShown((all) => all.filter((each) => each.id !== id)),
+    leave: (does) => setShown((all) => letGo(all, does)),
+    remove: (id) => setShown((all) => all.filter((each) => each.id !== id)),
   }
 }
 
-/** Glass notices from the upper edge. All they say also stands on the pages. */
-export function AlertStack({ shown, close }: Pick<Alerts, 'shown' | 'close'>): ReactNode {
+type AlertStackProps = Omit<Alerts, 'tell'>
+
+/** Glass notices that drop from the upper edge into a deck. All they say also stands on the pages. */
+export function AlertStack({ shown, leave, remove }: AlertStackProps): ReactNode {
+  const { pathname } = useLocation()
+  const [isUnfolded, setIsUnfolded] = useState(false)
+  const staying = shown.filter((each) => isStaying(each))
+  if (isUnfolded && staying.length < 2) setIsUnfolded(false)
+
+  // Somebody who has gone to such a page has seen it.
+  const leaveSeen = useEffectEvent((page: string) =>
+    leave(
+      ({ to, plainOn, shownOn }) =>
+        shownOn !== page && (page === to || plainOn?.includes(page) === true),
+    ),
+  )
+  useEffect(() => leaveSeen(pathname), [pathname])
+
+  // They leave together, some time after the last one has come.
+  const newest = staying[0]?.id
+  const leaveAll = useEffectEvent(() => leave(() => true))
+  useEffect(() => {
+    if (newest === undefined) return
+    const timer = setTimeout(leaveAll, isUnfolded ? UNFOLDED_MS : SHOWN_MS)
+    return () => clearTimeout(timer)
+  }, [newest, isUnfolded])
+
   return (
-    <div className="alerts" role="status">
-      {shown.map((alert) => (
-        <OneAlert key={alert.id} alert={alert} onGone={() => close(alert.id)} />
-      ))}
+    <div className="alerts" role="status" data-unfolded={isUnfolded}>
+      {shown.map((alert) => {
+        const place = alert.leftFrom ?? staying.indexOf(alert)
+        return (
+          <OneAlert
+            key={alert.id}
+            alert={alert}
+            place={place}
+            isBehind={place > 0 && !isUnfolded}
+            others={place === 0 && isStaying(alert) ? staying.length - 1 : 0}
+            isUnfolded={isUnfolded}
+            onFold={() => setIsUnfolded(!isUnfolded)}
+            onLeave={() => leave(({ id }) => id === alert.id)}
+            onGone={() => remove(alert.id)}
+          />
+        )
+      })}
     </div>
   )
 }
 
 interface OneAlertProps {
   readonly alert: Shown
+  readonly place: number
+  readonly isBehind: boolean
+  /** How many lie behind the first one. */
+  readonly others: number
+  readonly isUnfolded: boolean
+  readonly onFold: () => void
+  readonly onLeave: () => void
   readonly onGone: () => void
 }
 
-function OneAlert({ alert, onGone }: OneAlertProps): ReactNode {
+function OneAlert({
+  alert,
+  place,
+  isBehind,
+  others,
+  isUnfolded,
+  onFold,
+  onLeave,
+  onGone,
+}: OneAlertProps): ReactNode {
   const { t } = useTexts()
-  const [isLeaving, setIsLeaving] = useState(false)
-  const { pathname } = useLocation()
-  // Somebody who has gone to such a page has seen it.
-  const saysIt = pathname === alert.to || alert.plainOn?.includes(pathname)
-  if (saysIt && alert.shownOn !== pathname && !isLeaving) setIsLeaving(true)
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLeaving(true), SHOWN_MS)
-    return () => clearTimeout(timer)
-  }, [])
+  const isLeaving = !isStaying(alert)
+  const style: CSSProperties & Record<`--${string}`, number> = {
+    '--place': place,
+    '--edge-at': Math.min(place, EDGES),
+  }
   return (
     <div
       className="glass alert"
+      style={style}
       data-kind={alert.tune}
+      data-behind={isBehind}
+      data-deep={isBehind && place > EDGES}
       data-leaving={isLeaving}
+      inert={isBehind || isLeaving}
       onAnimationEnd={({ target, currentTarget }) => {
         if (isLeaving && target === currentTarget) onGone()
       }}
@@ -103,7 +190,7 @@ function OneAlert({ alert, onGone }: OneAlertProps): ReactNode {
         to={alert.to}
         className="alert__about"
         onClick={() => {
-          setIsLeaving(true)
+          onLeave()
           scrollToTop()
         }}
       >
@@ -113,11 +200,23 @@ function OneAlert({ alert, onGone }: OneAlertProps): ReactNode {
           <bdi>{alert.medicine.name}</bdi>
         </span>
       </Link>
+      {others > 0 ? (
+        <button
+          type="button"
+          className="alert__more"
+          aria-label={t('news.all')}
+          aria-expanded={isUnfolded}
+          onClick={onFold}
+        >
+          <span dir="ltr">+{others}</span>
+          <Icon name="down" size={16} />
+        </button>
+      ) : null}
       <button
         type="button"
         className="round round--clear"
         aria-label={t('app.close')}
-        onClick={() => setIsLeaving(true)}
+        onClick={onLeave}
       >
         <Icon name="close" size={18} />
       </button>

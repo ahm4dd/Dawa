@@ -107,17 +107,38 @@
 .tabs {
   display: flex;
   gap: 8px;
-  transition:
-    transform 0.4s var(--soft),
-    opacity 0.2s;
 }
 
-/* The pack counter takes the place of the tabs. */
-.frame:has(.dock) .tabs,
-.frame:has(.dock) .running {
+/* The pack counter is the glass of the tabs, which grows. Meanwhile the tabs have none. */
+.frame:has(.dock) .tabs__pill {
+  background: none;
+  box-shadow: none;
+}
+
+.frame:has(.dock) .tabs__pill > .lens,
+.frame:has(.dock) .tabs__pill::after {
+  visibility: hidden;
+}
+
+.tabs__tab {
+  transition:
+    opacity 0.26s 0.14s,
+    scale 0.4s 0.1s var(--soft),
+    visibility 0s;
+}
+
+.frame:has(.dock[data-open='true']) :is(.tabs__tab, .tabs__drop) {
   visibility: hidden;
   opacity: 0;
-  transform: scale(0.9) translateY(10px);
+  scale: 0.86;
+  transition:
+    opacity 0.14s,
+    scale 0.2s,
+    visibility 0s 0.2s;
+}
+
+.frame:has(.dock[data-open='true']) .tabs {
+  pointer-events: none;
 }
 
 .tabs__pill {
@@ -139,7 +160,9 @@
   z-index: -1;
   width: calc((100% - 10px) / var(--tabs));
   transform: translateX(calc(var(--at) * var(--turn) * 100%));
-  transition: transform 0.6s var(--spring);
+  transition:
+    transform 0.6s var(--spring),
+    opacity 0.26s 0.14s;
 }
 
 [dir='rtl'] .tabs__drop {
@@ -153,7 +176,6 @@
   background: var(--drop);
   box-shadow: inset 0 1px 0 var(--rim-low);
   animation: stretch 0.55s var(--soft);
-  transition: transform 0.4s var(--spring);
 }
 
 .tabs__pill[data-dragged='true'] .tabs__drop {
@@ -240,8 +262,12 @@
 }
 
 @media (max-width: 350px) {
-  .tabs {
+  .tabs,
+  .dock {
     width: calc(100% - 16px);
+  }
+
+  .tabs {
     gap: 6px;
   }
 
@@ -319,7 +345,26 @@
   border-radius: 28px;
   color: var(--ink);
   text-decoration: none;
-  transition: opacity 0.2s;
+  z-index: 19;
+  transition:
+    transform 0.55s var(--spring),
+    visibility 0s;
+}
+
+/* It comes out from behind the tabs, and goes back there. */
+@starting-style {
+  .running {
+    transform: translateY(calc(100% + 8px)) scale(0.86);
+  }
+}
+
+[data-shown='false'] > .running,
+.frame:has(.dock[data-open='true']) .running {
+  visibility: hidden;
+  transform: translateY(calc(100% + 8px)) scale(0.86);
+  transition:
+    transform 0.34s var(--away),
+    visibility 0s 0.34s;
 }
 
 .running__text {
@@ -330,7 +375,7 @@
   line-height: 1.45;
 }
 
-.frame:has(.running) {
+.frame:has([data-shown='true'] > .running) {
   padding-bottom: calc(var(--bar) + var(--edge) + 104px);
 }
 
@@ -349,6 +394,23 @@
   border-radius: 24px;
   color: var(--danger);
   font-weight: 600;
+  transition:
+    transform 0.6s var(--spring),
+    visibility 0s;
+}
+
+@starting-style {
+  .toast {
+    transform: translateY(-160%) scale(0.7);
+  }
+}
+
+[data-shown='false'] > .toast {
+  visibility: hidden;
+  transform: translateY(-160%) scale(0.7);
+  transition:
+    transform 0.3s var(--away),
+    visibility 0s 0.3s;
 }
 
 /* ---------- Notices ---------- */
@@ -358,16 +420,16 @@
   z-index: 40;
   top: max(10px, env(safe-area-inset-top, 0px));
   inset-inline: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  /* All in one cell, so all are as high as the highest, and only transforms move them. */
+  display: grid;
   width: min(100% - 20px, 440px);
   margin-inline: auto;
   pointer-events: none;
+  transition: transform 0.5s var(--soft);
 }
 
-.frame:has(.toast) .alerts {
-  top: 66px;
+.frame:has([data-shown='true'] > .toast) .alerts {
+  transform: translateY(56px);
 }
 
 /* Only position and size move: glass that fades shows no background until it is done. */
@@ -378,12 +440,65 @@
   gap: 4px;
   padding: 8px;
   border-radius: 30px;
+  grid-area: 1 / 1;
+  z-index: calc(9 - var(--place));
+  transform: translateY(calc(var(--place) * (100% + 8px)));
+  transform-origin: bottom;
   pointer-events: auto;
+  transition: transform 0.55s calc(var(--place) * 0.03s) var(--spring);
   animation: drop-in 0.6s var(--spring);
 }
 
+/* Folded, the others show only their lower edge. Text behind glass would disturb the first. */
+.alert[data-behind='true'] {
+  --glass: color-mix(in srgb, var(--glass-solid) 92%, transparent);
+  transform: translateY(calc(var(--edge-at) * 9px)) scale(calc(1 - var(--edge-at) * 0.06));
+}
+
+.alert[data-deep='true'] {
+  visibility: hidden;
+  transition:
+    transform 0.55s var(--spring),
+    visibility 0s 0.3s;
+}
+
+.alert > :not(.lens) {
+  transition: opacity 0.2s;
+}
+
+.alert[data-behind='true'] > :not(.lens) {
+  opacity: 0;
+}
+
 .alert[data-leaving='true'] {
-  animation: lift-out 0.3s var(--away) forwards;
+  z-index: 10;
+  animation: lift-out 0.32s var(--away) forwards;
+}
+
+.alert__more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--drop);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  animation: pop 0.45s var(--spring);
+}
+
+.alert__more > svg {
+  transition: rotate 0.4s var(--spring);
+}
+
+.alert__more[aria-expanded='true'] > svg {
+  rotate: 180deg;
 }
 
 .alert__about {
@@ -417,16 +532,31 @@
   border-radius: 38px;
 }
 
-.page > .dock {
-  transform-origin: bottom;
-  animation: grow-from-bar 0.5s var(--spring);
-  animation-delay: 0s;
+/* The content stands at the lower edge, and the growing glass uncovers it from there. */
+.dock {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: clip;
 }
 
 .dock__content {
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: 12px;
+  transition: opacity 0.24s 0.08s;
+}
+
+@starting-style {
+  .dock__content {
+    opacity: 0;
+  }
+}
+
+.dock[data-open='false'] .dock__content {
+  opacity: 0;
+  transition: opacity 0.14s;
 }
 
 .dock__counter {
@@ -446,20 +576,42 @@
   background: var(--drop);
 }
 
-.frame:has(.dock) {
+/* Always, or the end of the list would jump when the counter goes. */
+.frame:has(.medicine) {
   padding-bottom: 250px;
 }
 
-/* A phone held sideways has no room for something that floats. */
+.medicine {
+  scroll-margin-block: 84px 236px;
+}
+
+/* A phone held sideways has little height, so the counter becomes one low row. */
 @media (max-height: 430px) {
+  .tabs,
   .dock {
-    position: relative;
-    inset: auto;
-    width: 100%;
+    width: min(100% - 28px, 560px);
   }
 
-  .frame:has(.dock) {
-    padding-bottom: var(--edge);
+  .dock__content {
+    flex-flow: row wrap;
+    align-items: center;
+  }
+
+  .dock__content > .cells {
+    display: none;
+  }
+
+  .dock__content > .dock__counter {
+    flex: 1 1 250px;
+  }
+
+  .dock__content > .mantine-Button-root {
+    flex: 1 1 180px;
+    width: auto;
+  }
+
+  .medicine {
+    scroll-margin-bottom: 110px;
   }
 }
 

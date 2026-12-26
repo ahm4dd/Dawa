@@ -1,4 +1,3 @@
-import { languageNames, languages } from '@dawa/i18n'
 import { SegmentedControl, Switch, useMantineColorScheme } from '@mantine/core'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -6,26 +5,14 @@ import { useState } from 'react'
 import { useTexts } from '@/lib/i18n'
 import { useCalm } from '@/lib/use-calm'
 
-import { ChoiceMenu } from './choice-menu'
 import { Icon } from './icon'
+import { LanguageMenu } from './language-menu'
 import { Sheet } from './sheet'
 import { SoundSwitch } from './sound-switch'
 
 import type { MessageKey } from '@dawa/i18n'
 import type { MantineColorScheme } from '@mantine/core'
 import type { ReactNode } from 'react'
-
-export function LanguageMenu(): ReactNode {
-  const { t, language, setLanguage } = useTexts()
-  return (
-    <ChoiceMenu
-      label={t('app.language')}
-      value={language}
-      choices={languages.map((value) => ({ value, label: languageNames[value] }))}
-      onChoose={setLanguage}
-    />
-  )
-}
 
 interface SettingsProps {
   readonly steps: readonly MessageKey[]

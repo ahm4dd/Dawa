@@ -11,7 +11,9 @@ const MOVING = ':scope > :not(.glass, header), .rows > :not(.medicine)'
 const topOf = (element: HTMLElement, page: HTMLElement): number => {
   const { parentElement: parent } = element
   // Inside a list only the place in the list counts, because the list itself moves too.
-  return element.offsetTop - (parent && parent !== page ? parent.offsetTop : 0)
+  // While the list is animated, the browser already counts from the list.
+  const isInList = parent !== null && parent !== page
+  return element.offsetTop - (isInList && element.offsetParent !== parent ? parent.offsetTop : 0)
 }
 
 /** When something appears or leaves, everything below glides to its new place. */
