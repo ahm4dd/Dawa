@@ -2160,10 +2160,10 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 
 | Element | In the prototype | Closed in phase |
 |---|---|---|
-| Identity | Closed by invitations, passkeys and roles (ADR-0025). Only the demo still has a random ID in the browser and the pharmacy in the address, and it cannot start in production. There is no way yet to suspend an administrator or a patient (FR-ADM-007) | 1 |
+| Identity | Closed by invitations, passkeys and roles (ADR-0025). Only the demo still has a random ID in the browser and the pharmacy in the address, and it cannot start in production. There is no way yet to suspend an administrator (FR-ADM-007) or a patient | 1 |
 | Applications | One web application for all roles; one process with no worker | 1 |
 | `Idempotency-Key` (§10.5) | Not used. Buttons are disabled while a call runs, and constraints stop second answers and reservations, but a repeated request is possible | 2 |
-| Audit records (INV-14) | None | 2 |
+| Audit records (INV-14) | Written by triggers (ADR-0016). The application still owns the tables, so separate database roles are missing (issue 60) | 1 |
 | Pause (FR-PHA-021) | Compared with the clock whenever it is read. Nothing runs when it ends, so an open page has to count down by itself | 2 |
 | Pharmacy details | Columns of `pharmacy.pharmacy` with one interval for every day, filled by the demo. No exceptions. The page works out "open now" by itself, and opening hours do not decide who is asked (INV-01, INV-28) | 1 and 2 |
 | Catalogue (FR-CAT-001, 008) | National master list with search in the database (ADR-0024). Prescription status, cold-chain mark, pack size and most brands are missing, because the source does not have them | 1 |

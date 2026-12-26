@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { Patient, refusal, sampleData } from './people.js'
-import { openStream, resetDemo, startServer } from './server.js'
+import { bySystem, openStream, resetDemo, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
 import type { TestServer } from './server.js'
@@ -334,10 +334,11 @@ describe('the pharmacy pauses', () => {
 
   it('FR-PHA-021 a pause ends by itself', async () => {
     await one.pause(15)
-    await server.database.current.execute(sql`
+    const earlier = sql`
       UPDATE pharmacy.pharmacy
       SET paused_at = now() - interval '16 minutes', paused_until = now() - interval '1 minute'
-      WHERE id = ${one.id}`)
+      WHERE id = ${one.id}`
+    await bySystem(server, async () => server.database.current.execute(earlier))
     expect((await one.profile()).pause).toBeNull()
     await patient.ask(insulin)
     expect(await one.board()).toHaveLength(1)

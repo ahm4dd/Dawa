@@ -2,6 +2,8 @@ import { createHash, randomInt, randomUUID } from 'node:crypto'
 
 import { Injectable } from '@nestjs/common'
 
+import { ActingContext } from '@/app/audit/acting.js'
+import { AuditLog } from '@/app/audit/audit-log.js'
 import { LiveService } from '@/app/live/live.service.js'
 import { AccountRepository } from '@/modules/identity/application/account.repository.js'
 import { Passkeys } from '@/modules/identity/application/passkeys.js'
@@ -56,6 +58,8 @@ export class InvitationService {
     private readonly workplaces: Workplaces,
     private readonly transactions: Transactions,
     private readonly live: LiveService,
+    private readonly audit: AuditLog,
+    private readonly context: ActingContext,
   ) {}
 
   async invite(actor: Actor, invitee: Invitee): Promise<IssuedCode> {
@@ -91,7 +95,7 @@ export class InvitationService {
 
   /** For the command on the server: it brings in the first administrator, or one who is locked out. */
   async inviteAdministrator(name: string): Promise<IssuedCode> {
-    return this.issue({
+    const invitation = {
       purpose: 'JOIN',
       kind: 'admin',
       accountId: randomUUID(),
@@ -99,13 +103,16 @@ export class InvitationService {
       role: null,
       pharmacyId: null,
       issuedBy: null,
-    })
+    } as const
+    return this.context.asOperator(async () => this.issue(invitation))
   }
 
   async issue(invitation: Omit<NewInvitation, 'codeHash' | 'expiresAt'>): Promise<IssuedCode> {
     const code = createInvitationCode(randomInt)
     const expiresAt = minutesAfter(new Date(), DEADLINES.invitation)
-    const id = await this.accounts.addInvitation({ ...invitation, codeHash: hash(code), expiresAt })
+    const id = await this.transactions.run(async () =>
+      this.accounts.addInvitation({ ...invitation, codeHash: hash(code), expiresAt }),
+    )
     return { id, code: showInvitationCode(code), kind: invitation.kind, expiresAt }
   }
 
@@ -113,7 +120,10 @@ export class InvitationService {
   async lookUp(typed: string): Promise<InvitationView> {
     const code = readInvitationCode(typed)
     const found = code && (await this.accounts.findInvitation(hash(code)))
-    if (!found) throw invalid()
+    if (!found) {
+      await this.audit.signIn('join-refused', undefined, { reason: 'invitation-invalid' })
+      throw invalid()
+    }
     const [view] = await this.#withNumbers([found])
     if (!view) throw invalid()
     return view
@@ -125,9 +135,11 @@ export class InvitationService {
   }
 
   async withdraw(invitationId: string, pharmacyId?: string): Promise<void> {
-    if (!(await this.accounts.revokeInvitation(invitationId, pharmacyId))) {
-      throw new DomainError('not-found', 'No such open invitation')
-    }
+    await this.transactions.run(async () => {
+      if (!(await this.accounts.revokeInvitation(invitationId, pharmacyId))) {
+        throw new DomainError('not-found', 'No such open invitation')
+      }
+    })
   }
 
   async passkeyOptions(typed: string): Promise<PasskeyQuestion> {
@@ -143,6 +155,10 @@ export class InvitationService {
     const code = readInvitationCode(typed)
     if (!code) throw invalid()
     return this.transactions.run(async () => {
+      const invited = await this.accounts.findInvitation(hash(code))
+      if (!invited) throw invalid()
+      await this.audit.actAs(invited)
+      // Somebody else may have used it since. Only one can.
       const invitation = await this.accounts.useInvitation(hash(code))
       if (!invitation) throw invalid()
       const { accountId, kind, name, role, pharmacyId } = invitation

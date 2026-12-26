@@ -19,6 +19,8 @@ export interface DatabaseOptions {
   readonly dataDir?: string | undefined
   /** Another folder of migrations. Only the test of an upgrade uses it. */
   readonly migrationsFolder?: string | undefined
+  /** Runs first in every transaction, for example to say who acts. */
+  readonly onBegin?: ((transaction: Executor) => Promise<void>) | undefined
 }
 
 /** What differs between the two databases. */
@@ -35,9 +37,12 @@ export class Database {
   readonly #connection: Connection
   readonly #active = new AsyncLocalStorage<Executor>()
 
-  constructor(connection: Connection) {
+  readonly #onBegin: DatabaseOptions['onBegin']
+
+  constructor(connection: Connection, onBegin?: DatabaseOptions['onBegin']) {
     this.kind = connection.kind
     this.#connection = connection
+    this.#onBegin = onBegin
   }
 
   /** The transaction this code runs in, or the plain connection outside one. */
@@ -48,7 +53,10 @@ export class Database {
   /** Runs `work` in one transaction. A nested call joins the outer transaction. */
   async transaction<T>(work: () => Promise<T>): Promise<T> {
     if (this.#active.getStore()) return work()
-    return this.#connection.root.transaction(async (tx) => this.#active.run(tx, work))
+    return this.#connection.root.transaction(async (tx) => {
+      await this.#onBegin?.(tx)
+      return this.#active.run(tx, work)
+    })
   }
 
   /** Calls `handler` for every NOTIFY on `channel`, after the sender has committed. */
@@ -66,11 +74,13 @@ export async function openDatabase({
   url,
   dataDir,
   migrationsFolder = newestMigrations,
+  onBegin,
 }: DatabaseOptions = {}): Promise<Database> {
   return new Database(
     url
       ? await connectToServer(url, migrationsFolder)
       : await openEmbedded(dataDir, migrationsFolder),
+    onBegin,
   )
 }
 
@@ -78,14 +88,18 @@ async function openEmbedded(
   dataDir: string | undefined,
   migrationsFolder: string,
 ): Promise<Connection> {
-  const [{ PGlite }, { pg_trgm: trigrams }, { drizzle }, { migrate }] = await Promise.all([
-    import('@electric-sql/pglite'),
-    import('@electric-sql/pglite/contrib/pg_trgm'),
-    import('drizzle-orm/pglite'),
-    import('drizzle-orm/pglite/migrator'),
-  ])
+  const [{ PGlite }, { pg_trgm: trigrams }, { pgcrypto }, { drizzle }, { migrate }] =
+    await Promise.all([
+      import('@electric-sql/pglite'),
+      import('@electric-sql/pglite/contrib/pg_trgm'),
+      import('@electric-sql/pglite/contrib/pgcrypto'),
+      import('drizzle-orm/pglite'),
+      import('drizzle-orm/pglite/migrator'),
+    ])
   if (dataDir) await mkdir(dataDir, { recursive: true })
-  const client = await PGlite.create(dataDir ?? 'memory://', { extensions: { pg_trgm: trigrams } })
+  const client = await PGlite.create(dataDir ?? 'memory://', {
+    extensions: { pg_trgm: trigrams, pgcrypto },
+  })
   const root = drizzle(client, { schema, casing: 'snake_case' })
   await migrate(root, { migrationsFolder })
   return {

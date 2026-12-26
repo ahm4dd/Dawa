@@ -15,6 +15,7 @@ const SIGN_IN = [pkg('@nestjs/authentication', '@nestjs/authorization', '@nestjs
 /** Which modules a module may use (SAD §7.2). The demo may use all of them. */
 const CONTEXT_MAP = {
   identity: [],
+  audit: ['identity'],
   catalogue: [],
   pharmacy: ['identity'],
   discovery: ['identity', 'catalogue', 'pharmacy'],

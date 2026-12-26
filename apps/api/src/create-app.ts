@@ -6,6 +6,7 @@ import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 
 import { AppModule } from '@/app/app.module.js'
+import { ActingContext } from '@/app/audit/acting.js'
 
 import type { Settings } from '@/app/config/settings.js'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
@@ -37,6 +38,11 @@ export async function createApp(settings: Settings): Promise<NestFastifyApplicat
   server.removeContentTypeParser('text/plain')
   server.addHook('onRequest', async (_request, reply) => {
     reply.headers(SECURITY_HEADERS)
+  })
+  const acting = app.get(ActingContext)
+  // After the body was read, because reading it would forget who asks.
+  server.addHook('preHandler', (request, _reply, next) => {
+    acting.forRequest(request, next)
   })
   await serveWebApp(app, settings.webRoot)
   return app

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
+import { AuditLog } from '@/app/audit/audit-log.js'
 import { LiveService } from '@/app/live/live.service.js'
 import { AccountRepository } from '@/modules/identity/application/account.repository.js'
 import { Passkeys } from '@/modules/identity/application/passkeys.js'
@@ -9,6 +10,7 @@ import { isSessionOver } from '@/modules/identity/domain/session-limits.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
+import type { SignInEvent } from '@/app/audit/audit-log.js'
 import type { SessionWatch } from '@/app/live/session-watch.js'
 import type {
   CreatedPasskey,
@@ -28,6 +30,7 @@ export class SignIn implements SessionWatch {
     private readonly sessions: Sessions,
     private readonly transactions: Transactions,
     private readonly live: LiveService,
+    private readonly audit: AuditLog,
   ) {}
 
   async options(): Promise<PasskeyQuestion> {
@@ -44,33 +47,51 @@ export class SignIn implements SessionWatch {
   ): Promise<void> {
     // In one transaction: the passkey stays locked until the session exists, so whoever takes the
     // passkey away also ends this session.
-    const isSignedIn = await this.transactions.run(async () => {
-      const accountId = await this.passkeys.prove(passkey)
-      const person = accountId && (await this.accounts.findActive(accountId))
-      // Not an error in here: the challenge must stay used.
-      if (!person) return false
-      assertAddress(person.kind)
-      await this.sessions.start(person.accountId, 'passkey')
-      return true
-    })
+    let accountId: string | undefined
+    const isSignedIn = await this.#recordRefusal(
+      'sign-in-refused',
+      async () => {
+        accountId = await this.passkeys.prove(passkey)
+        const person = accountId && (await this.accounts.findActive(accountId))
+        // Not an error in here: the challenge must stay used.
+        if (!person) {
+          await this.audit.signIn('sign-in-refused', accountId, { reason: 'passkey-refused' })
+          return false
+        }
+        assertAddress(person.kind)
+        await this.audit.actAs(person)
+        await this.sessions.start(person.accountId, 'passkey')
+        await this.audit.signIn('signed-in', accountId, { method: 'passkey' })
+        return true
+      },
+      () => accountId,
+    )
     if (!isSignedIn) throw refused()
   }
 
   /** In one transaction, so that nobody can take the new device away between the two. */
   async byJoining(join: () => Promise<string>): Promise<void> {
-    await this.transactions.run(async () => {
-      await this.sessions.start(await join(), 'invitation')
+    await this.#recordRefusal('join-refused', async () => {
+      const accountId = await join()
+      await this.sessions.start(accountId, 'invitation')
+      await this.audit.signIn('signed-in', accountId, { method: 'invitation' })
     })
   }
 
   async signOut({ accountId }: Actor): Promise<void> {
-    await this.sessions.end()
-    await this.live.signOut(accountId)
+    await this.transactions.run(async () => {
+      await this.sessions.end()
+      await this.audit.signIn('signed-out', accountId)
+      await this.live.signOut(accountId)
+    })
   }
 
   async signOutEverywhere({ accountId }: Actor): Promise<void> {
-    await this.sessions.endAll(accountId)
-    await this.live.signOut(accountId)
+    await this.transactions.run(async () => {
+      await this.sessions.endAll(accountId)
+      await this.audit.signIn('signed-out-everywhere', accountId)
+      await this.live.signOut(accountId)
+    })
   }
 
   async places({ accountId, kind }: Actor): Promise<Place[]> {
@@ -79,10 +100,13 @@ export class SignIn implements SessionWatch {
   }
 
   async endPlace({ accountId }: Actor, sessionId: string): Promise<void> {
-    if (!(await this.sessions.endOne(accountId, sessionId))) {
-      throw new DomainError('not-found', 'No such session')
-    }
-    await this.live.signOut(accountId)
+    await this.transactions.run(async () => {
+      if (!(await this.sessions.endOne(accountId, sessionId))) {
+        throw new DomainError('not-found', 'No such session')
+      }
+      await this.audit.signIn('signed-out', accountId, { place: 'another' })
+      await this.live.signOut(accountId)
+    })
   }
 
   async confirmOptions({ accountId }: Actor): Promise<PasskeyQuestion> {
@@ -94,8 +118,12 @@ export class SignIn implements SessionWatch {
     // In one transaction, for the same reason as signing in.
     const isRenewed = await this.transactions.run(async () => {
       const proven = await this.passkeys.prove(passkey, accountId)
-      if (!proven || !sessionId) return false
-      return this.sessions.renew(sessionId, new Date())
+      const done =
+        proven !== undefined &&
+        sessionId !== null &&
+        (await this.sessions.renew(sessionId, new Date()))
+      await this.audit.signIn(done ? 'confirmed' : 'confirm-refused', accountId)
+      return done
     })
     if (!isRenewed) throw refused()
   }
@@ -128,6 +156,22 @@ export class SignIn implements SessionWatch {
       await this.sessions.endOthers(accountId, sessionId)
       await this.live.signOut(accountId)
     })
+  }
+
+  /** An error undoes the transaction, so the refusal is recorded in one of its own. */
+  async #recordRefusal<T>(
+    event: SignInEvent,
+    work: () => Promise<T>,
+    accountId?: () => string | undefined,
+  ): Promise<T> {
+    try {
+      return await this.transactions.run(work)
+    } catch (error) {
+      if (error instanceof DomainError) {
+        await this.audit.signIn(event, accountId?.(), { reason: error.code })
+      }
+      throw error
+    }
   }
 
   async isOver(sessionId: string): Promise<boolean> {
