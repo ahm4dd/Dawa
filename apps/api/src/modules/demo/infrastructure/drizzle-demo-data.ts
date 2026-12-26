@@ -1,13 +1,25 @@
-import { Database, pharmacy, request, reservation } from '@dawa/database'
+import {
+  account,
+  Database,
+  patientProfile,
+  pharmacy,
+  request,
+  reservation,
+  staffMembership,
+} from '@dawa/database'
 import { Injectable } from '@nestjs/common'
-import { sql } from 'drizzle-orm'
+import { and, asc, eq, isNull, notExists, sql } from 'drizzle-orm'
 
-import { SAMPLE_PHARMACIES } from '@/modules/demo/domain/sample-data.js'
+import { DEMO_NAMES, SAMPLE_PHARMACIES } from '@/modules/demo/domain/sample-data.js'
 
-import type { DemoData } from '@/modules/demo/application/demo-data.js'
+import type { DemoData, DemoRole } from '@/modules/demo/application/demo-data.js'
+import type { Actor } from '@/shared-kernel/actor.js'
 
 @Injectable()
 export class DrizzleDemoData implements DemoData {
+  /** Patients that are known to have an account, so that not every request has to look. */
+  readonly #patients = new Set<string>()
+
   constructor(private readonly database: Database) {}
 
   async addSamples(): Promise<void> {
@@ -26,6 +38,90 @@ export class DrizzleDemoData implements DemoData {
           phone: sql`excluded.phone`,
         },
       })
+  }
+
+  async addPeople(): Promise<void> {
+    const db = this.database.current
+    const staff = db
+      .select({ one: sql`1` })
+      .from(staffMembership)
+      .where(and(eq(staffMembership.pharmacyId, pharmacy.id), isNull(staffMembership.endedAt)))
+    const alone = await db.select({ id: pharmacy.id }).from(pharmacy).where(notExists(staff))
+    for (const { id: pharmacyId } of alone) {
+      const accountId = await this.#add('staff', DEMO_NAMES.staff)
+      await db.insert(staffMembership).values({ pharmacyId, accountId, role: 'OWNER' })
+    }
+    if (!(await this.#findAdministrator())) await this.#add('admin', DEMO_NAMES.admin)
+  }
+
+  async listPharmacies(): Promise<{ id: string; number: number }[]> {
+    return this.database.current
+      .select({ id: pharmacy.id, number: pharmacy.number })
+      .from(pharmacy)
+      .orderBy(asc(pharmacy.number))
+  }
+
+  async findPerson(role: DemoRole): Promise<Actor | undefined> {
+    const common = { memberships: [], sessionId: null, confirmedAt: new Date() }
+    if (role.kind === 'patient') {
+      await this.#addPatient(role.id)
+      return { ...common, accountId: role.id, kind: 'patient', name: null }
+    }
+    if (role.kind === 'admin') {
+      const found = await this.#findAdministrator()
+      return found && { ...common, accountId: found.id, kind: 'admin', name: found.name }
+    }
+    const [owner] = await this.database.current
+      .select({
+        accountId: account.id,
+        name: account.name,
+        pharmacyId: pharmacy.id,
+        pharmacyNumber: pharmacy.number,
+        role: staffMembership.role,
+      })
+      .from(pharmacy)
+      .innerJoin(staffMembership, eq(staffMembership.pharmacyId, pharmacy.id))
+      .innerJoin(account, eq(account.id, staffMembership.accountId))
+      .where(
+        and(
+          eq(pharmacy.number, role.number),
+          eq(staffMembership.role, 'OWNER'),
+          isNull(staffMembership.endedAt),
+        ),
+      )
+    if (!owner) return undefined
+    const { accountId, name, ...membership } = owner
+    return { ...common, accountId, kind: 'staff', name, memberships: [membership] }
+  }
+
+  async #addPatient(id: string): Promise<void> {
+    if (this.#patients.has(id)) return
+    await this.database.transaction(async () => {
+      const db = this.database.current
+      await db.insert(account).values({ id, kind: 'patient', isDemo: true }).onConflictDoNothing()
+      await db
+        .insert(patientProfile)
+        .values({ accountId: id, confirmedAdultAt: sql`now()` })
+        .onConflictDoNothing()
+    })
+    this.#patients.add(id)
+  }
+
+  async #findAdministrator(): Promise<{ id: string; name: string | null } | undefined> {
+    const [found] = await this.database.current
+      .select({ id: account.id, name: account.name })
+      .from(account)
+      .where(eq(account.kind, 'admin'))
+    return found
+  }
+
+  async #add(kind: 'staff' | 'admin', name: string): Promise<string> {
+    const [row] = await this.database.current
+      .insert(account)
+      .values({ kind, name, isDemo: true })
+      .returning({ id: account.id })
+    if (!row) throw new Error('The invented person was not stored')
+    return row.id
   }
 
   async deleteActivity(): Promise<void> {

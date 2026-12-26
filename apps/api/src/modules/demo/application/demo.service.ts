@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
+import { Settings } from '@/app/config/settings.js'
 import { LiveService } from '@/app/live/live.service.js'
 import { DemoData } from '@/modules/demo/application/demo-data.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
@@ -12,10 +13,19 @@ export class DemoService implements OnApplicationBootstrap {
     private readonly data: DemoData,
     private readonly transactions: Transactions,
     private readonly live: LiveService,
+    private readonly settings: Settings,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    await this.transactions.run(async () => this.data.addSamples())
+    await this.transactions.run(async () => {
+      await this.data.addSamples()
+      // The database refuses this if it has real accounts, and the server then does not start.
+      if (this.settings.demo) await this.data.addPeople()
+    })
+  }
+
+  async pharmacies(): Promise<{ id: string; number: number }[]> {
+    return this.data.listPharmacies()
   }
 
   async reset(): Promise<void> {

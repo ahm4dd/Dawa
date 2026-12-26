@@ -1,9 +1,7 @@
-import { randomUUID } from 'node:crypto'
-
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { Patient, sampleData } from './people.js'
+import { memberOf, Patient, sampleData } from './people.js'
 import { startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
@@ -15,6 +13,7 @@ import type { SQL } from 'drizzle-orm'
 let server: TestServer
 let one: Pharmacy
 let two: Pharmacy
+let patientId = ''
 let requestId: string
 let reservationId: string
 
@@ -25,6 +24,7 @@ beforeAll(async () => {
   const patient = new Patient(server)
   const [medicine] = medicines
   if (!medicine) throw new Error('No sample medicines')
+  patientId = patient.id
   requestId = await patient.ask(medicine, 2)
   await one.answer('available')
   await two.answer('available')
@@ -48,7 +48,7 @@ const change = (table: string, id: string, state: string): SQL =>
 
 const newReservation = (code: string, pharmacy: Pharmacy): SQL => sql`
   INSERT INTO reservation.reservation (request_id, patient_id, pharmacy_id, pickup_code, confirm_by)
-  VALUES (${requestId}, ${randomUUID()}, ${pharmacy.id}, ${code}, now())`
+  VALUES (${requestId}, ${patientId}, ${pharmacy.id}, ${code}, now())`
 
 const lineFrom = (pharmacy: Pharmacy, quantity: number): SQL => sql`
   WITH r AS (${newReservation('ZZZZZZ', two)} RETURNING id)
@@ -70,8 +70,8 @@ describe('rules the database keeps by itself', () => {
   it('INV-05 a pharmacy has one current answer per medicine', async () => {
     expect(
       await refused(sql`
-        INSERT INTO discovery.response (request_id, request_line_id, pharmacy_id, status)
-        SELECT request_id, id, ${one.id}, 'UNAVAILABLE' FROM discovery.request_line`),
+        INSERT INTO discovery.response (request_id, request_line_id, pharmacy_id, status, answered_by)
+        SELECT request_id, id, ${one.id}, 'UNAVAILABLE', ${memberOf(one)} FROM discovery.request_line`),
     ).toContain('inv05_one_current_response')
   })
 
@@ -99,14 +99,17 @@ describe('rules the database keeps by itself', () => {
   it('FR-RES-007 a declined reservation needs a reason', async () => {
     expect(
       await refused(sql`
-        UPDATE reservation.reservation SET state = 'DECLINED', ended_at = now()
+        UPDATE reservation.reservation SET state = 'DECLINED', ended_at = now(), declined_by = ${memberOf(one)}
         WHERE id = ${reservationId}`),
     ).toContain('reservation_declined_check')
   })
 
   it('FR-PHA-020 a pause cannot end before it starts, or without a start', async () => {
     expect(
-      await refused(sql`UPDATE pharmacy.pharmacy SET paused_at = now(), paused_until = now()`),
+      await refused(sql`
+        UPDATE pharmacy.pharmacy
+        SET paused_at = now(), paused_until = now(), paused_by = ${memberOf(one)}
+        WHERE id = ${one.id}`),
     ).toContain('pharmacy_pause_check')
     expect(await refused(sql`UPDATE pharmacy.pharmacy SET paused_until = now()`)).toContain(
       'pharmacy_pause_check',

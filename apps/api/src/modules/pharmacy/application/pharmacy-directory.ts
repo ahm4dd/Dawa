@@ -1,4 +1,5 @@
 import type { Pause } from '@/modules/pharmacy/domain/pause.js'
+import type { Member } from '@/shared-kernel/actor.js'
 
 export interface KnownPharmacy {
   readonly id: string
@@ -27,5 +28,5 @@ export abstract class PharmacyDirectory {
   abstract listNotPaused(now: Date): Promise<KnownPharmacy[]>
   abstract find(pharmacyId: string): Promise<OwnPharmacy | undefined>
   /** False if there is no such pharmacy. */
-  abstract setPause(pharmacyId: string, pause: Pause): Promise<boolean>
+  abstract setPause(member: Member, pause: Pause): Promise<boolean>
 }

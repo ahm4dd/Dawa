@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { RequestService } from '@/modules/discovery/index.js'
 
-import { Patient, refusal, sampleData } from './people.js'
+import { memberOf, Patient, refusal, sampleData } from './people.js'
 import { openStream, resetDemo, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
@@ -105,8 +105,8 @@ describe('a request ends after 60 minutes', () => {
     const inTime = await new Patient(server).ask(medicine)
     await later(requestId, 60)
     const streams = await Promise.all([
-      openStream(`${server.url}/v1/streams?patient=${patient.id}`),
-      openStream(`${server.url}/v1/streams?pharmacy=${two.id}`),
+      openStream(`${server.url}/v1/demo/streams?as=patient:${patient.id}`),
+      openStream(`${server.url}/v1/demo/streams?as=pharmacy:2`),
     ])
     await clock()
     for (const stream of streams) {
@@ -224,8 +224,8 @@ describe('the database refuses what is late', () => {
     await later(requestId, 60)
     expect(
       await refused(sql`
-        INSERT INTO discovery.response (request_id, request_line_id, pharmacy_id, status, quantity)
-        SELECT request_id, id, ${one.id}, 'AVAILABLE', 1
+        INSERT INTO discovery.response (request_id, request_line_id, pharmacy_id, status, quantity, answered_by)
+        SELECT request_id, id, ${one.id}, 'AVAILABLE', 1, ${memberOf(one)}
         FROM discovery.request_line WHERE request_id = ${requestId}`),
     ).toContain('the time to answer is over')
     expect(

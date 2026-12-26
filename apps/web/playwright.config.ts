@@ -21,9 +21,9 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: 'node ../api/dist/main.js',
+          command: 'node --env-file=../api/demo.env ../api/dist/main.js',
           env: { PORT: String(PORT), DATA_DIR: 'memory' },
-          url: `http://localhost:${PORT}/v1/medicines`,
+          url: `http://localhost:${PORT}/v1/session`,
           reuseExistingServer: false,
         },
       }),

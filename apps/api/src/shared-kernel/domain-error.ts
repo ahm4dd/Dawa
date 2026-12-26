@@ -1,13 +1,24 @@
 /** Every business error the server can return, with its HTTP status. The web app translates the code. */
 export const ERRORS = {
   'request-invalid': 400,
+  'signed-out': 401,
+  'passkey-refused': 401,
+  'forbidden': 403,
+  'confirm-first': 403,
+  'adults-only': 403,
+  'wrong-address': 403,
   'not-found': 404,
   'code-unknown': 404,
+  'invitation-invalid': 404,
   'already-answered': 409,
   'already-reserved': 409,
+  'last-passkey': 409,
   'no-pharmacy-available': 409,
   'not-offered': 409,
+  'owner-exists': 409,
+  'owner-needed': 409,
   'wrong-state': 409,
+  'too-many-tries': 429,
 } as const
 
 export type ErrorCode = keyof typeof ERRORS

@@ -24,6 +24,7 @@ import type {
   RequestRepository,
 } from '@/modules/discovery/application/request.repository.js'
 import type { AnswerStatus, RequestState } from '@/modules/discovery/domain/request.js'
+import type { Member } from '@/shared-kernel/actor.js'
 import type { SQL } from 'drizzle-orm'
 
 const medicine = {
@@ -204,7 +205,11 @@ export class DrizzleRequestRepository implements RequestRepository {
       .where(and(which, eq(broadcast.pharmacyId, pharmacyId)))
   }
 
-  async addAnswer(line: AskedLine, pharmacyId: string, status: AnswerStatus): Promise<boolean> {
+  async addAnswer(
+    line: AskedLine,
+    { pharmacyId, accountId }: Member,
+    status: AnswerStatus,
+  ): Promise<boolean> {
     const added = await this.database.current
       .insert(response)
       .values({
@@ -213,6 +218,7 @@ export class DrizzleRequestRepository implements RequestRepository {
         pharmacyId,
         status,
         quantity: status === 'AVAILABLE' ? line.packs : null,
+        answeredBy: accountId,
       })
       .onConflictDoNothing()
       .returning({ id: response.id })
@@ -229,14 +235,18 @@ export class DrizzleRequestRepository implements RequestRepository {
     return row?.status
   }
 
-  async replaceAnswer(line: AskedLine, pharmacyId: string, status: AnswerStatus): Promise<void> {
+  async replaceAnswer(line: AskedLine, member: Member, status: AnswerStatus): Promise<void> {
     await this.database.current
       .update(response)
       .set({ supersededAt: sql`now()` })
       .where(
-        and(eq(response.requestLineId, line.lineId), eq(response.pharmacyId, pharmacyId), current),
+        and(
+          eq(response.requestLineId, line.lineId),
+          eq(response.pharmacyId, member.pharmacyId),
+          current,
+        ),
       )
-    if (!(await this.addAnswer(line, pharmacyId, status))) {
+    if (!(await this.addAnswer(line, member, status))) {
       throw new Error('The answer was not replaced')
     }
   }

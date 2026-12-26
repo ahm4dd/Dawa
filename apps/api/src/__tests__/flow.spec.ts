@@ -75,9 +75,9 @@ describe('the whole flow', () => {
 
   it('FR-RSP-020 FR-NOT-010 tells the right people live at every step', async () => {
     const [forPatient, forOne, forTwo] = await Promise.all([
-      openStream(`${server.url}/v1/streams?topic=patient:${patient.id}`),
-      openStream(`${server.url}/v1/streams?topic=pharmacy:${one.id}`),
-      openStream(`${server.url}/v1/streams?topic=pharmacy:${two.id}`),
+      openStream(`${server.url}/v1/demo/streams?as=patient:${patient.id}`),
+      openStream(`${server.url}/v1/demo/streams?as=pharmacy:1`),
+      openStream(`${server.url}/v1/demo/streams?as=pharmacy:2`),
     ])
     await hears(forPatient, forOne, forTwo)
 
@@ -102,9 +102,7 @@ describe('privacy', () => {
     const { code } = await confirmedReservation()
     const [request] = await patient.requests()
     const bodies = await Promise.all(
-      ['broadcasts', 'reservations'].map(async (path) =>
-        (await fetch(`${server.url}${one.path}/${path}`)).text(),
-      ),
+      ['broadcasts', 'reservations'].map(async (path) => one.read(`${one.path}/${path}`)),
     )
     const lookedUp = await (await one.send(`${one.path}/pickup-lookup`, { code })).text()
     const seen = [...bodies, lookedUp].join('\n')
@@ -209,7 +207,7 @@ describe('refusals', () => {
 
   it('needs a patient, a known medicine and valid JSON', async () => {
     const nobody = await fetch(`${server.url}/v1/requests`)
-    expect(await refusal(nobody)).toEqual({ status: 400, code: 'request-invalid' })
+    expect(await refusal(nobody)).toEqual({ status: 401, code: 'signed-out' })
     const unknown = { medicineId: '00000000-0000-4000-8000-000000000000', packs: 1 }
     expect(await refusal(patient.send('/v1/requests', unknown))).toEqual({
       status: 404,

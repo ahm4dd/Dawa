@@ -5,7 +5,9 @@
   "description": "Dawa: ask, answer, reserve, collect.",
   "type": "module",
   "scripts": {
-    "demo": "turbo run build --output-logs=errors-only && node apps/api/dist/main.js",
+    "demo": "turbo run build --output-logs=errors-only && node --env-file=apps/api/demo.env apps/api/dist/main.js",
+    "start": "turbo run build --output-logs=errors-only && node apps/api/dist/main.js",
+    "invite:administrator": "turbo run build --output-logs=errors-only && node apps/api/dist/invite-administrator.js",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "oxlint --deny-warnings",

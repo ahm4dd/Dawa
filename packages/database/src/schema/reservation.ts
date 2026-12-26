@@ -22,6 +22,9 @@ export const reservation = reservationSchema.table('reservation', {
   collectedAt: time(),
   /** When it was declined or cancelled. */
   endedAt: time(),
+  confirmedBy: uuid(),
+  declinedBy: uuid(),
+  collectedBy: uuid(),
   declineReason: text({ enum: ['OUT_OF_STOCK', 'CANNOT_HOLD', 'OTHER'] }),
 })
 
