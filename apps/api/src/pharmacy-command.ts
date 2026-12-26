@@ -126,6 +126,7 @@ const input = z.discriminatedUnion('what', [
       ({ open, duty, ...asked }) => !asked.weekdays || (open && !duty),
       'For --weekdays, give --open with periods or closed. Duty and usual belong to a --day',
     )
+    .refine((asked) => !asked.yes || asked.weekdays || asked.day, 'Nothing to do with --yes')
     .refine(
       (asked) => asked.as !== undefined || !(asked.weekdays || asked.day),
       'Say who you are, with --as',
@@ -263,7 +264,8 @@ export async function runCommand({ licences, hours }: Services, asked: Input): P
       },
       { store },
     )
-    return [show(registered), lastLine(store)]
+    const everyDay = showPeriods([{ opensAt: asked.opens, closesAt: asked.closes }])
+    return [show(registered), `Open every day ${everyDay}`, lastLine(store)]
   }
   const { changed, pharmacy, endedReservations } = await licences.decide(
     asked.as,

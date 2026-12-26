@@ -64,6 +64,12 @@ describe('the coming week', () => {
     ).toMatchObject({ '01-10': '16:00-02:00', '01-11': '08:00-00:00', '01-12': '' })
   })
 
+  it('says at one in the night that the shift of yesterday still runs', () => {
+    const shift = [period('2027-01-09 16:00', '2027-01-10 02:00')]
+    expect(week(shift, '2027-01-10 01:00')).toMatchObject({ '01-10': '-02:00' })
+    expect(week(shift, '2027-01-10 02:00')).toMatchObject({ '01-10': '' })
+  })
+
   it('does not call a day closed on which a shift ends in the morning', () => {
     const night = [
       period('2027-01-10 22:00', '2027-01-11 08:00'),

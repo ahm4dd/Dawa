@@ -2057,7 +2057,7 @@ The prototype reduces these further:
 | FR-CAT-010 | Kurdish and Arabic spellings for 41 medicines only, as drafts until a pharmacist has read them. All others are found by the names of the national master list |
 | FR-PHA-020…023 | In the demo, whoever has the pharmacy's page open can pause it. With real sign-in only its staff. No bot command |
 | FR-RES-006, FR-RES-008 | The deadlines of reservations are stored; nothing happens when they pass. Requests do end on time (FR-REQ-012, FR-REQ-042, FR-REQ-045) |
-| FR-REQ-024 | If every pharmacy is paused, the request is refused with a message that does not say why, and nothing is stored |
+| FR-REQ-024 | If every pharmacy is closed or paused, the request is refused with a message that does not say why, and nothing is stored |
 | FR-REQ-040 | Close only, and only while nothing is reserved; the patient cancels the reservation first. Every pharmacy that was asked sees the same "closed" mark, as FR-REQ-043 asks |
 | FR-REQ-041 | The request opens again when its reservation is declined or cancelled before `expires_at`. After that it opens again only for a declined one (FR-REQ-045) |
 | FR-RSP-004 | No distance, note or reference |

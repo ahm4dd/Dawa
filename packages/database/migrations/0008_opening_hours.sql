@@ -35,13 +35,18 @@ FROM pharmacy.pharmacy p CROSS JOIN generate_series(1, 7) AS d (weekday);
 --> statement-breakpoint
 DROP TRIGGER pharmacy_audit ON pharmacy.pharmacy;
 --> statement-breakpoint
-ALTER TABLE pharmacy.pharmacy DROP COLUMN opens_at, DROP COLUMN closes_at;
+ALTER TABLE pharmacy.pharmacy
+  DROP COLUMN opens_at,
+  DROP COLUMN closes_at,
+  -- Who has changed the hours last. The rows below cannot say it, because some of them are deleted.
+  ADD COLUMN hours_changed_by uuid REFERENCES identity.account (id),
+  ADD COLUMN hours_changed_at timestamptz;
 --> statement-breakpoint
 CREATE TRIGGER pharmacy_audit AFTER INSERT OR UPDATE OR DELETE ON pharmacy.pharmacy
   FOR EACH ROW EXECUTE FUNCTION audit.record_change(
     'pharmacy', 'person', 'number', 'state', 'state_reason', 'licence_no', 'licence_authority',
     'licence_expires_on', 'decided_by', 'paused_at', 'paused_until', 'address_ckb', 'address_ar',
-    'address_en', 'phone');
+    'address_en', 'phone', 'hours_changed_by', 'hours_changed_at');
 --> statement-breakpoint
 CREATE TRIGGER opening_interval_audit AFTER INSERT OR UPDATE OR DELETE ON pharmacy.opening_interval
   FOR EACH ROW EXECUTE FUNCTION audit.record_change(
@@ -55,6 +60,9 @@ CREATE TRIGGER schedule_exception_audit AFTER INSERT OR UPDATE OR DELETE ON phar
 -- matter who writes here. The lock of a foreign key would not wait, and a DELETE takes none.
 CREATE FUNCTION pharmacy.hours_wait() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.pharmacy_id <> OLD.pharmacy_id THEN
+    RAISE EXCEPTION 'Hours stay with their pharmacy' USING ERRCODE = 'check_violation';
+  END IF;
   PERFORM 1 FROM pharmacy.pharmacy p
   WHERE p.id = CASE TG_OP WHEN 'DELETE' THEN OLD.pharmacy_id ELSE NEW.pharmacy_id END
   FOR NO KEY UPDATE;

@@ -73,16 +73,23 @@ export class DrizzleHoursRepository implements HoursRepository {
     }
   }
 
-  async change(pharmacyId: string, change: HoursChange): Promise<boolean> {
+  async change(pharmacyId: string, change: HoursChange, changedBy: string): Promise<boolean> {
     // Before reading, so that two changes at the same time do not both build on the same hours.
     await this.database.current
       .select({ id: pharmacy.id })
       .from(pharmacy)
       .where(eq(pharmacy.id, pharmacyId))
       .for('no key update')
-    return 'day' in change
+    const changed = await ('day' in change
       ? this.#changeDay(pharmacyId, change)
-      : this.#changeWeek(pharmacyId, change.weekdays, change.hours)
+      : this.#changeWeek(pharmacyId, change.weekdays, change.hours))
+    if (changed) {
+      await this.database.current
+        .update(pharmacy)
+        .set({ hoursChangedBy: changedBy, hoursChangedAt: sql`now()` })
+        .where(eq(pharmacy.id, pharmacyId))
+    }
+    return changed
   }
 
   async #changeWeek(

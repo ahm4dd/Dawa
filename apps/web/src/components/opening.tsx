@@ -78,7 +78,7 @@ export function OpeningWeek({ openings }: Props): ReactNode {
       <summary className="row">
         <span className="soft">{t('pharmacy.hours')}</span>
         <span className="week__hours">{today?.hours}</span>
-        <Icon name="next" size={18} />
+        <Icon name="down" size={18} />
       </summary>
       <dl>
         {week.map(({ day, name, hours }, index) => (

@@ -26,6 +26,8 @@ export const pharmacy = pharmacySchema.table('pharmacy', {
   licenceExpiresOn: date(),
   /** The administrator who is named for the last decision. Null if the clock has decided. */
   decidedBy: uuid(),
+  hoursChangedBy: uuid(),
+  hoursChangedAt: timestamp({ withTimezone: true }),
 })
 
 /** Checked by a person, and the licence has not ended (INV-21). Only for queries on this table. */

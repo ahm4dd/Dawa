@@ -137,7 +137,7 @@ for (const language of languages) {
     // Nobody touches the page. The offer stays, but nobody can reserve it.
     await expect(reserve).toHaveCount(0)
     await expect(patient.locator('.offer')).toHaveCount(1)
-    await expect(patient.getByText(texts['patient.allClosed'])).toBeVisible()
+    await expect(patient.getByText(texts['patient.allClosedLong'])).toBeVisible()
     await expect(patient.locator('.opening')).toContainText('08:00')
     await check(patient, '66-closed-offer')
 

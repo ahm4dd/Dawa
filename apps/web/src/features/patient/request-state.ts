@@ -36,6 +36,13 @@ export const isRunning = (step: Step): boolean =>
 export const areAllClosed = ({ offers }: PatientRequest, now: Date): boolean =>
   offers.length > 0 && offers.every(({ pharmacy }) => !openingAt(pharmacy.openings, now).isOpen)
 
+/** Whether one of them opens while the request still runs. After that there is nothing to wait for. */
+export const opensInTime = ({ offers, expiresAt }: PatientRequest, now: Date): boolean =>
+  offers.some(({ pharmacy }) => {
+    const { changesAt } = openingAt(pharmacy.openings, now)
+    return changesAt !== null && Date.parse(changesAt) < Date.parse(expiresAt)
+  })
+
 interface Standing {
   readonly request: PatientRequest
   readonly reservation: PatientReservation | undefined

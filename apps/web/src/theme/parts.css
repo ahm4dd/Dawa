@@ -696,12 +696,11 @@ button.row > .icon:last-child {
 .week > summary > .icon {
   flex: none;
   color: var(--ink-soft);
-  rotate: 90deg;
   transition: rotate 0.25s var(--soft);
 }
 
 .week[open] > summary > .icon {
-  rotate: 270deg;
+  rotate: 180deg;
 }
 
 .week > dl {

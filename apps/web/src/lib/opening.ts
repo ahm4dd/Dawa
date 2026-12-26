@@ -41,7 +41,7 @@ export interface OpeningDay {
 }
 
 /** What one period means for one day. */
-function partOf(period: Openings[number], day: string): DayPart | undefined {
+function partOf(period: Openings[number], day: string, now: Date): DayPart | undefined {
   const { from, until } = period
   const firstDay = from === null ? '' : dateKey(new Date(from))
   // A period that ends at midnight ends on the day before.
@@ -52,7 +52,9 @@ function partOf(period: Openings[number], day: string): DayPart | undefined {
   // An evening that ends in the night is one thing, "16:00 – 02:00", and stands where it starts.
   const isOneThing =
     end(period) - start(period) < DAY_MS && (firstDay === lastDay || closes <= NIGHT_ENDS)
-  if (isOneThing) return day === firstDay ? { from: opens, until: closes } : undefined
+  if (isOneThing && day === firstDay) return { from: opens, until: closes }
+  // At one in the night, "closed today" would be wrong.
+  if (isOneThing) return openingAt([period], now).isOpen ? { until: closes } : undefined
   return {
     ...(opens !== MIDNIGHT && { from: opens }),
     ...(day === lastDay && closes !== MIDNIGHT && { until: closes }),
@@ -64,6 +66,6 @@ export function weekFrom(openings: Openings, now: Date): readonly OpeningDay[] {
   return Array.from({ length: 7 }, (_, index) => {
     // Iraq has no summer time, so every day has 24 hours.
     const day = dateKey(new Date(now.getTime() + index * DAY_MS))
-    return { day, parts: openings.flatMap((each) => partOf(each, day) ?? []) }
+    return { day, parts: openings.flatMap((each) => partOf(each, day, now) ?? []) }
   })
 }

@@ -54,11 +54,11 @@ export class HoursService {
     assertPeriods(change.hours ?? [])
     if ('day' in change) assertPeriods(change.duty ?? [])
     return asOperator(this.context, this.transactions, store, async () => {
-      // Only somebody who is known. The record says `operator`, because a command proves nothing.
-      await this.people.findAdministrator(administrator)
+      // The record names this account and also says `operator`, because a command proves nothing.
+      const changedBy = await this.people.findAdministrator(administrator)
       const pharmacyId = await this.#find(number)
       if ('day' in change) assertNearDay(await this.pharmacies.daysUntil(change.day))
-      const changed = await this.hours.change(pharmacyId, change)
+      const changed = await this.hours.change(pharmacyId, change, changedBy)
       if (changed) {
         await this.reservations.tellPatients(pharmacyId)
         await this.live.publish([`pharmacy:${pharmacyId}`])

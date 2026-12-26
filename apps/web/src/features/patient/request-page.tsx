@@ -21,7 +21,7 @@ import { useNow } from '@/lib/use-now'
 
 import { CancelReservation, CloseRequest } from './change-mind'
 import { PharmacyOffer } from './pharmacy-offer'
-import { areAllClosed, isOver, isRunning, stepOf, stoppedAt } from './request-state'
+import { areAllClosed, isOver, isRunning, opensInTime, stepOf, stoppedAt } from './request-state'
 import { Timeline } from './timeline'
 import { useOwnActivity, useReserve } from './use-patient'
 
@@ -147,7 +147,11 @@ function Offers({ request }: { readonly request: PatientRequest }): ReactNode {
   const now = useNow()
   return (
     <Section title={t('patient.available')}>
-      {areAllClosed(request, now) ? <Notice>{t('patient.allClosed')}</Notice> : null}
+      {areAllClosed(request, now) ? (
+        <Notice>
+          {t(opensInTime(request, now) ? 'patient.allClosed' : 'patient.allClosedLong')}
+        </Notice>
+      ) : null}
       <div className="rows">
         {request.offers.map(({ pharmacy }) => (
           <PharmacyOffer

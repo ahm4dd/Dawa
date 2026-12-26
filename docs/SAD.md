@@ -2160,7 +2160,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 
 **Work that does not wait for code.** Ethics approval, the written answer of the health authority and the recruitment of pharmacies depend on other people and can take weeks. They start before Phase 1.
 
-**The code at the end of the prototype.** The code that Phase 1 starts from follows the module boundaries, the multi-line data model, the guarded transitions, the lock order and the live updates described here. The database enforces INV-01 (without the notification target and the radius), 02, 04, 05, 07, 08, 09, 15, 18 (for the licence only), 21, 25, 27 and 28 as in §10.3. It differs in the points below; each one must be closed in the phase named, before real people use the system.
+**The code at the end of the prototype.** The code that Phase 1 starts from follows the module boundaries, the multi-line data model, the guarded transitions, the lock order and the live updates described here. The database enforces INV-01 (without the pause, the notification target and the radius), 02, 04, 05, 07, 08, 09, 15, 18 (for the licence only), 21, 25, 27 and 28 as in §10.3. It differs in the points below; each one must be closed in the phase named, before real people use the system.
 
 | Element | In the prototype | Closed in phase |
 |---|---|---|

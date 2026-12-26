@@ -185,13 +185,15 @@ describe('INV-22 SAD §16.3 the calendar, at exact minutes in Baghdad', () => {
     expect(row).toEqual({ periods: 1, from: true, until: true })
   })
 
-  it('INV-15 refuses rows that make no sense', async () => {
-    const wrong = ['8 weekly 08:00-10:00', '2027-03-19 CLOSED 08:00-10:00', '2027-03-19 DUTY']
-    for (const row of wrong) await expect(fill(row)).rejects.toThrow('Failed query')
-    await expect(fill('5 weekly 08:00-10:00', '5 weekly 08:00-11:00')).rejects.toThrow(
-      'Failed query',
-    )
-    await expect(fill('2027-03-19 CLOSED', '2027-03-19 CLOSED')).rejects.toThrow('Failed query')
+  it.each([
+    ['opening_interval_weekday_check', ['8 weekly 08:00-10:00']],
+    ['schedule_exception_times_check', ['2027-03-19 CLOSED 08:00-10:00']],
+    ['schedule_exception_times_check', ['2027-03-19 DUTY']],
+    ['schedule_exception_kind_check', ['2027-03-19 PARTY 08:00-10:00']],
+    ['opening_interval_once', ['5 weekly 08:00-10:00', '5 weekly 08:00-11:00']],
+    ['schedule_exception_once', ['2027-03-19 CLOSED', '2027-03-19 CLOSED']],
+  ])('%s refuses %s', async (constraint, rows) => {
+    await expect(fill(...rows)).rejects.toMatchObject({ cause: { constraint } })
   })
 })
 
@@ -305,7 +307,13 @@ describe('FR-PHA-015 changing the hours', () => {
       .from(auditRecord)
       .orderBy(sql`${auditRecord.seq} DESC`)
       .limit((await count()) - before)
+    // Like a licence decision, the name stands in the record when it is another one than before.
+    const [named] = await rowsOf(sql`
+      SELECT a.name FROM pharmacy.pharmacy p JOIN identity.account a ON a.id = p.hours_changed_by
+      WHERE p.id = ${one.id}`)
+    expect(named).toEqual({ name: ADMINISTRATOR })
     expect(records).toMatchObject([
+      { entityId: one.id, actorType: 'operator', after: { hours_changed_at: expect.any(String) } },
       { actorType: 'operator', after: { weekday: 5, opens_at: '14:00:00' } },
       { actorType: 'operator', before: { weekday: 5, opens_at: '00:00:00' } },
     ])
@@ -374,6 +382,7 @@ describe('the command pnpm pharmacy hours', () => {
   })
 
   it.each([
+    ['--yes without a change', [...as, '--yes']],
     ['no name', ['--weekdays', 'all', '--open', 'closed']],
     ['hours without a day', [...as, '--open', 'closed']],
     ['a day without hours', [...as, '--day', '2027-03-21']],

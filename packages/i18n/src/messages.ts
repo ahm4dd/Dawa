@@ -177,7 +177,7 @@ export const messages = {
   },
   'hours.wholeDay': { en: '24 hours', ckb: '24 کاتژمێر', ar: '24 ساعة' },
   'hours.closed': { en: 'Closed', ckb: 'داخراوە', ar: 'مغلقة' },
-  'hours.from': { en: 'from {time}', ckb: 'لە {time}', ar: 'من {time}' },
+  'hours.from': { en: 'from {time}', ckb: 'لە {time}ەوە', ar: 'من {time}' },
   'hours.until': { en: 'until {time}', ckb: 'تا {time}', ar: 'حتى {time}' },
   'day.today': { en: 'Today', ckb: 'ئەمڕۆ', ar: 'اليوم' },
   'day.1': { en: 'Monday', ckb: 'دووشەممە', ar: 'الاثنين' },
@@ -345,10 +345,15 @@ export const messages = {
     ckb: 'ئێستا هەموویان داخراون. هەر کە یەکێکیان کرایەوە دەتوانیت بۆ خۆتی دابنێیت.',
     ar: 'كلها مغلقة الآن. يمكنك الحجز عندما تفتح إحداها.',
   },
+  'patient.allClosedLong': {
+    en: 'All of them are closed now. Ask again when one of them is open.',
+    ckb: 'ئێستا هەموویان داخراون. کاتێک یەکێکیان کرایەوە دووبارە پرسیار بکە.',
+    ar: 'كلها مغلقة الآن. اسأل مرة أخرى عندما تفتح إحداها.',
+  },
   'status.allClosed': {
     en: 'Whoever has it is closed now',
     ckb: 'ئەوانەی هەیانە ئێستا داخراون',
-    ar: 'الصيدليات التي يتوفر فيها مغلقة الآن',
+    ar: 'الصيدليات التي يتوفر فيها الدواء مغلقة الآن',
   },
   'patient.chooseOther': {
     en: 'Choose another pharmacy below.',
@@ -1117,9 +1122,9 @@ export const messages = {
     ar: 'لا تستقبل أي صيدلية طلبات جديدة الآن. يرجى المحاولة لاحقًا.',
   },
   'error.pharmacyClosed': {
-    en: 'This pharmacy has just closed. Choose another one, or wait until it opens.',
-    ckb: 'ئەم دەرمانخانەیە هەر ئێستا داخرا. یەکێکی تر هەڵبژێرە، یان چاوەڕێ بکە تا دەکرێتەوە.',
-    ar: 'أغلقت هذه الصيدلية للتو. اختر أخرى، أو انتظر حتى تفتح.',
+    en: 'This pharmacy has just closed. Choose another one, or ask again when it is open.',
+    ckb: 'ئەم دەرمانخانەیە هەر ئێستا داخرا. یەکێکی تر هەڵبژێرە، یان کاتێک کرایەوە دووبارە پرسیار بکە.',
+    ar: 'أغلقت هذه الصيدلية للتو. اختر أخرى، أو اسأل مرة أخرى عندما تفتح.',
   },
   'error.notActive': {
     en: 'Your pharmacy is not taking part at the moment.',
