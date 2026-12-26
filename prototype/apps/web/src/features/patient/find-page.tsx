@@ -1,7 +1,6 @@
 import { medicineForm } from '@dawa/contracts'
 import { Loader, Radio } from '@mantine/core'
-import { useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { ChoiceMenu } from '@/components/choice-menu'
 import { ErrorNotice } from '@/components/error-notice'
@@ -9,8 +8,9 @@ import { Icon } from '@/components/icon'
 import { MedicineName } from '@/components/medicine-name'
 import { Page } from '@/components/page'
 import { useTexts } from '@/lib/i18n'
+import { wantsRest } from '@/lib/rest'
 
-import { AskDock } from './ask-dock'
+import { useChosen } from './chosen'
 import { Finder } from './finder'
 import { search } from './search'
 import { useMedicines } from './use-patient'
@@ -20,11 +20,18 @@ import type { ReactNode } from 'react'
 
 export function FindPage(): ReactNode {
   const { t } = useTexts()
-  const navigate = useNavigate()
   const medicines = useMedicines()
   const [text, setText] = useState('')
   const [form, setForm] = useState<MedicineForm | 'all'>('all')
-  const [medicineId, setMedicineId] = useState('')
+  const { medicineId, choose } = useChosen()
+  // On any other page there is nothing to count.
+  useEffect(() => () => choose(''), [choose])
+  useEffect(() => {
+    // The bar grows over the lower part of the list.
+    document
+      .querySelector(`#medicine-${medicineId}`)
+      ?.scrollIntoView({ block: 'nearest', behavior: wantsRest() ? 'instant' : 'smooth' })
+  }, [medicineId])
   const found = search(medicines.data ?? [], text).filter(
     (medicine) => form === 'all' || medicine.form === form,
   )
@@ -36,7 +43,7 @@ export function FindPage(): ReactNode {
         onType={(next) => {
           setText(next)
           // Nothing stays chosen that the list may no longer show.
-          setMedicineId('')
+          choose('')
         }}
       />
       {medicines.isPending ? <Loader aria-label={t('app.loading')} /> : null}
@@ -56,19 +63,20 @@ export function FindPage(): ReactNode {
               ]}
               onChoose={(next) => {
                 setForm(next)
-                setMedicineId('')
+                choose('')
               }}
             />
           </div>
           <Radio.Group
             aria-label={t('patient.choose')}
             value={medicineId}
-            onChange={setMedicineId}
+            onChange={choose}
             className="rows"
           >
             {found.map((medicine, index) => (
               <Radio.Card
                 key={medicine.id}
+                id={`medicine-${medicine.id}`}
                 value={medicine.id}
                 className="medicine"
                 aria-label={medicine.name}
@@ -83,15 +91,6 @@ export function FindPage(): ReactNode {
             ))}
           </Radio.Group>
         </>
-      ) : null}
-      {medicineId ? (
-        <AskDock
-          medicineId={medicineId}
-          onClose={() => setMedicineId('')}
-          onAsked={(requestId) =>
-            void navigate({ to: '/patient/activity/$requestId', params: { requestId } })
-          }
-        />
       ) : null}
     </Page>
   )

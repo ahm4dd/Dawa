@@ -1,12 +1,17 @@
-import { Link, Outlet, useLocation } from '@tanstack/react-router'
+import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 
 import { Frame } from '@/components/frame'
 import { Lens } from '@/components/lens'
 import { MedicinePicture } from '@/components/medicine-picture'
+import { Stays } from '@/components/stays'
 import { TabBar } from '@/components/tab-bar'
 import { useTexts } from '@/lib/i18n'
 import { useLive } from '@/lib/use-live'
 
+import { AskDock } from './ask-dock'
+import { ChosenMedicine } from './chosen'
+import { laterPages } from './later-pages'
 import { PatientAlerts } from './patient-alerts'
 import { isRunning, statusOf, stepOf } from './request-state'
 import { patientTopic, useOwnActivity } from './use-patient'
@@ -16,10 +21,28 @@ import type { ReactNode } from 'react'
 export function PatientApp(): ReactNode {
   const { t } = useTexts()
   const { connected, round } = useLive(patientTopic)
+  const navigate = useNavigate()
+  const [medicineId, setMedicineId] = useState('')
+  useEffect(() => void laterPages(), [])
   return (
     <Frame connected={connected}>
-      <Outlet key={round} />
-      <Running />
+      <ChosenMedicine value={{ medicineId, choose: setMedicineId }}>
+        <Outlet key={round} />
+      </ChosenMedicine>
+      <Stays>{useRunning()}</Stays>
+      {/* Before the tabs, because their names lie on its glass while one becomes the other. */}
+      <AskDock
+        medicineId={medicineId}
+        onClose={() => {
+          // Whoever uses a keyboard stays at the same medicine.
+          document.querySelector<HTMLElement>('.medicine[data-checked]')?.focus()
+          setMedicineId('')
+        }}
+        onAsked={(requestId) => {
+          setMedicineId('')
+          void navigate({ to: '/patient/activity/$requestId', params: { requestId } })
+        }}
+      />
       <PatientAlerts />
       <TabBar
         label={t('patient.title')}
@@ -34,7 +57,7 @@ export function PatientApp(): ReactNode {
 }
 
 /** On every other page, a small bar says how the newest request is doing. */
-function Running(): ReactNode {
+function useRunning(): ReactNode {
   const { t } = useTexts()
   const { pathname } = useLocation()
   const [newest] = useOwnActivity().data ?? []

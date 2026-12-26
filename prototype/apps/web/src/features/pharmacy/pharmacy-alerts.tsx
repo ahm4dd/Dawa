@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent } from 'react'
 import { AlertStack, useAlerts } from '@/components/alerts'
 import { Lens } from '@/components/lens'
 import { MedicinePicture } from '@/components/medicine-picture'
+import { Stays } from '@/components/stays'
 import { useTexts } from '@/lib/i18n'
 import { useNews } from '@/lib/use-news'
 
@@ -18,44 +19,47 @@ import type { ReactNode } from 'react'
 /** P-67: a reservation rings again until somebody sets it aside or refuses it (FR-NOT-016). */
 const AGAIN_MS = 2 * 60_000
 
-type News = Pick<Alert, 'kind' | 'medicine'> & { readonly key: string }
+type News = Pick<Alert, 'medicine'> & { readonly key: string }
 
 const newsOf = (
-  kind: string,
   items: readonly { readonly id: string; readonly medicine: Medicine }[] | undefined,
-): News[] | undefined =>
-  items?.map(({ id, medicine }) => ({ key: `${kind} ${id}`, kind, medicine }))
+): News[] | undefined => items?.map(({ id, medicine }) => ({ key: id, medicine }))
 
 export function PharmacyAlerts(): ReactNode {
   const { t } = useTexts()
   const { pathname } = useLocation()
   const { id, number } = useCurrentPharmacy()
-  const { shown, tell, close } = useAlerts()
+  const { tell, ...stack } = useAlerts()
   const toAnswer = useBoard(id).data?.filter(isToAnswer)
   const toSetAside = useReservations(id).data?.filter(({ state }) => state === 'pending')
   const cancelled = useEnded(id).data?.filter(({ state }) => state === 'cancelled')
   const reserved = `/pharmacy/${number}/reserved`
 
-  const ring = (medicine: Medicine): void =>
-    tell({ kind: 'reserved', tune: 'reserved', title: t('news.reserved'), medicine, to: reserved })
+  const ring = (news: readonly News[]): void =>
+    tell(
+      news.map((each) => ({
+        ...each,
+        tune: 'reserved',
+        title: t('news.reserved'),
+        to: reserved,
+      })),
+    )
 
-  useNews(newsOf('request', toAnswer), ([news]) => {
-    if (!news) return
+  useNews(newsOf(toAnswer), (news) => {
     const to = `/pharmacy/${number}/requests`
-    tell({ ...news, tune: 'request', title: t('news.request'), to })
+    tell(news.map((each) => ({ ...each, tune: 'request', title: t('news.request'), to })))
   })
-  useNews(newsOf('reserved', toSetAside), ([news]) => {
-    if (news) ring(news.medicine)
-  })
-  useNews(newsOf('cancelled', cancelled), ([news]) => {
-    if (news) tell({ ...news, tune: 'problem', title: t('news.cancelled'), to: reserved })
-  })
+  useNews(newsOf(toSetAside), ring)
+  // It takes the place of the notice that asked to set it aside.
+  useNews(newsOf(cancelled), (news) =>
+    tell(
+      news.map((each) => ({ ...each, tune: 'problem', title: t('news.cancelled'), to: reserved })),
+    ),
+  )
 
   const oldest = toSetAside?.at(-1)
   const isWaiting = oldest !== undefined
-  const ringAgain = useEffectEvent(() => {
-    if (oldest) ring(oldest.medicine)
-  })
+  const ringAgain = useEffectEvent(() => ring(newsOf(toSetAside) ?? []))
   useEffect(() => {
     if (!isWaiting) return
     const timer = setInterval(ringAgain, AGAIN_MS)
@@ -68,17 +72,19 @@ export function PharmacyAlerts(): ReactNode {
 
   return (
     <>
-      <AlertStack shown={shown} close={close} />
-      {oldest && !pathname.startsWith(reserved) ? (
-        <Link to={reserved} className="glass running" data-ready="true">
-          <Lens />
-          <MedicinePicture medicine={oldest.medicine} size={38} />
-          <span className="running__text">
-            <strong>{t('staff.waitingToSetAside', { count: toSetAside?.length ?? 0 })}</strong>
-            <bdi>{oldest.medicine.name}</bdi>
-          </span>
-        </Link>
-      ) : null}
+      <AlertStack {...stack} />
+      <Stays>
+        {oldest && !pathname.startsWith(reserved) ? (
+          <Link to={reserved} className="glass running" data-ready="true">
+            <Lens />
+            <MedicinePicture medicine={oldest.medicine} size={38} />
+            <span className="running__text">
+              <strong>{t('staff.waitingToSetAside', { count: toSetAside?.length ?? 0 })}</strong>
+              <bdi>{oldest.medicine.name}</bdi>
+            </span>
+          </Link>
+        ) : null}
+      </Stays>
     </>
   )
 }

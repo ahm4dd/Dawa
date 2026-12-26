@@ -24,6 +24,7 @@ import type { ReactNode } from 'react'
 /** Each role is loaded when it is opened, so that a phone gets only what it needs (NFR-PERF-05). */
 const demoPart = async () => import('@/features/demo')
 const patientPart = async () => import('@/features/patient')
+const patientLater = async () => (await patientPart()).laterPages()
 const pharmacyPart = async () => import('@/features/pharmacy')
 const PharmacyApp = lazy(async () => ({ default: (await pharmacyPart()).PharmacyApp }))
 
@@ -71,12 +72,12 @@ const patientPages = [
   createRoute({
     getParentRoute: () => patient,
     path: '/activity/$requestId',
-    component: lazyRouteComponent(patientPart, 'RequestPage'),
+    component: lazyRouteComponent(patientLater, 'RequestPage'),
   }),
   createRoute({
     getParentRoute: () => patient,
     path: '/settings',
-    component: lazyRouteComponent(patientPart, 'PatientSettingsPage'),
+    component: lazyRouteComponent(patientLater, 'PatientSettingsPage'),
   }),
 ] as const
 

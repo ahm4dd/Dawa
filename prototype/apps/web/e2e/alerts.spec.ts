@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { atRest, expectContrast, expectToFit, open } from './helpers'
 
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 test.beforeEach(async ({ request }) => {
   await request.post('/v1/demo/reset')
@@ -175,4 +175,112 @@ test('a menu shrinks into its button until nothing is left', async ({ browser })
   expect(widths.length).toBeGreaterThan(5)
   expect(widths).toEqual(widths.toSorted((a, b) => b - a))
   expect(widths.at(-1)).toBeLessThan((widths[0] ?? 0) * 0.12)
+})
+
+test('several notices form a deck that unfolds, and each can be closed', async ({ browser }) => {
+  const [first, second, one] = await Promise.all([
+    open(browser, '/patient', 'en'),
+    open(browser, '/patient', 'en'),
+    open(browser, '/pharmacy/1', 'en'),
+  ])
+  // What a page finds when it opens is not news.
+  await expect(one.getByText('No requests yet')).toBeVisible()
+  const tab = (name: string): Locator => one.locator('.tabs').getByRole('link', { name })
+  await tab('Pharmacy').click()
+  await ask(first, 'Metformin')
+  await expect(one.locator('.alert')).toHaveCount(1)
+  await ask(second, 'Warfarin')
+  const notices = one.locator('.alert')
+  await expect(notices).toHaveCount(2)
+  await atRest(one)
+  // The newest lies in front, and the other shows only its edge.
+  await expect(notices.nth(0)).toContainText('Warfarin')
+  await expect(notices.nth(1)).toHaveAttribute('inert')
+  const height = async (): Promise<number> =>
+    one.evaluate(() => {
+      const [top, low] = [...document.querySelectorAll('.alert')].map((each) =>
+        each.getBoundingClientRect(),
+      )
+      return (low?.bottom ?? 0) - (top?.bottom ?? 0)
+    })
+  expect(await height()).toBeLessThan(12)
+
+  await one.getByRole('button', { name: 'All notices' }).click()
+  await atRest(one)
+  expect(await height()).toBeGreaterThan(60)
+  await expectContrast(one)
+  await expectToFit(one)
+  await one.getByRole('button', { name: 'Close' }).first().click()
+  await expect(notices).toHaveCount(1)
+  await expect(notices).toContainText('Metformin')
+  await expect(one.getByRole('button', { name: 'All notices' })).toHaveCount(0)
+
+  // Whoever cancels takes the notice of the reservation away with it.
+  await tab('Requests').click()
+  await one.getByRole('button', { name: 'Available', exact: true }).first().click()
+  await one.getByRole('button', { name: 'Available', exact: true }).first().click()
+  await tab('Pharmacy').click()
+  for (const patient of [first, second]) {
+    await patient.getByRole('button', { name: 'Reserve: Demo Pharmacy 1' }).click()
+  }
+  const reserved = notices.filter({ hasText: 'Reserved. Please set it aside.' })
+  await expect(reserved).toHaveCount(2)
+  await first.getByRole('button', { name: 'Cancel reservation' }).click()
+  await first.getByRole('button', { name: 'Yes, cancel' }).click()
+  await expect(reserved).toHaveCount(1)
+  await expect(reserved).toContainText('Warfarin')
+})
+
+test('the tabs grow into the pack counter and back, as one piece of glass', async ({ browser }) => {
+  const page = await open(browser, '/patient', 'en')
+  const chosen = page.getByRole('radio', { name: 'Metformin' })
+  const sizes = async (selector: string): Promise<{ start: number[]; seen: number[] }> => {
+    const bar = await page.locator('.tabs__pill').boundingBox()
+    const seen = await page.evaluate(async (target) => {
+      const heights: number[] = []
+      document.querySelector<HTMLElement>(target)?.click()
+      for (let count = 0; count < 200; count += 1) {
+        await new Promise(requestAnimationFrame)
+        const dock = document.querySelector('.dock')
+        const isMoving = dock?.getAnimations().some(({ playState }) => playState === 'running')
+        if (dock) heights.push(dock.getBoundingClientRect().height)
+        if (heights.length > 0 && !isMoving) break
+      }
+      return heights
+    }, selector)
+    return { start: [bar?.height ?? 0], seen }
+  }
+  await chosen.scrollIntoViewIfNeeded()
+  await atRest(page)
+  const id = await chosen.getAttribute('id')
+  await page.evaluate(() => {
+    const counted = globalThis as unknown as { moved: string[] }
+    counted.moved = []
+    const { animate } = Element.prototype
+    Element.prototype.animate = function count(...how) {
+      counted.moved.push(this.className)
+      return animate.apply(this, how)
+    }
+  })
+  const { start, seen } = await sizes(`#${id}`)
+  // Only the glass changes. The list stays where it is.
+  expect(await page.evaluate(() => (globalThis as unknown as { moved: string[] }).moved)).toEqual([
+    'glass dock',
+  ])
+  const [bar = 0] = start
+  expect(seen.length).toBeGreaterThan(5)
+  expect(seen[0]).toBeLessThan(bar * 1.6)
+  expect(seen.at(-1)).toBeGreaterThan(bar * 2.4)
+  await atRest(page)
+  await expect(page.locator('.tabs__tab').first()).toBeHidden()
+  // What was chosen is not covered by what has grown.
+  const [row, dock] = await Promise.all([chosen.boundingBox(), page.locator('.dock').boundingBox()])
+  expect((row?.y ?? 0) + (row?.height ?? 0)).toBeLessThanOrEqual(dock?.y ?? 0)
+
+  const back = await sizes('.dock .round--plain')
+  expect(back.seen).toEqual(back.seen.toSorted((a, b) => b - a))
+  expect(back.seen.at(-1)).toBeLessThan(bar * 1.2)
+  await expect(page.locator('.dock')).toHaveCount(0)
+  await expect(page.locator('.tabs__tab').first()).toBeVisible()
+  await expect(chosen).toBeFocused()
 })
