@@ -33,6 +33,8 @@ export class DrizzleDemoData implements DemoData {
           closesAt: sql`excluded.closes_at`,
           phone: sql`excluded.phone`,
         },
+        // A pharmacy that an administrator has registered is not a sample, whatever its number.
+        setWhere: sql`${pharmacy.licenceNo} IS NULL OR ${pharmacy.licenceNo} LIKE ${`${SAMPLE_LICENCE.prefix}%`}`,
       })
     // Only once, so that a restart does not undo what an administrator has decided.
     await db.execute(sql`SELECT set_config('dawa.licence_checked', 'yes', true)`)

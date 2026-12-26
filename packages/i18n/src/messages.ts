@@ -330,6 +330,11 @@ export const messages = {
     ckb: '{pharmacy} چیتر نییەتی',
     ar: 'لم يعد متوفرًا في {pharmacy}',
   },
+  'event.stopped': {
+    en: '{pharmacy} stopped taking part, so your reservation there ended',
+    ckb: '{pharmacy} چیتر بەشدار نەبوو، بۆیە دانانەکەت لەوێ کۆتایی هات',
+    ar: 'توقفت {pharmacy} عن المشاركة، فانتهى حجزك فيها',
+  },
   'event.reserved': {
     en: 'You reserved it at {pharmacy}',
     ckb: 'داوات کرد {pharmacy} بۆت دابنێت',

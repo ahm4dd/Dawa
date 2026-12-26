@@ -140,6 +140,7 @@ export class ReservationService implements OpenReservations {
       patients.push(patientId)
     }
     await this.live.publish(patients.map((patientId) => `patient:${patientId}` as const))
+    await this.requests.tellWhoAsks(pharmacyId)
     return patients.length
   }
 

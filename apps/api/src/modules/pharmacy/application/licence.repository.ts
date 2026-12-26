@@ -15,6 +15,8 @@ export interface RegisteredPharmacy extends Standing {
   readonly number: number
   readonly licence: Licence | null
   readonly hasOwner: boolean
+  /** The administrator who was named for the last decision. Null for the clock and the demo. */
+  readonly decidedBy: string | null
 }
 
 export abstract class LicenceRepository {

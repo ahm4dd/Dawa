@@ -75,6 +75,13 @@ export class LicenceService {
       const before = await this.#find(number)
       const change = changeBy(before, await this.#complete(before, asked))
       if (!change) return { changed: false, pharmacy: before, endedReservations: 0 }
+      // FR-ADM-003: two people have looked at the licence.
+      if (asked.to === 'verify' && before.decidedBy === decidedBy) {
+        throw new DomainError(
+          'forbidden',
+          'Another administrator than the one who typed it checks it',
+        )
+      }
       const endedReservations = hasLeft(change) ? await this.reservations.endAt(before.id) : 0
       // The reservations are ended by now, so this must undo everything.
       if (!(await this.pharmacies.change(before, change, decidedBy))) {

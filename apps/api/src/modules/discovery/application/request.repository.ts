@@ -106,6 +106,8 @@ export abstract class RequestRepository {
   abstract reopen(requestId: string, until: Date): Promise<boolean>
   /** The last reservation was collected: nothing is held any more. */
   abstract finish(requestId: string): Promise<void>
+  /** Who has an open request that this pharmacy was asked about. */
+  abstract patientsAskingAt(pharmacyId: string): Promise<string[]>
   /** Ends requests whose time is over, and returns whom to tell. */
   abstract endOverdue(): Promise<EndedRequest[]>
   abstract markClosed(requestId: string): Promise<void>

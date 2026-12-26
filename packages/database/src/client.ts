@@ -22,16 +22,19 @@ export interface DatabaseOptions {
   readonly migrationsFolder?: string | undefined
   /** Runs first in every transaction, for example to say who acts. */
   readonly onBegin?: ((transaction: Executor) => Promise<void>) | undefined
+  /** A transaction was undone and runs again. `40P01`, a deadlock, means a mistake in the lock order. */
+  readonly onRetry?: ((code: string) => void) | undefined
 }
 
 const RETRIES = 3
 /** `serialization_failure` and `deadlock_detected`. */
-const BAD_MOMENTS = new Set(['40001', '40P01'])
+const BAD_MOMENTS = new Set<unknown>(['40001', '40P01'])
 
 /** Drizzle wraps the error of a query, but not one that comes at the end of a transaction. */
-function isBadMoment(error: unknown): boolean {
+function badMoment(error: unknown): string | undefined {
   const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error
-  return cause instanceof Error && 'code' in cause && BAD_MOMENTS.has(String(cause.code))
+  if (!(cause instanceof Error) || !('code' in cause)) return undefined
+  return BAD_MOMENTS.has(cause.code) ? String(cause.code) : undefined
 }
 
 /** What differs between the two databases. */
@@ -49,11 +52,16 @@ export class Database {
   readonly #active = new AsyncLocalStorage<Executor>()
 
   readonly #onBegin: DatabaseOptions['onBegin']
+  readonly #onRetry: DatabaseOptions['onRetry']
 
-  constructor(connection: Connection, onBegin?: DatabaseOptions['onBegin']) {
+  constructor(
+    connection: Connection,
+    { onBegin, onRetry }: Pick<DatabaseOptions, 'onBegin' | 'onRetry'> = {},
+  ) {
     this.kind = connection.kind
     this.#connection = connection
     this.#onBegin = onBegin
+    this.#onRetry = onRetry
   }
 
   /** The transaction this code runs in, or the plain connection outside one. */
@@ -75,7 +83,9 @@ export class Database {
           return this.#active.run(tx, work)
         })
       } catch (error) {
-        if (retry > RETRIES || !isBadMoment(error)) throw error
+        const code = badMoment(error)
+        if (retry > RETRIES || !code) throw error
+        this.#onRetry?.(code)
         // Not at the same moment again.
         await setTimeout(Math.random() * 20 * retry)
       }
@@ -98,12 +108,13 @@ export async function openDatabase({
   dataDir,
   migrationsFolder = newestMigrations,
   onBegin,
+  onRetry,
 }: DatabaseOptions = {}): Promise<Database> {
   return new Database(
     url
       ? await connectToServer(url, migrationsFolder)
       : await openEmbedded(dataDir, migrationsFolder),
-    onBegin,
+    { onBegin, onRetry },
   )
 }
 

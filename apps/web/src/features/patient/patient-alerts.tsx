@@ -31,21 +31,33 @@ export function PatientAlerts(): ReactNode {
   )
   useNews(happenings, (fresh) => {
     const newest = new Map<string, Alert>()
-    const stopped = new Set<string>()
     for (const { kind, pharmacy = 0, activity: about } of fresh) {
       const { request, reservation } = about
       const tune = TUNES[kind]
       // Other offers do not matter while one is reserved (FR-REQ-044).
       if (!tune || (reservation && (kind === 'offer' || kind === 'withdrawn'))) continue
       const to = `/patient/activity/${request.id}`
-      // Later news about a request says more than earlier news, but nothing is more important than
-      // not to go to a pharmacy that has stopped (FR-ADM-004).
-      if (stopped.has(request.id)) continue
-      if (kind === 'stopped') stopped.add(request.id)
+      const name = t('pharmacy.name', { number: pharmacy })
+      if (kind === 'stopped') {
+        // Nobody may go there, so no later news takes its place, and it does not leave by itself.
+        const key = `${request.id} stopped`
+        const title = t('patient.stopped', { pharmacy: name })
+        newest.set(key, {
+          key,
+          tune,
+          title,
+          medicine: request.medicine,
+          to,
+          plainOn: [to],
+          stays: true,
+        })
+        continue
+      }
+      // Later news about a request says more than earlier news.
       newest.set(request.id, {
         key: request.id,
         tune,
-        title: t(HAPPENING_TEXTS[kind], { pharmacy: t('pharmacy.name', { number: pharmacy }) }),
+        title: t(HAPPENING_TEXTS[kind], { pharmacy: name }),
         medicine: request.medicine,
         to,
         plainOn: ['/patient/activity', to],

@@ -114,6 +114,7 @@ export class DrizzleLicenceRepository implements LicenceRepository {
         authority: pharmacy.licenceAuthority,
         expiresOn: pharmacy.licenceExpiresOn,
         ownerAt: owner.pharmacyId,
+        decidedBy: pharmacy.decidedBy,
       })
       .from(pharmacy)
       .leftJoin(owner, eq(owner.pharmacyId, pharmacy.id))

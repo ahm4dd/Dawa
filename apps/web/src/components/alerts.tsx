@@ -33,6 +33,8 @@ export interface Alert {
   readonly to: string
   /** Pages that show the news by themselves, wherever one has scrolled to. */
   readonly plainOn?: readonly string[]
+  /** Too important to leave by itself. Only a person or its page takes it away. */
+  readonly stays?: boolean
 }
 
 interface Shown extends Alert {
@@ -85,8 +87,8 @@ export function useAlerts(): Alerts {
         ...fresh,
         ...letGo(
           all,
-          ({ key }, place) =>
-            place + fresh.length >= MOST || fresh.some((alert) => alert.key === key),
+          ({ key, stays }, place) =>
+            (place + fresh.length >= MOST && !stays) || fresh.some((alert) => alert.key === key),
         ),
       ])
     },
@@ -114,8 +116,8 @@ export function AlertStack({ shown, leave, remove }: AlertStackProps): ReactNode
   useEffect(() => leaveSeen(pathname), [pathname])
 
   // They leave together, some time after the last one has come.
-  const newest = staying[0]?.id
-  const leaveAll = useEffectEvent(() => leave(() => true))
+  const newest = staying.find(({ stays }) => !stays)?.id
+  const leaveAll = useEffectEvent(() => leave(({ stays }) => !stays))
   useEffect(() => {
     if (newest === undefined) return
     const timer = setTimeout(leaveAll, isUnfolded ? UNFOLDED_MS : SHOWN_MS)

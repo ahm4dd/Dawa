@@ -93,20 +93,57 @@ for (const language of languages) {
   })
 }
 
-test('FR-ADM-004 elsewhere in the app a notice says not to go there', async ({
+test('FR-ADM-004 wherever the patient is, the app says where not to go', async ({
   browser,
   request,
 }) => {
-  const [patient, two] = await Promise.all([
+  const texts = messagesIn('en')
+  const [patient, one, two] = await Promise.all([
     open(browser, '/patient', 'en'),
+    open(browser, '/pharmacy/1', 'en'),
     open(browser, '/pharmacy/2', 'en'),
   ])
   await pick(patient, 'Salbutamol')
-  await button(patient, messagesIn('en')['patient.ask']).click()
-  await button(two, messagesIn('en')['staff.available']).click()
+  await button(patient, texts['patient.ask']).click()
+  await button(two, texts['staff.available']).click()
   await button(patient, 'Reserve: Demo Pharmacy 2').click()
-  await expect(patient.getByText(messagesIn('en')['patient.pending'])).toBeVisible()
-  await tab(patient, 'Find').click()
+  await expect(patient.getByText(texts['patient.pending'])).toBeVisible()
+  await tab(two, 'Reserved').click()
+  await button(two, texts['staff.setAside']).click()
+  await tab(patient, 'Activity').click()
+  await expect(patient.locator('.entry__code')).toBeVisible()
   await decide(request, 2, { to: 'suspend', reason: 'OTHER' })
-  await expect(patient.locator('.alerts')).toContainText("Don't go there")
+
+  // The list, where the code has just disappeared.
+  const warning = "Demo Pharmacy 2 is not taking part at the moment. Don't go there."
+  await expect(patient.locator('.entry__status')).toHaveText(warning)
+  await expect(patient.locator('.entry__code')).toHaveCount(0)
+  await atRest(patient)
+  await patient.screenshot({ path: `${SCREENSHOTS}/en-64-stopped-list.png` })
+  // The notice stays, also when other news arrives, and long after others have left.
+  const notice = patient.locator('.alert').filter({ hasText: "Don't go there" })
+  await expect(notice).toBeVisible()
+  await tab(patient, 'Settings').click()
+  await button(one, texts['staff.available']).click()
+  await expect(
+    patient.locator('.alert').filter({ hasText: 'Demo Pharmacy 1 has it' }),
+  ).toBeVisible()
+  await expect(patient.locator('.alert')).toHaveCount(1, { timeout: 15_000 })
+  await expect(notice).toBeVisible()
+
+  // The bar on other pages.
+  await expect(patient.locator('.running')).toContainText(warning)
+  await atRest(patient)
+  await patient.screenshot({ path: `${SCREENSHOTS}/en-65-stopped-bar.png` })
+
+  // Whoever opens the app only now is told as well.
+  await patient.reload()
+  await expect(patient.locator('.running')).toContainText(warning)
+  await expect(patient.locator('.alert')).toHaveCount(0)
+
+  // Once the pharmacy is back and offers it again, nothing contradicts that.
+  await decide(request, 2, { to: 'reinstate' })
+  await patient.reload()
+  await tab(patient, 'Activity').click()
+  await expect(patient.locator('.entry__status')).toHaveText('2 pharmacies have it')
 })

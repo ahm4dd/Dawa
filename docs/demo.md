@@ -109,7 +109,8 @@ pnpm pharmacy suspend 2 --as "Your name" --reason safety
 This only shows what would happen, for example how many reservations would end. The other author looks at it, and then the same command with `--yes` does it. `pnpm pharmacy` without anything lists all commands.
 
 - The name after `--as` is written into the record, but it proves nothing. Whoever can run commands on the server can type any name.
-- A suspension ends the reservations at this pharmacy. The patients are told not to go there and can choose another pharmacy.
+- A suspension ends the reservations at this pharmacy. The patients are told not to go there, as soon as they have the page open. They can choose another pharmacy if one has the medicine and there is time.
+- A new pharmacy needs two administrators: one registers it, the other one compares the licence and verifies it (FR-ADM-003).
 - `deactivate` cannot be undone. The pharmacy has to be registered again.
 - Type only what stands on the licence. Never store a picture of it (SRS F.4).
 

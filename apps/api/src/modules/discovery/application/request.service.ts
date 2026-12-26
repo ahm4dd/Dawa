@@ -174,6 +174,12 @@ export class RequestService {
     if (!(await this.requests.reopen(requestId, until))) await this.requests.release(requestId)
   }
 
+  /** For the reservation module: an open page may still show the offer of a pharmacy that stops. */
+  async tellWhoAsks(pharmacyId: string): Promise<void> {
+    const patients = await this.requests.patientsAskingAt(pharmacyId)
+    await this.live.publish(patients.map((patientId) => `patient:${patientId}` as const))
+  }
+
   async #lockActive(pharmacyId: string): Promise<void> {
     if (!(await this.directory.lockActive(pharmacyId))) {
       throw new DomainError('pharmacy-not-active', 'This pharmacy does not take part now')

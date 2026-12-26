@@ -1,13 +1,15 @@
 import { auditRecord } from '@dawa/database/audit'
 import { sql } from 'drizzle-orm'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DemoData } from '@/modules/demo/application/demo-data.js'
 import { RequestService } from '@/modules/discovery/index.js'
 import { LicenceClock } from '@/modules/pharmacy/application/licence-clock.js'
-import { LicenceService } from '@/modules/pharmacy/index.js'
+import { LicenceService, PharmacyDirectory } from '@/modules/pharmacy/index.js'
+import { explain, readCommand, runCommand } from '@/pharmacy-command.js'
 
 import { memberOf, Patient, refusal, sampleData } from './people.js'
-import { bySystem, resetDemo, startServer } from './server.js'
+import { bySystem, openStream, resetDemo, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
 import type { TestServer } from './server.js'
@@ -18,6 +20,8 @@ import type { SQL } from 'drizzle-orm'
 const NOT_ACTIVE = { status: 409, code: 'pharmacy-not-active' }
 const NOT_OFFERED = { status: 409, code: 'not-offered' }
 const store = { store: true }
+/** FR-ADM-003 needs two of them. */
+const COLLEAGUE = 'Second administrator'
 
 let server: TestServer
 let medicine: Medicine
@@ -37,6 +41,10 @@ beforeAll(async () => {
   licences = server.app.get(LicenceService)
   const { rows } = await run(sql`SELECT name FROM identity.account WHERE kind = 'admin'`)
   administrator = String(rows[0]?.['name'])
+  await bySystem(server, async () =>
+    server.database.current.execute(sql`
+      INSERT INTO identity.account (kind, name, is_demo) VALUES ('admin', ${COLLEAGUE}, true)`),
+  )
 })
 beforeEach(async () => {
   await resetDemo(server.url)
@@ -44,6 +52,7 @@ beforeEach(async () => {
 })
 /** Every test starts with three pharmacies that take part. */
 afterEach(async () => {
+  vi.restoreAllMocks()
   for (const { number } of pharmacies) {
     await decide(number, { to: 'renew', licence: { expiresOn: '2099-12-31' } })
     await decide(number, { to: 'reinstate' })
@@ -58,7 +67,7 @@ async function run(statement: SQL) {
 }
 
 const decide = async (number: number, asked: AskedDecision) =>
-  licences.decide(administrator, number, asked, store)
+  licences.decide(COLLEAGUE, number, asked, store)
 
 /** Time passes. Without the triggers, because no command can write such a day. */
 async function licenceEnds(pharmacy: Pharmacy, inDays: number): Promise<void> {
@@ -85,6 +94,12 @@ const update = (values: SQL): SQL =>
 /** One round of the clock, without waiting for it. */
 const tick = async (): Promise<void> =>
   (server.app.get(LicenceClock) as unknown as { round: () => Promise<void> }).round()
+
+const badMoment = (code: string): Error => Object.assign(new Error(code), { code })
+
+/** What `pnpm pharmacy` prints. */
+const command = async (...args: string[]): Promise<string> =>
+  (await runCommand(licences, readCommand(args))).join('\n')
 
 const reserveAt = async (requestId: string, pharmacy: Pharmacy) =>
   patient.send('/v1/reservations', { requestId, pharmacyId: pharmacy.id })
@@ -203,6 +218,22 @@ describe('FR-PHA-009 the clock', () => {
     expect(await one.profile()).toMatchObject({ participation: 'active' })
   })
 
+  it('goes on with the next pharmacy when one fails', async () => {
+    await licenceEnds(one, -1)
+    await licenceEnds(two, -1)
+    const suspend = licences.suspendExpired.bind(licences)
+    vi.spyOn(licences, 'suspendExpired').mockImplementation(async (id) => {
+      if (id === one.id) throw new Error('Something else is wrong with this one')
+      return suspend(id)
+    })
+    await tick()
+    expect((await licences.list()).map(({ state }) => state).slice(0, 3)).toEqual([
+      'VERIFIED',
+      'SUSPENDED',
+      'VERIFIED',
+    ])
+  })
+
   it('a new licence brings the pharmacy back', async () => {
     await licenceEnds(one, -1)
     await tick()
@@ -259,6 +290,25 @@ describe('FR-ADM-004 FR-PHA-010 a suspension', () => {
     await decide(one.number, suspend)
     expect(await patient.requests()).toMatchObject([expected])
     expect(await patient.ended()).toMatchObject([{ state: 'stopped' }])
+  })
+
+  it('is news for whoever sees the offer, and nobody waits for an answer from there', async () => {
+    await patient.ask(medicine)
+    await one.answer('available')
+    const stream = await openStream(`${server.url}/v1/demo/streams?as=patient:${patient.id}`)
+    await decide(one.number, suspend)
+    await decide(two.number, suspend)
+    expect(await stream.next()).toBe('changed')
+    stream.close()
+    expect(await patient.requests()).toMatchObject([
+      { offers: [], progress: { asked: 3, answered: 2 } },
+    ])
+  })
+
+  it('is not undone when the demo starts again', async () => {
+    await decide(one.number, suspend)
+    await bySystem(server, async () => server.app.get(DemoData).addSamples())
+    expect(await one.profile()).toMatchObject({ participation: 'suspended' })
   })
 
   it('can be tried first, and then changes nothing', async () => {
@@ -321,6 +371,14 @@ describe('FR-PHA-001 FR-ADM-002 a new pharmacy', () => {
     const last = await licences.register(administrator, twin, store)
     expect(last).toMatchObject({ state: 'PENDING', hasOwner: false })
     await decide(last.number, { to: 'reject', reason: 'OTHER' })
+  })
+
+  it('FR-ADM-003 is not approved by the administrator who has registered it', async () => {
+    const { number } = await licences.register(administrator, newPharmacy('TWO-1'), store)
+    const verify = async (name: string) => licences.decide(name, number, { to: 'verify' }, store)
+    await expect(verify(administrator)).rejects.toMatchObject({ code: 'forbidden' })
+    expect((await verify(COLLEAGUE)).pharmacy.state).toBe('VERIFIED')
+    await decide(number, { to: 'deactivate' })
   })
 
   it('refuses a licence that has ended', async () => {
@@ -389,5 +447,91 @@ describe('what the database refuses by itself', () => {
           confirmed_by = ${memberOf(one)}
         WHERE id = ${id}`),
     ).toContain('INV-21')
+  })
+})
+
+describe('INV-01 INV-21 INV-28 if the application forgets to look', () => {
+  it('the database refuses, and the answer is the same', async () => {
+    const requestId = await patient.ask(medicine)
+    await two.answer('available')
+    const [entry] = await one.board()
+    const directory = server.app.get(PharmacyDirectory)
+    const known = await directory.listAskable(new Date())
+    await licenceEnds(one, -1)
+    await licenceEnds(two, -1)
+    vi.spyOn(directory, 'lockActive').mockResolvedValue(true)
+    vi.spyOn(directory, 'listAskable').mockResolvedValue(known)
+    const answer = one.send(`${one.path}/broadcasts/${entry?.id}/responses`, {
+      answer: 'available',
+    })
+    expect(await refusal(answer)).toEqual(NOT_ACTIVE)
+    expect(await refusal(reserveAt(requestId, two))).toEqual(NOT_OFFERED)
+    const ask = patient.send('/v1/requests', { medicineId: medicine.id, packs: 1 })
+    expect(await refusal(ask)).toEqual({ status: 409, code: 'no-pharmacy-available' })
+  })
+})
+
+describe('SAD 10.5 a transaction at a bad moment', () => {
+  it.each(['40001', '40P01'])('%s: starts again, and is recorded once', async (code) => {
+    const before = (await recordsOf(one)).length
+    let tries = 0
+    await bySystem(server, async () => {
+      tries += 1
+      await run(
+        sql`UPDATE pharmacy.pharmacy SET address_en = address_en || '.' WHERE id = ${one.id}`,
+      )
+      if (tries < 4) throw badMoment(code)
+    })
+    expect(tries).toBe(4)
+    expect(await recordsOf(one)).toHaveLength(before + 1)
+  })
+
+  it('gives up after three more tries, and never repeats another error', async () => {
+    for (const [code, expected] of [
+      ['40001', 4],
+      ['23505', 1],
+    ] as const) {
+      let tries = 0
+      const work = server.database.transaction(async () => {
+        tries += 1
+        throw badMoment(code)
+      })
+      await expect(work).rejects.toThrow(code)
+      expect(tries).toBe(expected)
+    }
+  })
+})
+
+describe('the command pnpm pharmacy', () => {
+  const as = ['--as', COLLEAGUE]
+
+  it('does nothing without --yes', async () => {
+    const suspend = ['suspend', '1', ...as, '--reason', 'safety']
+    expect(await command(...suspend)).toContain('Nothing was changed')
+    expect(await command('list')).toContain('Pharmacy 1: VERIFIED')
+    expect(await command(...suspend, '--yes')).toContain('Done')
+    expect(await command('list')).toContain('Pharmacy 1: SUSPENDED (SAFETY)')
+    expect(await command(...suspend, '--yes')).toContain('so already')
+    await command('reinstate', '1', ...as, '--yes')
+  })
+
+  it.each([
+    ['nothing', []],
+    ['no name', ['verify', '1']],
+    ['no reason', ['suspend', '1', ...as]],
+    ['an unknown reason', ['suspend', '1', ...as, '--reason', 'licence-expired']],
+    ['no number', ['verify', ...as]],
+    ['a wrong date', ['renew', '1', ...as, '--expires', '31.12.2027']],
+    ['an option of another command', ['verify', '1', ...as, '--reason', 'other']],
+    ['two numbers', ['verify', '1', '2', ...as]],
+  ])('refuses %s, and says how it is used', (_, args) => {
+    expect(() => readCommand(args)).toThrow('Usage: pnpm pharmacy')
+  })
+
+  it('says in plain words that a licence is taken', async () => {
+    const twice = command('renew', '1', ...as, '--expires', '2099-01-01', '--licence', 'demo 2')
+    await expect(twice).rejects.toSatisfy(
+      (error) => explain(error) === 'Another pharmacy has this licence',
+    )
   })
 })

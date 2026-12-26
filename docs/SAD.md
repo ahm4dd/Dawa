@@ -29,7 +29,7 @@
 | 0.4.0 | 2026-12-26 | A. E. Tariq, L. B. Taha | The prototype stage ends; the code moves to the root (ADR-0023) and Phase 1 starts early (§20.1); CR-32 |
 | 0.4.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | The catalogue comes from the national master list, with search and controlled medicines in the database (ADR-0024, §20.1); CR-33 |
 | 0.4.2 | 2026-12-26 | A. E. Tariq | Sign-in and roles with the official NestJS packages (ADR-0025, §7.2, §7.3, §8.2, §8.3, §11.1, §13.6); CR-34. A. E. Tariq decided to merge before both authors had read it. L. B. Taha has not confirmed it yet, and both still have to read the code before anybody real uses it (NFR-ORG-12) |
-| 0.4.3 | 2026-12-26 | A. E. Tariq | Licences and suspension of pharmacies (§7.2, §20.1). Both authors agree on CR-34; both still have to read the code of sign-in and audit (NFR-ORG-12) |
+| 0.4.3 | 2026-12-26 | A. E. Tariq | Licences and suspension of pharmacies (§7.2, §20.1). A. E. Tariq reports that L. B. Taha agrees to CR-34; both still have to read the code of sign-in and audit (NFR-ORG-12) |
 
 ### How to read this document
 
@@ -2159,7 +2159,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 
 **Work that does not wait for code.** Ethics approval, the written answer of the health authority and the recruitment of pharmacies depend on other people and can take weeks. They start before Phase 1.
 
-**The code at the end of the prototype.** The code that Phase 1 starts from follows the module boundaries, the multi-line data model, the guarded transitions, the lock order and the live updates described here. The database enforces INV-02, 04, 05, 07, 08, 09, 15, 18, 21, 25 and 27 as in §10.3. It differs in the points below; each one must be closed in the phase named, before real people use the system.
+**The code at the end of the prototype.** The code that Phase 1 starts from follows the module boundaries, the multi-line data model, the guarded transitions, the lock order and the live updates described here. The database enforces INV-02, 04, 05, 07, 08, 09, 15, 18 (for the licence only), 21, 25 and 27 as in §10.3. It differs in the points below; each one must be closed in the phase named, before real people use the system.
 
 | Element | In the prototype | Closed in phase |
 |---|---|---|
@@ -2169,8 +2169,8 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Audit records (INV-14) | Written by triggers (ADR-0016). The application still owns the tables, so separate database roles are missing (issue 60) | 1 |
 | Pause (FR-PHA-021) | Compared with the clock whenever it is read. Nothing runs when it ends, so an open page has to count down by itself | 2 |
 | Pharmacy details | Columns of `pharmacy.pharmacy` with one interval for every day, filled by the demo. No exceptions. The page works out "open now" by itself, and opening hours do not decide who is asked (INV-01, INV-28) | 1 and 2 |
-| Registration of a pharmacy (FR-PHA-001, 008, FR-ADM-002) | `pnpm pharmacy` registers, checks, renews, suspends and ends (SRS F.2). It does not yet record the legal name, the trade names, the owner's syndicate number or the location. There is no `PENDING_CHANGE`: the command that changes a licence is itself the new check | 1 |
-| Suspension (FR-ADM-004) | Ends reservations and hides offers at once. Whoever is told sees it on an open page, not by push (issue 44). Retries after a deadlock are not counted (§10.5) | 2 |
+| Registration of a pharmacy (FR-PHA-001, 008, FR-ADM-002) | `pnpm pharmacy` registers, checks, renews, suspends and ends (SRS F.2). It does not yet record the legal name, the trade names, the owner's syndicate number or the location. There is no `PENDING_CHANGE`: the command that changes a licence is itself the new check. A refused pharmacy registers again as a new one instead of going back to `PENDING`. The administrator who registered a pharmacy cannot approve it (FR-ADM-003), but the names are only typed, and whether an administrator also works there is not known | 1 |
+| Suspension (FR-ADM-004) | Ends reservations and hides offers at once. Patients are told when a page is open or when they open one, not by push (issue 44). If ending the reservations keeps failing, only the log says so. Retries after a deadlock are logged, not counted (§10.5) | 2 |
 | Catalogue (FR-CAT-001, 008) | National master list with search in the database (ADR-0024). Prescription status, cold-chain mark, pack size and most brands are missing, because the source does not have them | 1 |
 | Deadlines | Requests end on time. The deadlines of reservations are stored, not acted on (issue 54) | 3 |
 | Pickup code (INV-15) | Stored as plain text; wrong codes are not limited (`P-27`) | 3 |
@@ -2276,7 +2276,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 
 ### 21.6 Change requests to the SRS
 
-These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1, CR-29 in SRS v0.4.2, CR-30 in SRS v0.4.3 CR-31 in SRS v0.4.4, CR-32 in SRS v0.5.0, CR-33 in SRS v0.5.1 and CR-34 in SRS v0.5.2 (all 2026-12-26). CR-25, CR-27 and CR-30…CR-32 choose the features of the first version, which the supervisor has left to the authors. Both authors agreed on CR-30, CR-31, CR-32 and CR-34 on 2026-12-26. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
+These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1, CR-29 in SRS v0.4.2, CR-30 in SRS v0.4.3 CR-31 in SRS v0.4.4, CR-32 in SRS v0.5.0, CR-33 in SRS v0.5.1 and CR-34 in SRS v0.5.2 (all 2026-12-26). CR-25, CR-27 and CR-30…CR-32 choose the features of the first version, which the supervisor has left to the authors. Both authors agreed on CR-30, CR-31 and CR-32 on 2026-12-26; for CR-34, A. E. Tariq reports that L. B. Taha agrees. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
 
 | ID | SRS item | Proposed change | Reason |
 |---|---|---|---|
@@ -2313,7 +2313,7 @@ These proposals keep the SRS and the architecture consistent. **Status:** CR-01�
 | CR-31 | SRS F.1, F.2, F.3 (FR-NOT-016, FR-NOT-020) | Both move from the pilot to the prototype, on open pages only | The screens gave no sign of a reservation unless the right page was open (A. E. Tariq, 2026-12-26). Push alerts stay in the pilot, because they need HTTPS and a service worker |
 | CR-32 | SRS F.1, F.2, F.3 (FR-CAT-002, 014, FR-REQ-003, 015, FR-RSP-003, 026, FR-RES-003, 014) | The prototype stage is finished. Eight requirements move from the public launch to the pilot | Both authors decided on 2026-12-26 to build the full application now. A prescription often names several medicines, and pharmacies often have another brand or fewer packs. The data model has lines, so no table is rebuilt. The launch gates stay as they are |
 | CR-33 | SRS TBD-09, F.3 (FR-REQ-002, FR-CAT-010) | The source of the catalogue is the national master list of the Kurdistan Medicines Control Agency; controlled medicines are blocked by the UK list and two national code groups until a pharmacist confirms the national list | Medicines written by hand had no source. The authors asked on 2026-12-26 for an official list that stays up to date (ADR-0024) |
-| CR-34 | SRS §5.13, F.1, F.2, F.3 (FR-ACC-013, FR-ACC-019, FR-ACC-025, FR-PHA-030, FR-PHA-032) | The pilot has five roles instead of three: Patient, Assistant, Pharmacist, Owner and Administrator. Owners invite and remove their own staff and replace lost devices on a screen; administrators can do the same for every pharmacy | Issues 41 and 42, and the request of 2026-12-26 for role-based access. The matrix of §5.13 is the same one that the public launch needs, so nothing is built twice. Both authors agree |
+| CR-34 | SRS §5.13, F.1, F.2, F.3 (FR-ACC-013, FR-ACC-019, FR-ACC-025, FR-PHA-030, FR-PHA-032) | The pilot has five roles instead of three: Patient, Assistant, Pharmacist, Owner and Administrator. Owners invite and remove their own staff and replace lost devices on a screen; administrators can do the same for every pharmacy | Issues 41 and 42, and the request of 2026-12-26 for role-based access. The matrix of §5.13 is the same one that the public launch needs, so nothing is built twice. A. E. Tariq reports that L. B. Taha agrees |
 
 ### 21.7 Review record
 

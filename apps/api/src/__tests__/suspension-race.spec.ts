@@ -1,7 +1,8 @@
 import { setTimeout } from 'node:timers/promises'
 
+import { Logger } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { LicenceService } from '@/modules/pharmacy/index.js'
 
@@ -19,6 +20,8 @@ let medicine: Medicine
 let one: Pharmacy
 let two: Pharmacy
 let licences: LicenceService
+/** The database reports here when a transaction had to run again. */
+const warned = vi.spyOn(Logger.prototype, 'warn')
 
 beforeAll(async () => {
   server = await startServer()
@@ -60,6 +63,8 @@ async function prepare(kind: 'reserve' | 'confirm' | 'collect' | 'cancel') {
 
 /** Nobody may wait at a pharmacy that has left, and no request may wait for nothing. */
 async function expectNothingLeftBehind(): Promise<void> {
+  // QS-23: trying again would hide a wrong lock order.
+  expect(warned.mock.calls.flat()).not.toContainEqual(expect.stringContaining('40P01'))
   expect(
     await rowsOf(sql`
       SELECT r.id FROM reservation.reservation r

@@ -92,9 +92,23 @@ export class DrizzleRequestRepository implements RequestRepository {
         .select({
           requestId: broadcast.requestId,
           total: count(),
+          // They will not answer any more, so nobody waits for them. The patient only sees a number.
+          silent:
+            sql<number>`count(*) FILTER (WHERE NOT ${pharmacyIsActive} AND ${response.id} IS NULL)`.mapWith(
+              Number,
+            ),
           answersUntil: sql<Date>`max(${broadcast.answerUntil})`.mapWith(broadcast.answerUntil),
         })
         .from(broadcast)
+        .innerJoin(pharmacy, eq(pharmacy.id, broadcast.pharmacyId))
+        .leftJoin(
+          response,
+          and(
+            eq(response.requestId, broadcast.requestId),
+            eq(response.pharmacyId, broadcast.pharmacyId),
+            isNull(response.supersededAt),
+          ),
+        )
         .where(inArray(broadcast.requestId, ids))
         .groupBy(broadcast.requestId),
       db
@@ -119,7 +133,7 @@ export class DrizzleRequestRepository implements RequestRepository {
         ...row,
         asked: sent?.total ?? 0,
         answersUntil: sent?.answersUntil ?? row.expiresAt,
-        answered: own.length,
+        answered: own.length + (sent?.silent ?? 0),
         offers: own
           // Nobody is sent to a pharmacy that does not take part any more (INV-21).
           .filter(({ status, isActive }) => status === 'AVAILABLE' && isActive)
@@ -275,6 +289,15 @@ export class DrizzleRequestRepository implements RequestRepository {
       .set({ state: stateNow })
       .where(inArray(request.id, ids))
       .returning({ id: request.id, patientId: request.patientId, state: request.state })
+  }
+
+  async patientsAskingAt(pharmacyId: string): Promise<string[]> {
+    const rows = await this.database.current
+      .selectDistinct({ patientId: request.patientId })
+      .from(request)
+      .innerJoin(broadcast, eq(broadcast.requestId, request.id))
+      .where(and(eq(broadcast.pharmacyId, pharmacyId), eq(request.state, 'OPEN')))
+    return rows.map(({ patientId }) => patientId)
   }
 
   async endOverdue(): Promise<EndedRequest[]> {

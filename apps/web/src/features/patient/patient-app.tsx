@@ -14,7 +14,7 @@ import { AskDock } from './ask-dock'
 import { ChosenMedicine } from './chosen'
 import { laterPages } from './later-pages'
 import { PatientAlerts } from './patient-alerts'
-import { isRunning, statusOf, stepOf } from './request-state'
+import { isRunning, statusOf, stepOf, stoppedAt } from './request-state'
 import { useOwnActivity } from './use-patient'
 
 import type { Medicine } from '@dawa/contracts'
@@ -58,21 +58,24 @@ export function PatientApp(): ReactNode {
   )
 }
 
-/** On every other page, a small bar says how the newest request is doing. */
+/** On every other page, a small bar says how the newest request is doing, or where not to go. */
 function useRunning(): ReactNode {
   const { t } = useTexts()
   const { pathname } = useLocation()
-  const [newest] = useOwnActivity().data ?? []
-  if (!newest || pathname.startsWith('/patient/activity')) return null
-  const step = stepOf(newest.request, newest.reservation)
-  if (!isRunning(step)) return null
-  const { id, medicine } = newest.request
+  const all = useOwnActivity().data ?? []
+  const stopped = all.find((each) => stoppedAt(each))
+  const shown = stopped ?? all[0]
+  if (!shown || pathname.startsWith('/patient/activity')) return null
+  const step = stepOf(shown.request, shown.reservation)
+  if (!stopped && !isRunning(step)) return null
+  const { id, medicine } = shown.request
   return (
     <Link
       to="/patient/activity/$requestId"
       params={{ requestId: id }}
       className="glass running"
       data-ready={step === 'confirmed'}
+      data-stopped={stopped !== undefined}
     >
       <Lens />
       <MedicinePicture medicine={medicine} size={38} />
@@ -80,7 +83,7 @@ function useRunning(): ReactNode {
         <strong>
           <bdi>{medicine.name}</bdi>
         </strong>
-        <span role="status">{statusOf(newest, t)}</span>
+        <span role="status">{statusOf(shown, t)}</span>
       </span>
     </Link>
   )
