@@ -54,6 +54,7 @@ for (const language of languages) {
       .click()
     await button(one, text('staff.cannotHold')).click()
     await fits(one, '12-reasons')
+    await atRest(one)
     await one.getByRole('menuitem', { name: text('staff.outOfStock') }).click()
     await expect(one.getByText(text('staff.declined'))).toBeVisible()
     await fits(one, '13-ended')
@@ -114,6 +115,7 @@ test('FR-RSP-011 an answer can be corrected until it is reserved', async ({ brow
   await offer(patient, [pharmacy])
   const change = async (from: string, to: string): Promise<void> => {
     await button(pharmacy, `Change answer, Salbutamol: ${from}`).click()
+    await atRest(pharmacy)
     await pharmacy.getByRole('menuitemradio', { name: to, exact: true }).click()
   }
   await change('Available', 'Not available')
@@ -134,6 +136,7 @@ test('FR-PHA-020 a paused pharmacy gets no new requests until it resumes', async
     const page = pharmacies[index]
     if (!page) throw new Error('no page')
     await button(page, 'Pause').click()
+    await atRest(page)
     await page.getByRole('menuitem', { name: length }).click()
     await expect(button(page, 'Resume')).toBeVisible()
   }
@@ -180,6 +183,7 @@ for (const { language, typed } of [
     await expect(page.getByRole('radio')).toHaveCount(1)
     await expect(page.getByRole('radio', { name: 'Salbutamol' })).toBeVisible()
     await page.getByRole('button', { name: text('find.form') }).click()
+    await atRest(page)
     await page.getByRole('menuitemradio', { name: text('form.syrup') }).click()
     await expect(page.getByText(text('find.none'))).toBeVisible()
     await page.getByRole('button', { name: text('find.clear') }).click()
@@ -224,6 +228,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await button(one, "Can't hold").click()
     await expect(one.getByRole('menu')).toBeVisible()
     await expectContrast(one)
+    await atRest(one)
     await one.getByRole('menuitem', { name: 'Other reason' }).click()
     await expect(patient.locator('.notice').getByText('could not hold it')).toBeVisible()
     await expectContrast(patient)
@@ -234,6 +239,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await button(one, 'Pause').click()
     await expect(one.getByRole('menu')).toBeVisible()
     await expectContrast(one)
+    await atRest(one)
     await one.getByRole('menuitem', { name: '30 minutes' }).click()
     await one.locator('.tabs').getByRole('link', { name: 'Requests' }).click()
     await expect(one.getByText('30 min left')).toBeVisible()
