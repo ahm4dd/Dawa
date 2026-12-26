@@ -53,8 +53,10 @@ function partOf(period: Openings[number], day: string, now: Date): DayPart | und
   const isOneThing =
     end(period) - start(period) < DAY_MS && (firstDay === lastDay || closes <= NIGHT_ENDS)
   if (isOneThing && day === firstDay) return { from: opens, until: closes }
-  // At one in the night, "closed today" would be wrong.
-  if (isOneThing) return openingAt([period], now).isOpen ? { until: closes } : undefined
+  // At one in the night, "closed today" would be wrong. The evening before, tomorrow is not that.
+  if (isOneThing) {
+    return day === dateKey(now) && openingAt([period], now).isOpen ? { until: closes } : undefined
+  }
   return {
     ...(opens !== MIDNIGHT && { from: opens }),
     ...(day === lastDay && closes !== MIDNIGHT && { until: closes }),
