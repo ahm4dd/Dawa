@@ -89,12 +89,12 @@ function misfit(medicine: Searchable, typed: readonly string[]): number | undefi
     if (best === Infinity) return undefined
     total += best
   }
-  // Among equals, a name that begins with the first word, and then one without other ingredients.
-  const [first = ''] = typed
-  const begins = [medicine.name, ...medicine.spellings].some((name) =>
-    simplify(name).startsWith(first),
-  )
-  return total + (begins ? 0 : 0.5) + Math.min(allWords([medicine.name]).length, 40) / 100
+  // Among equals: a name that begins with all that was typed, then with its first word, and then
+  // one without other ingredients.
+  const starts = [medicine.name, ...medicine.spellings].map((name) => simplify(name))
+  const begins = (text = ''): boolean => starts.some((name) => name.startsWith(text))
+  const order = begins(typed.join(' ')) ? 0 : begins(typed[0]) ? 0.25 : 0.5
+  return total + order + Math.min(allWords([medicine.name]).length, 20) / 100
 }
 
 /** The medicines that fit what was typed, the best first, otherwise in the order they came in. */

@@ -71,6 +71,14 @@ describe('FR-CAT-010 search', () => {
     ])
   })
 
+  it('FR-CAT-011 puts a name that begins with everything typed first', () => {
+    const similar = [
+      medicine('Glucose or anhydrous', [], []),
+      medicine('Glucose anhydrous + Sodium chloride + Potassium chloride', [], []),
+    ]
+    expect(rank(similar, 'glucose anhydrous')[0]?.name).toContain('Sodium')
+  })
+
   it('writes one key for the index', () => {
     expect(searchKey(medicine('Metformin', [], []))).toBe('metformin 500mg film coated tablet')
   })
