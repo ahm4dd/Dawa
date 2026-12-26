@@ -103,7 +103,7 @@ beforeAll(async () => {
 })
 afterAll(async () => server.stop())
 
-describe('migrations 0002 and 0003 on a database that is already in use', () => {
+describe('migrations on a database that is already in use', () => {
   it('keeps every request, answer and reservation', async () => {
     expect(await patient.requests()).toMatchObject(
       [20, 21, 22].map((request) => ({
@@ -148,7 +148,16 @@ describe('migrations 0002 and 0003 on a database that is already in use', () => 
     await patient.cancel(id(51))
     expect(await patient.ended()).toMatchObject([{ id: id(51), state: 'cancelled' }])
     await patient.close(id(21))
-    await patient.reserve(id(20), one)
+    // Version 1 of the parameters holds the values that were constants before (INV-06).
+    const versions = await server.database.current.execute(sql`
+      SELECT DISTINCT r.param_version AS request, v.param_version AS reservation, r.reopened
+      FROM discovery.request r LEFT JOIN reservation.reservation v ON v.request_id = r.id
+      WHERE r.id <> ${id(20)}`)
+    expect((versions as unknown as { rows: unknown[] }).rows).toEqual([
+      { request: 1, reservation: 1, reopened: 0 },
+    ])
+    await one.decline(await patient.reserve(id(20), one), 'other')
+    expect(await patient.ended()).toMatchObject([{ requestId: id(20) }, { id: id(51) }])
     await one.pause(15)
     expect(await patient.requests()).toMatchObject([{}, { closed: true }, { closed: false }])
   })

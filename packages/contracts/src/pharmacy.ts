@@ -32,8 +32,10 @@ export const pharmacyProfile = pharmacyDetails.extend({
   reason: z
     .enum(['licence-ended', 'licence-problem', 'owner-request', 'safety', 'other'])
     .nullable(),
-  /** The last day of the licence, once that is at most 30 days away (FR-PHA-009). */
+  /** The last day of the licence, once that is close (FR-PHA-009, `P-34`). */
   licenceEndsOn: z.iso.date().nullable(),
+  /** After how long a reservation that nobody has seen rings again (FR-NOT-016, `P-67`). */
+  ringAgainMinutes: z.int().positive(),
 })
 export type PharmacyProfile = z.infer<typeof pharmacyProfile>
 

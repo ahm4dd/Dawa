@@ -430,8 +430,8 @@ describe('what the database refuses by itself', () => {
     expect(
       await refused(sql`
         INSERT INTO reservation.reservation
-          (request_id, patient_id, pharmacy_id, pickup_code, confirm_by)
-        VALUES (${requestId}, ${patient.id}, ${two.id}, 'ZZZZZZ', now())`),
+          (request_id, patient_id, pharmacy_id, pickup_code, confirm_by, param_version)
+        VALUES (${requestId}, ${patient.id}, ${two.id}, 'ZZZZZZ', now(), 1)`),
     ).toContain('INV-28')
   })
 

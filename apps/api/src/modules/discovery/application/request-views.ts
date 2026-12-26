@@ -2,9 +2,10 @@ import { Injectable } from '@nestjs/common'
 
 import { CatalogueService } from '@/modules/catalogue/index.js'
 import { RequestRepository } from '@/modules/discovery/application/request.repository.js'
-import { MAX_VISIBLE_OFFERS, seenAndWithdrawn } from '@/modules/discovery/domain/request.js'
+import { seenAndWithdrawn } from '@/modules/discovery/domain/request.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { known } from '@/shared-kernel/known.js'
+import { Parameters } from '@/shared-kernel/parameters.js'
 
 import type { MedicineCard } from '@/modules/catalogue/index.js'
 import type { BoardRow, PatientRow } from '@/modules/discovery/application/request.repository.js'
@@ -12,7 +13,7 @@ import type { KnownPharmacy, OpenCard } from '@/modules/pharmacy/index.js'
 
 export interface PatientRequestView extends Omit<
   PatientRow,
-  'medicineId' | 'askedPharmacies' | 'answers'
+  'medicineId' | 'askedPharmacies' | 'answers' | 'paramVersion'
 > {
   readonly medicine: MedicineCard
   readonly asked: number
@@ -36,15 +37,17 @@ export class RequestViews {
     private readonly requests: RequestRepository,
     private readonly catalogue: CatalogueService,
     private readonly directory: PharmacyDirectory,
+    private readonly parameters: Parameters,
   ) {}
 
   async listForPatient(patientId: string): Promise<PatientRequestView[]> {
     const rows = await this.requests.listForPatient(patientId)
-    const [medicines, pharmacies] = await Promise.all([
+    const [medicines, pharmacies, visible] = await Promise.all([
       this.catalogue.cards(rows.map(({ medicineId }) => medicineId)),
       this.directory.cards(rows.flatMap(({ askedPharmacies }) => askedPharmacies)),
+      this.#visibleAnswers(rows),
     ])
-    return rows.map(({ medicineId, askedPharmacies, answers, ...row }) => {
+    return rows.map(({ medicineId, askedPharmacies, answers, paramVersion, ...row }) => {
       const own = answers.filter(({ withdrawnAt }) => withdrawnAt === null)
       const haveAnswered = new Set(own.map(({ pharmacyId }) => pharmacyId))
       // They will not answer any more, so nobody waits for them. The patient only sees a number.
@@ -63,16 +66,31 @@ export class RequestViews {
             return { isOffer: status === 'AVAILABLE' && isActive, pharmacy, answeredAt }
           })
           .filter(({ isOffer }) => isOffer)
-          .slice(0, MAX_VISIBLE_OFFERS)
+          .slice(0, visible.now)
           .map(({ pharmacy, answeredAt }) => ({ pharmacy, answeredAt })),
-        withdrawn: seenAndWithdrawn(answers.filter(({ status }) => status === 'AVAILABLE')).map(
-          ({ pharmacyId, answeredAt, withdrawnAt }) => {
-            const { id, number } = known(pharmacies, pharmacyId)
-            return { pharmacy: { id, number }, answeredAt, withdrawnAt }
-          },
-        ),
+        withdrawn: seenAndWithdrawn(
+          answers.filter(({ status }) => status === 'AVAILABLE'),
+          // If the limit has changed meanwhile, rather one too few than one that was never shown.
+          Math.min(visible.now, known(visible.before, paramVersion)),
+        ).map(({ pharmacyId, answeredAt, withdrawnAt }) => {
+          const { id, number } = known(pharmacies, pharmacyId)
+          return { pharmacy: { id, number }, answeredAt, withdrawnAt }
+        }),
       }
     })
+  }
+
+  /** P-11 now, and in the versions that these requests began with. */
+  async #visibleAnswers(rows: readonly PatientRow[]) {
+    const versions = [...new Set(rows.map(({ paramVersion }) => paramVersion))]
+    const [current, ...sets] = await Promise.all([
+      this.parameters.current(),
+      ...versions.map(async (version) => this.parameters.at(version)),
+    ])
+    return {
+      now: current.visibleAnswers,
+      before: new Map(sets.map(({ version, visibleAnswers }) => [version, visibleAnswers])),
+    }
   }
 
   async listForPharmacy(pharmacyId: string): Promise<BoardEntry[]> {

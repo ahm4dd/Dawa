@@ -9,13 +9,13 @@ import { Quantity } from '@/components/quantity'
 import { useTexts } from '@/lib/i18n'
 import { wantsRest } from '@/lib/rest'
 
-import { useAsk } from './use-patient'
+import { useAsk, useMostPacks } from './use-patient'
 
 import type { Medicine } from '@dawa/contracts'
 import type { ReactNode, RefObject } from 'react'
 
-/** P-23. */
-const MAX_PACKS = 10
+/** More would be too thin to see on a small phone. The number is above them anyway. */
+const MOST_CELLS = 15
 
 const OPEN_MS = 560
 const CLOSE_MS = 380
@@ -76,7 +76,10 @@ interface DockProps extends AskDockProps {
 function Dock({ medicine, isOpen, onClose, onAsked, onGone }: DockProps): ReactNode {
   const { t } = useTexts()
   const ask = useAsk()
-  const [packs, setPacks] = useState(1)
+  const most = useMostPacks()
+  const [wanted, setWanted] = useState(1)
+  // The limit may become lower while somebody counts.
+  const packs = Math.min(wanted, most)
   const glass = useGrowth(isOpen, onGone)
   return (
     <div ref={glass} className="glass dock" data-open={isOpen} inert={!isOpen}>
@@ -107,7 +110,7 @@ function Dock({ medicine, isOpen, onClose, onAsked, onGone }: DockProps): ReactN
               className="round"
               aria-label={t('patient.fewer')}
               disabled={packs === 1}
-              onClick={() => setPacks(packs - 1)}
+              onClick={() => setWanted(packs - 1)}
             >
               <Icon name="minus" />
             </button>
@@ -115,20 +118,22 @@ function Dock({ medicine, isOpen, onClose, onAsked, onGone }: DockProps): ReactN
               type="button"
               className="round"
               aria-label={t('patient.more')}
-              disabled={packs === MAX_PACKS}
-              onClick={() => setPacks(packs + 1)}
+              disabled={packs === most}
+              onClick={() => setWanted(packs + 1)}
             >
               <Icon name="plus" />
             </button>
           </div>
         </div>
-        <div className="cells" aria-hidden="true">
-          {Array.from({ length: MAX_PACKS }, (_, index) => (
-            // Cells have no identity of their own, only a place.
-            // oxlint-disable-next-line react/no-array-index-key
-            <i key={index} data-on={index < packs} />
-          ))}
-        </div>
+        {most > MOST_CELLS ? null : (
+          <div className="cells" aria-hidden="true">
+            {Array.from({ length: most }, (_, index) => (
+              // Cells have no identity of their own, only a place.
+              // oxlint-disable-next-line react/no-array-index-key
+              <i key={index} data-on={index < packs} />
+            ))}
+          </div>
+        )}
         <ErrorNotice error={ask.error} />
         <Button
           size="xl"

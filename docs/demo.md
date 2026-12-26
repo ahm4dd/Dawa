@@ -137,6 +137,22 @@ pnpm pharmacy hours 1 --as "Your name" --day 2027-03-21 --open closed --duty 22:
 - Night duty is added to the other hours, also on a holiday.
 - **Reset demo** opens the invented pharmacies day and night again.
 
+## Limits and times
+
+How long a pharmacy may take, how many packs a patient can ask for and similar limits are in one place, with the ranges of [SRS](SRS.md) Appendix B. Stop the server before you change one:
+
+```bash
+pnpm parameters list
+```
+
+```bash
+pnpm parameters set P-04 90 --as "Your name" --reason "Shorter evenings"
+```
+
+- The second command only shows what would change; add `--yes` to do it. The record keeps the old value, the new value, the name and the reason.
+- A request or reservation that has begun keeps its deadline. The list says which limits count for everything at once.
+- **Reset demo** does not change limits. For the demo write `DEMO=on` in front.
+
 ## Correct a translation
 
 All texts are in [`packages/i18n/src/messages.ts`](../packages/i18n/src/messages.ts), with the three languages side by side. Change only the text between the quotes and keep the parts in `{braces}`. Then run `pnpm test`. Kurdish and Arabic are drafts until a native speaker and a pharmacist have read them.

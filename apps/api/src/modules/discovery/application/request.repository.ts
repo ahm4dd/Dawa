@@ -8,10 +8,13 @@ export interface NewRequest {
   readonly pharmacyIds: readonly string[]
   readonly submittedAt: Date
   readonly expiresAt: Date
+  /** The parameters that its fixed limits and times come from (INV-06). */
+  readonly paramVersion: number
 }
 
 export interface PatientRow {
   readonly id: string
+  readonly paramVersion: number
   readonly medicineId: string
   readonly packs: number
   readonly askedAt: Date
@@ -91,7 +94,9 @@ export abstract class RequestRepository {
   /** A reservation ended without collection. In time, the request opens again; later it is over. */
   abstract release(requestId: string): Promise<void>
   /** Opens it again and gives the patient more time. False if that has happened too often. */
-  abstract reopen(requestId: string, until: Date): Promise<boolean>
+  abstract reopen(requestId: string, until: Date, most: number): Promise<boolean>
+  /** The version of the parameters that it began with (INV-06). */
+  abstract paramVersionOf(requestId: string): Promise<number>
   /** The last reservation was collected: nothing is held any more. */
   abstract finish(requestId: string): Promise<void>
   /** Who has a request that this pharmacy was asked about and that is not over. */

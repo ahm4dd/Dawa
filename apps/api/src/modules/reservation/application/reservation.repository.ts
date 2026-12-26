@@ -12,6 +12,14 @@ export interface NewReservation {
   readonly pharmacyId: string
   readonly pickupCode: string
   readonly confirmBy: Date
+  readonly paramVersion: number
+}
+
+export interface Hold {
+  readonly at: Date
+  readonly expiresAt: Date
+  /** The parameters that `expiresAt` comes from (INV-06). */
+  readonly paramVersion: number
 }
 
 export interface PatientRow {
@@ -65,12 +73,7 @@ export abstract class ReservationRepository {
   abstract requestOf(reservationId: string, owner: Owner): Promise<string | undefined>
   abstract findByCode(pharmacyId: string, code: string): Promise<ActiveRow | undefined>
   /** All changes happen only from the right state, and return whom to tell. */
-  abstract confirm(
-    member: Member,
-    reservationId: string,
-    at: Date,
-    expiresAt: Date,
-  ): Promise<string | undefined>
+  abstract confirm(member: Member, reservationId: string, hold: Hold): Promise<string | undefined>
   abstract collect(
     member: Member,
     reservationId: string,

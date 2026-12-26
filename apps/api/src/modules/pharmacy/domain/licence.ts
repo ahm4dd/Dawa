@@ -84,9 +84,6 @@ function assertLasts(daysLeft: number | null): void {
 export const hasLeft = ({ state }: Pick<Standing, 'state'>): boolean =>
   state === 'SUSPENDED' || state === 'DEACTIVATED'
 
-/** P-34: how many days before the end of its licence a pharmacy is warned. */
-const WARNING_DAYS = 30
-
 export type Participation =
   | 'active'
   | 'waiting'
@@ -109,8 +106,8 @@ export function participationOf({ state, reason, daysLeft }: Standing): Particip
   return hasEnded || reason === 'LICENCE_EXPIRED' ? 'licence-ended' : PARTICIPATION[state]
 }
 
-/** FR-PHA-009. */
-export const endsSoon = (standing: Standing): boolean =>
+/** FR-PHA-009. `warningDays` is P-34. */
+export const endsSoon = (standing: Standing, warningDays: number): boolean =>
   participationOf(standing) === 'active' &&
   standing.daysLeft !== null &&
-  standing.daysLeft <= WARNING_DAYS
+  standing.daysLeft <= warningDays

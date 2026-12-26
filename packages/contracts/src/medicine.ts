@@ -37,6 +37,8 @@ export const foundMedicines = z.object({
   /** How many fit. The list holds only the best of them. */
   total: z.int(),
   medicines: z.array(medicine),
+  /** How many packs a patient can ask for (`P-23`). */
+  mostPacks: z.int().positive(),
 })
 
 export type Medicine = z.infer<typeof medicine>

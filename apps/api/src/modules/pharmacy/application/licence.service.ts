@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { ActingContext } from '@/app/audit/acting.js'
+import { asOperator } from '@/app/commands/as-operator.js'
 import { LiveService } from '@/app/live/live.service.js'
 import { PeopleService } from '@/modules/identity/index.js'
 import { LicenceRepository } from '@/modules/pharmacy/application/licence.repository.js'
@@ -8,8 +9,6 @@ import { OpenReservations } from '@/modules/pharmacy/application/open-reservatio
 import { changeBy, hasLeft } from '@/modules/pharmacy/domain/licence.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
-
-import { asOperator } from './as-operator.js'
 
 import type {
   NewPharmacy,

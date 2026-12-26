@@ -24,6 +24,9 @@ export const useMedicines = (text: string, form: MedicineForm | 'all') =>
     placeholderData: keepPreviousData,
   })
 
+/** How many packs one can ask for. The page with the search has fetched this list already. */
+export const useMostPacks = (): number => useMedicines('', 'all').data?.mostPacks ?? 1
+
 /**
  * Newest first. Each request comes with its reservation, and with those that ended without
  * collection, so that no page shows one without the other.

@@ -15,6 +15,8 @@ export const request = discovery.table('request', {
   expiresAt: time(),
   closedByPatient: boolean().notNull().default(false),
   reopened: integer().notNull().default(0),
+  /** The version of the parameters when it was asked (INV-06). */
+  paramVersion: integer().notNull(),
 })
 
 export const requestLine = discovery.table('request_line', {

@@ -2,8 +2,8 @@ import { medicine } from './medicine.ts'
 import { pharmacyDetails, pharmacyRef } from './pharmacy.ts'
 import { z } from './zod.ts'
 
-/** P-23. */
-export const packs = z.int().min(1).max(10)
+/** The end of the range of `P-23`. The server knows the limit in force. */
+export const packs = z.int().min(1).max(50)
 
 /** The prototype asks for one medicine at a time (SRS Appendix F.1). */
 export const askBody = z.strictObject({ medicineId: z.uuid(), packs })

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { ActingContext } from '@/app/audit/acting.js'
+import { asOperator } from '@/app/commands/as-operator.js'
 import { LiveService } from '@/app/live/live.service.js'
 import { PeopleService } from '@/modules/identity/index.js'
 import { HoursRepository } from '@/modules/pharmacy/application/hours.repository.js'
@@ -9,9 +10,8 @@ import { OpenReservations } from '@/modules/pharmacy/application/open-reservatio
 import { PharmacyDirectory } from '@/modules/pharmacy/application/pharmacy-directory.js'
 import { assertNearDay, assertPeriods } from '@/modules/pharmacy/domain/hours.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
+import { Parameters } from '@/shared-kernel/parameters.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
-
-import { asOperator } from './as-operator.js'
 
 import type { HoursChange, Schedule } from '@/modules/pharmacy/domain/hours.js'
 
@@ -35,6 +35,7 @@ export class HoursService {
     private readonly transactions: Transactions,
     private readonly live: LiveService,
     private readonly context: ActingContext,
+    private readonly parameters: Parameters,
   ) {}
 
   async show(number: number): Promise<HoursView> {
@@ -51,8 +52,9 @@ export class HoursService {
     change: HoursChange,
     { store }: { store: boolean },
   ): Promise<HoursView & { readonly changed: boolean }> {
-    assertPeriods(change.hours ?? [])
-    if ('day' in change) assertPeriods(change.duty ?? [])
+    const { periodsPerDay } = await this.parameters.current()
+    assertPeriods(change.hours ?? [], periodsPerDay)
+    if ('day' in change) assertPeriods(change.duty ?? [], periodsPerDay)
     return asOperator(this.context, this.transactions, store, async () => {
       // The record names this account and also says `operator`, because a command proves nothing.
       const changedBy = await this.people.findAdministrator(administrator)

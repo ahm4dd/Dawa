@@ -10,8 +10,9 @@ import {
   assertNothingReserved,
 } from '@/modules/discovery/domain/request.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
-import { DEADLINES, minutesAfter } from '@/shared-kernel/deadlines.js'
+import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
+import { Parameters } from '@/shared-kernel/parameters.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type { Offer } from '@/modules/discovery/application/request.repository.js'
@@ -27,11 +28,16 @@ export class RequestService {
     private readonly transactions: Transactions,
     private readonly live: LiveService,
     private readonly context: ActingContext,
+    private readonly parameters: Parameters,
   ) {}
 
   /** The patient asks every pharmacy that takes part, is open and is not paused for one medicine. */
   async ask(patientId: string, medicineId: string, packs: number): Promise<string> {
     return this.transactions.run(async () => {
+      const limits = await this.parameters.current()
+      if (packs > limits.packs) {
+        throw new DomainError('too-many-packs', `At most ${limits.packs} packs`)
+      }
       if (!(await this.catalogue.isOffered(medicineId))) {
         throw new DomainError('not-found', 'This medicine is not in the list')
       }
@@ -46,7 +52,8 @@ export class RequestService {
         packs,
         pharmacyIds: pharmacies.map((pharmacy) => pharmacy.id),
         submittedAt,
-        expiresAt: minutesAfter(submittedAt, DEADLINES.requestOpen),
+        expiresAt: minutesAfter(submittedAt, limits.requestOpenMinutes),
+        paramVersion: limits.version,
       })
       await this.live.publish([
         `patient:${patientId}`,
@@ -160,8 +167,14 @@ export class RequestService {
 
   /** For the reservation module: not the patient's fault, so there is more time (FR-REQ-045). */
   async openAgain(requestId: string): Promise<void> {
-    const until = minutesAfter(new Date(), DEADLINES.afterFailedHold)
-    if (!(await this.requests.reopen(requestId, until))) await this.requests.release(requestId)
+    // It extends the request's own time, so it takes the values that the request began with.
+    const { afterFailedHoldMinutes, reopenings } = await this.parameters.at(
+      await this.requests.paramVersionOf(requestId),
+    )
+    const until = minutesAfter(new Date(), afterFailedHoldMinutes)
+    if (!(await this.requests.reopen(requestId, until, reopenings))) {
+      await this.requests.release(requestId)
+    }
   }
 
   /** For the reservation module: whoever has a request there sees this pharmacy as it is now. */

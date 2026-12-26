@@ -20,7 +20,7 @@ describe('FR-PHA-015 the hours of one day', () => {
     // Until nine the next morning. The next day has its own hours.
     [['08:00-10:00', '22:00-09:00']],
   ])('%s is possible', (texts) => {
-    expect(() => assertPeriods(periods(...texts))).not.toThrow()
+    expect(() => assertPeriods(periods(...texts), 3)).not.toThrow()
   })
 
   it.each([
@@ -28,12 +28,12 @@ describe('FR-PHA-015 the hours of one day', () => {
     [['08:00-08:00', '10:00-11:00']],
     [['22:00-06:00', '23:00-23:30']],
   ])('%s overlaps', (texts) => {
-    expect(() => assertPeriods(periods(...texts))).toThrow('overlap')
+    expect(() => assertPeriods(periods(...texts), 3)).toThrow('overlap')
   })
 
   it('P-35 has at most three periods', () => {
     const four = periods('01:00-02:00', '03:00-04:00', '05:00-06:00', '07:00-08:00')
-    expect(() => assertPeriods(four)).toThrow('At most 3')
+    expect(() => assertPeriods(four, 3)).toThrow('At most 3')
   })
 })
 

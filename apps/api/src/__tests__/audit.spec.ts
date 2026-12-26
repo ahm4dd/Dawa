@@ -244,7 +244,7 @@ describe('INV-14 every change leaves exactly one record', () => {
 
   it('the database refuses a change if nobody says who makes it', async () => {
     const statements = [
-      sql`INSERT INTO discovery.request (patient_id) VALUES (${patientId})`,
+      sql`INSERT INTO discovery.request (patient_id, param_version) VALUES (${patientId}, 1)`,
       sql`UPDATE pharmacy.pharmacy SET phone = 'new'`,
       sql`INSERT INTO identity.account (kind, name) VALUES ('admin', 'Nobody')`,
       sql`DELETE FROM identity.passkey WHERE account_id = ${patientId}`,

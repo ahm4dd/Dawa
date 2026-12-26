@@ -6,6 +6,7 @@ import { endsSoon, participationOf } from '@/modules/pharmacy/domain/licence.js'
 import { isPaused } from '@/modules/pharmacy/domain/pause.js'
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
+import { Parameters } from '@/shared-kernel/parameters.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type { KnownPharmacy, OpenCard } from '@/modules/pharmacy/application/pharmacy-directory.js'
@@ -21,6 +22,8 @@ export interface PharmacyProfileView {
   readonly reason: StateReason | null
   /** The last day of its licence, if that is close (FR-PHA-009). */
   readonly licenceEndsOn: string | null
+  /** After how long a reservation that nobody has seen rings again (FR-NOT-016). */
+  readonly ringAgainMinutes: number
 }
 
 @Injectable()
@@ -29,6 +32,7 @@ export class PharmacyService {
     private readonly directory: PharmacyDirectory,
     private readonly transactions: Transactions,
     private readonly live: LiveService,
+    private readonly parameters: Parameters,
   ) {}
 
   async list(): Promise<KnownPharmacy[]> {
@@ -41,12 +45,14 @@ export class PharmacyService {
     const card = (await this.directory.cards([pharmacyId])).get(pharmacyId)
     if (!found || !card) throw unknownPharmacy()
     const { standing, licenceExpiresOn } = found
+    const { licenceWarningDays, ringAgainMinutes } = await this.parameters.current()
     return {
       card,
       participation: participationOf(standing),
       reason: standing.reason,
-      licenceEndsOn: endsSoon(standing) ? licenceExpiresOn : null,
+      licenceEndsOn: endsSoon(standing, licenceWarningDays) ? licenceExpiresOn : null,
       pause: isPaused(found, new Date()) ? { until: found.pausedUntil } : null,
+      ringAgainMinutes,
     }
   }
 

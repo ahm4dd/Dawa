@@ -6,6 +6,7 @@ import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { Offer } from '@/modules/discovery/index.js'
 import type {
   DeclineReason,
+  Hold,
   NewReservation,
   Owner,
   PatientEndedRow,
@@ -135,12 +136,11 @@ export class DrizzleReservationRepository implements ReservationRepository {
   async confirm(
     { pharmacyId, accountId }: Member,
     reservationId: string,
-    at: Date,
-    expiresAt: Date,
+    { at, expiresAt, paramVersion }: Hold,
   ): Promise<string | undefined> {
     const [row] = await this.database.current
       .update(reservation)
-      .set({ state: 'CONFIRMED', confirmedAt: at, expiresAt, confirmedBy: accountId })
+      .set({ state: 'CONFIRMED', confirmedAt: at, expiresAt, paramVersion, confirmedBy: accountId })
       .where(
         and(
           eq(reservation.id, reservationId),

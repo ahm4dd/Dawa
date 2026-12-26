@@ -64,6 +64,13 @@
       "when": 1798315200000,
       "tag": "0008_opening_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798401600000,
+      "tag": "0009_parameters",
+      "breakpoints": true
     }
   ]
 }

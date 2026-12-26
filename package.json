@@ -9,6 +9,7 @@
     "start": "turbo run build --output-logs=errors-only && node apps/api/dist/main.js",
     "invite:administrator": "turbo run build --output-logs=errors-only && node apps/api/dist/invite-administrator.js",
     "audit:search": "turbo run build --output-logs=errors-only && node apps/api/dist/search-audit.js",
+    "parameters": "turbo run build --output-logs=errors-only && node apps/api/dist/manage-parameters.js",
     "pharmacy": "turbo run build --output-logs=errors-only && node apps/api/dist/manage-pharmacies.js",
     "dev": "turbo run dev",
     "build": "turbo run build",
