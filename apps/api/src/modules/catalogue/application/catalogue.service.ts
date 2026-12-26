@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
-import { rank, wordsOf } from '@/modules/catalogue/domain/search.js'
+import { controlledIn, rank, wordsOf } from '@/modules/catalogue/domain/search.js'
 
 import { CatalogueRepository } from './catalogue.repository.js'
 
@@ -31,23 +31,25 @@ export class CatalogueService {
       return { ...answer, ...(await this.catalogue.beginning(MOST_SHOWN, form)) }
     }
     // Before anything else: a similar name would lead to another medicine.
-    if (await this.catalogue.isControlled(words.join(' '))) {
-      return { ...answer, isControlled: true }
-    }
+    const controlled = controlledIn(await this.catalogue.controlledNames(), text)
+    if (controlled === 'named') return { ...answer, isControlled: true }
     for (const isSimilarEnough of [false, true]) {
       const { medicines, areSimilar } = rank(
         await this.catalogue.find(words, { isSimilarEnough, ...(form && { form }) }),
         text,
       )
-      if (medicines.length > 0) {
-        return {
-          ...answer,
-          total: medicines.length,
-          medicines: medicines
-            .slice(0, MOST_SHOWN)
-            .map(({ spellings: _, brands: __, ...medicine }) => medicine),
-          areSimilar,
-        }
+      if (medicines.length === 0) continue
+      // The first look finds only some of the similar names.
+      if (areSimilar && !isSimilarEnough) continue
+      // Who wrote "zanax" means Xanax, not zanamivir.
+      if (areSimilar && controlled) return answer
+      return {
+        ...answer,
+        total: medicines.length,
+        medicines: medicines
+          .slice(0, MOST_SHOWN)
+          .map(({ spellings: _, brands: __, ...medicine }) => medicine),
+        areSimilar,
       }
     }
     return answer

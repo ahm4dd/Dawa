@@ -1,5 +1,6 @@
 import { productKey } from './product.ts'
 
+import type { Amount } from './amounts.ts'
 import type { Product } from './product.ts'
 import type { BrandFound } from './registers.ts'
 import type { Substances } from './substances.ts'
@@ -37,15 +38,27 @@ const calm = (brand: string): string =>
     ? brand.replaceAll(/\p{L}{4,}/gu, (word) => `${word.slice(0, 1)}${word.slice(1).toLowerCase()}`)
     : brand
 
+/** Two ways to write the same contents, or two different ones. "Saxaglitpin" is only a mistake. */
+function areDifferent(one: Substances, other: Substances): boolean {
+  if (one.split(' + ').length !== other.split(' + ').length) return true
+  const [short, long] = [one, other]
+    .map((text) => new Set(text.split(/[ +]+/u).map((word) => word.slice(0, 4))))
+    .toSorted((a, b) => a.size - b.size)
+  return !short || !long || !short.isSubsetOf(long)
+}
+
 interface Entry {
   brand: string
   readonly sources: Set<string>
   readonly said: Set<string>
   readonly products: Map<string, Product>
+  /** What the entries contain, also those that fit no line of our list. */
+  readonly contents: Set<Substances>
+  readonly amounts: Amount[]
 }
 
 export interface Combined {
-  readonly brands: Omit<Brand, 'lines' | 'checked'>[]
+  readonly brands: (Omit<Brand, 'lines' | 'checked'> & { readonly amounts: readonly Amount[] })[]
   /** Left out, because the sources do not agree with each other or with themselves. */
   readonly unclear: Problem[]
   /** Names of controlled medicines in at least one source. Nobody may ask for them. */
@@ -63,40 +76,47 @@ export function combine(
 ): Combined {
   const found = new Map<string, Entry>()
   for (const [source, list] of Object.entries(sources)) {
-    for (const { brand, said, products } of list) {
-      const entry = found.get(simple(brand)) ?? {
+    for (const { brand, said, products, substances, amounts } of list) {
+      const entry: Entry = found.get(simple(brand)) ?? {
         brand,
         sources: new Set(),
         said: new Set(),
         products: new Map(),
+        contents: new Set(),
+        amounts: [],
       }
       entry.brand = nicer(entry.brand, brand)
       entry.sources.add(source)
       entry.said.add(`${source}: ${said}`)
+      if (substances) entry.contents.add(substances)
+      entry.amounts.push(...amounts)
       for (const product of products) entry.products.set(productKey(product), product)
       found.set(simple(brand), entry)
     }
   }
   const result: Combined = { brands: [], unclear: [], controlled: [] }
-  for (const [, { brand: written, sources: from, said, products }] of [...found].toSorted(
-    ([a], [b]) => (a < b ? -1 : 1),
-  )) {
+  for (const [, { brand: written, sources: from, said, products, contents, amounts }] of [
+    ...found,
+  ].toSorted(([a], [b]) => (a < b ? -1 : 1))) {
     const brand = calm(written)
-    const contents = [...products.values()]
-    if (
-      [...said, ...contents.map(({ substances }) => substances)].some((each) => isControlled(each))
-    ) {
+    if ([...said, ...contents].some((each) => isControlled(each))) {
       result.controlled.push(brand)
       continue
     }
-    const byWay = Map.groupBy(contents, ({ way }) => way)
-    for (const same of byWay.values()) {
+    const isUnclear = [...contents].some((one, index, all) =>
+      all.slice(index + 1).some((other) => areDifferent(one, other)),
+    )
+    if (isUnclear) {
+      if (products.size > 0) result.unclear.push({ brand, said: [...said] })
+      continue
+    }
+    for (const same of Map.groupBy(products.values(), ({ way }) => way).values()) {
       if (new Set(same.map(({ substances }) => substances)).size > 1) {
         result.unclear.push({ brand, said: [...said] })
         continue
       }
       for (const product of same) {
-        result.brands.push({ brand, ...product, sources: [...from].toSorted() })
+        result.brands.push({ brand, ...product, sources: [...from].toSorted(), amounts })
       }
     }
   }

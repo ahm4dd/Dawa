@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto'
 
+import { amountsOf, shareStrength } from './amounts.ts'
 import { kindOf } from './kind.ts'
 import { productKey, specialOf, wayOf } from './product.ts'
 import { substancesOfLine } from './substances.ts'
 
+import type { Amount } from './amounts.ts'
 import type { MedicineKind } from './kind.ts'
 import type { OfficialMedicine } from './official-list.ts'
 import type { Product } from './product.ts'
@@ -39,6 +41,21 @@ export function linesByProduct(
     lines.set(key, [...(lines.get(key) ?? []), medicine])
   }
   return lines
+}
+
+/**
+ * Whether the list has a strength of the brand. Otherwise the brand would lead only to a much
+ * stronger or weaker medicine: Xgeva has twice as much denosumab as Prolia, for another illness.
+ */
+export function haveSameStrength(
+  { way }: Product,
+  amounts: readonly Amount[],
+  lines: readonly OfficialMedicine[],
+): boolean {
+  const listed = lines.flatMap(({ name, strength }) => amountsOf(`${name} ${strength}`))
+  if (amounts.length === 0 || listed.length === 0) return true
+  // "100 mg in a vial" and "25 mg/ml" may be the same injection. A tablet and a syrup are not.
+  return shareStrength(amounts, listed) ?? way === 'injected'
 }
 
 /** Changes as soon as a brand would lead to another line, so that a person looks at it again. */

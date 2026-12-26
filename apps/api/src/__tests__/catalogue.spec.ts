@@ -105,6 +105,9 @@ describe('FR-CAT-010 names that people know', () => {
     ['Cozaar', /^losartan(?!.*thiazide)/u, 'Cozaar'],
     ['cozaar comp', /losartan.*thiazide|thiazide.*losartan/u, 'Cozaar Comp'],
     ['بانادول', /^paracetamol/u, undefined],
+    ['بنادول', /^paracetamol/u, undefined],
+    ['آبومورفين', /apomorphine/u, undefined],
+    ['lepit', /^atorvastatin/u, 'Lipitor'],
     ['كلوبيدوغريل', /^clopidogrel/u, undefined],
     ['دیێنۆجێست', /dienogest/u, undefined],
     ['فاموتيدين', /^famotidine/u, undefined],
@@ -139,19 +142,44 @@ describe('FR-CAT-010 names that people know', () => {
 })
 
 describe('INV-09 controlled and recalled medicines', () => {
-  it.each(['Xanax', 'lyrica 75', 'TRAMADOL 50 mg', 'solpadeine', 'tylex', 'codeine'])(
-    'answers %s with a clear no, and with nothing similar',
+  it.each([
+    'Xanax',
+    'lyrica 75',
+    'TRAMADOL 50 mg',
+    'solpadeine',
+    'tylex',
+    'codeine',
+    'Valium',
+    'paracetamol codeine',
+    '10mg diazepam',
+    'Tramadol/Paracetamol',
+    'cocodamol',
+    'tizanidine',
+    'مورفين',
+    'ترامادول',
+    'ديازيبام',
+    'بريغابالين',
+    'ليريكا',
+    'مۆرفین',
+  ])('answers %s with a clear no, and with nothing similar', async (text) => {
+    expect(await search(text)).toMatchObject({ isControlled: true, total: 0, medicines: [] })
+  })
+
+  it.each(['zanax', 'ativa', 'nebido', 'diazepm'])(
+    'shows nothing similar for %s, which is nearly controlled',
     async (text) => {
-      expect(await search(text)).toMatchObject({ isControlled: true, total: 0, medicines: [] })
+      expect(await search(text)).toMatchObject({ total: 0, medicines: [] })
     },
   )
 
   it('never says no to a medicine that can be asked for', async () => {
     expect(
       await rows(sql`
-      SELECT DISTINCT n.name FROM catalogue.product_name n
+      SELECT DISTINCT n.name, c.search_key FROM catalogue.product_name n
       JOIN catalogue.product p ON p.id = n.product_id AND NOT p.controlled
-      JOIN catalogue.controlled_name c ON starts_with(n.search_key || ' ', c.search_key || ' ')`),
+      JOIN catalogue.controlled_name c
+        ON position(' ' || c.search_key || ' ' IN ' ' || replace(n.search_key, '/', ' ') || ' ') > 0
+        OR replace(c.search_key, ' ', '') = replace(n.search_key, ' ', '')`),
     ).toEqual([])
   })
 

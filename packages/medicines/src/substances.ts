@@ -26,7 +26,7 @@ const SALTS = list(`
 const SIMPLE = list(`
   acetate acid aluminium aluminum ammonium barium bicarbonate bismuth carbonate chloride cobalt
   copper cupric dioxide ferric ferrous fluoride gold hydroxide iodide iron lithium manganese
-  nitrite oxide peroxide selenite silver strontium sulfide zinc`)
+  nitrite oxide peroxide selenite silver strontium sulfide trisodium zinc`)
 
 /**
  * Two ways to write the same substance: British or older names, and spellings of the agency. Only
@@ -59,6 +59,7 @@ const SAME: Readonly<Record<string, string>> = {
   emtricitabin: 'emtricitabine',
   ethinyloestradiol: 'ethinylestradiol',
   frusemide: 'furosemide',
+  fusidate: 'fusidic acid',
   gefetinib: 'gefitinib',
   hydrochlorthiazide: 'hydrochlorothiazide',
   hydrochlothiazide: 'hydrochlorothiazide',
@@ -105,12 +106,14 @@ const wordsOf = (text: string): string[] =>
     .map((word) => SAME[word] ?? word)
 
 const isKnownIn = (words: readonly string[], ...lists: ReadonlySet<string>[]): boolean =>
-  words.every((word) => /^\d+$/u.test(word) || lists.some((each) => each.has(word)))
+  words.every(
+    (word) => /^\d+(?:m?c?g|gm|ml|iu)?$/u.test(word) || lists.some((each) => each.has(word)),
+  )
 
 /** "(as sodium)" says nothing new. Undefined for anything that may be another substance. */
 function inBrackets(text: string, name = ''): string | undefined {
   if (/[+,;&]/u.test(text)) return undefined
-  const said = new Set([...wordsOf(name), 'as', 'or', 'eq', 'salt'])
+  const said = new Set([...wordsOf(name), 'as', 'a', 'or', 'eq', 'salt'])
   const words = wordsOf(text).filter((word) => !said.has(word))
   if (!isKnownIn(words, NEUTRAL, SALTS, COUNTS_IN_BRACKETS, AFTER_AMOUNT)) return undefined
   return [...new Set(words.filter((word) => COUNTS_IN_BRACKETS.has(word)))].join(' ')
@@ -147,6 +150,7 @@ const plain = (name: string): string =>
     .toLowerCase()
     .replaceAll('\\', '/')
     .replaceAll('ethinyl estradiol', 'ethinylestradiol')
+    .replaceAll('sacubitril valsartan', 'sacubitril + valsartan')
     // How it is made, and the other name of a vitamin: "Thiamine (Vitamin B1)".
     .replaceAll(/\(\s*(?:r-?\s?dna|vitamin [a-z]\d*)\s*\)/gu, ' ')
 
@@ -176,8 +180,7 @@ export function substancesOfLine(name: string, strength: string): Substances | u
     (word) =>
       /^\d+[a-z]{0,3}$/u.test(word) ||
       [NEUTRAL, SALTS, AFTER_AMOUNT].some((each) => each.has(word)) ||
-      word === 'as' ||
-      word === 'eq',
+      ['as', 'a', 'or', 'eq'].includes(word),
   )
   return isOnlyAmount ? substancesOf(name) : substancesOf(strength)
 }
@@ -198,7 +201,7 @@ function alternativesOf(part: string): string | undefined {
   const areSame = others.every((other) => {
     const words = wordsOf(other)
     return (
-      isKnownIn(words, NEUTRAL, SALTS, AFTER_AMOUNT, new Set(['di', 'as'])) ||
+      isKnownIn(words, NEUTRAL, SALTS, AFTER_AMOUNT, new Set(['di', 'as', 'a'])) ||
       substanceOf(other) === substance
     )
   })

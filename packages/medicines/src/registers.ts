@@ -1,9 +1,12 @@
+import { amountsOf } from './amounts.ts'
 import { brandOf } from './brand.ts'
 import { specialOf, wayOf } from './product.ts'
 import { allSubstances, substancesOf } from './substances.ts'
 
+import type { Amount } from './amounts.ts'
 import type { Product } from './product.ts'
 import type { Purchase } from './purchase-table.ts'
+import type { Substances } from './substances.ts'
 
 /** A brand, as one source has it. */
 export interface BrandFound {
@@ -12,6 +15,10 @@ export interface BrandFound {
   readonly said: string
   /** Empty if anything about it is not understood. */
   readonly products: readonly Product[]
+  /** What it contains, also if it fits no line of our list. */
+  readonly substances?: Substances | undefined
+  /** The strengths that the source names. */
+  readonly amounts: readonly Amount[]
 }
 
 const ENTITIES: Readonly<Record<string, string>> = {
@@ -37,12 +44,12 @@ export function brandsInIreland(xml: string): BrandFound[] {
       const brand = brandOf(name, names)
       if (!brand) return []
       const substances = allSubstances(names)
-      const special = specialOf(`${name} ${all(product, 'DosageForm').join(' ')}`)
+      const special = specialOf([name, ...names, ...all(product, 'DosageForm')].join(' '))
       const ways = new Set(all(product, 'RoutesOfAdministration').map((route) => wayOf(route)))
       const products = [...ways].flatMap((way) =>
         substances && way ? [{ substances, way, special }] : [],
       )
-      return [{ brand, said: names.join(' + '), products }]
+      return [{ brand, said: names.join(' + '), products, substances, amounts: amountsOf(name) }]
     })
 }
 
@@ -60,6 +67,6 @@ export function brandsInIraq(
     const products = (official.get(code) ?? []).filter(
       (product) => product.substances === substances && product.special === special,
     )
-    return [{ brand, said: generic, products }]
+    return [{ brand, said: generic, products, substances, amounts: amountsOf(generic) }]
   })
 }

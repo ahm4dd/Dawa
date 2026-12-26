@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { rank, searchKey, simplify } from './search.js'
+import { controlledIn, rank, searchKey, simplify } from './search.js'
 
 import type { Searchable } from './search.js'
 
@@ -93,6 +93,39 @@ describe('FR-CAT-010 search', () => {
 
   it('writes one key for the index', () => {
     expect(searchKey(medicine('Metformin', [], []))).toBe('metformin 500mg film coated tablet')
+  })
+})
+
+describe('INV-09 names of controlled medicines', () => {
+  const names = [
+    'tramadol',
+    'co codamol',
+    'xanax',
+    'diazepam',
+    'codeine',
+    'epitiostanol',
+    'مورفین',
+  ].map((name) => simplify(name))
+
+  it.each([
+    ['TRAMADOL', 'named'],
+    ['tab tramadol 50mg', 'named'],
+    ['10mg diazepam', 'named'],
+    ['Tramadol/Paracetamol', 'named'],
+    ['paracetamol codeine', 'named'],
+    ['cocodamol', 'named'],
+    ['مورفين', 'named'],
+    ['zanax', 'nearly named'],
+    ['tramadl', 'nearly named'],
+    ['tramad', 'nearly named'],
+    ['apomorphine', undefined],
+    ['آبومورفين', undefined],
+    ['trama', 'nearly named'],
+    ['xan', undefined],
+    ['lepit', undefined],
+    ['metformin', undefined],
+  ])('%s: %s', (text, expected) => {
+    expect(controlledIn(names, text)).toBe(expected)
   })
 })
 

@@ -249,9 +249,9 @@ export const messages = {
     ar: 'لم يُعثر عليه. الأسماء المتشابهة في الكتابة هي غالبًا أدوية أخرى:',
   },
   'find.controlled': {
-    en: 'This medicine cannot be asked for here, because the law controls it. Please ask your doctor or a pharmacist directly.',
-    ckb: 'لێرەدا ناتوانرێت داوای ئەم دەرمانە بکرێت، چونکە یاسا کۆنترۆڵی دەکات. تکایە ڕاستەوخۆ لە پزیشکەکەت یان دەرمانسازێک بپرسە.',
-    ar: 'لا يمكن طلب هذا الدواء هنا، لأنه خاضع للرقابة القانونية. يُرجى سؤال طبيبك أو صيدلي مباشرة.',
+    en: 'This medicine cannot be asked for here. Please ask your doctor or a pharmacist directly.',
+    ckb: 'لێرەدا ناتوانرێت داوای ئەم دەرمانە بکرێت. تکایە ڕاستەوخۆ لە پزیشکەکەت یان دەرمانسازێک بپرسە.',
+    ar: 'لا يمكن طلب هذا الدواء هنا. يُرجى سؤال طبيبك أو صيدلي مباشرة.',
   },
   'find.brand': {
     en: 'This is a brand name. You ask for the medicine in it, of any brand.',

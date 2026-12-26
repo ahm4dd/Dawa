@@ -29,11 +29,11 @@ The national master list (ADR-0024) has almost only scientific names. Of 17 well
 
 `pnpm medicines:names` reads the sources slowly, connects the names and writes files in `packages/medicines/data`. A person reads the changes before a commit.
 
-**When a brand is connected.** All three must be the same for the brand and for a line of the national list: all ingredients, the way of taking it, and the kind of release (ordinary, slow, liposomal, mixed insulin). A name that is not understood completely is not connected. A line from KIMADIA counts only if its code and its scientific name say the same. If two sources, or two entries of one source, disagree about a brand, it is left out.
+**When a brand is connected.** All of these must be the same for the brand and for a line of the national list: all ingredients, the way of taking it, the kind (ordinary, slow, liposomal, plaster, lozenge, mixed insulin and others), and at least one strength. Without the last rule, Xgeva would lead only to the denosumab of Prolia, half as strong and for another illness. For injections, a strength per vial and one per ml cannot be compared, so those are connected. A name that is not understood completely is not connected. A line from KIMADIA counts only if its code and its scientific name say the same. If two entries for a brand contain different ingredients, also when one of them fits no line of our list, the brand is left out. `left-out.txt` holds brands that a person has taken out: Sudafed would lead only to a nose spray.
 
-**Where small differences matter,** the search uses a brand only after a pharmacist has confirmed it: insulins, medicines with a narrow range such as warfarin and levothyroxine (DR-06b), and the open cases of TBD-09. They are in `careful.txt`.
+**Where small differences matter,** the search uses a brand only after a pharmacist has confirmed it: insulins, medicines with a narrow range such as warfarin and levothyroxine (DR-06b), methotrexate, which is taken once a week, and the open cases of TBD-09. They are in `careful.txt`.
 
-**Controlled medicines.** The names of controlled substances and of brands with one are stored apart, in `catalogue.controlled_name`. Who types one gets a clear "cannot be asked for here" and no similar name, because a similar name would be another medicine.
+**Controlled medicines.** The names of controlled substances, also in Arabic and Kurdish, and of brands with one are stored apart, in `catalogue.controlled_name`. Who types such a name, alone or among other words, gets "cannot be asked for here" and no similar name, because a similar name would be another medicine: the Arabic word for morphine is a part of the one for apomorphine. If the text is only nearly such a name ("zanax"), nothing similar is shown. `controlled-by-hand.tsv` adds 36 names that both registers miss, among them Valium, Tramal and Captagon. They come from general knowledge, not from a register; they can only block too much.
 
 **Confirmation by a pharmacist.** The last column of `brands.tsv` and `names.tsv` holds the date, the role and the initials. A brand also keeps a fingerprint of its lines in the national list. If those change, the confirmation no longer counts. Names without confirmation are loaded only where the pharmacies are invented too. This also applies to the 41 spellings of the authors.
 
@@ -41,9 +41,11 @@ The national master list (ADR-0024) has almost only scientific names. Of 17 well
 
 ### Consequences
 
-- Good: 1,419 brands lead to 1,319 of the 3,872 medicines that can be asked for, and 2,301 of them have another name to be found by.
-- Good: with 20,000 medicines, 95% of all searches took less than 240 ms on a laptop with PostgreSQL (limit: 300 ms); most took 10 to 40 ms.
+- Good: 1,277 brands lead to 1,267 of the 3,872 medicines that can be asked for, and 2,324 of them have another name to be found by.
+- Good: with 20,000 medicines, 95% of all searches took less than 210 ms on a laptop with PostgreSQL (limit: 300 ms); most took 10 to 40 ms.
 - Bad: well-known brands are still missing, among them Adol, Amoxil, Concor, Voltaren, Zantac and Zyrtec, because no source that we may use has them in a form that matches. Typed names (ADR-0026) and the administrator fill this gap.
+- Bad: a brand leads to every strength of its medicine in the national list, also to those it is not sold in. The patient chooses the strength, and the pharmacist checks it.
+- Bad: some brands show only one of their forms, for example Imigran only the nose spray, because the others are missing in a source or were not understood.
 - Bad: only 44 Kurdish names were found. Kurdish needs people.
 - Bad: before a pharmacist has read the names, the pilot has none of them.
 - Bad: KIMADIA states no terms of use. The tables are public notices, read slowly and with their source named. If the company objects, its lines are removed.
@@ -53,6 +55,6 @@ The national master list (ADR-0024) has almost only scientific names. Of 17 well
 ## Confirmation
 
 - A fixed list of real searches in three scripts must find the right medicine first.
-- Tests hold every case that went wrong while this was built: mixed and fast insulin, slow release, combinations, brands with an incomplete entry, simple salts.
+- Tests hold every case that went wrong while this was built: mixed and fast insulin, slow release, combinations, brands with an incomplete entry, simple salts, other strengths.
 - No controlled medicine has a brand in the search, and no allowed medicine is refused as controlled.
 - Without confirmation by a pharmacist, a test finds no brand in production settings.

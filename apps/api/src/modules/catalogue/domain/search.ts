@@ -8,6 +8,11 @@ const SAME_LETTERS: Readonly<Record<string, string>> = {
   ى: 'ی',
   ێ: 'ی',
   ك: 'ک',
+  // Arabic writes Panadol as بانادول and Kurdish as پانادۆڵ.
+  گ: 'ک',
+  پ: 'ب',
+  چ: 'ج',
+  ژ: 'ز',
   ة: 'ه',
   ە: 'ه',
   ؤ: 'و',
@@ -49,8 +54,37 @@ export const LONG = 5
 function distance(words: readonly string[], typed: string): number | undefined {
   if (words.some((word) => word.startsWith(typed))) return 0
   if (typed.length > 2 && words.some((word) => word.includes(typed))) return 1
-  if (typed.length >= LONG && words.some((word) => nearlyStartsWith(word, typed))) return 2
-  return undefined
+  if (typed.length < LONG) return undefined
+  const near = words.filter((word) => nearlyStartsWith(word, typed))
+  if (near.length === 0) return undefined
+  // People rarely get the first letter wrong.
+  return near.some((word) => word[0] === typed[0]) ? 2 : 2.5
+}
+
+/**
+ * Whether a text names a controlled medicine: with its whole name, anywhere in the text, or only
+ * nearly. `names` and `text` are simplified in the same way.
+ */
+export function controlledIn(
+  names: readonly string[],
+  text: string,
+): 'named' | 'nearly named' | undefined {
+  const typed = wordsOf(text.replaceAll('/', ' '))
+  const inWords = ` ${typed.join(' ')} `
+  const together = typed.join('')
+  if (names.some((name) => inWords.includes(` ${name} `) || name.replaceAll(' ', '') === together))
+    return 'named'
+  const long = [...typed, together].filter((word) => word.length >= LONG)
+  const isNear = names.some((name) => {
+    const whole = name.replaceAll(' ', '')
+    return long.some((word) =>
+      Math.abs(whole.length - word.length) <= 1
+        ? nearlyStartsWith(whole, word) || nearlyStartsWith(word, whole)
+        : // An unfinished word. People rarely get the first letter wrong.
+          whole[0] === word[0] && nearlyStartsWith(whole, word),
+    )
+  })
+  return isNear ? 'nearly named' : undefined
 }
 
 export interface Searchable {

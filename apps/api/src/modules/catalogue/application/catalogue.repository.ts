@@ -35,8 +35,8 @@ export interface CataloguePage {
 }
 
 export abstract class CatalogueRepository {
-  /** Whether what was typed is or begins with the name of a controlled medicine. */
-  abstract isControlled(text: string): Promise<boolean>
+  /** The names of all controlled medicines, simplified as in the search. */
+  abstract controlledNames(): Promise<string[]>
   /** The first medicines in the order of their names, for a list before anything is typed. */
   abstract beginning(most: number, form?: Form): Promise<CataloguePage>
   /**

@@ -14,8 +14,12 @@ import type {
 } from '@/modules/catalogue/application/catalogue.repository.js'
 import type { SQL } from 'drizzle-orm'
 
-/** Low enough for one mistake in a word of five letters. Whatever is too far off is ranked out. */
-const LEAST_SIMILARITY = '0.3'
+/**
+ * Low enough for one mistake: "lepit" for Lipitor needs the lower one. Whatever is too far off is
+ * ranked out.
+ */
+const leastSimilarity = (words: readonly string[]): string =>
+  words.some(({ length }) => length === LONG) ? '0.2' : '0.3'
 
 type OtherNames = Pick<CatalogueMedicine, 'spellings' | 'brands'>
 const NO_NAMES: OtherNames = { spellings: [], brands: [] }
@@ -53,13 +57,9 @@ const inOrder = [asc(product.name), asc(product.strength), asc(product.id)]
 export class DrizzleCatalogueRepository implements CatalogueRepository {
   constructor(private readonly database: Database) {}
 
-  async isControlled(text: string): Promise<boolean> {
-    const rows = await this.database.current
-      .select({ searchKey: controlledName.searchKey })
-      .from(controlledName)
-      .where(sql`starts_with(${`${text} `}, ${controlledName.searchKey} || ' ')`)
-      .limit(1)
-    return rows.length > 0
+  async controlledNames(): Promise<string[]> {
+    const rows = await this.database.current.select().from(controlledName)
+    return rows.map(({ searchKey }) => searchKey)
   }
 
   async beginning(most: number, form?: Form): Promise<CataloguePage> {
@@ -82,7 +82,7 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
       const database = this.database.current
       if (isSimilarEnough) {
         await database.execute(
-          sql`SELECT set_config('pg_trgm.word_similarity_threshold', ${LEAST_SIMILARITY}, true)`,
+          sql`SELECT set_config('pg_trgm.word_similarity_threshold', ${leastSimilarity(words)}, true)`,
         )
       }
       const rows = await database

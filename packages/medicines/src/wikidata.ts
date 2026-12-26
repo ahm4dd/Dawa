@@ -10,8 +10,12 @@ interface Answer {
   }
 }
 
+/** Labels that are plainly wrong. Q7168154 (perampanel) was called "the products". */
+const WRONG = new Set(['المنتجات'])
+
 /** Only letters of the script, so that a wrong label such as "HIV-1" is left out. */
-const isWord = (name: string): boolean => /^[\p{Script=Arabic}\p{M}\u200C\s-]{3,60}$/u.test(name)
+const isWord = (name: string): boolean =>
+  !WRONG.has(name.trim()) && /^[\p{Script=Arabic}\p{M}\u200C\s-]{3,60}$/u.test(name)
 
 /** Arabic and Kurdish names of single substances, from two answers of the Wikidata query. */
 export function readNames(arabic: string, kurdish: string): SubstanceName[] {

@@ -61,6 +61,7 @@ azacitidine		أزاسيتيدين	Q416451
 azathioprine		آزاثيوبرين	Q18939	
 azelaic acid		حمض الأزيلايك	Q413504	
 azelastine		أزيلاستين	Q419820	
+azithromycin		أزيثرومايسين	Q165399	
 basiliximab		باسيليكسيماب	Q418702	
 beclometasone dipropionate		ديبروبيونات البكلوميتازون	Q421475	
 bedaquiline		بيداكويلين	Q1257318	
@@ -127,7 +128,9 @@ cefalexin		سيفالكسين	Q411417
 cefazolin		سيفازولين	Q415739	
 cefdinir		سيفدينير	Q1453445	
 cefixime		سيفيكزيم	Q163901	
+cefotaxime		سيفوتاكسيم	Q417968	
 cefpodoxime		سيفبودوكسيم	Q415173	
+ceftriaxone		سيفترياكسون	Q421713	
 cefuroxime		سيفيوروكزيم	Q413728	
 celecoxib		سيليكوكسيب	Q408801	
 cetirizine		سيتريزين	Q423075	
@@ -155,6 +158,7 @@ cimetidine		سيميتيدين	Q409492
 cinacalcet		سيناكالست	Q193978	
 cinnarizine		سيناريزين	Q775073	
 ciprofloxacin		سيبروفلوكساسين	Q256602	
+cisplatin		سيسبلاتين	Q412415	
 citicoline		سيتيكولين	Q28529682	
 citric acid		حمض الليمون	Q159683	
 cladribine		كلادريبين	Q414030	
@@ -316,6 +320,7 @@ fluoxymesterone		فليوكسي ميسترون	Q410663
 fluphenazine		فلوفينازين	Q58376	
 flurbiprofen		فلوربيبروفين	Q419890	
 flutamide		فلوتاميد	Q418669	
+fluticasone		فلوتيكازون	Q1002165	
 fluvastatin		فلوفاستاتين	Q417942	
 fluvoxamine		فلوفوكسامين	Q409236	
 folic acid		حمض الفوليك	Q127060	
@@ -503,6 +508,7 @@ nizatidine		نيزاتيدين	Q1188290
 norepinephrine	نۆر ئیپنفیرین	نورإبينفرين	Q186242	
 norethisterone		نوريثيستيرون	Q421352	
 norfloxacin		نورفلوكساسين	Q417897	
+nusinersen		نوزينيرسين	Q25105466	
 nystatin		نيستاتين	Q251005	
 ocrelizumab		أوكرليزوماب	Q2013780	
 octreotide		أوكتريوتيد	Q419935	
@@ -537,10 +543,10 @@ pazopanib		بازوبينيب	Q7157043
 pembrolizumab		بمبروليزوماب	Q13896859	
 pemetrexed		بيميتريكسيد	Q415220	
 pentazocine		بنتازوسين	Q415793	
-perampanel		المنتجات	Q868658	
 perindopril		بيريندوبريل	Q277785	
 permanganate		بيرمنغنات البوتاسيوم	Q190865	
 permethrin		بيرمثرين	Q411635	
+pertuzumab		بيرتوزاماب	Q1998021	
 pethidine		بيثيدين	Q55434	
 phenazopyridine		فينازوبيريدين	Q3114549	
 pheniramine		فينيرامين	Q656259	
@@ -621,6 +627,7 @@ rifaximin		ريفاكسيمين	Q416073
 risperidone		ريسبيريدون	Q412443	
 ritonavir		ريتونافير	Q422618	
 rivaroxaban		ريفاروكسابان	Q420262	
+rizatriptan		ريزاتريبتان	Q212171	
 rocuronium		روكورونيوم بروميد	Q185331	
 romiplostim		روميبلوستيم	Q1235195	
 rosuvastatin		رسيوفاستاتين	Q415159	
@@ -655,6 +662,7 @@ streptomycin	سترێپتۆمایسین	ستربتوميسين	Q192717
 sucralfate		سوكرالفات	Q420394	
 sufentanil		سوفينتانيل	Q417915	
 sugammadex		السجامادكس	Q420857	
+sulbactam		سولباكتام	Q423393	
 sulfacetamide		سلفاسيتاميد	Q2022983	
 sulfasalazine		سلفاسالازين	Q420035	
 sulindac		سولينداك	Q963093	
@@ -689,6 +697,7 @@ ticarcillin		تيكارسيلين	Q2601832
 tigecycline		تيغيسيكلين	Q420595	
 tinidazole		تاينيدازول	Q1321320	
 tioconazole		تيوكونازول	Q260326	
+tirofiban		تيروفيبان	Q415366	
 tirzepatide		تيرزيباتيد	Q108324770	
 tizanidine		تيزانيدين	Q423538	
 tobramycin		توبراميسين	Q1758380	
@@ -702,6 +711,7 @@ topotecan		توبوتيكان	Q419953
 torasemide		توراسيميد	Q419948	
 tramadol		ترامادول	Q407592	
 tranexamic acid		حمض الترانيكساميك	Q418666	
+trastuzumab		تراستوزوماب	Q412616	
 travoprost		ترافوبروست	Q2193376	
 trazodone		ترازودون	Q411457	
 treosulfan		تريوسلفان	Q7838652	
@@ -716,7 +726,6 @@ trimethoprim		تريميثوبريم	Q422665
 trimipramine		تريميبرامين	Q423498	
 trioxsalen		تري أوكسالين	Q854263	
 triprolidine		تريبروليدين	Q417654	
-trisodium		فوسفات ثلاثي الصوديوم	Q409501	
 tropicamide		تروبيكاميد	Q29310	
 typhoid vaccine		لقاح التيفوئيد	Q7861081	
 ulipristal acetate		أسيتات الوليبرستال	Q975059	

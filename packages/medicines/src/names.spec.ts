@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { amountsOf } from './amounts.ts'
 import { brandOf } from './brand.ts'
+import { haveSameStrength } from './leads-to.ts'
 import { brandsFromFile, brandsToFile, combine, keepChecks } from './names.ts'
 import { readTable } from './purchase-table.ts'
 import { brandsInIraq, brandsInIreland } from './registers.ts'
@@ -33,6 +35,8 @@ const found = (brand: string, ...products: ReturnType<typeof product>[]): BrandF
   brand,
   said: products.map(({ substances }) => substances).join(' + '),
   products,
+  substances: products[0]?.substances,
+  amounts: [],
 })
 const never = (): boolean => false
 const isCodeine = (said: string): boolean => said.includes('codeine')
@@ -67,6 +71,18 @@ describe('putting the sources together', () => {
     expect(brands).toEqual([])
   })
 
+  it('H-01 leaves out a brand if another entry says something else, even if we have no line for it', () => {
+    const other: BrandFound = { ...found('Furafen'), substances: 'diclofenac' }
+    const { brands, unclear } = combine(
+      { Iraq: [found('Furafen', product('folic acid')), other] },
+      never,
+    )
+    expect([brands, unclear.map(({ brand }) => brand)]).toEqual([[], ['Furafen']])
+    const typo: BrandFound = { ...found('Onglyza'), substances: 'saxaglitpin' }
+    const same = combine({ Ireland: [typo, found('Onglyza', product('saxagliptin'))] }, never)
+    expect(same.brands).toHaveLength(1)
+  })
+
   it('keeps the ways of taking it apart', () => {
     const { brands } = combine(
       {
@@ -81,7 +97,7 @@ describe('putting the sources together', () => {
   })
 
   it('INV-09 names a controlled brand, also if its line was not understood', () => {
-    const lost: BrandFound = { brand: 'Tylex', said: 'codeine (something odd', products: [] }
+    const lost: BrandFound = { ...found('Tylex'), said: 'codeine (something odd' }
     const { brands, controlled } = combine(
       { Iraq: [lost], Ireland: [found('Tylex', product('paracetamol'))] },
       isCodeine,
@@ -128,6 +144,28 @@ const page = (rows: string[][], merged: boolean): Page => ({
   level: [...rows.keys(), rows.length].flatMap((row) =>
     merged && row === 2 ? [{ at: 40, from: 0, to: 200 }] : [{ at: row * 20, from: 0, to: 300 }],
   ),
+})
+
+const lineOf = (strength: string) => ({ code: '1', name: 'X', strength, route: '', form: '' })
+
+const fits = (brand: string, strength: string, way = 'swallowed'): boolean =>
+  haveSameStrength(product('x', way), amountsOf(brand), [lineOf(strength)])
+
+describe('H-01 strengths', () => {
+  it.each([
+    ['Xgeva 120 mg', 'Denosumab 60mg', 'injected', false],
+    ['Prolia 60 mg', 'Denosumab 60mg', 'injected', true],
+    ['Angusta 25 microgram', '200mcg', 'swallowed', false],
+    ['Calpol 120 mg/5 ml', 'Paracetamol 120mg or 125mg /5ml', 'swallowed', true],
+    ['Solaraze 3% w/w', '1%', 'skin', false],
+    ['Avastin 25 mg/ml', 'Bevacizumab 100mg', 'injected', true],
+    ['Daktarin 20 mg/g', '250mg', 'swallowed', false],
+    ['Fluorouracil 1,000 mg', '1g', 'injected', true],
+    ['Humalog 100 units/ml', String.raw`100IU\ml`, 'injected', true],
+    ['No strength', '5mg', 'swallowed', true],
+  ])('%s and %s, %s: %s', (brand, strength, way, expected) => {
+    expect(fits(brand, strength, way)).toBe(expected)
+  })
 })
 
 describe('reading the sources', () => {

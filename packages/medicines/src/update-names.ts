@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
 import { controlledCheck } from './controlled.ts'
-import { linesByProduct, productOf, sumOf } from './leads-to.ts'
+import { haveSameStrength, linesByProduct, productOf, sumOf } from './leads-to.ts'
 import {
   brandsFromFile,
   brandsToFile,
@@ -139,9 +139,16 @@ const all = combine(
   { Iraq: brandsInIraq(purchases, byCode), Ireland: brandsInIreland(irish) },
   (said) => blocked.has(said) || isListed({ code: '', name: said, strength: '' }),
 )
-const brands = all.brands.flatMap((brand) => {
+const leftOut = new Set((await readFile(data('left-out.txt'), 'utf8')).trimEnd().split('\n'))
+const others: string[] = []
+const brands = all.brands.flatMap(({ amounts, ...brand }) => {
   const found = lines.get(productKey(brand))
-  return found ? [{ ...brand, lines: sumOf(found), checked: '' }] : []
+  if (!found || leftOut.has(brand.brand)) return []
+  if (!haveSameStrength(brand, amounts, found)) {
+    others.push(`${brand.brand}: ${brand.substances}, ${brand.way}`)
+    return []
+  }
+  return [{ ...brand, lines: sumOf(found), checked: '' }]
 })
 
 const single = new Set([...lines.keys()].flatMap((key) => key.split('\t')[0]?.split(' + ')))
@@ -202,7 +209,9 @@ const added = difference(newBrands, oldBrands)
 const removed = difference(oldBrands, newBrands)
 show('+', added)
 show('-', removed)
+for (const brand of others) say(`x ${brand}: no line with one of its strengths`)
 for (const { brand, said } of all.unclear) say(`? ${brand}: ${said.join(', ')}`)
 say(`${newBrands.length} brands: ${added.length} new, ${removed.length} gone`)
 say(`${all.controlled.length} names of controlled medicines, ${all.unclear.length} unclear brands`)
+say(`${others.length} brands with other strengths`)
 say(`${names.length} substances with Arabic or Kurdish names`)

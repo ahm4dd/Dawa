@@ -3,6 +3,7 @@ import { kindOf } from './kind.ts'
 import { linesByProduct, productOf, sumOf } from './leads-to.ts'
 import { isUsable } from './official-list.ts'
 import { productKey } from './product.ts'
+import { substancesOfLine } from './substances.ts'
 
 import type { MedicineKind } from './kind.ts'
 import type { Brand, SubstanceName } from './names.ts'
@@ -133,4 +134,30 @@ function knownNames(
     }
     return [...new Map(found.map((name) => [`${name.language} ${name.name}`, name])).values()]
   }
+}
+
+/**
+ * The substances of the medicines that are blocked, in all languages. A substance that another
+ * medicine contains without being blocked is not among them.
+ */
+export function namesOfControlled(
+  catalogue: readonly CatalogueEntry[],
+  substances: readonly SubstanceName[],
+  isControlled: (medicine: Pick<OfficialMedicine, 'code' | 'name' | 'strength'>) => boolean,
+): string[] {
+  const contents = (entries: readonly CatalogueEntry[]): string[][] =>
+    entries.flatMap((entry) => {
+      const said = substancesOfLine(entry.name, entry.strength)
+      return said ? [said.split(' + ')] : []
+    })
+  const free = new Set(contents(catalogue.filter(({ controlled }) => !controlled)).flat())
+  const alone = contents(catalogue.filter(({ controlled }) => controlled))
+    .filter(({ length }) => length === 1)
+    .flat()
+  const blocked = new Set(alone.filter((substance) => !free.has(substance)))
+  const other = substances.filter(
+    ({ substance }) =>
+      blocked.has(substance) || isControlled({ code: '', name: substance, strength: '' }),
+  )
+  return [...blocked, ...other.flatMap(({ ar, ckb }) => [...ar, ...ckb])]
 }

@@ -27,6 +27,12 @@ const SPECIAL: readonly (readonly [RegExp, string])[] = [
     /prolonged|modified|extended|sustained|controlled|slow|depot|microspher|\b(?:retard|chrono|consta|lar|oros|xr|sr|xl|la|mr|cr|er|pr)\b/iu,
     'slow',
   ],
+  // The same substance, but in another strength or for another place.
+  [/lozenge/iu, 'lozenge'],
+  [/plaster/iu, 'plaster'],
+  [/\bnail|lacquer/iu, 'nail'],
+  [/oral gel/iu, 'oral gel'],
+  [/albumin.bound|dispersion for inf/iu, 'with albumin'],
   // Insulin lispro works for hours, its mixture with protamine for a day. Registers call both
   // "insulin lispro", so only the name and the form tell.
   [

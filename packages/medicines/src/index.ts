@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 
-import { buildCatalogue } from './catalogue.ts'
+import { buildCatalogue, namesOfControlled } from './catalogue.ts'
+import { controlledCheck } from './controlled.ts'
 import { brandsFromFile, namesFromFile } from './names.ts'
 import { fromFile } from './official-list.ts'
 
@@ -35,10 +36,19 @@ export const readCatalogue = (): CatalogueEntry[] =>
     careful: linesOf('careful.txt'),
   })
 
-/** Names of controlled substances and of brands that contain one (INV-09). */
+/** All names by which people may ask for a medicine that nobody can ask for here (INV-09). */
 export const readControlledNames = (): string[] => [
   ...linesOf('controlled.txt'),
   ...linesOf('controlled-brands.txt'),
+  // The registers of two countries miss some that everybody knows, such as Valium.
+  ...linesOf('controlled-by-hand.tsv')
+    .slice(1)
+    .map((line) => line.split('\t')[0] ?? ''),
+  ...namesOfControlled(
+    readCatalogue(),
+    namesFromFile(read('names.tsv')),
+    controlledCheck(linesOf('controlled.txt')),
+  ),
 ]
 
 /** Where the list comes from and when it was read. */
