@@ -41,24 +41,43 @@ export async function post<T>(
 
 /** The internet of a phone is often back after a moment. */
 const TRY_AGAIN_MS = [400, 1200]
+/** After that the person has seen what really happened, so the same words are a new wish. */
+const SAME_WISH_MS = 60_000
+/** A guard says this before it looks at the command, so an earlier try may still have been done. */
+const SAID_BY_GUARDS = new Set(['too-many-tries', 'signed-out', 'forbidden'])
 /** Commands without an answer. Perhaps the server has done them, and only the answer was lost. */
-const unanswered = new Map<string, string>()
+const unanswered = new Map<string, { readonly key: string; readonly sentAt: number }>()
+
+function keyOf(wish: string): { readonly key: string; readonly isRepeat: boolean } {
+  const before = unanswered.get(wish)
+  const isRepeat = before !== undefined && Date.now() - before.sentAt < SAME_WISH_MS
+  return { key: isRepeat ? before.key : randomId(), isRepeat }
+}
 
 /**
  * Changes something, and exactly once: the server knows a repeat by its key. So it is safe to send
- * it again, by itself or when the person touches the button again (NFR-REL-03).
+ * it again, by itself or when the person soon touches the button again (NFR-REL-03).
  */
 export async function command<T>(path: string, shape: ZodType<T>, body: unknown = {}): Promise<T> {
   const wish = `${path} ${JSON.stringify(body)}`
-  const key = unanswered.get(wish) ?? randomId()
-  unanswered.set(wish, key)
+  const { key, isRepeat } = keyOf(wish)
+  let wasLost = isRepeat
+  unanswered.set(wish, { key, sentAt: Date.now() })
   for (let attempt = 0; ; attempt += 1) {
     try {
       const answer = await post(path, shape, body, { [KEY_HEADER]: key })
-      unanswered.delete(wish)
+      // Whatever was lost before this lies in the past: pause, resume, pause are three wishes.
+      unanswered.clear()
       return answer
     } catch (error) {
-      if (error instanceof ApiError && error.isFinal) unanswered.delete(wish)
+      const code = error instanceof ApiError && error.isFinal ? error.code : undefined
+      const isAnswered = code !== undefined && !(wasLost && SAID_BY_GUARDS.has(code))
+      // The same words may have been sent again in the meantime, with a key of their own.
+      if ((unanswered.get(wish)?.key ?? key) === key) {
+        if (isAnswered) unanswered.delete(wish)
+        else unanswered.set(wish, { key, sentAt: Date.now() })
+      }
+      wasLost ||= code === undefined
       const wait = TRY_AGAIN_MS[attempt]
       const isLost = error instanceof ApiError && error.code === 'offline'
       if (!isLost || wait === undefined) throw error

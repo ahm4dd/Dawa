@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
 import { sql } from 'drizzle-orm'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Repeats } from '@/app/commands/repeats.js'
+import { RequestService } from '@/modules/discovery/index.js'
 
 import { Patient, refusal, sampleData } from './people.js'
 import { routesOf } from './routes.js'
@@ -159,6 +160,31 @@ describe('NFR-REL-03 a command that arrives twice', () => {
         code: 'request-invalid',
       })
     }
+  })
+
+  it('is done once also if the database has to begin again', async () => {
+    const requests = server.app.get(RequestService, { strict: false })
+    const written = async (): Promise<number[]> => {
+      const before = [await audits(), await keys()]
+      const requestId = await new Patient(server).ask(medicine)
+      expect(requestId).toBeTruthy()
+      return [(await audits()) - (before[0] ?? 0), (await keys()) - (before[1] ?? 0)]
+    }
+    const usual = await written()
+    let tries = 0
+    const real = requests.ask.bind(requests)
+    const spy = vi.spyOn(requests, 'ask').mockImplementation(async (...asked) => {
+      const id = await real(...asked)
+      tries += 1
+      // As if two people had waited for each other, after everything was written.
+      if (tries === 1) throw Object.assign(new Error('Deadlock'), { code: '40P01' })
+      return id
+    })
+    const again = await written()
+    spy.mockRestore()
+    expect(tries).toBe(2)
+    expect(again).toEqual(usual)
+    expect(again[1]).toBe(1)
   })
 
   it('is forgotten after a day', async () => {
