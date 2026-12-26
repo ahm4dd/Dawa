@@ -11,6 +11,7 @@
 | [SRS.md](SRS.md) | Software Requirements Specification (`SRS-DAWA` v0.4.2) |
 | [SAD.md](SAD.md) | Software Architecture Document (`SAD-DAWA` v0.3.2): drivers, views, stack, data, security, privacy, observability, quality analysis, evaluation |
 | [adr/](adr/README.md) | Architecture Decision Records (ADR-0001…0023) |
+| [standards/design.md](standards/design.md) | How the screens look and move, and why |
 | [standards/contributing.md](standards/contributing.md) | How we work: issues, branches, commits, reviews, checks |
 | [REVIEW.md](REVIEW.md) | Source-verification review of the v2 literature matrix (historical record) |
 | [references.bib](references.bib) / [references.ris](references.ris) | Bibliography for all chapters (BibTeX master; RIS export for EndNote) |

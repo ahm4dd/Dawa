@@ -1,21 +1,16 @@
 import { demoAddresses, done } from '@dawa/contracts'
-import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  Group,
-  NativeSelect,
-  SimpleGrid,
-  Stack,
-  Text,
-} from '@mantine/core'
+import { Button } from '@mantine/core'
+import { useElementSize } from '@mantine/hooks'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { ChoiceMenu } from '@/components/choice-menu'
 import { ErrorNotice } from '@/components/error-notice'
+import { Frame } from '@/components/frame'
+import { Notice } from '@/components/notice'
 import { Page } from '@/components/page'
 import { Section } from '@/components/section'
+import { LanguageMenu } from '@/components/settings'
 import { get, post } from '@/lib/api'
 import { useTexts } from '@/lib/i18n'
 import { useLive } from '@/lib/use-live'
@@ -24,6 +19,9 @@ import { usePharmacies } from '@/lib/use-pharmacies'
 import { QrCode } from './qr-code'
 
 import type { ReactNode } from 'react'
+
+/** A common phone, in pixels. */
+const PHONE = { width: 390, height: 780 }
 
 /** For the laptop: every screen side by side, and a code that opens each one on a phone. */
 export function DemoPage(): ReactNode {
@@ -39,30 +37,52 @@ export function DemoPage(): ReactNode {
     })),
   ]
   return (
-    <Page title={t('demo.title')} connected={connected} wide>
-      <Group>
-        <Button variant="default" loading={reset.isPending} onClick={() => reset.mutate()}>
-          {t('demo.reset')}
-        </Button>
-      </Group>
-      <ErrorNotice error={reset.error ?? pharmacies.error} />
-      <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }}>
-        {screens.map(({ path, name }) => (
-          <Card key={path} withBorder padding={0}>
-            <Box component="iframe" src={path} title={name} h={680} w="100%" bd={0} />
-          </Card>
-        ))}
-      </SimpleGrid>
-      <PhoneCodes screens={screens} />
-    </Page>
+    <Frame connected={connected} layout="wide">
+      <Page
+        title={t('demo.title')}
+        aside={
+          <>
+            <LanguageMenu />
+            <Button variant="default" loading={reset.isPending} onClick={() => reset.mutate()}>
+              {t('demo.reset')}
+            </Button>
+          </>
+        }
+      >
+        <ErrorNotice error={reset.error ?? pharmacies.error} />
+        <div className="tiles">
+          {screens.map((screen) => (
+            <Phone key={screen.path} {...screen} />
+          ))}
+        </div>
+        <PhoneCodes screens={screens} />
+      </Page>
+    </Frame>
   )
 }
 
-interface PhoneCodesProps {
-  readonly screens: readonly { readonly path: string; readonly name: string }[]
+interface Screen {
+  readonly path: string
+  readonly name: string
 }
 
-function PhoneCodes({ screens }: PhoneCodesProps): ReactNode {
+/** A page in the size of a real phone, made smaller until it fits beside the others. */
+function Phone({ path, name }: Screen): ReactNode {
+  const { ref, width } = useElementSize()
+  const scale = Math.min(1, width / PHONE.width)
+  return (
+    <figure className="phone">
+      <div ref={ref} className="phone__screen" style={{ height: PHONE.height * scale }}>
+        {/* Our own pages, which need scripts and the stored language, so a sandbox adds nothing. */}
+        {/* oxlint-disable-next-line react/iframe-missing-sandbox */}
+        <iframe src={path} title={name} {...PHONE} style={{ transform: `scale(${scale})` }} />
+      </div>
+      <figcaption>{name}</figcaption>
+    </figure>
+  )
+}
+
+function PhoneCodes({ screens }: { readonly screens: readonly Screen[] }): ReactNode {
   const { t } = useTexts()
   const network = useQuery({
     queryKey: ['demo', 'addresses'],
@@ -72,29 +92,36 @@ function PhoneCodes({ screens }: PhoneCodesProps): ReactNode {
   if (!network.data) return null
   const { addresses } = network.data
   const address = addresses.find((each) => each === chosen) ?? addresses[0]
-  if (!address) return <Alert color="orange">{t('demo.noNetwork')}</Alert>
+  if (!address) return <Notice>{t('demo.noNetwork')}</Notice>
   return (
     <Section title={t('demo.phones')}>
       {addresses.length > 1 ? (
-        <NativeSelect
-          label={t('demo.address')}
-          value={address}
-          data={addresses}
-          onChange={(event) => setChosen(event.currentTarget.value)}
-          maw={320}
-        />
+        <div>
+          <ChoiceMenu
+            label={t('demo.address')}
+            value={address}
+            choices={addresses.map((value) => ({ value, label: value.replace('http://', '') }))}
+            onChoose={setChosen}
+          />
+        </div>
       ) : null}
-      <Group gap="xl">
+      <div className="tiles">
         {screens.map(({ path, name }) => (
-          <Stack key={path} gap={4} align="center">
+          <div key={path} className="card code-tile">
             <QrCode text={address + path} label={name} />
-            <Text fw={600}>{name}</Text>
-            <Text size="sm" c="gray.7" dir="ltr">
-              {address.replace('http://', '') + path}
-            </Text>
-          </Stack>
+            <div>
+              <strong>{name}</strong>
+              <span className="soft">
+                <bdi>
+                  {address.replace('http://', '')}
+                  <wbr />
+                  {path}
+                </bdi>
+              </span>
+            </div>
+          </div>
         ))}
-      </Group>
+      </div>
     </Section>
   )
 }

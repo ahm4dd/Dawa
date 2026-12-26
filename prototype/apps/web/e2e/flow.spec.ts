@@ -3,39 +3,15 @@ import { mkdir } from 'node:fs/promises'
 import { languages, messagesIn } from '@dawa/i18n'
 import { expect, test } from '@playwright/test'
 
-import type { Language, MessageKey } from '@dawa/i18n'
-import type { Browser, Page } from '@playwright/test'
+import { atRest, expectToFit, open, SCREENSHOTS } from './helpers'
 
-const SCREENSHOTS = 'test-results/screens'
+import type { MessageKey } from '@dawa/i18n'
+import type { Page } from '@playwright/test'
 
 test.beforeAll(async () => mkdir(SCREENSHOTS, { recursive: true }))
 test.beforeEach(async ({ request }) => {
   await request.post('/v1/demo/reset')
 })
-
-/** Opens a page as its own person, in one language. */
-async function open(browser: Browser, path: string, language: Language): Promise<Page> {
-  const context = await browser.newContext()
-  await context.addInitScript((value) => localStorage.setItem('dawa.language', value), language)
-  const page = await context.newPage()
-  await page.goto(path)
-  return page
-}
-
-async function expectToFit(page: Page): Promise<void> {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  )
-  expect(overflow, 'the page must not scroll sideways at 360 px').toBe(0)
-  const cutOff = await page
-    .locator('.mantine-Button-label')
-    .evaluateAll((labels) =>
-      labels
-        .filter((label) => label.scrollWidth > label.clientWidth)
-        .map((label) => label.textContent),
-    )
-  expect(cutOff, 'no button text may be cut off').toEqual([])
-}
 
 for (const language of languages) {
   test(`one patient and two pharmacies finish without reloading: ${language}`, async ({
@@ -45,6 +21,7 @@ for (const language of languages) {
     const text = (key: MessageKey, values: Record<string, number> = {}): string =>
       texts[key].replaceAll(/\{(\w+)\}/gu, (_, name: string) => String(values[name]))
     const shot = async (page: Page, name: string): Promise<void> => {
+      await atRest(page)
       await expectToFit(page)
       await page.screenshot({ path: `${SCREENSHOTS}/${language}-${name}.png`, fullPage: true })
     }
@@ -81,27 +58,29 @@ for (const language of languages) {
     // 4. Reserve and set aside
     await patient.getByRole('button', { name: text('patient.reserve') }).click()
     await expect(patient.getByText(text('patient.pending'))).toBeVisible()
+    await one.getByRole('link', { name: text('staff.reservations') }).click()
+    await shot(one, '4-reserved')
     await one.getByRole('button', { name: text('staff.setAside'), exact: true }).click()
 
     // 5. Pickup code
     const code = patient.getByTestId('pickup-code')
     await expect(code).toHaveText(/^[A-HJKMNP-Z2-9]{6}$/u)
-    await shot(patient, '4-code')
-    await two.getByLabel(text('staff.code')).fill(await code.innerText())
-    await two.getByRole('button', { name: text('staff.check') }).click()
+    await shot(patient, '5-code')
+    await two.getByRole('button', { name: text('staff.pickup') }).click()
+    await two.getByLabel(text('staff.code')).pressSequentially((await code.textContent()) ?? '')
     await expect(two.getByRole('alert')).toHaveText(text('error.code'))
-    await shot(two, '5-wrong-code')
-    await one.getByLabel(text('staff.code')).fill(await code.innerText())
-    await one.getByRole('button', { name: text('staff.check') }).click()
+    await shot(two, '6-wrong-code')
+    await one.getByRole('button', { name: text('staff.pickup') }).click()
+    await one.getByLabel(text('staff.code')).pressSequentially((await code.textContent()) ?? '')
     await expect(one.getByText(text('staff.handOver'))).toBeVisible()
-    await shot(one, '6-hand-over')
+    await shot(one, '7-hand-over')
     await one.getByRole('button', { name: text('staff.collected') }).click()
 
     // 6. Collected
     await expect(one.getByText(text('staff.done'))).toBeVisible()
     await expect(patient.getByText(text('patient.collected'))).toBeVisible()
-    await shot(patient, '7-collected')
-    await patient.getByRole('button', { name: text('patient.again') }).click()
+    await shot(patient, '8-collected')
+    await patient.getByRole('link', { name: text('patient.again') }).click()
     await expect(patient.getByRole('radio')).toHaveCount(12)
   })
 }

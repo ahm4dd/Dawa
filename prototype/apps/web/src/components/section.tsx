@@ -1,4 +1,3 @@
-import { Stack, Title } from '@mantine/core'
 import { useId } from 'react'
 
 import type { ReactNode } from 'react'
@@ -11,11 +10,11 @@ interface SectionProps {
 export function Section({ title, children }: SectionProps): ReactNode {
   const id = useId()
   return (
-    <Stack component="section" gap="xs" aria-labelledby={id}>
-      <Title order={2} size="h5" id={id}>
+    <section className="section" aria-labelledby={id}>
+      <h2 className="section__title" id={id}>
         {title}
-      </Title>
+      </h2>
       {children}
-    </Stack>
+    </section>
   )
 }

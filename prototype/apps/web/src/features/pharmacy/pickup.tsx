@@ -1,16 +1,18 @@
-import { Alert, Button, Card, Group, Stack, Text, TextInput } from '@mantine/core'
+import { Button } from '@mantine/core'
 import { useState } from 'react'
 
+import { CODE_LENGTH, CodeInput } from '@/components/code-input'
 import { ErrorNotice } from '@/components/error-notice'
 import { MedicineName } from '@/components/medicine-name'
-import { Section } from '@/components/section'
+import { Notice } from '@/components/notice'
+import { Quantity } from '@/components/quantity'
 import { useTexts } from '@/lib/i18n'
 
 import { useCollect, useLookUp } from './use-pharmacy'
 
 import type { ReactNode } from 'react'
 
-/** First check the code and see the medicine, then hand it over. */
+/** The sixth letter checks the code. The medicine and the button then appear in the same place. */
 export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNode {
   const { t } = useTexts()
   const [code, setCode] = useState('')
@@ -23,74 +25,56 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
     lookUp.reset()
   }
 
-  return (
-    <Section title={t('staff.pickup')}>
-      {found ? (
-        <Card withBorder padding="sm" bg="green.0">
-          <Stack gap="sm">
-            <Text fw={600} role="status">
-              {t('staff.handOver')}
-            </Text>
-            <MedicineName medicine={found.medicine} packs={found.packs} />
-            <Group grow>
-              <Button
-                size="md"
-                color="green"
-                loading={collect.isPending}
-                onClick={() =>
-                  collect.mutate(
-                    { reservationId: found.reservationId, code },
-                    { onSuccess: startOver },
-                  )
-                }
-              >
-                {t('staff.collected')}
-              </Button>
-              <Button size="md" variant="default" onClick={startOver}>
-                {t('staff.cancel')}
-              </Button>
-            </Group>
-          </Stack>
-        </Card>
-      ) : (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            collect.reset()
-            lookUp.mutate(code)
-          }}
+  const type = (next: string): void => {
+    if (next === code) return
+    setCode(next)
+    lookUp.reset()
+    collect.reset()
+    if (next.length === CODE_LENGTH) lookUp.mutate(next)
+  }
+
+  if (found) {
+    return (
+      <div className="pickup">
+        <p role="status">{t('staff.handOver')}</p>
+        <div className="card card--line enter">
+          <MedicineName medicine={found.medicine} />
+          <Quantity packs={found.packs} size={34} />
+        </div>
+        <ErrorNotice error={collect.error} />
+        <Button
+          size="xl"
+          fullWidth
+          autoFocus
+          loading={collect.isPending}
+          onClick={() =>
+            collect.mutate({ reservationId: found.reservationId, code }, { onSuccess: startOver })
+          }
         >
-          <Group align="end" wrap="nowrap">
-            <TextInput
-              style={{ flex: 1 }}
-              size="md"
-              label={t('staff.code')}
-              value={code}
-              onChange={(event) => setCode(event.currentTarget.value.toUpperCase())}
-              maxLength={10}
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              inputMode="text"
-              styles={{ input: { direction: 'ltr', letterSpacing: 4, fontFamily: 'monospace' } }}
-            />
-            <Button
-              size="md"
-              type="submit"
-              disabled={code.trim() === ''}
-              loading={lookUp.isPending}
-            >
-              {t('staff.check')}
-            </Button>
-          </Group>
-        </form>
+          {t('staff.collected')}
+        </Button>
+        <Button variant="default" onClick={startOver}>
+          {t('app.back')}
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <div className="pickup">
+      {collect.isSuccess ? <Notice kind="good">{t('staff.done')}</Notice> : null}
+      <p>{t('staff.code')}</p>
+      <CodeInput
+        label={t('staff.code')}
+        value={code}
+        wrong={lookUp.isError}
+        busy={lookUp.isPending}
+        onChange={type}
+      />
+      {lookUp.isError ? (
+        <ErrorNotice error={lookUp.error} />
+      ) : (
+        <p className="soft">{t('staff.codeHint')}</p>
       )}
-      <ErrorNotice error={lookUp.error ?? collect.error} />
-      {collect.isSuccess && !found ? (
-        <Alert color="green" role="status">
-          {t('staff.done')}
-        </Alert>
-      ) : null}
-    </Section>
+    </div>
   )
 }

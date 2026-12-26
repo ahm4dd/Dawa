@@ -14,10 +14,57 @@ export const messages = {
   },
   'app.language': { en: 'Language', ckb: 'زمان', ar: 'اللغة' },
   'app.loading': { en: 'Loading…', ckb: 'چاوەڕوان بە…', ar: 'جارٍ التحميل…' },
+  'app.close': { en: 'Close', ckb: 'دابخە', ar: 'إغلاق' },
+  'app.back': { en: 'Back', ckb: 'گەڕانەوە', ar: 'رجوع' },
   'live.lost': {
     en: 'Connection lost. Trying again…',
     ckb: 'پەیوەندی پچڕا. دووبارە هەوڵ دەدرێتەوە…',
     ar: 'انقطع الاتصال. تجري إعادة المحاولة…',
+  },
+
+  'settings.title': { en: 'Settings', ckb: 'ڕێکخستنەکان', ar: 'الإعدادات' },
+  'settings.appearance': { en: 'Appearance', ckb: 'ڕووکار', ar: 'المظهر' },
+  'settings.auto': { en: 'Automatic', ckb: 'خۆکار', ar: 'تلقائي' },
+  'settings.light': { en: 'Light', ckb: 'ڕووناک', ar: 'فاتح' },
+  'settings.dark': { en: 'Dark', ckb: 'تاریک', ar: 'داكن' },
+  'settings.calm': { en: 'Fewer effects', ckb: 'کاریگەریی کەمتر', ar: 'تأثيرات أقل' },
+  'settings.calmHint': {
+    en: 'No glass and no movement. Can help on an older phone.',
+    ckb: 'بێ شووشە و بێ جووڵە. بۆ مۆبایلی کۆن یارمەتیدەرە.',
+    ar: 'بلا زجاج ولا حركة. قد يفيد في الهواتف القديمة.',
+  },
+  'settings.how': { en: 'How it works', ckb: 'چۆن کار دەکات', ar: 'كيف يعمل' },
+  'settings.role': { en: 'Change role', ckb: 'گۆڕینی ڕۆڵ', ar: 'تغيير الدور' },
+
+  'how.patient1': {
+    en: 'Choose a medicine and ask. Pharmacies see the medicine, not who is asking.',
+    ckb: 'دەرمانێک هەڵبژێرە و بپرسە. دەرمانخانەکان دەرمانەکە دەبینن، نازانن کێ دەپرسێت.',
+    ar: 'اختر دواءً واسأل. ترى الصيدليات الدواء، ولا تعرف من يسأل.',
+  },
+  'how.patient2': {
+    en: 'You see which pharmacies have it. Reserve it at one of them.',
+    ckb: 'دەبینیت کام دەرمانخانە هەیەتی. لە یەکێکیان بۆ خۆتی دابنێ.',
+    ar: 'ترى أي الصيدليات يتوفر فيها. احجزه في واحدة منها.',
+  },
+  'how.patient3': {
+    en: 'When it is set aside, you get a code. Tell the pharmacist this code to collect it.',
+    ckb: 'کاتێک بۆت دانرا، کۆدێکت پێ دەدرێت. بۆ وەرگرتنی، کۆدەکە بە دەرمانسازەکە بڵێ.',
+    ar: 'عندما يوضع جانبًا تحصل على رمز. أخبر الصيدلي بالرمز لاستلام الدواء.',
+  },
+  'how.staff1': {
+    en: 'New requests appear by themselves. Answer with one tap.',
+    ckb: 'داواکاریی نوێ خۆی دەردەکەوێت. بە یەک دەستلێدان وەڵام بدەرەوە.',
+    ar: 'تظهر الطلبات الجديدة تلقائيًا. أجب بلمسة واحدة.',
+  },
+  'how.staff2': {
+    en: 'If the patient reserves the medicine, set it aside.',
+    ckb: 'ئەگەر نەخۆشەکە دەرمانەکەی داوا کرد، بۆی دابنێ.',
+    ar: 'إذا حجز المريض الدواء، فضعه جانبًا.',
+  },
+  'how.staff3': {
+    en: 'At pickup, type the code from the patient and hand over the medicine.',
+    ckb: 'لە کاتی وەرگرتندا، کۆدی نەخۆشەکە بنووسە و دەرمانەکەی بدەرێ.',
+    ar: 'عند الاستلام، اكتب رمز المريض وسلّمه الدواء.',
   },
 
   'form.tablet': { en: 'tablets', ckb: 'حەب', ar: 'أقراص' },
@@ -51,6 +98,25 @@ export const messages = {
   },
 
   'patient.title': { en: 'Find a medicine', ckb: 'دۆزینەوەی دەرمان', ar: 'البحث عن دواء' },
+  'patient.find': { en: 'Find', ckb: 'گەڕان', ar: 'بحث' },
+  'patient.activity': { en: 'Activity', ckb: 'چالاکی', ar: 'النشاط' },
+  'patient.now': { en: 'Now', ckb: 'ئێستا', ar: 'الآن' },
+  'patient.earlier': { en: 'Earlier', ckb: 'پێشتر', ar: 'سابقًا' },
+  'patient.empty': {
+    en: 'You have not asked for a medicine yet.',
+    ckb: 'هێشتا پرسیاری هیچ دەرمانێکت نەکردووە.',
+    ar: 'لم تسأل عن أي دواء بعد.',
+  },
+  'patient.answers': {
+    en: '{answered} of {asked} answered',
+    ckb: '{answered} لە {asked} وەڵامیان دایەوە',
+    ar: 'أجابت {answered} من {asked}',
+  },
+  'patient.choosePharmacy': {
+    en: 'Choose a pharmacy',
+    ckb: 'دەرمانخانەیەک هەڵبژێرە',
+    ar: 'اختر صيدلية',
+  },
   'patient.choose': {
     en: 'Which medicine do you need?',
     ckb: 'پێویستت بە کام دەرمانە؟',
@@ -115,25 +181,41 @@ export const messages = {
     ckb: 'هێشتا هیچ داواکارییەک نییە. داواکاریی نوێ خۆی لێرە دەردەکەوێت.',
     ar: 'لا توجد طلبات بعد. تظهر الطلبات الجديدة هنا تلقائيًا.',
   },
+  'staff.toAnswer': {
+    en: 'waiting for your answer',
+    ckb: 'چاوەڕوانی وەڵامی تۆن',
+    ar: 'بانتظار ردّك',
+  },
+  'staff.answered': { en: 'Answered', ckb: 'وەڵامدراوە', ar: 'تمت الإجابة' },
   'staff.available': { en: 'Available', ckb: 'هەیە', ar: 'متوفر' },
   'staff.unavailable': { en: 'Not available', ckb: 'نییە', ar: 'غير متوفر' },
-  'staff.reservations': { en: 'Reservations', ckb: 'دانراوەکان', ar: 'الحجوزات' },
-  'staff.setAside': { en: 'Set aside', ckb: 'دامنا', ar: 'وضعته جانبًا' },
-  'staff.isSetAside': {
-    en: 'Set aside, waiting for the patient',
-    ckb: 'دانراوە، چاوەڕوانی نەخۆشەکەیە',
-    ar: 'موضوع جانبًا، في انتظار المريض',
+  'staff.reservations': { en: 'Reserved', ckb: 'دانراوەکان', ar: 'الحجوزات' },
+  'staff.noReservations': {
+    en: 'Nothing is reserved. When a patient reserves a medicine, it appears here.',
+    ckb: 'هیچ شتێک دانەنراوە. کاتێک نەخۆشێک دەرمانێک داوا دەکات، لێرە دەردەکەوێت.',
+    ar: 'لا توجد حجوزات. عندما يحجز مريض دواءً يظهر هنا.',
   },
+  'staff.toSetAside': {
+    en: 'to set aside',
+    ckb: 'پێویستە دابنرێن',
+    ar: 'بانتظار وضعها جانبًا',
+  },
+  'staff.ready': { en: 'Waiting for the patient', ckb: 'چاوەڕوانی نەخۆش', ar: 'بانتظار المريض' },
+  'staff.setAside': { en: 'Set aside', ckb: 'دامنا', ar: 'وضعته جانبًا' },
   'staff.pickup': { en: 'Pickup', ckb: 'وەرگرتن', ar: 'الاستلام' },
+  'staff.pharmacy': { en: 'Pharmacy', ckb: 'دەرمانخانە', ar: 'الصيدلية' },
   'staff.code': { en: 'Code from the patient', ckb: 'کۆدی نەخۆشەکە', ar: 'رمز المريض' },
-  'staff.check': { en: 'Check', ckb: 'بپشکنە', ar: 'تحقق' },
+  'staff.codeHint': {
+    en: 'The code is checked after the sixth character.',
+    ckb: 'دوای پیتی شەشەم، کۆدەکە خۆی دەپشکنرێت.',
+    ar: 'يُفحص الرمز تلقائيًا بعد الحرف السادس.',
+  },
   'staff.handOver': {
     en: 'The code is right. Hand over:',
     ckb: 'کۆدەکە ڕاستە. ئەمەی بدەرێ:',
     ar: 'الرمز صحيح. سلّمه:',
   },
   'staff.collected': { en: 'Collected', ckb: 'وەریگرت', ar: 'تم الاستلام' },
-  'staff.cancel': { en: 'Back', ckb: 'گەڕانەوە', ar: 'رجوع' },
   'staff.done': {
     en: 'Done. The patient has the medicine.',
     ckb: 'تەواو. نەخۆشەکە دەرمانەکەی وەرگرت.',

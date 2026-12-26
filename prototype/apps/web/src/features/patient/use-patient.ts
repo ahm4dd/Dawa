@@ -18,7 +18,7 @@ export const useMedicines = () =>
     queryFn: async () => get('/v1/medicines', medicineList),
   })
 
-/** Requests and reservations together, so that the page never shows one without the other. */
+/** Newest first. Each request comes with its reservation, so that no page shows one without the other. */
 export const useOwnActivity = () =>
   useQuery({
     queryKey: ['patient', 'activity'],
@@ -27,7 +27,10 @@ export const useOwnActivity = () =>
         get('/v1/requests', patientRequestList, headers),
         get('/v1/reservations', patientReservationList, headers),
       ])
-      return { requests, reservations }
+      return requests.map((request) => ({
+        request,
+        reservation: reservations.find(({ requestId }) => requestId === request.id),
+      }))
     },
   })
 
