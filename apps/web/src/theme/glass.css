@@ -91,6 +91,14 @@
   transform-origin: calc(100% - 36px) -30px;
 }
 
+/* At least three choices and a part of the next one, which shows that there are more. */
+.menu__choices {
+  max-height: max(var(--free, 100vh) - 14px, 164px);
+  border-radius: 17px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 [dir='rtl'] .menu {
   transform-origin: 36px -30px;
 }

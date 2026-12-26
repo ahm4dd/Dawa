@@ -192,6 +192,25 @@ for (const { language, typed } of [
   })
 }
 
+for (const language of ['en', 'ckb'] as const) {
+  test(`a small phone reaches the last form in the menu: ${language}`, async ({ browser }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/patient', language)
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.getByRole('button', { name: text('find.form') }).click()
+    await menuAtRest(page)
+    await expect(page.locator('.menu')).toBeInViewport({ ratio: 1 })
+    const last = page.getByRole('menuitemradio').last()
+    await last.scrollIntoViewIfNeeded()
+    await expect(last).toBeInViewport({ ratio: 1 })
+    await last.click()
+    await expect(page.getByRole('menu')).toBeHidden()
+    await expect(page.getByRole('button', { name: text('find.form') })).toContainText(
+      text('form.other'),
+    )
+  })
+}
+
 test('the search field stays in reach, and hides no choice', async ({ browser }) => {
   const page = await open(browser, '/patient', 'en')
   await page.getByRole('radio').nth(20).scrollIntoViewIfNeeded()
