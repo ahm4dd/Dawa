@@ -325,3 +325,30 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expectContrast(one)
   })
 }
+
+test('NFR-REL-03 a lost answer asks nobody twice', async ({ browser }) => {
+  const patient = await open(browser, '/patient', 'en')
+  await pick(patient, 'Salbutamol')
+  let arrived = 0
+  // The server gets the question each time, but the phone hears nothing.
+  await patient.route('**/v1/requests', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    arrived += 1
+    await route.fetch()
+    return route.abort()
+  })
+  await button(patient, 'Ask pharmacies').click()
+  await expect(patient.getByRole('alert')).toBeVisible()
+  expect(arrived).toBe(3)
+  await patient.unroute('**/v1/requests')
+  await button(patient, 'Ask pharmacies').click()
+  await expect(patient.locator('.left')).toBeVisible()
+  let own: unknown
+  await patient.route('**/v1/requests', async (route) => {
+    const response = await route.fetch()
+    own = await response.json()
+    return route.fulfill({ response })
+  })
+  await patient.reload()
+  await expect.poll(() => own).toHaveLength(1)
+})

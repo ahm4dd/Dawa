@@ -22,6 +22,7 @@ export const ERRORS = {
   'pharmacy-closed': 409,
   'pharmacy-not-active': 409,
   'wrong-state': 409,
+  'key-used': 422,
   'too-many-tries': 429,
 } as const
 

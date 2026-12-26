@@ -1,8 +1,11 @@
+import { randomUUID } from 'node:crypto'
+
 import {
   done,
   DOCUMENTS,
   invitationOffer,
   issuedInvitation,
+  KEY_HEADER,
   passkeyOptions,
   signedIn,
 } from '@dawa/contracts'
@@ -72,7 +75,7 @@ export class Browser {
   async send(path: string, body: unknown = {}): Promise<Response> {
     return this.request(path, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', [KEY_HEADER]: randomUUID() },
       body: JSON.stringify(body),
     })
   }

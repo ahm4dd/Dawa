@@ -1117,7 +1117,7 @@ CREATE CONSTRAINT TRIGGER staff_membership_owner_exists
 | Pharmacy suspension and deactivation | Commands take the pharmacy row last, `FOR SHARE`. The suspension transaction locks the affected requests, reservations, offers and listings in order, then the pharmacy `FOR UPDATE`, and reads the affected rows again. If a new one appeared in between, it rolls back and retries. After it commits, no new one can be created. |
 | Guarded transitions | Every state change is `UPDATE … SET state = $to WHERE id = $id AND state = $from [AND deadline > now()] RETURNING …`. Zero rows means "someone else got there first or the deadline passed"; the handler reports the current state. |
 | Optimistic concurrency for edits | Profile-like resources (pharmacy profile, hours, listings) carry a `version` integer; `PATCH` requires `If-Match`; mismatch → `412 Precondition Failed`. |
-| Idempotent writes | `Idempotency-Key` (UUID) header on every non-idempotent `POST`. The key row is inserted in the same transaction as the business change; a concurrent duplicate blocks on the key's unique index until the first commits, then returns the stored response. Same key with a different body → `422`. Keys expire after 24 h. |
+| Idempotent writes | `Idempotency-Key` (UUID) header on every non-idempotent `POST`. The key row is inserted in the same transaction as the business change; a concurrent duplicate blocks on the key's unique index until the first commits, then returns the stored response. Same key with a different body → `422`. A refused command is not remembered. Keys belong to one account and expire after 24 h. The browser keeps the key of a command without an answer for one minute, or until another command is answered: a second touch in that time is a repeat, a later one is a new wish. A refusal by a guard (`401`, `403`, `429`) after a lost try says nothing about that try, so the key stays. |
 | Inbound duplicates | Telegram `update_id` primary key table; callback tokens single-use; push/SMS delivery reports keyed by provider message ID. |
 | Deadlocks and serialisation failures | Caught by the transaction helper and retried up to 3 times with jitter; counted as a metric (a rising count means a lock-order bug). |
 | Connection pool | API: 10 connections per instance; worker: 10; plus 1 dedicated `LISTEN` connection per API instance. PostgreSQL `max_connections` sized for ≤ 4 instances of each role with headroom. A pooler (PgBouncer in transaction mode) is not used in R1 because `LISTEN` and session-level features complicate it; it is the first step if instances grow (§19). |
@@ -1187,7 +1187,7 @@ Research exports (FR-RSH-010…014) are written by a worker job into a **separat
 | Versioning | Path prefix `/v1`; additive changes only within a version; breaking changes create `/v2` with a deprecation window (needed once R2 apps are in app stores) |
 | Contract | zod schemas in `packages/contracts` → OpenAPI 3.1 document generated in CI and published as an artefact; the server validates every request and (in tests) every response against the same schemas (NFR-MNT-05) |
 | Errors | RFC 9457 `application/problem+json` with stable `type` URIs (e.g. `…/problems/quota-exceeded`), localised `title` chosen by `Accept-Language`, `instance` = correlation ID, and typed extension fields (`retryAfter`, `limit`) — matching NFR-USE-04's "what went wrong and what you can do" |
-| Idempotency | `Idempotency-Key` required on non-idempotent `POST` (§10.5) |
+| Idempotency | `Idempotency-Key` required on non-idempotent `POST` (§10.5), except where the answer holds a secret or belongs to signing in (§20.1) |
 | Concurrency | `ETag` / `If-Match` on editable resources |
 | Pagination | Cursor-based (`?cursor=…&limit=…`), opaque cursors |
 | Time | ISO 8601 UTC with `Z` (IF-COM-01) |
@@ -2183,7 +2183,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 |---|---|---|
 | Identity | Closed by invitations, passkeys and roles (ADR-0025). Only the demo still has a random ID in the browser and the pharmacy in the address, and it cannot start in production. There is no way yet to suspend an administrator (FR-ADM-007) or a patient | 1 |
 | Applications | One web application for all roles; one process with no worker | 1 |
-| `Idempotency-Key` (§10.5) | Not used. Buttons are disabled while a call runs, and constraints stop second answers and reservations, but a repeated request is possible | 2 |
+| `Idempotency-Key` (§10.5) | Every command about requests, reservations and pauses needs one. Not used where the answer is a code or part of signing in, because the answer would be stored. If the answer to an invitation is lost, inviting again makes a second code, and the first one ends by itself | 2 |
 | Audit records (INV-14) | Written by triggers (ADR-0016). The application still owns the tables, so separate database roles are missing (issue 60) | 1 |
 | Pause (FR-PHA-021) | Compared with the clock whenever it is read. Nothing runs when it ends, so an open page has to count down by itself | 2 |
 | Pharmacy details | Opening hours, holidays and night duty are entered with `pnpm pharmacy hours` (SRS F.2). No screen for the owner yet, no trade name | 1 |

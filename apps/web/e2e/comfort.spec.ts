@@ -1,4 +1,6 @@
-import { foundMedicines } from '@dawa/contracts'
+import { randomUUID } from 'node:crypto'
+
+import { foundMedicines, KEY_HEADER } from '@dawa/contracts'
 import { languages, messagesIn } from '@dawa/i18n'
 import { expect } from '@playwright/test'
 
@@ -19,7 +21,10 @@ async function ask(request: APIRequestContext, name: string): Promise<void> {
   const { medicines } = foundMedicines.parse(await found.json())
   const medicineId = medicines[0]?.id
   await request.post('/v1/requests', {
-    headers: { 'x-demo-as': 'patient:11111111-1111-4111-8111-111111111111' },
+    headers: {
+      'x-demo-as': 'patient:11111111-1111-4111-8111-111111111111',
+      [KEY_HEADER]: randomUUID(),
+    },
     data: { medicineId, packs: 10 },
   })
 }

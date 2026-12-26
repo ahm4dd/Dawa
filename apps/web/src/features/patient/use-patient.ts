@@ -8,7 +8,7 @@ import {
 } from '@dawa/contracts'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { get, post } from '@/lib/api'
+import { command, get } from '@/lib/api'
 
 import type { Activity } from './happenings'
 import type { AskBody, MedicineForm, ReserveBody } from '@dawa/contracts'
@@ -51,7 +51,7 @@ export const useOwnActivity = () =>
 export const useAsk = () => {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (body: AskBody) => post('/v1/requests', created, body),
+    mutationFn: async (body: AskBody) => command('/v1/requests', created, body),
     onSettled: async () => client.invalidateQueries({ queryKey: ['patient'] }),
   })
 }
@@ -59,7 +59,7 @@ export const useAsk = () => {
 export const useReserve = () => {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (body: ReserveBody) => post('/v1/reservations', created, body),
+    mutationFn: async (body: ReserveBody) => command('/v1/reservations', created, body),
     onSettled: async () => client.invalidateQueries({ queryKey: ['patient'] }),
   })
 }
@@ -67,7 +67,7 @@ export const useReserve = () => {
 const useChange = (path: string) => {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async () => post(path, done),
+    mutationFn: async () => command(path, done),
     onSettled: async () => client.invalidateQueries({ queryKey: ['patient'] }),
   })
 }

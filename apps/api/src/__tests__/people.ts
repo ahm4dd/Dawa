@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import {
+  KEY_HEADER,
   created,
   done,
   foundMedicines,
@@ -44,10 +45,11 @@ class Caller {
     return (await fetch(this.server.url + path, { headers: this.headers })).text()
   }
 
-  async send(path: string, body: unknown = {}): Promise<Response> {
+  /** With a new key each time, so everything that a test sends is a wish of its own. */
+  async send(path: string, body: unknown = {}, key: string = randomUUID()): Promise<Response> {
     return fetch(this.server.url + path, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', ...this.headers },
+      headers: { 'content-type': 'application/json', [KEY_HEADER]: key, ...this.headers },
       body: JSON.stringify(body),
     })
   }

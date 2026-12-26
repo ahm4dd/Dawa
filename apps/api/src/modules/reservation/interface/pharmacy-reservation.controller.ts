@@ -2,6 +2,7 @@ import { declineBody, pickupBody } from '@dawa/contracts'
 import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
 import { ActingMember, Allow } from '@/app/access/allow.js'
+import { Once } from '@/app/commands/once.js'
 import { IdParam, JsonBody } from '@/app/http/input.js'
 import { ReservationViews } from '@/modules/reservation/application/reservation-views.js'
 import { ReservationService } from '@/modules/reservation/application/reservation.service.js'
@@ -58,6 +59,7 @@ export class PharmacyReservationController {
 
   @Post('reservations/:reservationId/decline')
   @HttpCode(200)
+  @Once()
   async decline(
     @ActingMember() member: Member,
     @IdParam('reservationId') reservationId: string,
@@ -69,6 +71,7 @@ export class PharmacyReservationController {
 
   @Post('reservations/:reservationId/confirm')
   @HttpCode(200)
+  @Once()
   async confirm(
     @ActingMember() member: Member,
     @IdParam('reservationId') reservationId: string,
@@ -90,6 +93,7 @@ export class PharmacyReservationController {
 
   @Post('reservations/:reservationId/collect')
   @HttpCode(200)
+  @Once()
   async collect(
     @ActingMember() member: Member,
     @IdParam('reservationId') reservationId: string,

@@ -2,6 +2,7 @@ import { answerBody } from '@dawa/contracts'
 import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
 import { ActingMember, Allow } from '@/app/access/allow.js'
+import { Once } from '@/app/commands/once.js'
 import { IdParam, JsonBody } from '@/app/http/input.js'
 import { RequestViews } from '@/modules/discovery/application/request-views.js'
 import { RequestService } from '@/modules/discovery/application/request.service.js'
@@ -35,6 +36,7 @@ export class PharmacyBoardController {
 
   @Post(':broadcastId/responses')
   @HttpCode(200)
+  @Once()
   async answer(
     @ActingMember() member: Member,
     @IdParam('broadcastId') broadcastId: string,
@@ -47,6 +49,7 @@ export class PharmacyBoardController {
   /** A route of its own: a second answer by mistake stays refused (INV-05). */
   @Post(':broadcastId/responses/change')
   @HttpCode(200)
+  @Once()
   async change(
     @ActingMember() member: Member,
     @IdParam('broadcastId') broadcastId: string,
