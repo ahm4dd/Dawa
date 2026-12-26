@@ -57,7 +57,7 @@ export async function expectToFit(page: Page): Promise<void> {
       if (!parent || parent.closest('script, style, .sr, .mantine-VisuallyHidden-root')) continue
       // What floats lies on the content on purpose.
       const isFloating =
-        parent.closest('.tabs, .dock, .running, .toast, .sheet, .menu, .finder') !== null
+        parent.closest('.tabs, .dock, .running, .toast, .alerts, .sheet, .menu, .finder') !== null
       const range = document.createRange()
       for (const { 0: word, index } of data.matchAll(/\S+/gu)) {
         range.setStart(walker.currentNode, index)

@@ -8,7 +8,10 @@ export function PatientSettingsPage(): ReactNode {
   const { t } = useTexts()
   return (
     <Page title={t('settings.title')}>
-      <Settings steps={['how.patient1', 'how.patient2', 'how.patient3']} />
+      <Settings
+        steps={['how.patient1', 'how.patient2', 'how.patient3']}
+        soundHint="sound.patient"
+      />
     </Page>
   )
 }

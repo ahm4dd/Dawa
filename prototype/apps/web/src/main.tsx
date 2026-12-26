@@ -18,6 +18,14 @@ import { theme } from '@/theme/theme'
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
 const appearance = localStorageColorSchemeManager({ key: 'dawa.appearance' })
 
+// After an update, an open page asks for files that no longer exist. The new page has the new ones.
+addEventListener('vite:preloadError', () => {
+  const last = Number(sessionStorage.getItem('dawa.reloaded'))
+  if (Date.now() - last < 10_000) return
+  sessionStorage.setItem('dawa.reloaded', String(Date.now()))
+  location.reload()
+})
+
 await startI18n()
 
 const container = document.querySelector('#root')

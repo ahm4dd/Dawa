@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.4.3 (draft for supervisor review) |
+| Version | 0.4.4 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-26 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -27,6 +27,7 @@
 | 0.4.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | Development process matched to the repository (CR-28): merge without the second approval in NFR-ORG-03, more commit scopes and checks in CI only in NFR-ORG-04 |
 | 0.4.2 | 2026-12-26 | A. E. Tariq, L. B. Taha | Prototype scope as the authors confirmed it (CR-29): closing and cancelling a request (FR-REQ-040) moves to the pilot; reduced forms of the prototype listed in F.3 |
 | 0.4.3 | 2026-12-26 | A. E. Tariq | Larger prototype (CR-30): 14 requirements move from the pilot to the prototype (search, close a request, cancel, decline, change an answer, pause, pharmacy details), with their reduced forms in F.3. Both authors agreed on 2026-12-26 |
+| 0.4.4 | 2026-12-26 | A. E. Tariq | Notices in the prototype (CR-31): FR-NOT-016 and FR-NOT-020 move from the pilot to the prototype, on open pages only, with their reduced forms in F.3; the patient sees when each step of a request happened. Asked for by A. E. Tariq; the agreement of L. B. Taha is still open |
 
 ### Approval
 
@@ -1995,9 +1996,9 @@ Buyer: verified pharmacy · {district} · tier {tier}
 | Request | One medicine and a quantity (`P-05` = 1), close | Also: cancel | Up to five medicines, duplicate a past request | Notes, urgent flag |
 | Who receives it | Every demo pharmacy that is not paused | Every pilot pharmacy that is open, not paused and reachable. **No patient location** | Location cell, radius, expansion, distance bands | — |
 | Pharmacy answer | Available / Not available; correct a wrong answer | The same | Partial quantity, alternative brand, price | Barcode scan |
-| Patient sees | Live answers with address, opening hours and phone (all invented) | The same with real data; first five by time of answer | Sorting by items covered and distance | — |
+| Patient sees | Live answers with address, opening hours and phone (all invented); a notice and a sound on an open page; when each step happened | The same with real data; first five by time of answer | Sorting by items covered and distance | — |
 | Reservation | Reserve, confirm or decline, code, collect, cancel | Also: 10-minute confirmation, 2-hour hold, not dispensed, reopening after a failed hold | Reminders, no-show rule, QR code | Extend a hold |
-| Staff alerts | Open screen, pause | Push alerts with proof of arrival, daily check alert, repeated reservation alerts | Digests, mute | Telegram |
+| Staff alerts | Notice and sound on an open page, repeated for a reservation; pause | Push alerts with proof of arrival, daily check alert | Digests, mute | Telegram |
 | Sign-in | Role picker | Invitation; staff use a passkey | Phone codes, passwords with a second step, patient passkeys, recovery | — |
 | Pharmacy set-up | Fixed data | Done by the authors | Self-registration, verification queue, owner screens, metrics | Reliability tiers |
 | Administration | — | Reviewed scripts and one status page | Administration screens | Announcements |
@@ -2011,8 +2012,8 @@ Each requirement appears once, at the first stage that needs it. Later stages in
 
 | Stage | Count | Requirements (`FR-<module>-nnn`) |
 |---|---|---|
-| Prototype | 34 | **PHA** 020…023 · **CAT** 010 · **REQ** 001, 002, 004, 012, 020, 024, 040, 041, 044 · **RSP** 001, 002, 004, 011…013, 020, 021, 023 · **RES** 001, 005…009, 011, 017…019 · **NOT** 010 |
-| Pilot, built | 71 | **ACC** 006, 008…010, 013, 020, 024, 025 · **PHA** 005, 017, 036…038 · **CAT** 001, 005, 008, 009, 011, 012 · **REQ** 010, 011, 016, 022, 042, 043, 045 · **RSP** 005, 007, 009, 010, 022, 024, 025 · **RES** 002, 004, 010, 012, 015, 020…024 · **NOT** 001, 003…005, 011…016, 020, 021, 032 · **ABU** 001…004, 010…012 · **ADM** 008, 021 · **AUD** 001…003 · **RSH** 001…003 |
+| Prototype | 36 | **PHA** 020…023 · **CAT** 010 · **REQ** 001, 002, 004, 012, 020, 024, 040, 041, 044 · **RSP** 001, 002, 004, 011…013, 020, 021, 023 · **RES** 001, 005…009, 011, 017…019 · **NOT** 010, 016, 020 |
+| Pilot, built | 69 | **ACC** 006, 008…010, 013, 020, 024, 025 · **PHA** 005, 017, 036…038 · **CAT** 001, 005, 008, 009, 011, 012 · **REQ** 010, 011, 016, 022, 042, 043, 045 · **RSP** 005, 007, 009, 010, 022, 024, 025 · **RES** 002, 004, 010, 012, 015, 020…024 · **NOT** 001, 003…005, 011…015, 021, 032 · **ABU** 001…004, 010…012 · **ADM** 008, 021 · **AUD** 001…003 · **RSH** 001…003 |
 | Pilot, by script or by hand | 53 | **ACC** 014, 019, 021…023 · **PHA** 001…004, 006, 008…010, 015, 016, 018, 030, 032, 033 · **CAT** 003, 004, 006, 007 · **ABU** 021, 030, 031, 033, 034, 040 · **ADM** 002…005, 007, 020, 022, 024, 030, 040, 042, 044 · **AUD** 005, 006 · **RSH** 004, 010…014, 020…023 |
 | Public launch | 51 | **ACC** 001…005, 011, 012, 015…018 · **PHA** 007, 019, 031, 039…041 · **CAT** 002, 014 · **REQ** 003, 005…008, 015, 021, 023, 030…033 · **RSP** 003, 006, 026 · **RES** 003, 014, 016 · **NOT** 022, 030, 031, 033 · **ABU** 005, 020, 032 · **ADM** 001, 006, 023 · **AUD** 004, 007 · **RSH** 015, 030 |
 | Later or optional | 53 | **ACC** 007 · **PHA** 034, 035, 042 · **CAT** 013, 020…022 · **REQ** 013, 014 · **RSP** 008 · **RES** 013 · **NOT** 002, 006…008 · **ABU** 006 · **ADM** 025, 041, 043 · **B2B** 001…012, 020…035, 040…044 |
@@ -2050,7 +2051,9 @@ The prototype reduces these further:
 | FR-REQ-040 | Close only, and only while nothing is reserved; the patient cancels the reservation first. Every pharmacy that was asked sees the same "closed" mark, as FR-REQ-043 asks |
 | FR-REQ-041 | The request opens again when its reservation is declined or cancelled, also after `expires_at` |
 | FR-RSP-004 | No distance, note, reference or remaining time |
-| FR-RSP-013, FR-RES-009, FR-RES-017 | Shown on the open page only; no alerts |
+| FR-RSP-013, FR-RES-009, FR-RES-017 | Notice and sound on an open page only; no push |
+| FR-NOT-016 | Notice and sound on an open page, repeated every `P-67` minutes until the reservation is set aside or refused. A browser allows sound only after the page was touched once; until then the page says that it is silent |
+| FR-NOT-020 | Notice and sound on an open page only, for a positive answer, an answer that is taken back, set aside, refused, collected, and when no pharmacy has the medicine. A new notice about a request replaces the older one instead of waiting `P-46` seconds. No expiry reminders. A pharmacy without the medicine is counted and never named (FR-RSP-009) |
 | FR-RSP-021 | Invented address, the same opening hours every day, and a phone number that nobody can dial. The page works out from the hours whether the pharmacy is open. No distance, map link or prescription status |
 | FR-RES-011 | Status, pharmacy details and code; no countdown and no QR code of the pickup code |
 | FR-RES-019 | The full reserved quantity is collected |

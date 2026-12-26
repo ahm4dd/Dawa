@@ -1,5 +1,5 @@
 import { medicine } from './medicine.ts'
-import { pharmacyDetails } from './pharmacy.ts'
+import { pharmacyDetails, pharmacyRef } from './pharmacy.ts'
 import { z } from './zod.ts'
 
 /** P-23. */
@@ -19,7 +19,15 @@ export const patientRequest = z.strictObject({
   packs,
   askedAt: z.iso.datetime(),
   progress: z.strictObject({ asked: z.int(), answered: z.int() }),
-  offers: z.array(z.strictObject({ pharmacy: pharmacyDetails })),
+  offers: z.array(z.strictObject({ pharmacy: pharmacyDetails, answeredAt: z.iso.datetime() })),
+  /** Offers that a pharmacy took back. The patient has already seen them (FR-RSP-013). */
+  withdrawn: z.array(
+    z.strictObject({
+      pharmacy: pharmacyRef,
+      answeredAt: z.iso.datetime(),
+      withdrawnAt: z.iso.datetime(),
+    }),
+  ),
   /** The patient has closed it: no more answers or reservations. */
   closed: z.boolean(),
 })

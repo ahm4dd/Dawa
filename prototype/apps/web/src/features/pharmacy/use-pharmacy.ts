@@ -14,8 +14,6 @@ import type { Answer, DeclineBody, PauseBody, PharmacyRequest } from '@dawa/cont
 
 const base = (pharmacyId: string): string => `/v1/pharmacies/${pharmacyId}`
 
-export const pharmacyStream = (pharmacyId: string): string => `/v1/streams/pharmacy/${pharmacyId}`
-
 /** Closed requests need no answer any more. */
 export const isToAnswer = ({ answer, closed }: PharmacyRequest): boolean =>
   answer === null && !closed

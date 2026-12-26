@@ -36,24 +36,29 @@ export class PatientReservationController {
   @Get()
   async list(@DemoPatient() patientId: string): Promise<PatientReservation[]> {
     const views = await this.reservations.listForPatient(patientId)
-    return views.map(({ id, requestId, pharmacy, state, pickupCode }) => ({
-      id,
-      requestId,
-      pharmacy: toPharmacyDetails(pharmacy),
-      state: STATES[state],
-      pickupCode: state === 'CONFIRMED' ? pickupCode : null,
+    return views.map((view) => ({
+      id: view.id,
+      requestId: view.requestId,
+      pharmacy: toPharmacyDetails(view.pharmacy),
+      state: STATES[view.state],
+      pickupCode: view.state === 'CONFIRMED' ? view.pickupCode : null,
+      reservedAt: view.reservedAt.toISOString(),
+      setAsideAt: view.setAsideAt?.toISOString() ?? null,
+      collectedAt: view.collectedAt?.toISOString() ?? null,
     }))
   }
 
   @Get('ended')
   async listEnded(@DemoPatient() patientId: string): Promise<PatientEndedReservation[]> {
     const views = await this.reservations.listEndedForPatient(patientId)
-    return views.map(({ id, requestId, pharmacy, state, endedAt }) => ({
-      id,
-      requestId,
-      pharmacy,
-      state: ENDED_STATES[state],
-      endedAt: endedAt.toISOString(),
+    return views.map((view) => ({
+      id: view.id,
+      requestId: view.requestId,
+      pharmacy: view.pharmacy,
+      state: ENDED_STATES[view.state],
+      reservedAt: view.reservedAt.toISOString(),
+      setAsideAt: view.setAsideAt?.toISOString() ?? null,
+      endedAt: view.endedAt.toISOString(),
     }))
   }
 

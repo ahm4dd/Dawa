@@ -1,5 +1,5 @@
+import type { Texts } from '@/lib/i18n'
 import type { PatientRequest, PatientReservation } from '@dawa/contracts'
-import type { MessageKey } from '@dawa/i18n'
 
 export type Step = 'waiting' | 'choose' | 'none' | 'closed' | PatientReservation['state']
 
@@ -17,12 +17,33 @@ export function stepOf(
 export const isRunning = (step: Step): boolean =>
   step !== 'none' && step !== 'closed' && step !== 'collected'
 
-export const STEP_TEXTS = {
-  waiting: 'patient.answers',
-  choose: 'patient.choosePharmacy',
-  none: 'patient.none',
-  closed: 'patient.closed',
-  pending: 'patient.pending',
-  confirmed: 'patient.confirmed',
-  collected: 'patient.collected',
-} as const satisfies Record<Step, MessageKey>
+interface Standing {
+  readonly request: PatientRequest
+  readonly reservation: PatientReservation | undefined
+}
+
+/** The same in one line, with the name of the pharmacy where one matters. */
+export function statusOf({ request, reservation }: Standing, t: Texts['t']): string {
+  const [first] = request.offers
+  const named = reservation?.pharmacy ?? first?.pharmacy
+  const pharmacy = t('pharmacy.name', { number: named?.number ?? 0 })
+  const step = stepOf(request, reservation)
+  switch (step) {
+    case 'waiting':
+      return t('patient.answers', request.progress)
+    case 'choose':
+      return request.offers.length === 1
+        ? t('event.offer', { pharmacy })
+        : t('status.offers', { count: request.offers.length })
+    case 'pending':
+      return t('status.pending', { pharmacy })
+    case 'confirmed':
+      return t('status.ready', { pharmacy })
+    case 'collected':
+      return t('event.collected', { pharmacy })
+    case 'none':
+      return t('patient.none')
+    case 'closed':
+      return t('patient.closed')
+  }
+}

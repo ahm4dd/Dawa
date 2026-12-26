@@ -37,8 +37,10 @@ If a phone cannot open the page:
 | 2    | Pharmacies               | The request appears by itself                          | "They see the medicine, not who is asking."     |
 | 3    | Pharmacy 1 and 2         | **Available**, **Not available**                       | "One tap. Nobody has to publish a stock list."  |
 | 4    | Patient                  | **Reserve**                                            | "Only I see who has it."                        |
-| 5    | Pharmacy 1               | Tab **Reserved**, **Set aside**                        | "Now I know it is waiting for me."              |
+| 5    | Pharmacy 1               | It rings. Touch the notice, **Set aside**              | "I am told at once, with a sound."              |
 | 6    | Patient, then Pharmacy 1 | Read out the code. **Pickup**, type it, **Collected**  | "The code works once, only at this pharmacy."   |
+
+Touch each page once before you start, because a browser allows sound only after that. **Settings** (for a pharmacy: **Pharmacy**) can turn it off.
 
 Press **Reset demo** before the next person.
 
@@ -51,6 +53,8 @@ If they ask "what if…", you can show:
 | The patient changes their mind          | Patient, below the request: **Cancel reservation**, **Close request**                       |
 | The pharmacy sold the last pack         | Pharmacy, **Reserved**: **Can't hold**. The patient is told and can choose another pharmacy |
 | The pharmacist touched the wrong button | Pharmacy, **Requests**, **Answered**: change the answer. Not once it is reserved            |
+| Who said yes, and when?                 | Patient, **Activity**: open a request, **What happened**                                    |
+| Nobody is looking at the screen         | Reserve and wait: the pharmacy rings again every 2 minutes, and the tab shows a number      |
 | The pharmacy is too busy                | Pharmacy, **Pharmacy**: **Pause**. New requests go to the others only                       |
 
 Someone may ask why pharmacy 3 still sees the request. That is on purpose: other pharmacies must not find out that it was reserved elsewhere (FR-REQ-043).
@@ -59,7 +63,7 @@ Someone may ask why pharmacy 3 still sees the request. That is on purpose: other
 
 ## Not included
 
-Sign-in, time limits, alerts on a locked phone, map, prices, administration, hosting. The deadlines are stored but nothing happens when they pass. [SRS Appendix F](../docs/SRS.md) says when each feature comes.
+Sign-in, time limits, alerts on a locked phone or a closed page, map, prices, administration, hosting. The deadlines are stored but nothing happens when they pass. [SRS Appendix F](../docs/SRS.md) says when each feature comes.
 
 The prototype does not show that the system is fast on a server, that alerts arrive, or that it is secure. The pilot has to show that.
 

@@ -11,15 +11,16 @@ import { useTexts } from '@/lib/i18n'
 import { useLive } from '@/lib/use-live'
 
 import { CurrentPharmacy } from './current-pharmacy'
+import { PharmacyAlerts } from './pharmacy-alerts'
 import { Pickup } from './pickup'
-import { isToAnswer, pharmacyStream, useBoard, useReservations } from './use-pharmacy'
+import { isToAnswer, useBoard, useReservations } from './use-pharmacy'
 
 import type { PharmacyRef } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
 export function PharmacyApp({ pharmacy }: { readonly pharmacy: PharmacyRef }): ReactNode {
   const { t } = useTexts()
-  const { connected, round } = useLive(pharmacyStream(pharmacy.id))
+  const { connected, round } = useLive(`pharmacy:${pharmacy.id}`)
   const requests = useBoard(pharmacy.id).data ?? []
   const reservations = useReservations(pharmacy.id).data ?? []
   const [isPickupOpen, setIsPickupOpen] = useState(false)
@@ -56,6 +57,7 @@ export function PharmacyApp({ pharmacy }: { readonly pharmacy: PharmacyRef }): R
           }
         />
         <Outlet key={round} />
+        <PharmacyAlerts />
         {isWide ? (
           <aside className="card side">
             <Section title={t('staff.pickup')}>

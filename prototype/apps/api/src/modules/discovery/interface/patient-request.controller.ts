@@ -19,14 +19,22 @@ export class PatientRequestController {
   @Get()
   async list(@DemoPatient() patientId: string): Promise<PatientRequest[]> {
     const views = await this.requests.listForPatient(patientId)
-    return views.map(({ id, medicine, packs, askedAt, asked, answered, offers, closed }) => ({
-      id,
-      medicine,
-      packs,
-      askedAt: askedAt.toISOString(),
-      progress: { asked, answered },
-      offers: offers.map((card) => ({ pharmacy: toPharmacyDetails(card) })),
-      closed,
+    return views.map((view) => ({
+      id: view.id,
+      medicine: view.medicine,
+      packs: view.packs,
+      askedAt: view.askedAt.toISOString(),
+      progress: { asked: view.asked, answered: view.answered },
+      offers: view.offers.map(({ pharmacy, answeredAt }) => ({
+        pharmacy: toPharmacyDetails(pharmacy),
+        answeredAt: answeredAt.toISOString(),
+      })),
+      withdrawn: view.withdrawn.map(({ pharmacy, answeredAt, withdrawnAt }) => ({
+        pharmacy,
+        answeredAt: answeredAt.toISOString(),
+        withdrawnAt: withdrawnAt.toISOString(),
+      })),
+      closed: view.closed,
     }))
   }
 

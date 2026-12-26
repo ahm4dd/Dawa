@@ -6,3 +6,11 @@ const clock = new Intl.DateTimeFormat('en-GB', {
 })
 
 export const time = (iso: string): string => clock.format(new Date(iso))
+
+const calendar = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'numeric',
+  timeZone: 'Asia/Baghdad',
+})
+
+export const dayAndTime = (iso: string): string => `${calendar.format(new Date(iso))} ${time(iso)}`

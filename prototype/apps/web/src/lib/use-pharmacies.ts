@@ -7,4 +7,6 @@ export const usePharmacies = () =>
   useQuery({
     queryKey: ['pharmacies'],
     queryFn: async () => get('/v1/pharmacies', pharmacyList),
+    // A page that was opened before the server started finds its pharmacy by itself.
+    refetchInterval: ({ state }) => (state.data ? false : 2000),
   })

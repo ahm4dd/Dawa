@@ -12,12 +12,13 @@ import { get, post } from '@/lib/api'
 
 import { demoPatientId } from './patient-id'
 
+import type { Activity } from './happenings'
 import type { AskBody, ReserveBody } from '@dawa/contracts'
 
 const patientId = demoPatientId()
 const headers = { 'x-demo-patient': patientId }
 
-export const patientStream = `/v1/streams/patient?patient=${patientId}`
+export const patientTopic = `patient:${patientId}` as const
 
 export const useMedicines = () =>
   useQuery({
@@ -26,8 +27,8 @@ export const useMedicines = () =>
   })
 
 /**
- * Newest first. Each request comes with its reservation, and with the last one that ended
- * without collection, so that no page shows one without the other.
+ * Newest first. Each request comes with its reservation, and with those that ended without
+ * collection, so that no page shows one without the other.
  */
 export const useOwnActivity = () =>
   useQuery({
@@ -38,10 +39,10 @@ export const useOwnActivity = () =>
         get('/v1/reservations', patientReservationList, headers),
         get('/v1/reservations/ended', patientEndedReservationList, headers),
       ])
-      return requests.map((request) => ({
+      return requests.map((request): Activity => ({
         request,
         reservation: reservations.find(({ requestId }) => requestId === request.id),
-        ended: ended.find(({ requestId }) => requestId === request.id),
+        ended: ended.filter(({ requestId }) => requestId === request.id),
       }))
     },
   })

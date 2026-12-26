@@ -1,5 +1,5 @@
 import { access } from 'node:fs/promises'
-import { join } from 'node:path'
+import { extname, join } from 'node:path'
 
 import fastifyStatic from '@fastify/static'
 import { NestFactory } from '@nestjs/core'
@@ -41,12 +41,18 @@ async function serveWebApp(app: NestFastifyApplication, webRoot: string): Promis
   )
   if (!built) return
   const server = app.getHttpAdapter().getInstance()
-  await server.register(fastifyStatic, { root: webRoot, wildcard: false })
-  // Pages exist only in the browser, so every other address gets the same file.
+  // Looks for each file when it is asked for, so a new build works without a restart.
+  await server.register(fastifyStatic, { root: webRoot, serve: false })
   server.get('/*', async (request, reply) => {
-    if (request.url.startsWith('/v1/')) {
-      return reply.callNotFound()
-    }
-    return reply.sendFile('index.html')
+    const [path = '/'] = request.url.split('?')
+    if (path.startsWith('/v1/')) return reply.callNotFound()
+    // Pages exist only in the browser, so every address that is not a file gets the same one.
+    if (extname(path) === '') return reply.sendFile('index.html', { maxAge: 0 })
+    // The names of these files change with their content.
+    const isNamedByContent = path.startsWith('/assets/')
+    return reply.sendFile(
+      path,
+      isNamedByContent ? { maxAge: '1y', immutable: true } : { maxAge: 0 },
+    )
   })
 }

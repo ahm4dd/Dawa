@@ -364,13 +364,68 @@ describe('the pharmacy pauses', () => {
   })
 })
 
+describe('what happened, and when', () => {
+  it('the patient sees the time of every step', async () => {
+    const started = Date.now()
+    const { id } = await reserved()
+    const [request] = await patient.requests()
+    expect(request?.offers.map(({ pharmacy }) => pharmacy.number)).toEqual([1, 2])
+    expect(await patient.reservations()).toMatchObject([{ setAsideAt: null, collectedAt: null }])
+
+    await one.setAside(id)
+    const [ready] = await patient.reservations()
+    await one.collect(id, ready?.pickupCode ?? '')
+    const [collected] = await patient.reservations()
+    const steps = [
+      request?.askedAt,
+      request?.offers[0]?.answeredAt,
+      request?.offers[1]?.answeredAt,
+      collected?.reservedAt,
+      collected?.setAsideAt,
+      collected?.collectedAt,
+    ].map((at) => Date.parse(at ?? ''))
+    expect(steps).toEqual(steps.toSorted((a, b) => a - b))
+    expect(steps[0]).toBeGreaterThanOrEqual(started - 1000)
+    expect(steps.at(-1)).toBeLessThanOrEqual(Date.now() + 1000)
+  })
+
+  it('INV-03 the pharmacy keeps what it handed over in its list, without the code', async () => {
+    const { id } = await reserved()
+    await one.setAside(id)
+    const code = (await patient.reservations())[0]?.pickupCode ?? 'none'
+    await one.collect(id, code)
+    expect(await one.ended()).toMatchObject([{ id, state: 'collected' }])
+    expect(await two.ended()).toEqual([])
+    expect(await readsOf(one)).not.toContain(code)
+  })
+})
+
+describe('an offer that is taken back', () => {
+  it('FR-RSP-013 the patient keeps the times, and a first "no" stays without a name', async () => {
+    await patient.ask(insulin)
+    await one.answer('available')
+    await one.change('unavailable')
+    await two.answer('unavailable')
+    const [request] = await patient.requests()
+    expect(request).toMatchObject({ progress: { answered: 2 }, offers: [] })
+    expect(request?.withdrawn).toEqual([
+      {
+        pharmacy: { id: one.id, number: 1 },
+        answeredAt: expect.any(String),
+        withdrawnAt: expect.any(String),
+      },
+    ])
+    expect(JSON.stringify(request)).not.toContain(two.id)
+  })
+})
+
 describe('details of a pharmacy', () => {
   it('FR-RSP-021 the patient sees address, hours and phone with an offer', async () => {
     const requestId = await patient.ask(insulin)
     await one.answer('available')
     const [request] = await patient.requests()
     const { pause: _pause, ...details } = await one.profile()
-    expect(request?.offers).toEqual([{ pharmacy: details }])
+    expect(request?.offers).toEqual([{ pharmacy: details, answeredAt: expect.any(String) }])
     expect(details).toMatchObject({ number: 1, hours: { opens: '08:00', closes: '22:00' } })
     for (const text of Object.values(details.address)) expect(text).not.toBe('')
 
@@ -467,8 +522,8 @@ describe('privacy', () => {
 })
 
 /** A stream that has already said hello. */
-async function freshStream(path: string) {
-  const stream = await openStream(`${server.url}/v1/streams/${path}`)
+async function freshStream(topic: string) {
+  const stream = await openStream(`${server.url}/v1/streams?topic=${topic}`)
   expect(await stream.next()).toBe('changed')
   return stream
 }
@@ -478,10 +533,10 @@ describe('live updates', () => {
     /** Runs `step` on fresh streams. Whoever is not named must hear the reset first. */
     const heardBy = async (step: () => Promise<unknown>): Promise<string[]> => {
       const streams = await Promise.all([
-        freshStream(`patient?patient=${patient.id}`),
-        freshStream(`pharmacy/${one.id}`),
-        freshStream(`pharmacy/${two.id}`),
-        freshStream(`pharmacy/${three.id}`),
+        freshStream(`patient:${patient.id}`),
+        freshStream(`pharmacy:${one.id}`),
+        freshStream(`pharmacy:${two.id}`),
+        freshStream(`pharmacy:${three.id}`),
       ])
       await step()
       await server.database.current.execute(sql`SELECT pg_notify('dawa_live', 'reset *')`)

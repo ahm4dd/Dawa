@@ -1,8 +1,9 @@
-import { liveEvent } from '@dawa/contracts'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
-const RETRY_MS = 2000
+import { listenTo } from './live-source'
+
+import type { Listener, LiveNews } from './live-source'
 
 export interface Live {
   readonly connected: boolean
@@ -10,38 +11,47 @@ export interface Live {
   readonly round: number
 }
 
+/** Shares one connection between all tabs, where the browser can do that. */
+function listen(topic: Listener, tell: (news: LiveNews) => void): () => void {
+  if (!('SharedWorker' in globalThis)) return listenTo([topic], tell)
+  const { port } = new SharedWorker(new URL('live-worker.ts', import.meta.url), { type: 'module' })
+  port.addEventListener('message', ({ data }: MessageEvent<LiveNews>) => tell(data))
+  port.start()
+  const join = (): void => port.postMessage({ topic })
+  const leave = (): void => port.postMessage(null)
+  join()
+  // Nobody tells the worker that a tab was closed. A page can also come back with "back".
+  addEventListener('pagehide', leave)
+  addEventListener('pageshow', join)
+  return () => {
+    removeEventListener('pagehide', leave)
+    removeEventListener('pageshow', join)
+    leave()
+    port.close()
+  }
+}
+
 /**
  * Asks for the newest state whenever the server says that something changed.
  * The server also says so on every new connection, so nothing is missed.
  */
-export function useLive(address: string): Live {
+export function useLive(topic: Listener): Live {
   const client = useQueryClient()
   const [connected, setConnected] = useState(true)
   const [round, setRound] = useState(0)
 
-  useEffect(() => {
-    let source: EventSource
-    let retry: ReturnType<typeof setTimeout> | undefined
-
-    const connect = (): void => {
-      source = new EventSource(address)
-      source.addEventListener('open', () => setConnected(true))
-      source.addEventListener('message', ({ data }) => {
-        if (liveEvent.safeParse(data).data === 'reset') setRound((value) => value + 1)
+  useEffect(
+    () =>
+      listen(topic, (news) => {
+        if (news === 'connected' || news === 'lost') {
+          setConnected(news === 'connected')
+          return
+        }
+        if (news === 'reset') setRound((value) => value + 1)
         void client.invalidateQueries()
-      })
-      source.addEventListener('error', () => {
-        setConnected(false)
-        // The browser reconnects by itself, except after an error answer.
-        if (source.readyState === EventSource.CLOSED) retry = setTimeout(connect, RETRY_MS)
-      })
-    }
-    connect()
-    return () => {
-      clearTimeout(retry)
-      source.close()
-    }
-  }, [address, client])
+      }),
+    [topic, client],
+  )
 
   return { connected, round }
 }

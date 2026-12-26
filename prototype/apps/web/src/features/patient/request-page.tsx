@@ -1,5 +1,6 @@
 import { Button, Loader } from '@mantine/core'
 import { Link, Navigate, useParams } from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
 
 import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
@@ -12,14 +13,18 @@ import { Ring } from '@/components/ring'
 import { RollingNumber } from '@/components/rolling-number'
 import { Section } from '@/components/section'
 import { useTexts } from '@/lib/i18n'
+import { scrollToTop } from '@/lib/rest'
+import { useSound } from '@/lib/sound'
 
 import { CancelReservation, CloseRequest } from './change-mind'
 import { OpeningState, PharmacyOffer } from './pharmacy-offer'
 import { isRunning, stepOf } from './request-state'
+import { Timeline } from './timeline'
 import { useOwnActivity, useReserve } from './use-patient'
 
+import type { Activity } from './happenings'
 import type { RingPart } from '@/components/ring'
-import type { PatientEndedReservation, PatientRequest, PatientReservation } from '@dawa/contracts'
+import type { PatientRequest, PatientReservation } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
 export function RequestPage(): ReactNode {
@@ -33,24 +38,22 @@ export function RequestPage(): ReactNode {
   return (
     <Page title={t('patient.activity')} back="/patient/activity">
       <ErrorNotice error={activity.error} />
-      {found ? (
-        <Progress request={found.request} reservation={found.reservation} ended={found.ended} />
-      ) : (
-        <Loader aria-label={t('app.loading')} />
-      )}
+      {found ? <Progress activity={found} /> : <Loader aria-label={t('app.loading')} />}
     </Page>
   )
 }
 
-interface ProgressProps {
-  readonly request: PatientRequest
-  readonly reservation: PatientReservation | undefined
-  readonly ended: PatientEndedReservation | undefined
-}
-
-function Progress({ request, reservation, ended }: ProgressProps): ReactNode {
+function Progress({ activity }: { readonly activity: Activity }): ReactNode {
   const { t } = useTexts()
+  const { request, reservation } = activity
+  const [ended] = activity.ended
   const step = stepOf(request, reservation)
+  // The news stands at the top, and the button that people have just used further down.
+  const shown = useRef(step)
+  useEffect(() => {
+    if (shown.current !== step) scrollToTop()
+    shown.current = step
+  }, [step])
   return (
     <>
       <div className="card card--line">
@@ -74,6 +77,7 @@ function Progress({ request, reservation, ended }: ProgressProps): ReactNode {
       {reservation || step === 'closed' ? null : <Answers request={request} />}
       {step === 'choose' ? <Offers request={request} /> : null}
       {step === 'none' ? <Notice>{t('patient.none')}</Notice> : null}
+      <Timeline activity={activity} />
       {isRunning(step) ? null : (
         <Button size="xl" renderRoot={(props) => <Link to="/patient/find" {...props} />}>
           {t('patient.again')}
@@ -90,23 +94,38 @@ function Progress({ request, reservation, ended }: ProgressProps): ReactNode {
 /** The ring closes piece by piece while pharmacies answer. Bright pieces have the medicine. */
 function Answers({ request }: { readonly request: PatientRequest }): ReactNode {
   const { t } = useTexts()
+  const [sound] = useSound()
   const { asked, answered } = request.progress
+  // Once there is something to choose, the choice is what matters.
+  const isCompact = request.offers.length > 0
   const parts = Array.from({ length: asked }, (_, index): RingPart => {
     if (index < request.offers.length) return 'yes'
     return index < answered ? 'no' : 'waiting'
   })
   return (
-    <div className="answers">
+    <div className="answers" data-compact={isCompact}>
       <Ring parts={parts}>
         <span className="answers__count" dir="ltr" aria-hidden="true">
-          <RollingNumber value={answered} size={68} />
+          <RollingNumber value={answered} size={isCompact ? 36 : 68} />
           <span className="soft">/ {asked}</span>
         </span>
       </Ring>
       <p role="status">
         <strong>{t('patient.progress', { asked, answered })}</strong>
       </p>
-      {answered < asked ? <p className="soft">{t('patient.waiting')}</p> : null}
+      <ul className="legend">
+        {(['yes', 'no', 'waiting'] as const).map((part) => {
+          const count = parts.filter((each) => each === part).length
+          return count > 0 ? (
+            <li key={part} data-part={part}>
+              {t(`legend.${part}`, { count })}
+            </li>
+          ) : null
+        })}
+      </ul>
+      {answered < asked && sound && !isCompact ? (
+        <p className="soft">{t('patient.keepOpen')}</p>
+      ) : null}
     </div>
   )
 }

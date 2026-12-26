@@ -6,7 +6,7 @@ import { MedicineName } from '@/components/medicine-name'
 import { Page } from '@/components/page'
 import { RollingNumber } from '@/components/rolling-number'
 import { Section } from '@/components/section'
-import { time } from '@/lib/format'
+import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
 
 import { useCurrentPharmacy } from './current-pharmacy'
@@ -14,6 +14,12 @@ import { ReservationCard } from './reservation-card'
 import { useEnded, useReservations } from './use-pharmacy'
 
 import type { ReactNode } from 'react'
+
+const ENDED_TEXTS = {
+  collected: 'staff.handedOver',
+  cancelled: 'staff.cancelled',
+  declined: 'staff.declined',
+} as const
 
 export function ReservedPage(): ReactNode {
   const { t } = useTexts()
@@ -50,7 +56,7 @@ export function ReservedPage(): ReactNode {
               <article key={reservationId} className="row enter">
                 <MedicineName medicine={medicine}>
                   <span className="soft">
-                    {t('packs.count', { packs })} · {time(reservedAt)}
+                    {t('packs.count', { packs })} · <When at={reservedAt} />
                   </span>
                 </MedicineName>
               </article>
@@ -65,11 +71,11 @@ export function ReservedPage(): ReactNode {
               <article key={reservationId} className="row enter">
                 <MedicineName medicine={medicine}>
                   <span className="soft">
-                    {t('packs.count', { packs })} · {time(endedAt)}
+                    {t('packs.count', { packs })} · <When at={endedAt} />
                   </span>
-                  <span className="verdict">
-                    <Icon name="close" size={16} />
-                    {t(state === 'cancelled' ? 'staff.cancelled' : 'staff.declined')}
+                  <span className="verdict" data-good={state === 'collected'}>
+                    <Icon name={state === 'collected' ? 'check' : 'close'} size={16} />
+                    {t(ENDED_TEXTS[state])}
                   </span>
                 </MedicineName>
               </article>

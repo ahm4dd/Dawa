@@ -351,6 +351,65 @@
   font-weight: 600;
 }
 
+/* ---------- Notices ---------- */
+
+.alerts {
+  position: fixed;
+  z-index: 40;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100% - 20px, 440px);
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.frame:has(.toast) .alerts {
+  top: 66px;
+}
+
+/* Only position and size move: glass that fades shows no background until it is done. */
+.alert {
+  --glass: color-mix(in srgb, var(--glass-solid) 72%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 30px;
+  pointer-events: auto;
+  animation: drop-in 0.6s var(--spring);
+}
+
+.alert[data-leaving='true'] {
+  animation: lift-out 0.3s var(--away) forwards;
+}
+
+.alert__about {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.alert__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.alert__text > strong {
+  font-size: 16px;
+  font-weight: 650;
+}
+
 /* ---------- Pack counter ---------- */
 
 .dock {
@@ -427,6 +486,10 @@
 
   .frame[data-layout='work'] > .demo-notice {
     grid-column: 1 / -1;
+  }
+
+  .frame[data-layout='work'] .running {
+    bottom: 24px;
   }
 
   .frame[data-layout='work'] > .tabs {

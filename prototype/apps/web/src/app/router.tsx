@@ -1,3 +1,4 @@
+import { Loader } from '@mantine/core'
 import {
   createRootRoute,
   createRoute,
@@ -9,6 +10,10 @@ import {
 } from '@tanstack/react-router'
 import { lazy, useLayoutEffect } from 'react'
 
+import { ErrorNotice } from '@/components/error-notice'
+import { Frame } from '@/components/frame'
+import { Page } from '@/components/page'
+import { useTexts } from '@/lib/i18n'
 import { useCalm } from '@/lib/use-calm'
 import { usePharmacies } from '@/lib/use-pharmacies'
 
@@ -101,9 +106,18 @@ const pharmacyPages = [
 
 /** Addresses hold the short number, because people may have to type them. */
 function PharmacyByNumber(): ReactNode {
+  const { t } = useTexts()
   const { number } = useParams({ from: '/pharmacy/$number' })
-  const { data } = usePharmacies()
-  if (!data) return null
+  const { data, error } = usePharmacies()
+  if (!data) {
+    return (
+      <Frame>
+        <Page title={t('pharmacy.name', { number })}>
+          {error ? <ErrorNotice error={error} /> : <Loader aria-label={t('app.loading')} />}
+        </Page>
+      </Frame>
+    )
+  }
   const found = data.find((each) => String(each.number) === number)
   return found ? <PharmacyApp key={found.id} pharmacy={found} /> : <Navigate to="/" />
 }
