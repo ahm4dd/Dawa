@@ -26,7 +26,7 @@
 | 0.4.0 | 2026-12-25 | A. E. Tariq, L. B. Taha | Release plan (CR-25…CR-27; the supervisor has left the choice of features to the authors): Appendix F assigns every functional requirement to the prototype, the pilot, the public launch or later. Pilot shortened from four weeks to one soft-start week plus two measured weeks (D-13). Pilot patients and staff join by personal invitation, without phone numbers (D-14, FR-ACC-025). "Must" now means required for the public launch |
 | 0.4.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | Development process matched to the repository (CR-28): merge without the second approval in NFR-ORG-03, more commit scopes and checks in CI only in NFR-ORG-04 |
 | 0.4.2 | 2026-12-26 | A. E. Tariq, L. B. Taha | Prototype scope as the authors confirmed it (CR-29): closing and cancelling a request (FR-REQ-040) moves to the pilot; reduced forms of the prototype listed in F.3 |
-| 0.4.3 | 2026-12-26 | A. E. Tariq | Larger prototype (CR-30): 14 requirements move from the pilot to the prototype (search, close a request, cancel, decline, change an answer, pause, pharmacy details), with their reduced forms in F.3. **Proposal:** Appendix F needs the agreement of both authors, which is not recorded yet |
+| 0.4.3 | 2026-12-26 | A. E. Tariq | Larger prototype (CR-30): 14 requirements move from the pilot to the prototype (search, close a request, cancel, decline, change an answer, pause, pharmacy details), with their reduced forms in F.3. Both authors agreed on 2026-12-26 |
 
 ### Approval
 

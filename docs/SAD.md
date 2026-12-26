@@ -24,7 +24,7 @@
 | 0.3.0 | 2026-12-25 | A. E. Tariq, L. B. Taha | Roadmap rebuilt around the release plan in SRS Appendix F: small prototype, reduced pilot in 16 weeks, two measured pilot weeks; §20.2 lists which containers and services the pilot leaves out (CR-25…CR-27) |
 | 0.3.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | Toolchain (ADR-0022) and prototype folder with embedded PostgreSQL (ADR-0023); CR-28 |
 | 0.3.2 | 2026-12-26 | A. E. Tariq, L. B. Taha | §20.1 lists where the prototype differs from this architecture; CR-29 |
-| 0.3.3 | 2026-12-26 | A. E. Tariq | §20.1 follows the larger prototype; CR-30 (proposal; the agreement of both authors is not recorded yet) |
+| 0.3.3 | 2026-12-26 | A. E. Tariq | §20.1 follows the larger prototype; CR-30, agreed by both authors on 2026-12-26 |
 
 ### How to read this document
 
@@ -2251,7 +2251,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 
 ### 21.6 Change requests to the SRS
 
-These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1, CR-29 in SRS v0.4.2 and CR-30 in SRS v0.4.3 (all 2026-12-26). CR-25, CR-27 and CR-30 choose the features of the first version, which the supervisor has left to the authors. CR-30 is a proposal: it needs the agreement of both authors, which is not recorded yet. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
+These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1, CR-29 in SRS v0.4.2 and CR-30 in SRS v0.4.3 (all 2026-12-26). CR-25, CR-27 and CR-30 choose the features of the first version, which the supervisor has left to the authors. Both authors agreed on CR-30 on 2026-12-26. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
 
 | ID | SRS item | Proposed change | Reason |
 |---|---|---|---|
