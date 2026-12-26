@@ -4,12 +4,14 @@ import { Injectable } from '@nestjs/common'
 
 import { LiveService } from '@/app/live/live.service.js'
 import { RequestService } from '@/modules/discovery/index.js'
+import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { ReservationRepository } from '@/modules/reservation/application/reservation.repository.js'
 import { createPickupCode, readPickupCode } from '@/modules/reservation/domain/pickup-code.js'
 import { DEADLINES, minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
+import type { OpenReservations } from '@/modules/pharmacy/index.js'
 import type {
   DeclineReason,
   NewReservation,
@@ -23,11 +25,16 @@ import type { Member } from '@/shared-kernel/actor.js'
 
 const CODE_ATTEMPTS = 5
 
+/**
+ * Whoever changes a reservation locks in this order, or two people would wait for each other for ever
+ * (SAD §10.5): its request, then the pharmacy, then the reservation.
+ */
 @Injectable()
-export class ReservationService {
+export class ReservationService implements OpenReservations {
   constructor(
     private readonly reservations: ReservationRepository,
     private readonly requests: RequestService,
+    private readonly directory: PharmacyDirectory,
     private readonly transactions: Transactions,
     private readonly live: LiveService,
   ) {}
@@ -76,7 +83,7 @@ export class ReservationService {
   async decline(member: Member, reservationId: string, reason: DeclineReason): Promise<void> {
     const { pharmacyId } = member
     await this.transactions.run(async () => {
-      const requestId = await this.#lockRequestOf(reservationId, { pharmacyId })
+      const requestId = await this.#lockAt(pharmacyId, reservationId)
       const patientId =
         requestId && (await this.reservations.decline(member, reservationId, reason, new Date()))
       if (!patientId) throw new DomainError('wrong-state', 'This reservation is not waiting')
@@ -89,9 +96,11 @@ export class ReservationService {
   async confirm(member: Member, reservationId: string): Promise<void> {
     const { pharmacyId } = member
     await this.transactions.run(async () => {
+      const requestId = await this.#lockAt(pharmacyId, reservationId)
       const now = new Date()
       const expiresAt = minutesAfter(now, DEADLINES.hold)
-      const patientId = await this.reservations.confirm(member, reservationId, now, expiresAt)
+      const patientId =
+        requestId && (await this.reservations.confirm(member, reservationId, now, expiresAt))
       if (!patientId) throw new DomainError('wrong-state', 'This reservation is not waiting')
       await this.#tell(patientId, pharmacyId)
     })
@@ -110,13 +119,42 @@ export class ReservationService {
     const { pharmacyId } = member
     await this.transactions.run(async () => {
       const code = readPickupCode(typed)
-      const requestId = code && (await this.#lockRequestOf(reservationId, { pharmacyId }))
+      const requestId = code && (await this.#lockAt(pharmacyId, reservationId))
       const patientId =
         requestId && (await this.reservations.collect(member, reservationId, code, new Date()))
       if (!patientId) throw new DomainError('code-unknown', 'This code cannot be used here')
       await this.requests.finish(requestId)
       await this.#tell(patientId, pharmacyId)
     })
+  }
+
+  /** The pharmacy does not take part any more (INV-21). Inside the transaction that decides that. */
+  async endAt(pharmacyId: string): Promise<number> {
+    const patients: string[] = []
+    for (const { id, requestId } of await this.reservations.listOpenAt(pharmacyId)) {
+      await this.requests.lock(requestId)
+      const patientId = await this.reservations.stop(id, new Date())
+      // It was cancelled or collected just before the lock, and then its request is done with it.
+      if (!patientId) continue
+      await this.requests.openAgain(requestId)
+      patients.push(patientId)
+    }
+    await this.live.publish(patients.map((patientId) => `patient:${patientId}` as const))
+    await this.requests.tellWhoAsks(pharmacyId)
+    return patients.length
+  }
+
+  async isBack(pharmacyId: string): Promise<void> {
+    await this.requests.tellWhoAsks(pharmacyId)
+  }
+
+  /** For what a pharmacy does. Undefined if it has no such reservation. */
+  async #lockAt(pharmacyId: string, reservationId: string): Promise<string | undefined> {
+    const requestId = await this.#lockRequestOf(reservationId, { pharmacyId })
+    if (!(await this.directory.lockActive(pharmacyId))) {
+      throw new DomainError('pharmacy-not-active', 'This pharmacy does not take part now')
+    }
+    return requestId
   }
 
   /** The request comes first in the lock order, although we start from its reservation. */

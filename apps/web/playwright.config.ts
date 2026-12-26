@@ -1,7 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
 
+import { DOOR_PORT } from './e2e/ports'
+
 const DEMO_PORT = 4173
 const ACCOUNTS_PORT = 4174
+const LICENCES_PORT = 4175
 /** Set when the demo already runs, for example `BASE_URL=http://192.168.1.7:4000`. */
 const running = process.env['BASE_URL']
 const at = (port: number): string => `http://localhost:${port}`
@@ -19,11 +22,18 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'demo', testIgnore: 'accounts.spec.ts', use: { baseURL: running ?? at(DEMO_PORT) } },
+    {
+      name: 'demo',
+      testIgnore: /(accounts|licences)\.spec\.ts/u,
+      use: { baseURL: running ?? at(DEMO_PORT) },
+    },
     // With real sign-in, which exists only over HTTPS and on localhost.
     ...(running
       ? []
-      : [{ name: 'accounts', testMatch: 'accounts.spec.ts', use: { baseURL: at(ACCOUNTS_PORT) } }]),
+      : [
+          { name: 'accounts', testMatch: 'accounts.spec.ts', use: { baseURL: at(ACCOUNTS_PORT) } },
+          { name: 'licences', testMatch: 'licences.spec.ts', use: { baseURL: at(LICENCES_PORT) } },
+        ]),
   ],
   ...(running
     ? {}
@@ -39,6 +49,16 @@ export default defineConfig({
             command: 'node e2e/accounts-server.mjs',
             env: { PORT: String(ACCOUNTS_PORT) },
             url: `${at(ACCOUNTS_PORT)}/v1/session`,
+            reuseExistingServer: false,
+          },
+          {
+            command: 'node --env-file=../api/demo.env e2e/licences-server.mjs',
+            env: {
+              PORT: String(LICENCES_PORT),
+              DOOR_PORT: String(DOOR_PORT),
+              DATA_DIR: 'memory',
+            },
+            url: `${at(LICENCES_PORT)}/v1/session`,
             reuseExistingServer: false,
           },
         ],

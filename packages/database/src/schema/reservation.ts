@@ -10,7 +10,14 @@ export const reservation = reservationSchema.table('reservation', {
   patientId: uuid().notNull(),
   pharmacyId: uuid().notNull(),
   state: text({
-    enum: ['PENDING_CONFIRMATION', 'CONFIRMED', 'COLLECTED', 'DECLINED', 'CANCELLED_BY_PATIENT'],
+    enum: [
+      'PENDING_CONFIRMATION',
+      'CONFIRMED',
+      'COLLECTED',
+      'DECLINED',
+      'CANCELLED_BY_PATIENT',
+      'CANCELLED_BY_PHARMACY',
+    ],
   })
     .notNull()
     .default('PENDING_CONFIRMATION'),
@@ -26,6 +33,7 @@ export const reservation = reservationSchema.table('reservation', {
   declinedBy: uuid(),
   collectedBy: uuid(),
   declineReason: text({ enum: ['OUT_OF_STOCK', 'CANNOT_HOLD', 'OTHER'] }),
+  cancelReason: text({ enum: ['PHARMACY_INACTIVE'] }),
 })
 
 export const reservationLine = reservationSchema.table('reservation_line', {

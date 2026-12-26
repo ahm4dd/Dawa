@@ -546,6 +546,12 @@ button.row > .icon:last-child {
   color: var(--accent);
 }
 
+.entry__status[data-step='stopped'],
+.running[data-stopped='true'] [role='status'] {
+  color: var(--danger);
+  font-weight: 600;
+}
+
 .entry__status:is([data-step='none'], [data-step='closed'], [data-step='ended']) {
   font-weight: 400;
 }

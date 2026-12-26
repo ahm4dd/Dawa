@@ -94,6 +94,26 @@ With `DATABASE_URL`, no invented pharmacies are added, because a server may have
 
 The data of the demo are in `.data/database`, the accounts in `.data/accounts`. They can never be mixed. If nobody can sign in any more, invite a new administrator with the command.
 
+## Licences of pharmacies
+
+Only a pharmacy whose licence somebody has checked is asked and can answer. On the day after the licence ends it is out, without anybody doing anything (FR-PHA-009). There is no screen for this in the pilot ([SRS](SRS.md) F.2), only a command on the server. Stop the server first; with PostgreSQL it can go on, if it runs the same version.
+
+```bash
+pnpm pharmacy list
+```
+
+```bash
+pnpm pharmacy suspend 2 --as "Your name" --reason safety
+```
+
+This only shows what would happen, for example how many reservations would end. The other author looks at it, and then the same command with `--yes` does it. `pnpm pharmacy` without anything lists all commands.
+
+- The name after `--as` is written into the record, but it proves nothing. Whoever can run commands on the server can type any name.
+- A suspension ends the reservations at this pharmacy. The patients are told not to go there, as soon as they have the page open. They can choose another pharmacy if one has the medicine and there is time.
+- A new pharmacy needs two administrators: one registers it, the other one compares the licence and verifies it (FR-ADM-003).
+- `deactivate` cannot be undone. The pharmacy has to be registered again.
+- Type only what stands on the licence. Never store a picture of it (SRS F.4).
+
 ## Correct a translation
 
 All texts are in [`packages/i18n/src/messages.ts`](../packages/i18n/src/messages.ts), with the three languages side by side. Change only the text between the quotes and keep the parts in `{braces}`. Then run `pnpm test`. Kurdish and Arabic are drafts until a native speaker and a pharmacist have read them.

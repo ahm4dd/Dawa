@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { mkdir } from 'node:fs/promises'
+import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 import * as schema from './schema/index.ts'
@@ -21,6 +22,19 @@ export interface DatabaseOptions {
   readonly migrationsFolder?: string | undefined
   /** Runs first in every transaction, for example to say who acts. */
   readonly onBegin?: ((transaction: Executor) => Promise<void>) | undefined
+  /** A transaction was undone and runs again. `40P01`, a deadlock, means a mistake in the lock order. */
+  readonly onRetry?: ((code: string) => void) | undefined
+}
+
+const RETRIES = 3
+/** `serialization_failure` and `deadlock_detected`. */
+const BAD_MOMENTS = new Set<unknown>(['40001', '40P01'])
+
+/** Drizzle wraps the error of a query, but not one that comes at the end of a transaction. */
+function badMoment(error: unknown): string | undefined {
+  const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error
+  if (!(cause instanceof Error) || !('code' in cause)) return undefined
+  return BAD_MOMENTS.has(cause.code) ? String(cause.code) : undefined
 }
 
 /** What differs between the two databases. */
@@ -38,11 +52,16 @@ export class Database {
   readonly #active = new AsyncLocalStorage<Executor>()
 
   readonly #onBegin: DatabaseOptions['onBegin']
+  readonly #onRetry: DatabaseOptions['onRetry']
 
-  constructor(connection: Connection, onBegin?: DatabaseOptions['onBegin']) {
+  constructor(
+    connection: Connection,
+    { onBegin, onRetry }: Pick<DatabaseOptions, 'onBegin' | 'onRetry'> = {},
+  ) {
     this.kind = connection.kind
     this.#connection = connection
     this.#onBegin = onBegin
+    this.#onRetry = onRetry
   }
 
   /** The transaction this code runs in, or the plain connection outside one. */
@@ -50,13 +69,27 @@ export class Database {
     return this.#active.getStore() ?? this.#connection.root
   }
 
-  /** Runs `work` in one transaction. A nested call joins the outer transaction. */
+  /**
+   * Runs `work` in one transaction. A nested call joins the outer transaction. If the database says
+   * that only the moment was wrong, everything is undone and `work` runs again (SAD §10.5), so it
+   * must not change anything outside the database.
+   */
   async transaction<T>(work: () => Promise<T>): Promise<T> {
     if (this.#active.getStore()) return work()
-    return this.#connection.root.transaction(async (tx) => {
-      await this.#onBegin?.(tx)
-      return this.#active.run(tx, work)
-    })
+    for (let retry = 1; ; retry += 1) {
+      try {
+        return await this.#connection.root.transaction(async (tx) => {
+          await this.#onBegin?.(tx)
+          return this.#active.run(tx, work)
+        })
+      } catch (error) {
+        const code = badMoment(error)
+        if (retry > RETRIES || !code) throw error
+        this.#onRetry?.(code)
+        // Not at the same moment again.
+        await setTimeout(Math.random() * 20 * retry)
+      }
+    }
   }
 
   /** Calls `handler` for every NOTIFY on `channel`, after the sender has committed. */
@@ -75,12 +108,13 @@ export async function openDatabase({
   dataDir,
   migrationsFolder = newestMigrations,
   onBegin,
+  onRetry,
 }: DatabaseOptions = {}): Promise<Database> {
   return new Database(
     url
       ? await connectToServer(url, migrationsFolder)
       : await openEmbedded(dataDir, migrationsFolder),
-    onBegin,
+    { onBegin, onRetry },
   )
 }
 

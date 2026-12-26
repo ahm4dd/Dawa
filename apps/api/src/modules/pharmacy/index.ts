@@ -1,3 +1,8 @@
+export { LicenceService } from './application/licence.service.js'
+export type { AskedDecision, Outcome } from './application/licence.service.js'
+export type { NewPharmacy, RegisteredPharmacy } from './application/licence.repository.js'
+export { OpenReservations } from './application/open-reservations.js'
+export { REASONS } from './domain/licence.js'
 export { PharmacyDirectory } from './application/pharmacy-directory.js'
 export type { KnownPharmacy, PharmacyCard } from './application/pharmacy-directory.js'
 export { toPharmacyDetails } from './interface/pharmacy-details.js'

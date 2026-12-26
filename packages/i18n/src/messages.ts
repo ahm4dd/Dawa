@@ -303,6 +303,16 @@ export const messages = {
     ckb: 'دانانەکەت لە {pharmacy} هەڵوەشاندەوە.',
     ar: 'ألغيت الحجز في {pharmacy}.',
   },
+  'patient.stopped': {
+    en: "{pharmacy} is not taking part at the moment. Don't go there.",
+    ckb: 'لە ئێستادا {pharmacy} بەشدار نییە. مەچۆ بۆ ئەوێ.',
+    ar: '{pharmacy} غير مشاركة حاليًا. لا تذهب إليها.',
+  },
+  'patient.chooseOther': {
+    en: 'Choose another pharmacy below.',
+    ckb: 'لە خوارەوە دەرمانخانەیەکی تر هەڵبژێرە.',
+    ar: 'اختر صيدلية أخرى أدناه.',
+  },
   'patient.history': { en: 'What happened', ckb: 'چی ڕوویدا', ar: 'ما الذي حدث' },
   'patient.keepOpen': {
     en: 'Keep this page open to hear when a pharmacy has it.',
@@ -319,6 +329,11 @@ export const messages = {
     en: '{pharmacy} no longer has it',
     ckb: '{pharmacy} چیتر نییەتی',
     ar: 'لم يعد متوفرًا في {pharmacy}',
+  },
+  'event.stopped': {
+    en: '{pharmacy} stopped taking part, so your reservation there ended',
+    ckb: '{pharmacy} چیتر بەشدار نەبوو، بۆیە دانانەکەت لەوێ کۆتایی هات',
+    ar: 'توقفت {pharmacy} عن المشاركة، فانتهى حجزك فيها',
   },
   'event.reserved': {
     en: 'You reserved it at {pharmacy}',
@@ -424,6 +439,11 @@ export const messages = {
     ckb: 'نەتانتوانی دایبنێن',
     ar: 'لم تتمكنوا من حجزه',
   },
+  'staff.stopped': {
+    en: 'Ended, because your pharmacy did not take part',
+    ckb: 'کۆتایی هات، چونکە دەرمانخانەکەتان بەشدار نەبوو',
+    ar: 'انتهى، لأن صيدليتكم لم تكن مشاركة',
+  },
   'staff.ready': { en: 'Waiting for the patient', ckb: 'چاوەڕوانی نەخۆش', ar: 'بانتظار المريض' },
   'staff.setAside': { en: 'Set aside', ckb: 'دامنا', ar: 'وضعته جانبًا' },
   'staff.pickup': { en: 'Pickup', ckb: 'وەرگرتن', ar: 'الاستلام' },
@@ -446,6 +466,56 @@ export const messages = {
     ar: 'تم. استلم المريض الدواء.',
   },
 
+  'standing.waiting': {
+    en: 'Your licence is being checked. You get requests after that.',
+    ckb: 'مۆڵەتەکەتان دەپشکنرێت. دوای ئەوە داواکاریتان بۆ دێت.',
+    ar: 'يجري التحقق من ترخيصكم. بعد ذلك تصلكم الطلبات.',
+  },
+  'standing.refused': {
+    en: 'The registration of your pharmacy was refused.',
+    ckb: 'تۆمارکردنی دەرمانخانەکەتان ڕەتکرایەوە.',
+    ar: 'رُفض تسجيل صيدليتكم.',
+  },
+  'standing.licenceEnded': {
+    en: 'Your licence has ended, so you get no requests. Show the Dawa team your new licence.',
+    ckb: 'مۆڵەتەکەتان بەسەرچووە، بۆیە داواکاریتان بۆ نایەت. مۆڵەتە نوێیەکەتان پیشانی تیمی دەوا بدەن.',
+    ar: 'انتهت صلاحية ترخيصكم، لذلك لا تصلكم طلبات. أروا فريق دوا ترخيصكم الجديد.',
+  },
+  'standing.licenceEnds': {
+    en: 'Your licence ends on {date}. Show the Dawa team the new one before then.',
+    ckb: 'مۆڵەتەکەتان لە {date} بەسەردەچێت. پێش ئەوە مۆڵەتە نوێیەکە پیشانی تیمی دەوا بدەن.',
+    ar: 'تنتهي صلاحية ترخيصكم في {date}. أروا فريق دوا الترخيص الجديد قبل ذلك.',
+  },
+  'standing.suspended': {
+    en: 'Your pharmacy is suspended, so you get no requests.',
+    ckb: 'دەرمانخانەکەتان ڕاگیراوە، بۆیە داواکاریتان بۆ نایەت.',
+    ar: 'صيدليتكم موقوفة، لذلك لا تصلكم طلبات.',
+  },
+  'standing.left': {
+    en: 'Your pharmacy has left Dawa.',
+    ckb: 'دەرمانخانەکەتان دەوای بەجێهێشتووە.',
+    ar: 'غادرت صيدليتكم دوا.',
+  },
+  'reason.licenceProblem': {
+    en: 'The reason: a problem with the licence.',
+    ckb: 'هۆکار: کێشەیەک لە مۆڵەتەکەدا هەیە.',
+    ar: 'السبب: مشكلة في الترخيص.',
+  },
+  'reason.ownerRequest': {
+    en: 'The reason: the owner asked for it.',
+    ckb: 'هۆکار: خاوەنەکەی داوای کردووە.',
+    ar: 'السبب: طلب المالك ذلك.',
+  },
+  'reason.safety': {
+    en: 'The reason: the safety of patients.',
+    ckb: 'هۆکار: سەلامەتیی نەخۆشەکان.',
+    ar: 'السبب: سلامة المرضى.',
+  },
+  'reason.other': {
+    en: 'Ask the Dawa team for the reason.',
+    ckb: 'بۆ زانینی هۆکارەکە پرسیار لە تیمی دەوا بکەن.',
+    ar: 'اسألوا فريق دوا عن السبب.',
+  },
   'pause.title': { en: 'New requests', ckb: 'داواکاریی نوێ', ar: 'الطلبات الجديدة' },
   'pause.running': {
     en: 'You receive new requests.',
@@ -998,6 +1068,11 @@ export const messages = {
     en: 'No pharmacy takes new requests at the moment. Please try again later.',
     ckb: 'لە ئێستادا هیچ دەرمانخانەیەک داواکاریی نوێ وەرناگرێت. تکایە دواتر هەوڵ بدەرەوە.',
     ar: 'لا تستقبل أي صيدلية طلبات جديدة الآن. يرجى المحاولة لاحقًا.',
+  },
+  'error.notActive': {
+    en: 'Your pharmacy is not taking part at the moment.',
+    ckb: 'لە ئێستادا دەرمانخانەکەتان بەشدار نییە.',
+    ar: 'صيدليتكم غير مشاركة حاليًا.',
   },
   'error.answer': {
     en: 'This answer cannot be changed now.',

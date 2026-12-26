@@ -13,4 +13,14 @@ const calendar = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Baghdad',
 })
 
+const date = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+/** For a day without a time, such as `2027-12-31`. It is the same day everywhere. */
+export const day = (isoDay: string): string => date.format(new Date(isoDay))
+
 export const dayAndTime = (iso: string): string => `${calendar.format(new Date(iso))} ${time(iso)}`

@@ -1,5 +1,10 @@
 import type { Texts } from '@/lib/i18n'
-import type { PatientRequest, PatientReservation } from '@dawa/contracts'
+import type {
+  PatientEndedReservation,
+  PatientRequest,
+  PatientReservation,
+  PharmacyRef,
+} from '@dawa/contracts'
 
 export type Step = 'waiting' | 'choose' | 'none' | 'closed' | 'ended' | PatientReservation['state']
 
@@ -27,10 +32,35 @@ export const isRunning = (step: Step): boolean =>
 interface Standing {
   readonly request: PatientRequest
   readonly reservation: PatientReservation | undefined
+  /** Newest first. */
+  readonly ended: readonly PatientEndedReservation[]
+}
+
+/**
+ * A licence ends at midnight, and the patient may open the app only the next morning or evening.
+ * After that the history still says it.
+ */
+const WARNED_MS = 24 * 60 * 60_000
+
+/**
+ * The pharmacy where the patient must not go: it had the reservation and has stopped (FR-ADM-004).
+ * More important than everything else about the request, also after the request is over.
+ */
+export function stoppedAt({ request, reservation, ended }: Standing): PharmacyRef | undefined {
+  const [last] = ended
+  if (reservation || last?.state !== 'stopped') return undefined
+  const isBack = request.offers.some(({ pharmacy }) => pharmacy.id === last.pharmacy.id)
+  const isLongAgo = Date.now() - Date.parse(last.endedAt) > WARNED_MS
+  return isBack || isLongAgo ? undefined : last.pharmacy
 }
 
 /** The same in one line, with the name of the pharmacy where one matters. */
-export function statusOf({ request, reservation }: Standing, t: Texts['t']): string {
+export function statusOf(standing: Standing, t: Texts['t']): string {
+  const { request, reservation } = standing
+  const stopped = stoppedAt(standing)
+  if (stopped) {
+    return t('patient.stopped', { pharmacy: t('pharmacy.name', { number: stopped.number }) })
+  }
   const [first] = request.offers
   const named = reservation?.pharmacy ?? first?.pharmacy
   const pharmacy = t('pharmacy.name', { number: named?.number ?? 0 })

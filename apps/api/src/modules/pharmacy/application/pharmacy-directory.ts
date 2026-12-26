@@ -1,3 +1,4 @@
+import type { Standing } from '@/modules/pharmacy/domain/licence.js'
 import type { Pause } from '@/modules/pharmacy/domain/pause.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
@@ -16,16 +17,23 @@ export interface PharmacyCard extends KnownPharmacy {
   readonly phone: string
 }
 
-export type OwnPharmacy = PharmacyCard & Pause
+export type OwnPharmacy = PharmacyCard &
+  Pause & { readonly standing: Standing; readonly licenceExpiresOn: string | null }
 
 export abstract class PharmacyDirectory {
   /** Every pharmacy, without its details or its pause. */
   abstract list(): Promise<KnownPharmacy[]>
   /**
-   * The pharmacies that get a new request (FR-PHA-022). The prototype looks neither at opening
-   * hours nor at distance (SRS Appendix F.3). Their pause cannot change before the transaction ends.
+   * The pharmacies that get a new request: they take part (INV-01) and are not paused (FR-PHA-022).
+   * Opening hours and distance do not count yet (SRS Appendix F.3). None of it can change before the
+   * transaction ends.
    */
-  abstract listNotPaused(now: Date): Promise<KnownPharmacy[]>
+  abstract listAskable(now: Date): Promise<KnownPharmacy[]>
+  /**
+   * Whether the pharmacy takes part (INV-21). If so, that cannot change before the transaction ends.
+   * Comes after every other lock and before the first change (SAD §10.5).
+   */
+  abstract lockActive(pharmacyId: string): Promise<boolean>
   abstract find(pharmacyId: string): Promise<OwnPharmacy | undefined>
   /** False if there is no such pharmacy. */
   abstract setPause(member: Member, pause: Pause): Promise<boolean>

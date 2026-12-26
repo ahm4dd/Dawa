@@ -10,6 +10,14 @@ import { toPharmacyDetails } from './pharmacy-details.js'
 import type { Member } from '@/shared-kernel/actor.js'
 import type { Done, PauseBody, PharmacyProfile, PharmacyRef } from '@dawa/contracts'
 
+const REASON_NAMES = {
+  LICENCE_EXPIRED: 'licence-ended',
+  LICENCE_PROBLEM: 'licence-problem',
+  OWNER_REQUEST: 'owner-request',
+  SAFETY: 'safety',
+  OTHER: 'other',
+} as const
+
 @Controller('v1/pharmacies')
 export class PharmacyController {
   constructor(private readonly pharmacies: PharmacyService) {}
@@ -23,10 +31,14 @@ export class PharmacyController {
   @Get(':pharmacyId/profile')
   @Allow('pharmacy.serve')
   async profile(@IdParam('pharmacyId') pharmacyId: string): Promise<PharmacyProfile> {
-    const { card, pause } = await this.pharmacies.profile(pharmacyId)
+    const { card, pause, participation, reason, licenceEndsOn } =
+      await this.pharmacies.profile(pharmacyId)
     return {
       ...toPharmacyDetails(card),
       pause: pause && { until: pause.until?.toISOString() ?? null },
+      participation,
+      reason: reason && REASON_NAMES[reason],
+      licenceEndsOn,
     }
   }
 

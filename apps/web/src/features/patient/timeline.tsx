@@ -19,6 +19,7 @@ const SIGNS = {
   collected: 'check',
   declined: 'warning',
   cancelled: 'close',
+  stopped: 'warning',
   closed: 'close',
   ended: 'activity',
 } as const satisfies Record<Happening['kind'], IconName>

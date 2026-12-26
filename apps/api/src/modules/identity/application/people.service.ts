@@ -36,6 +36,16 @@ export class PeopleService {
     return this.accounts.listAdministrators()
   }
 
+  /** For commands on the server, where a name is only typed and proves nothing. */
+  async findAdministrator(name: string): Promise<string> {
+    const found = (await this.administrators()).filter((each) => each.name === name)
+    const [only] = found
+    if (!only || found.length > 1) {
+      throw new DomainError('not-found', `${found.length} administrators have the name "${name}"`)
+    }
+    return only.accountId
+  }
+
   /** Another administrator has to do it (FR-ACC-019). */
   async replaceAdministratorDevice(actor: Actor, accountId: string): Promise<IssuedCode> {
     return this.transactions.run(async () => {

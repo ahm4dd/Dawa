@@ -421,7 +421,9 @@ describe('details of a pharmacy', () => {
     const requestId = await patient.ask(insulin)
     await one.answer('available')
     const [request] = await patient.requests()
-    const { pause: _pause, ...details } = await one.profile()
+    const { id, number, address, hours, phone } = await one.profile()
+    // Nothing else about the pharmacy, such as its licence.
+    const details = { id, number, address, hours, phone }
     expect(request?.offers).toEqual([{ pharmacy: details, answeredAt: expect.any(String) }])
     expect(details).toMatchObject({ number: 1, hours: { opens: '08:00', closes: '22:00' } })
     for (const text of Object.values(details.address)) expect(text).not.toBe('')

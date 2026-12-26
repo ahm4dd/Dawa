@@ -21,6 +21,7 @@ export const HAPPENING_TEXTS = {
   collected: 'event.collected',
   declined: 'patient.declined',
   cancelled: 'patient.cancelled',
+  stopped: 'event.stopped',
   closed: 'patient.closed',
   ended: 'patient.ended',
 } as const satisfies Record<string, MessageKey>

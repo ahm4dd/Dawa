@@ -19,7 +19,7 @@ import { useSound } from '@/lib/sound'
 
 import { CancelReservation, CloseRequest } from './change-mind'
 import { OpeningState, PharmacyOffer } from './pharmacy-offer'
-import { isOver, isRunning, stepOf } from './request-state'
+import { isOver, isRunning, stepOf, stoppedAt } from './request-state'
 import { Timeline } from './timeline'
 import { useOwnActivity, useReserve } from './use-patient'
 
@@ -48,6 +48,7 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
   const { t } = useTexts()
   const { request, reservation } = activity
   const [ended] = activity.ended
+  const stopped = stoppedAt(activity)
   const step = stepOf(request, reservation)
   // The news stands at the top, and the button that people have just used further down.
   const shown = useRef(step)
@@ -61,7 +62,13 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
         <MedicineName medicine={request.medicine} />
         <Quantity packs={request.packs} size={34} />
       </div>
-      {ended && !reservation && !isOver(step) ? (
+      {stopped ? (
+        <Notice kind="problem">
+          {t('patient.stopped', { pharmacy: t('pharmacy.name', { number: stopped.number }) })}
+          {step === 'choose' ? ` ${t('patient.chooseOther')}` : null}
+        </Notice>
+      ) : null}
+      {ended && ended.state !== 'stopped' && !reservation && !isOver(step) ? (
         <Notice kind={ended.state === 'declined' ? 'problem' : 'plain'}>
           {t(ended.state === 'declined' ? 'patient.declined' : 'patient.cancelled', {
             pharmacy: t('pharmacy.name', { number: ended.pharmacy.number }),

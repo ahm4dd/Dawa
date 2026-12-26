@@ -10,6 +10,7 @@ import { useTexts } from '@/lib/i18n'
 import { useNews } from '@/lib/use-news'
 
 import { useCurrentPharmacy } from './current-pharmacy'
+import { useTakesPart } from './participation'
 import { isToAnswer, useBoard, useEnded, useReservations } from './use-pharmacy'
 
 import type { Alert } from '@/components/alerts'
@@ -30,7 +31,8 @@ export function PharmacyAlerts(): ReactNode {
   const { pathname } = useLocation()
   const { id, number } = useCurrentPharmacy()
   const { tell, ...stack } = useAlerts()
-  const toAnswer = useBoard(id).data?.filter(isToAnswer)
+  const takesPart = useTakesPart(id)
+  const toAnswer = useBoard(id).data?.filter((each) => takesPart && isToAnswer(each))
   const toSetAside = useReservations(id).data?.filter(({ state }) => state === 'pending')
   const cancelled = useEnded(id).data?.filter(({ state }) => state === 'cancelled')
   const reserved = `/pharmacy/${number}/reserved`

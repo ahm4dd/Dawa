@@ -10,7 +10,7 @@ import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
 
 import { happeningsOf } from './happenings'
-import { isRunning, statusOf, stepOf } from './request-state'
+import { isRunning, statusOf, stepOf, stoppedAt } from './request-state'
 import { useOwnActivity } from './use-patient'
 
 import type { Activity } from './happenings'
@@ -20,7 +20,9 @@ export function ActivityPage(): ReactNode {
   const { t } = useTexts()
   const activity = useOwnActivity()
   const all = activity.data ?? []
-  const running = all.filter(({ request, reservation }) => isRunning(stepOf(request, reservation)))
+  const running = all.filter(
+    (each) => stoppedAt(each) ?? isRunning(stepOf(each.request, each.reservation)),
+  )
   const earlier = all.filter((each) => !running.includes(each))
   return (
     <Page title={t('patient.activity')}>
@@ -70,7 +72,10 @@ function Entry({ activity }: { readonly activity: Activity }): ReactNode {
         <strong>
           <bdi>{medicine.name}</bdi>
         </strong>
-        <span className="entry__status" data-step={stepOf(request, reservation)}>
+        <span
+          className="entry__status"
+          data-step={stoppedAt(activity) ? 'stopped' : stepOf(request, reservation)}
+        >
           {statusOf(activity, t)}
         </span>
         <span className="soft">

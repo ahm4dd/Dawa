@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 
 import { LiveService } from '@/app/live/live.service.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/application/pharmacy-directory.js'
+import { endsSoon, participationOf } from '@/modules/pharmacy/domain/licence.js'
 import { isPaused } from '@/modules/pharmacy/domain/pause.js'
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
@@ -11,6 +12,7 @@ import type {
   KnownPharmacy,
   PharmacyCard,
 } from '@/modules/pharmacy/application/pharmacy-directory.js'
+import type { Participation, StateReason } from '@/modules/pharmacy/domain/licence.js'
 import type { Pause } from '@/modules/pharmacy/domain/pause.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
@@ -18,6 +20,10 @@ export interface PharmacyProfileView {
   readonly card: PharmacyCard
   /** Null when it is not paused. `until` is null when somebody has to resume. */
   readonly pause: { readonly until: Date | null } | null
+  readonly participation: Participation
+  readonly reason: StateReason | null
+  /** The last day of its licence, if that is close (FR-PHA-009). */
+  readonly licenceEndsOn: string | null
 }
 
 @Injectable()
@@ -36,8 +42,12 @@ export class PharmacyService {
   async profile(pharmacyId: string): Promise<PharmacyProfileView> {
     const found = await this.directory.find(pharmacyId)
     if (!found) throw unknownPharmacy()
+    const { standing, licenceExpiresOn } = found
     return {
       card: found,
+      participation: participationOf(standing),
+      reason: standing.reason,
+      licenceEndsOn: endsSoon(standing) ? licenceExpiresOn : null,
       pause: isPaused(found, new Date()) ? { until: found.pausedUntil } : null,
     }
   }

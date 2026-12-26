@@ -2,11 +2,15 @@ import { Global, Module } from '@nestjs/common'
 
 import { IdentityModule, Workplaces } from '@/modules/identity/index.js'
 
+import { LicenceClock } from './application/licence-clock.js'
+import { LicenceRepository } from './application/licence.repository.js'
+import { LicenceService } from './application/licence.service.js'
 import { PharmacyDirectory } from './application/pharmacy-directory.js'
 import { PharmacyService } from './application/pharmacy.service.js'
 import { StaffWorkplaces } from './application/staff-workplaces.js'
 import { StaffRepository } from './application/staff.repository.js'
 import { StaffService } from './application/staff.service.js'
+import { DrizzleLicenceRepository } from './infrastructure/drizzle-licence.repository.js'
 import { DrizzlePharmacyDirectory } from './infrastructure/drizzle-pharmacy-directory.js'
 import { DrizzleStaffRepository } from './infrastructure/drizzle-staff.repository.js'
 import { PharmacyController } from './interface/pharmacy.controller.js'
@@ -21,8 +25,11 @@ import { StaffController } from './interface/staff.controller.js'
   imports: [IdentityModule],
   controllers: [PharmacyController, StaffController],
   providers: [
+    LicenceClock,
+    LicenceService,
     PharmacyService,
     StaffService,
+    { provide: LicenceRepository, useClass: DrizzleLicenceRepository },
     { provide: PharmacyDirectory, useClass: DrizzlePharmacyDirectory },
     { provide: StaffRepository, useClass: DrizzleStaffRepository },
     { provide: Workplaces, useClass: StaffWorkplaces },

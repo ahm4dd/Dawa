@@ -1,4 +1,5 @@
-import { integer, pgSchema, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import { date, integer, pgSchema, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 export const pharmacySchema = pgSchema('pharmacy')
 
@@ -15,7 +16,22 @@ export const pharmacy = pharmacySchema.table('pharmacy', {
   opensAt: time().notNull(),
   closesAt: time().notNull(),
   phone: text().notNull(),
+  state: text({ enum: ['PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED', 'DEACTIVATED'] })
+    .notNull()
+    .default('PENDING'),
+  stateReason: text({
+    enum: ['LICENCE_EXPIRED', 'LICENCE_PROBLEM', 'OWNER_REQUEST', 'SAFETY', 'OTHER'],
+  }),
+  licenceNo: text(),
+  licenceAuthority: text(),
+  /** `YYYY-MM-DD`, the last valid day in Asia/Baghdad. */
+  licenceExpiresOn: date(),
+  /** The administrator who is named for the last decision. Null if the clock has decided. */
+  decidedBy: uuid(),
 })
+
+/** Checked by a person, and the licence has not ended (INV-21). Only for queries on this table. */
+export const pharmacyIsActive = sql<boolean>`pharmacy.is_active("pharmacy")`
 
 /** One row per person and pharmacy. It stays when somebody leaves, because their answers stay. */
 export const staffMembership = pharmacySchema.table('staff_membership', {

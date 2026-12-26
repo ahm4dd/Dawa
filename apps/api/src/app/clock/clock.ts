@@ -1,0 +1,45 @@
+import { Injectable, Logger } from '@nestjs/common'
+
+import type { BeforeApplicationShutdown, OnApplicationBootstrap } from '@nestjs/common'
+
+const EVERY_MS = 10_000
+
+/**
+ * Writes down what has ended because its time is over, and tells everyone (ADR-0006, the sweeper).
+ * Nothing may depend on it being punctual: late actions are refused by the time itself.
+ */
+@Injectable()
+export abstract class Clock implements OnApplicationBootstrap, BeforeApplicationShutdown {
+  protected readonly logger = new Logger(this.constructor.name)
+  #timer: NodeJS.Timeout | undefined
+  #running: Promise<void> = Promise.resolve()
+
+  protected abstract round(): Promise<void>
+
+  onApplicationBootstrap(): void {
+    this.#plan()
+  }
+
+  /** Before the database closes. */
+  async beforeApplicationShutdown(): Promise<void> {
+    clearTimeout(this.#timer)
+    this.#timer = undefined
+    await this.#running
+  }
+
+  /** The next round starts after this one, so a slow database never has two at once. */
+  #plan(): void {
+    this.#timer = setTimeout(() => {
+      this.#running = this.#next()
+    }, EVERY_MS)
+  }
+
+  async #next(): Promise<void> {
+    try {
+      await this.round()
+    } catch (error) {
+      this.logger.error('This round has failed. The next one tries again', error)
+    }
+    if (this.#timer) this.#plan()
+  }
+}
