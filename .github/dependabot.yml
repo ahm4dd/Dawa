@@ -11,7 +11,7 @@ updates:
       actions:
         patterns: ['*']
   - package-ecosystem: npm
-    directory: /prototype
+    directory: /
     target-branch: develop
     schedule:
       interval: monthly

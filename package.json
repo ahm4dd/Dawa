@@ -1,8 +1,8 @@
 {
-  "name": "dawa-prototype",
+  "name": "dawa",
   "version": "0.0.0",
   "private": true,
-  "description": "Dawa prototype: ask, answer, reserve, collect. Invented data only.",
+  "description": "Dawa: ask, answer, reserve, collect.",
   "type": "module",
   "scripts": {
     "demo": "turbo run build --output-logs=errors-only && node apps/api/dist/main.js",

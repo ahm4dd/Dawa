@@ -16,7 +16,7 @@
 
 <!-- What you ran and what it showed. Screenshots for screens. -->
 
-- [ ] `pnpm check` in `prototype/`
+- [ ] `pnpm check` in ``
 - [ ] Browser tests, if a screen or the API changed
 
 ## Not covered

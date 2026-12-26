@@ -19,12 +19,12 @@ If two documents disagree, the higher one wins. Say so in the pull request; neve
 2. **No list of who has which medicine.** Only the patient who asked sees the answers (INV-11).
 3. **The database guarantees the rules.** One reservation per medicine, one answer per pharmacy, one use per code: constraints and guarded updates, not only checks in code (SAD §10.3).
 4. **No real people.** Only invented pharmacies, patients and requests, in code, tests, screenshots and demos, until the ethics approval is there.
-5. **The stage list is the scope.** A feature that is not on the current stage's list in SRS Appendix F is not built. Write an issue instead.
+5. **The stage list is the scope.** We are building the **pilot** stage. A feature that is not on its list in SRS Appendix F is not built. Write an issue instead.
 6. **Three languages.** Every text the user sees exists in Kurdish, Arabic and English.
 
 ## Code
 
-- All code is in `prototype/`. Run commands there.
+- The server is in `apps/api`, the web app in `apps/web`, shared code in `packages/`. Run commands in the root folder.
 - `domain/` is plain TypeScript: no NestJS, database or Node imports.
 - A module uses another module only through its `index.ts`.
 - Business errors are `DomainError`; the HTTP layer turns them into RFC 9457 problems.

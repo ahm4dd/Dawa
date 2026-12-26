@@ -72,7 +72,8 @@ jobs:
         run: |
           code=true
           if git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null &&
-            git diff --quiet "$BASE_SHA...HEAD" -- prototype .github/workflows/ci.yml; then
+            git diff --quiet "$BASE_SHA...HEAD" \
+              -- apps packages '*.json' '*.yaml' '*.config.ts' .nvmrc .github/workflows/ci.yml; then
             code=false
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
@@ -83,22 +84,19 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: prototype
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          package_json_file: prototype/package.json
+          package_json_file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: prototype/.nvmrc
+          node-version-file: .nvmrc
           check-latest: true
           cache: pnpm
-          cache-dependency-path: prototype/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm format:check
@@ -113,9 +111,6 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: prototype
     services:
       postgres:
         image: postgres:18-alpine
@@ -133,13 +128,13 @@ jobs:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          package_json_file: prototype/package.json
+          package_json_file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: prototype/.nvmrc
+          node-version-file: .nvmrc
           check-latest: true
           cache: pnpm
-          cache-dependency-path: prototype/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - name: On the embedded database
         run: pnpm test:api
@@ -160,22 +155,19 @@ jobs:
       fail-fast: false
       matrix:
         part: [1, 2, 3, 4]
-    defaults:
-      run:
-        working-directory: prototype
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          package_json_file: prototype/package.json
+          package_json_file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: prototype/.nvmrc
+          node-version-file: .nvmrc
           check-latest: true
           cache: pnpm
-          cache-dependency-path: prototype/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - id: playwright
@@ -194,8 +186,8 @@ jobs:
         with:
           name: browser-tests-${{ matrix.part }}
           path: |
-            prototype/apps/web/test-results/
-            prototype/apps/web/playwright-report/
+            apps/web/test-results/
+            apps/web/playwright-report/
           retention-days: 7
 
   # The merge rules ask for this name. It passes only when every part has passed.
