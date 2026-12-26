@@ -193,6 +193,37 @@ for (const { language, typed } of [
   })
 }
 
+for (const language of languages) {
+  test(`FR-CAT-010 a brand, a similar name and a controlled medicine: ${language}`, async ({
+    browser,
+  }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/patient', language, {
+      viewport: { width: 320, height: 640 },
+    })
+    const search = page.getByLabel(text('find.search'))
+    const looksRight = async (shot: string): Promise<void> => {
+      await atRest(page)
+      await expectToFit(page)
+      await expectContrast(page)
+      await page.screenshot({ path: `${SCREENSHOTS}/${language}-search-${shot}.png` })
+    }
+    await search.fill('panadol')
+    await expect(page.getByText(text('find.brand'))).toBeVisible()
+    await expect(page.getByRole('radio').first()).toHaveAccessibleName(/^paracetamol.*panadol/iu)
+    await looksRight('brand')
+
+    await search.fill('glucofage')
+    await expect(page.getByText(text('find.similar'))).toBeVisible()
+    await looksRight('similar')
+
+    await search.fill('xanax')
+    await expect(page.getByText(text('find.controlled'))).toBeVisible()
+    await expect(page.getByRole('radio')).toHaveCount(0)
+    await looksRight('controlled')
+  })
+}
+
 for (const language of ['en', 'ckb', 'ar'] as const) {
   test(`FR-REQ-012 both sides see the time that is left, and the end: ${language}`, async ({
     browser,

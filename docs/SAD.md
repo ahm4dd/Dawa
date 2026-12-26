@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.0 (draft for supervisor review) |
+| Version | 0.5.1 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.6.0 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.6.1 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -32,6 +32,7 @@
 | 0.4.3 | 2026-12-26 | A. E. Tariq | Licences and suspension of pharmacies (§7.2, §20.1). A. E. Tariq reports that L. B. Taha agrees to CR-34; both still have to read the code of sign-in and audit (NFR-ORG-12) |
 | 0.4.4 | 2026-12-27 | A. E. Tariq | Opening hours: the calendar is a function of the database, not a service (§10.3, §16.3), because a constraint has to judge in the same way as the application. §20.1 updated |
 | 0.5.0 | 2026-12-27 | A. E. Tariq | The complete application is built before the pilot, trading last and switched off (§20.1…20.3, R-16); CR-35. Typed medicine names (ADR-0026, §10.3, §13.8, §14.1); CR-36. Parameters are read, not cached (§10.7) |
+| 0.5.1 | 2026-12-27 | A. E. Tariq | Search by brands and other names (ADR-0027): §10.3, §10.6, §20.1 |
 
 ### How to read this document
 
@@ -1003,7 +1004,7 @@ SRS §7.1 requires the design to name the mechanism for each invariant. The *pri
 | INV-06 deadlines fixed at creation | Deadlines stored as columns at creation with `param_version`; a hold begins at confirmation and takes the values of that moment, while a reopening extends the request and takes the values the request began with; no code path recomputes them (`expires_at` is extended only by FR-REQ-032, FR-REQ-045 and FR-RES-013, which use snapshotted steps) | Unit tests change parameters mid-life and assert unchanged deadlines |
 | INV-07 amend only while open and unreserved | Guarded `UPDATE … WHERE request.state = 'OPEN' AND broadcast.answer_until > now() AND NOT EXISTS (holding reservation_line at this pharmacy)`; amend takes the request row `FOR SHARE`, which conflicts with reservation's `FOR UPDATE` ⚡ | Command validation |
 | INV-08 terminal states final | `BEFORE UPDATE OF state` trigger checks `kernel.allowed_transition(entity, from, to)`; terminal states have no outgoing rows | Domain state machines in `domain/` |
-| INV-09 no controlled products | `BEFORE INSERT` triggers on `request_line`, `response` (alternative, or the product chosen for a typed name), `reservation_line`, `listing`, `wanted_post` call `catalogue.assert_product_allowed()` which reads the product `FOR SHARE` and refuses an empty one. `CHECK`: a request line has exactly one of product, group or typed name (or the mark that its text was deleted). A trigger compares a typed name with the blocked names in three scripts (ADR-0026) | Catalogue search never returns controlled products to patients; staff can answer "cannot be asked for here" |
+| INV-09 no controlled products | `BEFORE INSERT` triggers on `request_line`, `response` (alternative, or the product chosen for a typed name), `reservation_line`, `listing`, `wanted_post` call `catalogue.assert_product_allowed()` which reads the product `FOR SHARE` and refuses an empty one. `CHECK`: a request line has exactly one of product, group or typed name (or the mark that its text was deleted). A trigger compares a typed name with the blocked names in three scripts (ADR-0026) | Catalogue search never returns controlled products to patients, and answers their names and brands (`catalogue.controlled_name`) with a clear no; staff can answer "cannot be asked for here" |
 | INV-10 listing shelf life | `CHECK (expiry_date - created_local_date BETWEEN min_shelf_days AND max_shelf_days)` using snapshotted bounds; daily job + guarded update move listings to `EXPIRED` below `P-14` | Marketplace queries filter on `auto_expire_on > today` |
 | INV-11 no stock or holder-set exposure | **By construction**: no endpoint, view or export joins product → set of pharmacies except the patient's own request view (capped at `P-11` in SQL) and research exports | dependency-cruiser rule forbids Redistribution/Catalogue facades from exposing response data; ZAP + manual authorisation test (NFR-SEC-15) |
 | INV-12 listing quantities balance | `CHECK (listed_qty = available_qty + committed_qty + transferred_qty)` and non-negativity checks; all changes are single guarded `UPDATE`s ⚡. Every decrease of `committed_qty` adds the same amount to `available_qty` or `transferred_qty`, whatever the listing's state | Offer state machine; new offers require `state = 'ACTIVE'`, so stock on an ended listing cannot be offered |
@@ -1130,7 +1131,7 @@ CREATE CONSTRAINT TRIGGER staff_membership_owner_exists
 | Patient's open requests / active reservations (quotas) | Partial indexes `request(patient_id) WHERE state IN ('OPEN','SATISFIED') AND reopen_count = 0`, `reservation(patient_id) WHERE state IN ('PENDING_CONFIRMATION','CONFIRMED')` | Index-only |
 | Staff live board | `broadcast(pharmacy_id, created_at DESC)` joined to open requests | ≤ a few hundred rows |
 | Overdue deadlines (sweeper) | Partial indexes on each deadline column `WHERE state IN (<active states>)` | Index range scan |
-| Catalogue search | GIN `gin_trgm_ops` on `product_name.search_key` per language | p95 well under 300 ms for 20k products (NFR-PERF-03) |
+| Catalogue search | GIN `gin_trgm_ops` on `product_name.search_key`. Exact parts of names first; similar names only if nothing fits (`<%`). The domain code ranks the candidates (ADR-0027) | p95 below 300 ms for 20k products (NFR-PERF-03), held by a test |
 | Rolling quota counts (P-06, P-53, P-54) | `request(patient_id, submitted_at)` | ≤ dozens of rows per patient |
 
 ### 10.7 Parameters and feature flags
@@ -2189,7 +2190,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Pharmacy details | Opening hours, holidays and night duty are entered with `pnpm pharmacy hours` (SRS F.2). No screen for the owner yet, no trade name | 1 |
 | Registration of a pharmacy (FR-PHA-001, 008, FR-ADM-002) | `pnpm pharmacy` registers, checks, renews, suspends and ends (SRS F.2). It does not yet record the legal name, the trade names, the owner's syndicate number or the location. There is no `PENDING_CHANGE`: the command that changes a licence is itself the new check. A refused pharmacy registers again as a new one instead of going back to `PENDING`. The administrator who registered a pharmacy cannot approve it (FR-ADM-003), but the names are only typed, and whether an administrator also works there is not known | 1 |
 | Suspension (FR-ADM-004) | Ends reservations and hides offers at once. Patients are told when a page is open or when they open one, not by push (issue 44). If ending the reservations keeps failing, only the log says so. Retries after a deadlock are logged, not counted (§10.5) | 2 |
-| Catalogue (FR-CAT-001, 008) | National master list with search in the database (ADR-0024). Prescription status, cold-chain mark, pack size and most brands are missing, because the source does not have them | 1 |
+| Catalogue (FR-CAT-001, 008) | National master list with search in the database (ADR-0024). Brands and Arabic and Kurdish names come from public registers and wait for a pharmacist (ADR-0027). Prescription status, cold-chain mark, pack size and many brands are missing, because no source has them | 1 |
 | Parameters (FR-ADM-020…022, §10.7) | Changed with `pnpm parameters` (SRS F.2). `P-29`, `P-36` and the limits of NFR-SEC-10 are constants until the sign-in steps, `P-42` until pickup codes change. Values that are not whole numbers and feature flags (FR-ADM-030) are missing | 2 |
 | Deadlines | Requests end on time. The deadlines of reservations are stored, not acted on (issue 54) | 3 |
 | Pickup code (INV-15) | Stored as plain text; wrong codes are not limited (`P-27`) | 3 |
@@ -2386,6 +2387,8 @@ Full records are in [`adr/`](adr/README.md), in MADR format.
 | [0023](adr/0023-prototype-folder-embedded-postgresql.md) | Prototype in its own folder, with embedded PostgreSQL | Proposed |
 | [0024](adr/0024-official-medicine-list.md) | The national master list as the source of the catalogue | Proposed |
 | [0025](adr/0025-nestjs-authentication-and-roles.md) | Sign-in and roles with the official NestJS packages | Proposed |
+| [0026](adr/0026-asking-for-an-unlisted-medicine.md) | Asking for a medicine that is not in the list | Proposed |
+| [0027](adr/0027-names-people-know.md) | Brands and Arabic and Kurdish names from public registers | Proposed |
 
 ADR-0001 is accepted; the others are *Proposed* until the supervisor review in §21.1, after which each becomes *Accepted* (or is revised) by PR.
 

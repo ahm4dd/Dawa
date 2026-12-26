@@ -243,6 +243,21 @@ export const messages = {
     ckb: 'یەکەم {shown} لە {count} دەرمان. بنووسە بۆ دۆزینەوەی دەرمانەکەت.',
     ar: 'أول {shown} من {count} دواء. اكتب للعثور على دوائك.',
   },
+  'find.similar': {
+    en: 'Not found. Names that are written in a similar way are often other medicines:',
+    ckb: 'نەدۆزرایەوە. ئەو ناوانەی بە شێوەیەکی نزیک دەنووسرێن زۆرجار دەرمانی ترن:',
+    ar: 'لم يُعثر عليه. الأسماء المتشابهة في الكتابة هي غالبًا أدوية أخرى:',
+  },
+  'find.controlled': {
+    en: 'This medicine cannot be asked for here, because the law controls it. Please ask your doctor or a pharmacist directly.',
+    ckb: 'لێرەدا ناتوانرێت داوای ئەم دەرمانە بکرێت، چونکە یاسا کۆنترۆڵی دەکات. تکایە ڕاستەوخۆ لە پزیشکەکەت یان دەرمانسازێک بپرسە.',
+    ar: 'لا يمكن طلب هذا الدواء هنا، لأنه خاضع للرقابة القانونية. يُرجى سؤال طبيبك أو صيدلي مباشرة.',
+  },
+  'find.brand': {
+    en: 'This is a brand name. You ask for the medicine in it, of any brand.',
+    ckb: 'ئەمە ناوی مارکەیەکە. داوای ئەو دەرمانە دەکەیت کە تێیدایە، لە هەر مارکەیەک بێت.',
+    ar: 'هذا اسم تجاري. أنت تطلب الدواء الموجود فيه، من أي علامة تجارية.',
+  },
   'find.none': {
     en: 'No medicine found. Try another spelling or form.',
     ckb: 'هیچ دەرمانێک نەدۆزرایەوە. بە شێوەیەکی تر بینووسە یان جۆرێکی تر هەڵبژێرە.',

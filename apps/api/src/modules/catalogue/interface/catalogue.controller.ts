@@ -20,12 +20,12 @@ export class CatalogueController {
   async search(
     @Query(checked(medicineSearch)) { text, form }: MedicineSearch,
   ): Promise<FoundMedicines> {
-    const { total, medicines } = await this.catalogue.search(text, form)
+    const { medicines, ...result } = await this.catalogue.search(text, form)
     const { packs: mostPacks } = await this.parameters.current()
     return {
-      total,
+      ...result,
       mostPacks,
-      medicines: medicines.map(({ spellings: _, ...medicine }) => medicine),
+      medicines: [...medicines],
     }
   }
 }

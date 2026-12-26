@@ -1,9 +1,9 @@
 import { Database } from '@dawa/database'
-import { readCatalogue, readSource } from '@dawa/medicines'
+import { readCatalogue, readControlledNames, readSource } from '@dawa/medicines'
 import { Injectable } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 
-import { searchKey, simplify } from '@/modules/catalogue/domain/search.js'
+import { searchKey, wordsOf } from '@/modules/catalogue/domain/search.js'
 
 import type { ImportReport, OfficialList } from '@/modules/catalogue/application/official-list.js'
 import type { CatalogueEntry } from '@dawa/medicines'
@@ -12,7 +12,7 @@ import type { SQL } from 'drizzle-orm'
 const OFFICIAL_KEY = sql.raw('code, name, strength, route, official_form')
 
 /** The list goes to the database as one value, so four thousand rows are one statement. */
-const listed = (entries: readonly CatalogueEntry[]): SQL => sql`
+const listed = (entries: readonly CatalogueEntry[], withUnchecked = false): SQL => sql`
   jsonb_to_recordset(${JSON.stringify(
     entries.map((entry) => ({
       code: entry.code,
@@ -22,24 +22,39 @@ const listed = (entries: readonly CatalogueEntry[]): SQL => sql`
       official_form: entry.form,
       form: entry.kind,
       controlled: entry.controlled,
-      names: namesOf(entry),
+      names: namesOf(entry, withUnchecked),
     })),
   )}::jsonb) AS listed (
     code text, name text, strength text, route text, official_form text,
     form text, controlled boolean, names jsonb
   )`
 
-function namesOf(entry: CatalogueEntry): { language: string; name: string; search_key: string }[] {
-  const { spellings } = entry
+interface StoredName {
+  readonly language: string
+  readonly name: string
+  readonly kind: string
+  readonly checked: boolean
+  readonly search_key: string
+}
+
+function namesOf(entry: CatalogueEntry, withUnchecked: boolean): StoredName[] {
   return [
     {
       language: 'en',
       name: entry.name,
+      kind: 'official',
+      checked: true,
       search_key: searchKey({ ...entry, officialForm: entry.form }),
     },
-    ...(['en', 'ckb', 'ar'] as const).flatMap((language) =>
-      spellings[language].map((name) => ({ language, name, search_key: simplify(name) })),
-    ),
+    ...entry.names
+      .filter(({ checked, name }) => (checked || withUnchecked) && name !== entry.name)
+      .map(({ language, kind, name, checked }) => ({
+        language,
+        name,
+        kind,
+        checked,
+        search_key: wordsOf(name).join(' '),
+      })),
   ]
 }
 
@@ -47,7 +62,7 @@ function namesOf(entry: CatalogueEntry): { language: string; name: string; searc
 export class DrizzleOfficialList implements OfficialList {
   constructor(private readonly database: Database) {}
 
-  async import(): Promise<ImportReport> {
+  async import(withUnchecked: boolean): Promise<ImportReport> {
     const db = this.database.current
     const entries = readCatalogue()
     const { source } = readSource()
@@ -84,28 +99,38 @@ export class DrizzleOfficialList implements OfficialList {
         RETURNING 1
       )
       SELECT count(*)::int AS hidden FROM gone`)
-    await this.#storeNames(entries)
+    await this.#storeNames(entries, withUnchecked)
     return { total: entries.length, added, changed, hidden }
   }
 
-  async #storeNames(entries: readonly CatalogueEntry[]): Promise<void> {
+  async #storeNames(entries: readonly CatalogueEntry[], withUnchecked: boolean): Promise<void> {
     await this.database.current.execute(sql`
       WITH wanted AS (
-        SELECT p.id AS product_id, n.language, n.name, n.search_key
-        FROM ${listed(entries)}
+        SELECT p.id AS product_id, n.language, n.name, n.search_key, n.kind, n.checked
+        FROM ${listed(entries, withUnchecked)}
         JOIN catalogue.product p USING (${OFFICIAL_KEY})
         CROSS JOIN jsonb_to_recordset(listed.names)
-          AS n (language text, name text, search_key text)
+          AS n (language text, name text, search_key text, kind text, checked boolean)
       ), gone AS (
         DELETE FROM catalogue.product_name o
         WHERE NOT EXISTS (
           SELECT FROM wanted w
           WHERE (w.product_id, w.language, w.name) = (o.product_id, o.language, o.name))
       )
-      INSERT INTO catalogue.product_name AS o (product_id, language, name, search_key)
-      SELECT DISTINCT ON (product_id, language, name) product_id, language, name, search_key
+      INSERT INTO catalogue.product_name AS o
+        (product_id, language, name, search_key, kind, checked)
+      SELECT DISTINCT ON (product_id, language, name)
+        product_id, language, name, search_key, kind, checked
       FROM wanted
-      ON CONFLICT (product_id, language, name) DO UPDATE SET search_key = excluded.search_key
-      WHERE o.search_key <> excluded.search_key`)
+      ON CONFLICT (product_id, language, name) DO UPDATE
+        SET search_key = excluded.search_key, kind = excluded.kind, checked = excluded.checked
+      WHERE (o.search_key, o.kind, o.checked) IS DISTINCT FROM
+            (excluded.search_key, excluded.kind, excluded.checked)`)
+    const controlled = new Set(readControlledNames().map((name) => wordsOf(name).join(' ')))
+    const wanted = sql`SELECT jsonb_array_elements_text(${JSON.stringify([...controlled])}::jsonb)`
+    await this.database.current.execute(sql`
+      DELETE FROM catalogue.controlled_name WHERE search_key NOT IN (${wanted})`)
+    await this.database.current.execute(sql`
+      INSERT INTO catalogue.controlled_name (search_key) ${wanted} ON CONFLICT DO NOTHING`)
   }
 }

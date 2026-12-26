@@ -33,15 +33,25 @@ export const medicineSearch = z.object({
   form: medicineForm.optional(),
 })
 
+export const foundMedicine = medicine.extend({
+  /** The brand by which it was found. Pharmacies are asked for the medicine, of any brand. */
+  brand: z.string().optional(),
+})
+
 export const foundMedicines = z.object({
   /** How many fit. The list holds only the best of them. */
   total: z.int(),
-  medicines: z.array(medicine),
+  medicines: z.array(foundMedicine),
+  /** Nothing fits exactly. These names are only written in a similar way. */
+  areSimilar: z.boolean(),
+  /** The name of a controlled medicine was typed. Nobody can ask for one here (INV-09). */
+  isControlled: z.boolean(),
   /** How many packs a patient can ask for (`P-23`). */
   mostPacks: z.int().positive(),
 })
 
 export type Medicine = z.infer<typeof medicine>
+export type FoundMedicine = z.infer<typeof foundMedicine>
 export type MedicineForm = z.infer<typeof medicineForm>
 export type MedicineSearch = z.infer<typeof medicineSearch>
 export type FoundMedicines = z.infer<typeof foundMedicines>

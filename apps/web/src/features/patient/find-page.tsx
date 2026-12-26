@@ -15,9 +15,16 @@ import { useChosen } from './chosen'
 import { Finder } from './finder'
 import { useMedicines } from './use-patient'
 
-import type { MedicineForm } from '@dawa/contracts'
+import type { FoundMedicines, MedicineForm } from '@dawa/contracts'
 import type { MessageKey } from '@dawa/i18n'
 import type { ReactNode } from 'react'
+
+/** What a person must know before choosing from the list. */
+function noticeFor({ medicines, areSimilar, isControlled }: FoundMedicines): MessageKey | null {
+  if (isControlled) return 'find.controlled'
+  if (areSimilar) return 'find.similar'
+  return medicines[0]?.brand ? 'find.brand' : null
+}
 
 const countText = (total: number, shown: number): MessageKey => {
   if (total === 0) return 'find.none'
@@ -43,7 +50,8 @@ export function FindPage(): ReactNode {
       .querySelector(`#medicine-${medicineId}`)
       ?.scrollIntoView({ block: 'nearest', behavior: wantsRest() ? 'instant' : 'smooth' })
   }, [medicineId])
-  const { total = 0, medicines: found = [] } = medicines.data ?? {}
+  const { total = 0, medicines: found = [], isControlled = false } = medicines.data ?? {}
+  const notice = medicines.data ? noticeFor(medicines.data) : null
   return (
     <Page title={t('patient.choose')}>
       <p className="soft lead">{t('patient.private')}</p>
@@ -57,7 +65,10 @@ export function FindPage(): ReactNode {
       />
       {medicines.isPending ? <Loader aria-label={t('app.loading')} /> : null}
       <ErrorNotice error={medicines.error} />
-      {medicines.data ? (
+      <p className="soft hint" role="status">
+        {notice && t(notice)}
+      </p>
+      {medicines.data && !isControlled ? (
         <>
           <div className="filter">
             <p className="soft" role="status">
@@ -93,11 +104,20 @@ export function FindPage(): ReactNode {
                   medicine.strength,
                   medicine.officialForm,
                   medicine.route,
-                ].join(' ')}
+                  medicine.brand,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
                 // One stop for the Tab key; the arrow keys move inside the list.
                 tabIndex={medicine.id === medicineId || (!medicineId && index === 0) ? 0 : -1}
               >
-                <MedicineName medicine={medicine} />
+                <MedicineName medicine={medicine}>
+                  {medicine.brand ? (
+                    <span className="soft">
+                      <bdi>{medicine.brand}</bdi>
+                    </span>
+                  ) : null}
+                </MedicineName>
                 <span className="mark" aria-hidden="true">
                   <Icon name="check" size={18} />
                 </span>

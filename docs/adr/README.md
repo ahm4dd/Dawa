@@ -30,6 +30,7 @@ Decisions for Dawa, in [MADR](https://adr.github.io/madr/) format (ADR-0001). Ea
 | [0024](0024-official-medicine-list.md) | The national master list as the source of the catalogue | Proposed |
 | [0025](0025-nestjs-authentication-and-roles.md) | Sign-in and roles with the official NestJS packages | Proposed |
 | [0026](0026-asking-for-an-unlisted-medicine.md) | Asking for a medicine that is not in the list | Proposed |
+| [0027](0027-names-people-know.md) | Brands and Arabic and Kurdish names from public registers | Proposed |
 
 ## Template
 
