@@ -1,12 +1,8 @@
-import {
-  account,
-  Database,
-  patientProfile,
-  pharmacy,
-  request,
-  reservation,
-  staffMembership,
-} from '@dawa/database'
+import { Database } from '@dawa/database'
+import { request } from '@dawa/database/discovery'
+import { account, patientProfile } from '@dawa/database/identity'
+import { pharmacy, staffMembership } from '@dawa/database/pharmacy'
+import { reservation } from '@dawa/database/reservation'
 import { Injectable } from '@nestjs/common'
 import { and, asc, eq, isNull, notExists, sql } from 'drizzle-orm'
 

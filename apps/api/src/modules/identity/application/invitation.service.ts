@@ -1,31 +1,29 @@
 import { createHash, randomInt, randomUUID } from 'node:crypto'
 
-import { PasskeyError, PasskeyService } from '@nestjs/authentication'
 import { Injectable } from '@nestjs/common'
 
 import { LiveService } from '@/app/live/live.service.js'
 import { AccountRepository } from '@/modules/identity/application/account.repository.js'
+import { Passkeys } from '@/modules/identity/application/passkeys.js'
+import { Workplaces } from '@/modules/identity/application/workplaces.js'
 import {
   createInvitationCode,
   readInvitationCode,
   showInvitationCode,
 } from '@/modules/identity/domain/invitation-code.js'
-import { assertMayInvite, assertOwnerRule } from '@/modules/identity/domain/invitation.js'
+import { assertMayInvite, assertOldEnough } from '@/modules/identity/domain/invitation.js'
 import { DEADLINES, minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type {
-  InvitationView,
+  Invitation,
   InvitedKind,
   NewInvitation,
 } from '@/modules/identity/application/account.repository.js'
+import type { CreatedPasskey, PasskeyQuestion } from '@/modules/identity/application/passkeys.js'
 import type { Invitee } from '@/modules/identity/domain/invitation.js'
 import type { Actor } from '@/shared-kernel/actor.js'
-import type {
-  PasskeyRegistrationOptions,
-  PasskeyRegistrationResponse,
-} from '@nestjs/authentication'
 
 export interface IssuedCode {
   readonly id: string
@@ -33,6 +31,10 @@ export interface IssuedCode {
   readonly code: string
   readonly kind: InvitedKind
   readonly expiresAt: Date
+}
+
+export interface InvitationView extends Invitation {
+  readonly pharmacyNumber: number | null
 }
 
 export interface Consent {
@@ -48,7 +50,8 @@ const hash = (code: string): string => createHash('sha256').update(code).digest(
 export class InvitationService {
   constructor(
     private readonly accounts: AccountRepository,
-    private readonly passkeys: PasskeyService,
+    private readonly passkeys: Passkeys,
+    private readonly workplaces: Workplaces,
     private readonly transactions: Transactions,
     private readonly live: LiveService,
   ) {}
@@ -56,7 +59,7 @@ export class InvitationService {
   async invite(actor: Actor, invitee: Invitee): Promise<IssuedCode> {
     assertMayInvite(actor, invitee)
     return this.transactions.run(async () => {
-      if (invitee.kind === 'staff') await this.#assertCanJoin(invitee)
+      if (invitee.kind === 'staff') await this.workplaces.assertRoom(invitee)
       return this.issue({
         purpose: 'JOIN',
         kind: invitee.kind,
@@ -94,24 +97,32 @@ export class InvitationService {
     const code = readInvitationCode(typed)
     const found = code && (await this.accounts.findInvitation(hash(code)))
     if (!found) throw invalid()
-    return found
+    const [view] = await this.#withNumbers([found])
+    if (!view) throw invalid()
+    return view
   }
 
-  async passkeyOptions(typed: string): Promise<PasskeyRegistrationOptions> {
+  /** What was sent out and not used yet: for one pharmacy, or all of it. */
+  async listOpen(pharmacyId?: string): Promise<InvitationView[]> {
+    return this.#withNumbers(await this.accounts.listInvitations(pharmacyId))
+  }
+
+  async withdraw(invitationId: string, pharmacyId?: string): Promise<void> {
+    if (!(await this.accounts.revokeInvitation(invitationId, pharmacyId))) {
+      throw new DomainError('not-found', 'No such open invitation')
+    }
+  }
+
+  async passkeyOptions(typed: string): Promise<PasskeyQuestion> {
     const { accountId, name } = await this.lookUp(typed)
-    // The phone shows this name when it asks which passkey to use.
-    return this.passkeys.registrationOptions({ id: accountId, name: name ?? 'Dawa' })
+    return this.passkeys.askForNew({ id: accountId, name: name ?? 'Dawa' })
   }
 
   /**
    * Uses the invitation, makes the account and keeps the passkey: all of it or nothing. After a
    * passkey that does not fit, the invitation can be tried again.
    */
-  async join(
-    typed: string,
-    consent: Consent,
-    passkey: PasskeyRegistrationResponse,
-  ): Promise<string> {
+  async join(typed: string, consent: Consent, passkey: CreatedPasskey): Promise<string> {
     const code = readInvitationCode(typed)
     if (!code) throw invalid()
     return this.transactions.run(async () => {
@@ -119,40 +130,24 @@ export class InvitationService {
       if (!invitation) throw invalid()
       const { accountId, kind, name, role, pharmacyId } = invitation
       if (invitation.purpose === 'JOIN') {
-        if (kind === 'patient' && !consent.isAdult) {
-          throw new DomainError('adults-only', 'Patients must be 18 or over')
-        }
+        assertOldEnough(kind, consent.isAdult)
         await this.accounts.addAccount({ id: accountId, kind, name })
-        if (role && pharmacyId) {
-          await this.#assertCanJoin({ role, pharmacyId })
-          await this.accounts.addMember(pharmacyId, accountId, role)
-        }
-      } else if (!(await this.accounts.findActor(accountId))) throw invalid()
+        if (role && pharmacyId) await this.workplaces.join(accountId, { pharmacyId, role })
+      } else if (!(await this.accounts.findActive(accountId))) throw invalid()
       await this.accounts.addAcceptances(accountId, consent.accepted)
-      await this.#keep(accountId, passkey)
+      await this.passkeys.add(accountId, passkey)
       if (pharmacyId) await this.live.publish([`pharmacy:${pharmacyId}`])
       return accountId
     })
   }
 
-  async #keep(accountId: string, passkey: PasskeyRegistrationResponse): Promise<void> {
-    try {
-      await this.passkeys.verifyRegistration(accountId, passkey)
-    } catch (error) {
-      if (!(error instanceof PasskeyError)) throw error
-      throw new DomainError('passkey-refused', error.reason)
-    }
-  }
-
-  async #assertCanJoin(staff: Pick<Extract<Invitee, { kind: 'staff' }>, 'role' | 'pharmacyId'>) {
-    if (!(await this.accounts.lockStaff(staff.pharmacyId))) {
-      throw new DomainError('not-found', 'No such pharmacy')
-    }
-    const members = await this.accounts.listMembers(staff.pharmacyId)
-    assertOwnerRule(
-      staff.role,
-      members.some((member) => member.role === 'OWNER'),
-    )
+  async #withNumbers(invitations: readonly Invitation[]): Promise<InvitationView[]> {
+    const isForStaff = invitations.some(({ pharmacyId }) => pharmacyId !== null)
+    const numbers = isForStaff ? await this.workplaces.numbers() : undefined
+    return invitations.map((each) => ({
+      ...each,
+      pharmacyNumber: (each.pharmacyId && numbers?.get(each.pharmacyId)) || null,
+    }))
   }
 }
 

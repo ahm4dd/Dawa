@@ -3,16 +3,17 @@ import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
 import { Allow, Me, RecentlyConfirmed } from '@/app/access/allow.js'
 import { IdParam, JsonBody } from '@/app/http/input.js'
-import { InvitationService } from '@/modules/identity/application/invitation.service.js'
-import { PeopleService } from '@/modules/identity/application/people.service.js'
-import { Addresses } from '@/modules/identity/interface/addresses.js'
-import { toIssued } from '@/modules/identity/interface/people.controller.js'
 import {
+  Addresses,
+  InvitationService,
+  SHOWN_ROLE,
   STORED_ROLE,
+  toIssued,
   toOpenInvitation,
-  toStaffMember,
-} from '@/modules/identity/interface/shapes.js'
+} from '@/modules/identity/index.js'
+import { StaffService } from '@/modules/pharmacy/application/staff.service.js'
 
+import type { NamedMember } from '@/modules/pharmacy/application/staff.service.js'
 import type { Actor } from '@/shared-kernel/actor.js'
 import type {
   ChangeRoleBody,
@@ -20,21 +21,29 @@ import type {
   InviteStaffBody,
   IssuedInvitation,
   StaffList,
+  StaffMember,
 } from '@dawa/contracts'
+
+const toStaffMember = (member: NamedMember): StaffMember => ({
+  accountId: member.accountId,
+  name: member.name,
+  role: SHOWN_ROLE[member.role],
+  joinedAt: member.joinedAt.toISOString(),
+})
 
 /** For the owner of the pharmacy, and for administrators. */
 @Controller('v1/pharmacies/:pharmacyId/staff')
 @Allow('staff.manage')
 export class StaffController {
   constructor(
-    private readonly people: PeopleService,
+    private readonly staff: StaffService,
     private readonly invitations: InvitationService,
     private readonly addresses: Addresses,
   ) {}
 
   @Get()
   async list(@IdParam('pharmacyId') pharmacyId: string): Promise<StaffList> {
-    const { members, invitations } = await this.people.staff(pharmacyId)
+    const { members, invitations } = await this.staff.list(pharmacyId)
     return {
       members: members.map((each) => toStaffMember(each)),
       invitations: invitations.map((each) => toOpenInvitation(each)),
@@ -58,7 +67,7 @@ export class StaffController {
     @IdParam('pharmacyId') pharmacyId: string,
     @IdParam('invitationId') invitationId: string,
   ): Promise<Done> {
-    await this.people.withdraw(invitationId, pharmacyId)
+    await this.invitations.withdraw(invitationId, pharmacyId)
     return { done: true }
   }
 
@@ -71,7 +80,7 @@ export class StaffController {
     @IdParam('accountId') accountId: string,
     @JsonBody(changeRoleBody) { role }: ChangeRoleBody,
   ): Promise<Done> {
-    await this.people.changeRole(actor, pharmacyId, accountId, STORED_ROLE[role])
+    await this.staff.changeRole(actor, pharmacyId, accountId, STORED_ROLE[role])
     return { done: true }
   }
 
@@ -83,7 +92,7 @@ export class StaffController {
     @IdParam('pharmacyId') pharmacyId: string,
     @IdParam('accountId') accountId: string,
   ): Promise<Done> {
-    await this.people.remove(actor, pharmacyId, accountId)
+    await this.staff.remove(actor, pharmacyId, accountId)
     return { done: true }
   }
 
@@ -94,6 +103,6 @@ export class StaffController {
     @IdParam('pharmacyId') pharmacyId: string,
     @IdParam('accountId') accountId: string,
   ): Promise<IssuedInvitation> {
-    return toIssued(this.addresses, await this.people.replaceDevice(actor, pharmacyId, accountId))
+    return toIssued(this.addresses, await this.staff.replaceDevice(actor, pharmacyId, accountId))
   }
 }

@@ -1,4 +1,5 @@
-import { Database, pharmacy, pharmacyCard } from '@dawa/database'
+import { Database } from '@dawa/database'
+import { pharmacy, pharmacyCard } from '@dawa/database/pharmacy'
 import { Injectable } from '@nestjs/common'
 import { asc, eq } from 'drizzle-orm'
 

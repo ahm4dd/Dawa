@@ -1,22 +1,10 @@
-import {
-  account,
-  Database,
-  passkey,
-  passkeyChallenge,
-  pharmacy,
-  session,
-  staffMembership,
-} from '@dawa/database'
+import { Database } from '@dawa/database'
+import { account, passkey, passkeyChallenge, session } from '@dawa/database/identity'
 import { AuthenticationStorage } from '@nestjs/authentication'
 import { Injectable } from '@nestjs/common'
 import { and, asc, desc, eq, inArray, lt, lte, or } from 'drizzle-orm'
 
-import {
-  actorColumns,
-  atPharmacy,
-  toActor,
-  worksNow,
-} from '@/modules/identity/infrastructure/actor-query.js'
+import { Workplaces } from '@/modules/identity/application/workplaces.js'
 
 import type { Actor } from '@/shared-kernel/actor.js'
 import type {
@@ -31,7 +19,7 @@ declare module '@nestjs/authentication' {
   interface AuthenticationTypes {
     user: Actor
     sessionExtra: {
-      /** The person, read in the same query. */
+      /** The person as they are now. */
       readonly actor: Omit<Actor, 'sessionId' | 'confirmedAt'>
       readonly isActive: boolean
       /** Before this request. NestJS writes the new time into the session before we can look. */
@@ -48,29 +36,28 @@ export class DrizzleAuthenticationStore implements SessionStore, PasskeyStore {
 
   constructor(
     private readonly database: Database,
+    private readonly workplaces: Workplaces,
     storage: AuthenticationStorage,
   ) {
     storage.registerSource({ sessions: this, passkeys: this })
   }
 
   async getSession(id: string): Promise<SessionRecord | undefined> {
-    const rows = await this.database.current
-      .select({ session, state: account.state, ...actorColumns })
+    const [found] = await this.database.current
+      .select({ session, kind: account.kind, name: account.name, state: account.state })
       .from(session)
       .innerJoin(account, eq(account.id, session.accountId))
-      .leftJoin(staffMembership, worksNow)
-      .leftJoin(pharmacy, atPharmacy)
       .where(eq(session.id, id))
-      .orderBy(asc(pharmacy.number))
-    const actor = toActor(rows)
-    const [first] = rows
-    if (!first || !actor) return undefined
+    if (!found) return undefined
+    const { accountId, lastActiveAt } = found.session
+    const { kind, name, state } = found
+    const memberships = kind === 'staff' ? await this.workplaces.of(accountId) : []
     return {
-      ...toSession(first.session),
+      ...toSession(found.session),
       extra: {
-        actor,
-        isActive: first.state === 'ACTIVE',
-        lastActiveAt: new Date(first.session.lastActiveAt),
+        actor: { accountId, kind, name, memberships },
+        isActive: state === 'ACTIVE',
+        lastActiveAt: new Date(lastActiveAt),
       },
     }
   }

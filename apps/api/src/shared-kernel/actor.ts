@@ -1,3 +1,5 @@
+import { DomainError } from './domain-error.js'
+
 /** One account is exactly one kind (INV-17). */
 export type AccountKind = 'patient' | 'staff' | 'admin' | 'researcher'
 export type StaffRole = 'ASSISTANT' | 'PHARMACIST' | 'OWNER'
@@ -26,4 +28,11 @@ export interface Actor {
 export interface Member {
   readonly accountId: string
   readonly pharmacyId: string
+}
+
+/** Nobody can lock themselves out, or give themselves another role. */
+export function assertSomebodyElse(actor: Pick<Actor, 'accountId'>, accountId: string): void {
+  if (actor.accountId === accountId) {
+    throw new DomainError('forbidden', 'Somebody else has to do this')
+  }
 }

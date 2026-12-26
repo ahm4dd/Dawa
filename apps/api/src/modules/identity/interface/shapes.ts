@@ -2,15 +2,16 @@ import { allowedAt } from '@/app/access/permissions.js'
 
 import type {
   InvitationView,
-  MemberView,
-} from '@/modules/identity/application/account.repository.js'
+  IssuedCode,
+} from '@/modules/identity/application/invitation.service.js'
+import type { Addresses } from '@/modules/identity/interface/addresses.js'
 import type { Actor, StaffRole } from '@/shared-kernel/actor.js'
 import type {
   InvitationOffer,
+  IssuedInvitation,
   OpenInvitation,
   Person,
   StaffRole as ShownRole,
-  StaffMember,
 } from '@dawa/contracts'
 
 export const SHOWN_ROLE = {
@@ -52,9 +53,9 @@ export const toOpenInvitation = (invitation: InvitationView): OpenInvitation => 
   expiresAt: invitation.expiresAt.toISOString(),
 })
 
-export const toStaffMember = (member: MemberView): StaffMember => ({
-  accountId: member.accountId,
-  name: member.name,
-  role: SHOWN_ROLE[member.role],
-  joinedAt: member.joinedAt.toISOString(),
+export const toIssued = (addresses: Addresses, issued: IssuedCode): IssuedInvitation => ({
+  id: issued.id,
+  code: issued.code,
+  link: addresses.joinLink(issued.kind, issued.code),
+  expiresAt: issued.expiresAt.toISOString(),
 })

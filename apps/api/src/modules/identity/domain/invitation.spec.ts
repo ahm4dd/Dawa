@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { assertMayInvite, assertOwnerRule } from './invitation.js'
+import { assertMayInvite, assertOldEnough } from './invitation.js'
 
 import type { Invitee } from './invitation.js'
 import type { Actor, StaffRole } from '@/shared-kernel/actor.js'
@@ -52,10 +52,9 @@ describe('who may invite whom', () => {
     }
   })
 
-  it('INV-16 the owner comes first and stays the only one', () => {
-    expect(() => assertOwnerRule('OWNER', false)).not.toThrow()
-    expect(() => assertOwnerRule('ASSISTANT', true)).not.toThrow()
-    expect(() => assertOwnerRule('OWNER', true)).toThrow('has an owner')
-    expect(() => assertOwnerRule('PHARMACIST', false)).toThrow('must join first')
+  it('FR-ACC-009 only patients have to say that they are adults', () => {
+    expect(() => assertOldEnough('patient', false)).toThrow('18 or over')
+    expect(() => assertOldEnough('patient', true)).not.toThrow()
+    expect(() => assertOldEnough('staff', false)).not.toThrow()
   })
 })

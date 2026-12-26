@@ -18,11 +18,13 @@ export const SESSION_LIMITS: Readonly<Record<AccountKind, Limits>> = {
   researcher: { idle: HOUR / 2, total: 12 * HOUR },
 }
 
-export function isSessionOver(
-  kind: AccountKind,
-  session: { readonly createdAt: Date; readonly lastActiveAt: Date },
-  now: Date,
-): boolean {
+/** When a session began, and when the person last did something. */
+export interface SessionTimes {
+  readonly createdAt: Date
+  readonly lastActiveAt: Date
+}
+
+export function isSessionOver(kind: AccountKind, session: SessionTimes, now: Date): boolean {
   const { idle, total } = SESSION_LIMITS[kind]
   return (
     now.getTime() >= session.createdAt.getTime() + total ||

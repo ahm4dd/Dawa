@@ -1,4 +1,5 @@
-import { Database, product, productName } from '@dawa/database'
+import { Database } from '@dawa/database'
+import { product, productName } from '@dawa/database/catalogue'
 import { Injectable } from '@nestjs/common'
 import { and, asc, desc, eq, sql } from 'drizzle-orm'
 

@@ -1,5 +1,5 @@
 import { usedPasskey } from '@dawa/contracts'
-import { Authenticate, CurrentSession, CurrentUser, Public } from '@nestjs/authentication'
+import { Authenticate, CurrentUser, Public } from '@nestjs/authentication'
 import { Can } from '@nestjs/authorization'
 import { Controller, Get, HttpCode, Post, Req } from '@nestjs/common'
 
@@ -13,7 +13,6 @@ import { toPerson } from '@/modules/identity/interface/shapes.js'
 
 import type { Actor } from '@/shared-kernel/actor.js'
 import type { Done, PasskeyOptions, SignedIn, UsedPasskey } from '@dawa/contracts'
-import type { SessionRecord } from '@nestjs/authentication'
 import type { FastifyRequest } from 'fastify'
 
 /** The session of this browser. */
@@ -81,12 +80,8 @@ export class SessionController {
   @Allow('account.manage')
   @FewTries()
   @HttpCode(200)
-  async confirm(
-    @Me() actor: Actor,
-    @CurrentSession() session: SessionRecord,
-    @JsonBody(usedPasskey) passkey: UsedPasskey,
-  ): Promise<Done> {
-    await this.signIn.confirm(actor, session, passkey)
+  async confirm(@Me() actor: Actor, @JsonBody(usedPasskey) passkey: UsedPasskey): Promise<Done> {
+    await this.signIn.confirm(actor, passkey)
     return { done: true }
   }
 }

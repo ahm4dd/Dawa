@@ -28,12 +28,9 @@ export function assertMayInvite(actor: Actor, invitee: Invitee): void {
   if (!isOwnStaff) throw new DomainError('forbidden', 'This person cannot invite them')
 }
 
-/** The first person of a pharmacy is its owner, and there is never a second one (INV-16). */
-export function assertOwnerRule(role: StaffRole, hasOwner: boolean): void {
-  if (role === 'OWNER' && hasOwner) {
-    throw new DomainError('owner-exists', 'This pharmacy has an owner')
-  }
-  if (role !== 'OWNER' && !hasOwner) {
-    throw new DomainError('owner-needed', 'The owner of this pharmacy must join first')
+/** Patients confirm it themselves (FR-ACC-009). */
+export function assertOldEnough(kind: Invitee['kind'], isAdult: boolean): void {
+  if (kind === 'patient' && !isAdult) {
+    throw new DomainError('adults-only', 'Patients must be 18 or over')
   }
 }

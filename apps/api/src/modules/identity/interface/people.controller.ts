@@ -6,9 +6,8 @@ import { IdParam, JsonBody } from '@/app/http/input.js'
 import { InvitationService } from '@/modules/identity/application/invitation.service.js'
 import { PeopleService } from '@/modules/identity/application/people.service.js'
 import { Addresses } from '@/modules/identity/interface/addresses.js'
-import { STORED_ROLE, toOpenInvitation } from '@/modules/identity/interface/shapes.js'
+import { STORED_ROLE, toIssued, toOpenInvitation } from '@/modules/identity/interface/shapes.js'
 
-import type { IssuedCode } from '@/modules/identity/application/invitation.service.js'
 import type { Actor } from '@/shared-kernel/actor.js'
 import type {
   Administrator,
@@ -17,13 +16,6 @@ import type {
   IssuedInvitation,
   OpenInvitation,
 } from '@dawa/contracts'
-
-export const toIssued = (addresses: Addresses, issued: IssuedCode): IssuedInvitation => ({
-  id: issued.id,
-  code: issued.code,
-  link: addresses.joinLink(issued.kind, issued.code),
-  expiresAt: issued.expiresAt.toISOString(),
-})
 
 /** For administrators: who may join at all. */
 @Controller('v1')
@@ -37,7 +29,7 @@ export class PeopleController {
 
   @Get('invitations')
   async open(): Promise<OpenInvitation[]> {
-    return (await this.people.openInvitations()).map((each) => toOpenInvitation(each))
+    return (await this.invitations.listOpen()).map((each) => toOpenInvitation(each))
   }
 
   @Post('invitations')
@@ -53,7 +45,7 @@ export class PeopleController {
   @Post('invitations/:invitationId/withdraw')
   @HttpCode(200)
   async withdraw(@IdParam('invitationId') invitationId: string): Promise<Done> {
-    await this.people.withdraw(invitationId)
+    await this.invitations.withdraw(invitationId)
     return { done: true }
   }
 

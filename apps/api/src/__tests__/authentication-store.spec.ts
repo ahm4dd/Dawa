@@ -1,9 +1,10 @@
-import { account } from '@dawa/database'
+import { account } from '@dawa/database/identity'
 import { AuthenticationStorage } from '@nestjs/authentication'
 import { authenticationStoreContract } from '@nestjs/authentication/testing'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { Workplaces } from '@/modules/identity/index.js'
 import { DrizzleAuthenticationStore } from '@/modules/identity/infrastructure/drizzle-authentication-store.js'
 
 import { startServer } from './server.js'
@@ -80,7 +81,11 @@ describe('the store keeps the contract of @nestjs/authentication', () => {
       await server.database.current.execute(
         sql`TRUNCATE identity.session, identity.passkey, identity.passkey_challenge`,
       )
-      const store = new StoreForContract(server.database, new AuthenticationStorage())
+      const store = new StoreForContract(
+        server.database,
+        server.app.get(Workplaces),
+        new AuthenticationStorage(),
+      )
       return { sessions: store, passkeys: store }
     },
     {

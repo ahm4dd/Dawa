@@ -1,32 +1,22 @@
+import { Database } from '@dawa/database'
 import {
   acceptance,
   account,
-  Database,
   invitation,
   passkey,
   patientProfile,
-  pharmacy,
   session,
-  staffMembership,
-} from '@dawa/database'
+} from '@dawa/database/identity'
 import { Injectable } from '@nestjs/common'
-import { and, asc, desc, eq, isNull, notExists, sql } from 'drizzle-orm'
-
-import {
-  actorColumns,
-  atPharmacy,
-  toActor,
-  worksNow,
-} from '@/modules/identity/infrastructure/actor-query.js'
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
 import type {
   AccountRepository,
-  InvitationView,
-  MemberView,
+  Invitation,
+  KnownAccount,
   NewAccount,
   NewInvitation,
 } from '@/modules/identity/application/account.repository.js'
-import type { Actor, StaffRole } from '@/shared-kernel/actor.js'
 import type { SQL } from 'drizzle-orm'
 
 const { usedAt, revokedAt } = invitation
@@ -43,23 +33,27 @@ const shown = {
   expiresAt: invitation.expiresAt,
 }
 const isOpen = and(isNull(usedAt), isNull(revokedAt), sql`${invitation.expiresAt} > now()`)
-const isEmployed = isNull(staffMembership.endedAt)
+const known = { accountId: account.id, kind: account.kind, name: account.name }
 
 @Injectable()
 export class DrizzleAccountRepository implements AccountRepository {
   constructor(private readonly database: Database) {}
 
-  async findActor(
-    accountId: string,
-  ): Promise<Omit<Actor, 'sessionId' | 'confirmedAt'> | undefined> {
-    const rows = await this.database.current
-      .select(actorColumns)
+  async findActive(accountId: string): Promise<KnownAccount | undefined> {
+    const [found] = await this.database.current
+      .select(known)
       .from(account)
-      .leftJoin(staffMembership, worksNow)
-      .leftJoin(pharmacy, atPharmacy)
       .where(and(eq(account.id, accountId), eq(account.state, 'ACTIVE')))
-      .orderBy(asc(pharmacy.number))
-    return toActor(rows)
+    return found
+  }
+
+  async listNames(accountIds: readonly string[]): Promise<ReadonlyMap<string, string>> {
+    if (accountIds.length === 0) return new Map()
+    const rows = await this.database.current
+      .select(known)
+      .from(account)
+      .where(inArray(account.id, [...accountIds]))
+    return new Map(rows.map(({ accountId, name }) => [accountId, name ?? '']))
   }
 
   async addInvitation(values: NewInvitation): Promise<string> {
@@ -71,21 +65,21 @@ export class DrizzleAccountRepository implements AccountRepository {
     return row.id
   }
 
-  async findInvitation(codeHash: string): Promise<InvitationView | undefined> {
+  async findInvitation(codeHash: string): Promise<Invitation | undefined> {
     const [found] = await this.#open(eq(invitation.codeHash, codeHash))
     return found
   }
 
-  async useInvitation(codeHash: string): Promise<InvitationView | undefined> {
+  async useInvitation(codeHash: string): Promise<Invitation | undefined> {
     const [used] = await this.database.current
       .update(invitation)
       .set({ usedAt: sql`now()` })
       .where(and(eq(invitation.codeHash, codeHash), isOpen))
       .returning(shown)
-    return used && { ...used, pharmacyNumber: null }
+    return used
   }
 
-  async listInvitations(pharmacyId?: string): Promise<InvitationView[]> {
+  async listInvitations(pharmacyId?: string): Promise<Invitation[]> {
     return this.#open(pharmacyId ? eq(invitation.pharmacyId, pharmacyId) : undefined)
   }
 
@@ -131,55 +125,11 @@ export class DrizzleAccountRepository implements AccountRepository {
       .onConflictDoNothing()
   }
 
-  async addMember(pharmacyId: string, accountId: string, role: StaffRole): Promise<void> {
-    await this.database.current.insert(staffMembership).values({ pharmacyId, accountId, role })
-  }
-
-  async lockStaff(pharmacyId: string): Promise<boolean> {
-    const found = await this.database.current
-      .select({ id: pharmacy.id })
-      .from(pharmacy)
-      .where(eq(pharmacy.id, pharmacyId))
-      .for('no key update')
-    return found.length > 0
-  }
-
-  async listMembers(pharmacyId: string): Promise<MemberView[]> {
-    const rows = await this.database.current
-      .select({
-        accountId: account.id,
-        name: account.name,
-        role: staffMembership.role,
-        joinedAt: staffMembership.joinedAt,
-      })
-      .from(staffMembership)
-      .innerJoin(account, eq(account.id, staffMembership.accountId))
-      .where(and(eq(staffMembership.pharmacyId, pharmacyId), isEmployed))
-      .orderBy(asc(staffMembership.joinedAt))
-    return rows.map((row) => ({ ...row, name: row.name ?? '' }))
-  }
-
-  async changeRole(pharmacyId: string, accountId: string, role: StaffRole): Promise<void> {
+  async suspend(accountId: string): Promise<void> {
     await this.database.current
-      .update(staffMembership)
-      .set({ role })
-      .where(this.#membership(pharmacyId, accountId))
-  }
-
-  async endMembership(pharmacyId: string, accountId: string): Promise<void> {
-    const db = this.database.current
-    await db
-      .update(staffMembership)
-      .set({ endedAt: sql`now()` })
-      .where(this.#membership(pharmacyId, accountId))
-    const elsewhere = db
-      .select({ one: sql`1` })
-      .from(staffMembership)
-      .where(and(eq(staffMembership.accountId, accountId), isEmployed))
-    await db
       .update(account)
       .set({ state: 'SUSPENDED' })
-      .where(and(eq(account.id, accountId), notExists(elsewhere)))
+      .where(eq(account.id, accountId))
   }
 
   async listAdministrators(): Promise<{ accountId: string; name: string }[]> {
@@ -217,19 +167,10 @@ export class DrizzleAccountRepository implements AccountRepository {
     await this.database.current.delete(passkey).where(eq(passkey.accountId, accountId))
   }
 
-  #membership(pharmacyId: string, accountId: string): SQL | undefined {
-    return and(
-      eq(staffMembership.pharmacyId, pharmacyId),
-      eq(staffMembership.accountId, accountId),
-      isEmployed,
-    )
-  }
-
-  async #open(condition: SQL | undefined): Promise<InvitationView[]> {
+  async #open(condition: SQL | undefined): Promise<Invitation[]> {
     return this.database.current
-      .select({ ...shown, pharmacyNumber: pharmacy.number })
+      .select(shown)
       .from(invitation)
-      .leftJoin(pharmacy, eq(pharmacy.id, invitation.pharmacyId))
       .where(and(isOpen, condition))
       .orderBy(desc(invitation.issuedAt))
   }

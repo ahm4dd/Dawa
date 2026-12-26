@@ -19,9 +19,9 @@ export class AccountController {
   @Get('places')
   async places(@Me() actor: Actor): Promise<SignInPlace[]> {
     const sessions = await this.signIn.places(actor)
-    return sessions.map(({ id, createdAt, lastActiveAt, metadata }) => ({
+    return sessions.map(({ id, createdAt, lastActiveAt, device }) => ({
       id,
-      device: typeof metadata?.['device'] === 'string' ? metadata['device'] : null,
+      device,
       signedInAt: createdAt.toISOString(),
       lastActiveAt: lastActiveAt.toISOString(),
       isThis: id === actor.sessionId,
@@ -41,7 +41,7 @@ export class AccountController {
     return passkeys.map(({ id, createdAt, lastUsedAt }) => ({
       id,
       createdAt: createdAt.toISOString(),
-      lastUsedAt: lastUsedAt?.toISOString() ?? null,
+      lastUsedAt: lastUsedAt && lastUsedAt.toISOString(),
     }))
   }
 

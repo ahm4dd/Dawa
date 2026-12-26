@@ -1,4 +1,4 @@
-import { request } from '@dawa/database'
+import { request } from '@dawa/database/discovery'
 import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 

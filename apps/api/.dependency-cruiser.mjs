@@ -11,6 +11,18 @@ const DATABASE = [
   '(^|/)packages/(database|medicines)/',
 ]
 const CONTRACTS = [pkg('@dawa/contracts', 'zod'), '(^|/)packages/contracts/']
+const SIGN_IN = [pkg('@nestjs/authentication', '@nestjs/authorization', '@nestjs/throttler')]
+/** Which modules a module may use (SAD §7.2). The demo may use all of them. */
+const CONTEXT_MAP = {
+  identity: [],
+  catalogue: [],
+  pharmacy: ['identity'],
+  discovery: ['identity', 'catalogue', 'pharmacy'],
+  reservation: ['identity', 'catalogue', 'pharmacy', 'discovery'],
+}
+const tables = (module) => `(^|/)database/src/schema/${module}\\.ts$`
+/** These read tables of others since the prototype (issue 69). Do not add to them. */
+const READS_OTHERS = ['discovery', 'reservation']
 const NOT_TESTS = '\\.spec\\.ts$'
 
 /** @type {import('dependency-cruiser').IConfiguration} */
@@ -33,6 +45,16 @@ export default {
         pathNot: ['^src/modules/$1/', '^src/modules/[^/]+/index\\.ts$'],
       },
     },
+    ...Object.entries(CONTEXT_MAP).map(([module, others]) => ({
+      name: 'context-map',
+      severity: 'error',
+      comment: 'Modules depend on each other in one direction only (SAD §7.2).',
+      from: { path: `^src/modules/${module}/` },
+      to: {
+        path: '^src/modules/',
+        pathNot: [module, ...others].map((each) => `^src/modules/${each}/`),
+      },
+    })),
     {
       name: 'platform-no-modules',
       severity: 'error',
@@ -55,6 +77,30 @@ export default {
       comment: 'Other layers use a repository, so rules can be read without SQL.',
       from: { path: '^src/modules/[^/]+/(domain|application|interface)/' },
       to: { path: DATABASE },
+    },
+    {
+      name: 'own-tables-only',
+      severity: 'error',
+      comment: 'Only a module itself reads and writes its tables (SAD §7.3). SQL text is not seen.',
+      from: { path: `^src/modules/(?!(?:demo|${READS_OTHERS.join('|')})/)([^/]+)/` },
+      to: { path: tables('[^/]+'), pathNot: tables('$1') },
+    },
+    {
+      name: 'own-tables-only',
+      severity: 'error',
+      comment: 'The known exceptions: tables of the catalogue and of pharmacies (issue 69).',
+      from: { path: `^src/modules/(${READS_OTHERS.join('|')})/` },
+      to: {
+        path: tables('[^/]+'),
+        pathNot: ['$1', 'catalogue', 'pharmacy'].map((each) => tables(each)),
+      },
+    },
+    {
+      name: 'sign-in-package-behind-ports',
+      severity: 'error',
+      comment: 'Application code uses our own ports, so the package can be replaced (ADR-0025).',
+      from: { path: '^src/modules/[^/]+/application/' },
+      to: { path: SIGN_IN },
     },
     {
       name: 'contracts-only-in-interface',

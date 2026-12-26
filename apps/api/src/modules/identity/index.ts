@@ -1,3 +1,8 @@
 export { InvitationService } from './application/invitation.service.js'
+export type { InvitationView, IssuedCode } from './application/invitation.service.js'
+export { PeopleService } from './application/people.service.js'
+export { Workplaces } from './application/workplaces.js'
+export type { Workplace } from './application/workplaces.js'
 export { IdentityModule } from './identity.module.js'
 export { Addresses } from './interface/addresses.js'
+export { SHOWN_ROLE, STORED_ROLE, toIssued, toOpenInvitation } from './interface/shapes.js'

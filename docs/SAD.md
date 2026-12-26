@@ -28,7 +28,7 @@
 | 0.3.4 | 2026-12-26 | A. E. Tariq | One live stream for all pages of a browser (§11.1, §11.7); §20.1 with notices; CR-31 |
 | 0.4.0 | 2026-12-26 | A. E. Tariq, L. B. Taha | The prototype stage ends; the code moves to the root (ADR-0023) and Phase 1 starts early (§20.1); CR-32 |
 | 0.4.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | The catalogue comes from the national master list, with search and controlled medicines in the database (ADR-0024, §20.1); CR-33 |
-| 0.4.2 | 2026-12-26 | A. E. Tariq | Sign-in and roles with the official NestJS packages (ADR-0025, §8.2, §8.3, §11.1, §13.6); CR-34. Both authors have to read it before the merge (NFR-ORG-12) |
+| 0.4.2 | 2026-12-26 | A. E. Tariq | Sign-in and roles with the official NestJS packages (ADR-0025, §7.2, §7.3, §8.2, §8.3, §11.1, §13.6); CR-34. Both authors have to read it before the merge (NFR-ORG-12) |
 
 ### How to read this document
 
@@ -455,6 +455,8 @@ flowchart LR
 
 *OHS* = open host service: the upstream module exposes a stable facade that downstream modules call. *Conformist*: Notification and Research accept the upstream event schemas as they are.
 
+**Roles and workplaces.** *Actor and roles* come from Identity, but who works at which pharmacy belongs to Pharmacy. Identity therefore declares a port (`Workplaces`), and Pharmacy implements it, so that the arrow keeps its direction (ADR-0025).
+
 ### 7.3 Module dependency rules
 
 These rules are enforced in CI by `dependency-cruiser` (fitness function FF-01, §17.4); a violation fails the build.
@@ -462,7 +464,7 @@ These rules are enforced in CI by `dependency-cruiser` (fitness function FF-01, 
 1. A module may import another module **only through its public facade** (`modules/<name>/index.ts`), never its `domain/`, `infrastructure/` or schema files.
 2. Dependencies must follow the arrows in §7.2. No cycles. Discovery must not depend on Reservation (Reservation depends on Discovery); Notification depends on no core module (it receives events and message models).
 3. `domain/` code imports nothing from NestJS, Drizzle, pg-boss or any I/O library. It is plain TypeScript, unit-testable in milliseconds.
-4. Only a module's own repositories may read or write its schema. Cross-schema **foreign keys** are allowed and encouraged (integrity is a key benefit of one database); cross-schema **queries in code** are not.
+4. Only a module's own repositories may read or write its schema. Cross-schema **foreign keys** are allowed and encouraged (integrity is a key benefit of one database); cross-schema **queries in code** are not. The tables of each module have their own import path, so CI sees who uses them. *Known exceptions:* Discovery and Reservation still join the tables of Pharmacy and Catalogue (issue 69), and the demo, which never runs in production, uses all of them.
 5. Notification's channel renderers accept only `*MessageModel` types defined in Notification. These types have no fields for patient identity, phone, name or coordinates (INV-20 by construction, §14.2).
 
 ### 7.4 Inside a module: hexagonal structure

@@ -53,12 +53,17 @@ For the demo: (h) a role picker beside the sign-in; (i) **a separate mode with a
 - Bad: the limits against guessing count in the memory of one process. A second server needs shared counters.
 - Bad: a page that is open and refreshes itself counts as activity, so 12 hours without activity rarely end a session of a busy pharmacy. The limit of 7 days does.
 
-**Way back.** Only `modules/identity` and `app/access` know these packages. If they are abandoned or have an open hole, option (b) replaces them. The stored passkeys stay usable, because they are standard public keys.
+**Where the packages are known.** Business code uses two ports of our own, `Passkeys` and `Sessions`. The packages are known only to the adapters: `infrastructure/`, `interface/` and the wiring of `modules/identity`, the global guards in `app/access` and `app/limits`, and the sign-in of the demo. CI refuses them in the application and domain layers.
+
+**Who owns the staff.** The pharmacy module owns staff membership (SAD §7.1). The identity module needs to know where a person works, but must not depend on pharmacies (SAD §7.2). It declares the port `Workplaces`, and the pharmacy module implements it. This costs one more indexed query for each request of a member of staff.
+
+**Way back.** If the packages are abandoned or have an open hole, option (b) replaces them behind the two ports, and the decorators in `app/access` and in the controllers are replaced with our own. The stored passkeys stay usable, because they are standard public keys.
 
 ## Confirmation
 
 - The test suite that NestJS publishes for stores runs against our tables.
 - Tests with a software authenticator: wrong website, wrong domain, no fingerprint, wrong key, used proof, proof of another browser, copied passkey.
 - Tests on PostgreSQL run a lost device against a sign-in, a joining and a confirmation at the same moment. No session is left.
+- CI refuses the packages outside the adapters, tables of other modules, and dependencies against the direction of the context map. A deliberate violation proves each rule.
 - A test asks every route as every role, at the own pharmacy and at another one.
 - Both authors read the pull request before the merge (NFR-ORG-12).

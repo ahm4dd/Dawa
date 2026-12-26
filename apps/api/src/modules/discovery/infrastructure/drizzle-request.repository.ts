@@ -1,13 +1,7 @@
-import {
-  broadcast,
-  Database,
-  pharmacy,
-  pharmacyCard,
-  product,
-  request,
-  requestLine,
-  response,
-} from '@dawa/database'
+import { Database } from '@dawa/database'
+import { product } from '@dawa/database/catalogue'
+import { broadcast, request, requestLine, response } from '@dawa/database/discovery'
+import { pharmacy, pharmacyCard } from '@dawa/database/pharmacy'
 import { Injectable } from '@nestjs/common'
 import { and, asc, count, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 

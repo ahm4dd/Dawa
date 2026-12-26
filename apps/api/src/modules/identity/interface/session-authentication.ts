@@ -1,7 +1,7 @@
 import { AuthenticationRegistry, SessionCookieProvider } from '@nestjs/authentication'
 import { Injectable } from '@nestjs/common'
 
-import { CONFIRMED_AT } from '@/modules/identity/application/sign-in.js'
+import { CONFIRMED_AT } from '@/modules/identity/application/sessions.js'
 import { isSessionOver } from '@/modules/identity/domain/session-limits.js'
 import { Addresses } from '@/modules/identity/interface/addresses.js'
 
