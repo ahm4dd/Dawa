@@ -30,6 +30,12 @@ export async function atRest(page: Page): Promise<void> {
   )
 }
 
+/** While a menu grows, its items move away from under a click. */
+export async function menuAtRest(page: Page): Promise<void> {
+  await expect(page.getByRole('menu')).toBeVisible()
+  await atRest(page)
+}
+
 /** Nothing scrolls sideways, is cut off, lies on something else, or is broken inside a word. */
 export async function expectToFit(page: Page): Promise<void> {
   const faults = await page.evaluate(() => {
