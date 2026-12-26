@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.3.2 (draft for supervisor review) |
+| Version | 0.3.3 (draft for supervisor review) |
 | Status | Draft |
-| Date | 2026-12-25 |
+| Date | 2026-12-26 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.4.2 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.4.3 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -24,6 +24,7 @@
 | 0.3.0 | 2026-12-25 | A. E. Tariq, L. B. Taha | Roadmap rebuilt around the release plan in SRS Appendix F: small prototype, reduced pilot in 16 weeks, two measured pilot weeks; §20.2 lists which containers and services the pilot leaves out (CR-25…CR-27) |
 | 0.3.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | Toolchain (ADR-0022) and prototype folder with embedded PostgreSQL (ADR-0023); CR-28 |
 | 0.3.2 | 2026-12-26 | A. E. Tariq, L. B. Taha | §20.1 lists where the prototype differs from this architecture; CR-29 |
+| 0.3.3 | 2026-12-26 | A. E. Tariq | §20.1 follows the larger prototype; CR-30 (proposal; the agreement of both authors is not recorded yet) |
 
 ### How to read this document
 
@@ -79,7 +80,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.4.2 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.4.3 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -2117,7 +2118,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 
 | Phase | Dates (weeks) | Content | Exit criteria |
 |---|---|---|---|
-| 0 Prototype | 28 Dec – 10 Jan (2) | One flow with invented pharmacies: pick a medicine, ask, answer live, reserve, confirm, pickup code. Role picker, no real data, not public | Shown to the supervisor and 2–3 pharmacists; feedback written down |
+| 0 Prototype | 28 Dec – 10 Jan (2) | One flow with invented pharmacies: search a medicine, ask, answer live, reserve, confirm, pickup code; also close, cancel, decline, correct an answer and pause (CR-30). Role picker, no real data, not public | Shown to the supervisor and 2–3 pharmacists; feedback written down |
 | 1 Foundations | 11 – 31 Jan (3) | Staging and CI, migrations, invitations and passkeys, catalogue import and search, pharmacy data and opening hours by script, push alerts with receipts | Push arrives on five phone brands, locked, overnight; a pharmacist can sign in on their own phone |
 | 2 Ask and answer | 1 – 21 Feb (3) | Requests, eligibility without location, broadcasts, answers and corrections, live updates, pause, check alert, deadlines and sweeper | QS-01, QS-03, QS-05, QS-19, QS-21 demonstrated; tests of INV-01, 02, 05, 07, 25, 30 green |
 | 3 Reserve and collect | 22 Feb – 14 Mar (3) | Reservations, confirmation, hold, pickup, cancellations, reopening, patient updates | QS-04, QS-09, QS-10, QS-22 demonstrated; NFR-REL-05 green |
@@ -2135,14 +2136,17 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 
 **Work that does not wait for code.** Ethics approval, the written answer of the health authority and the recruitment of pharmacies depend on other people and can take weeks. They start before Phase 1.
 
-**The prototype and this architecture.** The code in `prototype/` follows the module boundaries, the multi-line data model, the guarded transitions, the lock order and the live updates described here. The database enforces INV-02, 04, 05, 08, 15, 25 and 27 as in §10.3. It differs in the points below; each one must be closed in the phase named, before real people use the system.
+**The prototype and this architecture.** The code in `prototype/` follows the module boundaries, the multi-line data model, the guarded transitions, the lock order and the live updates described here. The database enforces INV-02, 04, 05, 07, 08, 15, 25 and 27 as in §10.3. It differs in the points below; each one must be closed in the phase named, before real people use the system.
 
 | Element | In the prototype | Closed in phase |
 |---|---|---|
-| Identity | A random ID in the browser; the pharmacy is part of the address | 1 |
+| Identity | A random ID in the browser; the pharmacy is part of the address. So anyone who knows the address of a pharmacy's page can read its pause, although no answer to a patient contains it | 1 |
 | Applications | One web application for all roles; one process with no worker | 1 |
 | `Idempotency-Key` (§10.5) | Not used. Buttons are disabled while a call runs, and constraints stop second answers and reservations, but a repeated request is possible | 2 |
 | Audit records (INV-14) | None | 2 |
+| Pause (FR-PHA-021) | Compared with the clock whenever it is read. Nothing runs when it ends, so an open page has to count down by itself | 2 |
+| Pharmacy details | Columns of `pharmacy.pharmacy` with one interval for every day, filled by the demo. No exceptions, no "open now", and opening hours do not decide who is asked (INV-01, INV-28) | 1 and 2 |
+| Search (FR-CAT-010) | The browser gets the whole list with its spellings and searches there. No search index | 1 |
 | Deadlines | Stored, not acted on | 2 and 3 |
 | Pickup code (INV-15) | Stored as plain text; wrong codes are not limited (`P-27`) | 3 |
 
@@ -2247,7 +2251,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 
 ### 21.6 Change requests to the SRS
 
-These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1 and CR-29 in SRS v0.4.2 (both 2026-12-26). CR-25 and CR-27 choose the features of the first version, which the supervisor has left to the authors. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
+These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1, CR-29 in SRS v0.4.2 and CR-30 in SRS v0.4.3 (all 2026-12-26). CR-25, CR-27 and CR-30 choose the features of the first version, which the supervisor has left to the authors. CR-30 is a proposal: it needs the agreement of both authors, which is not recorded yet. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
 
 | ID | SRS item | Proposed change | Reason |
 |---|---|---|---|
@@ -2280,6 +2284,7 @@ These proposals keep the SRS and the architecture consistent. **Status:** CR-01�
 | CR-27 | D-14, FR-ACC-025, TBD-05 | Pilot accounts by personal invitation, without patient phone numbers | Removes the code provider from the critical path and reduces personal data |
 | CR-28 | NFR-ORG-03, NFR-ORG-04 | One author may merge a pull request without the second approval; more commit scopes; commit messages checked in CI only | Two people, one of whom may be away; scopes for code that belongs to no single module; ADR-0022 |
 | CR-29 | SRS F.2, F.3 (FR-REQ-040, FR-RES-007) | Closing and cancelling a request moves from the prototype to the pilot; reduced forms of the prototype listed | The authors confirmed the exact prototype flow on 2026-12-26 |
+| CR-30 | SRS F.1, F.2, F.3 (FR-CAT-010, FR-REQ-024, 040, 041, FR-RSP-011…013, 021, FR-RES-009, 017, FR-PHA-020…023) | 14 requirements move from the pilot to the prototype, in reduced forms: search, close, cancel, decline, change an answer, pause, pharmacy details. Partly reverses CR-29 | A demo without a way back ends at the first mistake, and pharmacists can comment on these steps before the pilot is built. No new table is needed: `holds_line` and `superseded_at` were already there for this |
 
 ### 21.7 Review record
 
@@ -2361,7 +2366,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.4.2, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.4.3, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.
