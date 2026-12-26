@@ -1,35 +1,24 @@
 import { Database } from '@dawa/database'
-import { product } from '@dawa/database/catalogue'
 import { broadcast, request, requestLine, response } from '@dawa/database/discovery'
-import { pharmacy, pharmacyCard, pharmacyIsActive } from '@dawa/database/pharmacy'
 import { Injectable } from '@nestjs/common'
-import { and, asc, countDistinct, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 
 import { MAX_REOPENINGS } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 
 import type {
   AskedLine,
-  BoardEntry,
+  BoardRow,
   EndedRequest,
   NewRequest,
   Offer,
-  PatientRequestView,
+  PatientRow,
   RequestRepository,
 } from '@/modules/discovery/application/request.repository.js'
 import type { AnswerStatus, RequestState } from '@/modules/discovery/domain/request.js'
 import type { Member } from '@/shared-kernel/actor.js'
 import type { SQL } from 'drizzle-orm'
 
-const medicine = {
-  id: product.id,
-  name: product.name,
-  strength: product.strength,
-  form: product.form,
-  // Medicines from before the official list have none.
-  officialForm: sql<string>`coalesce(${product.officialForm}, '')`,
-  route: sql<string>`coalesce(${product.route}, '')`,
-}
 const current = isNull(response.supersededAt)
 /** The state at this moment, also if the clock has not come round yet. */
 const stateNow = sql<RequestState>`discovery.state_now("request")`
@@ -66,12 +55,12 @@ export class DrizzleRequestRepository implements RequestRepository {
     return requestId
   }
 
-  async listForPatient(patientId: string, maxOffers: number): Promise<PatientRequestView[]> {
+  async listForPatient(patientId: string): Promise<PatientRow[]> {
     const db = this.database.current
     const rows = await db
       .select({
         id: request.id,
-        medicine,
+        medicineId: requestLine.productId,
         packs: requestLine.quantity,
         askedAt: request.createdAt,
         // Every request in the list was sent, so it has a time.
@@ -81,70 +70,41 @@ export class DrizzleRequestRepository implements RequestRepository {
       })
       .from(request)
       .innerJoin(requestLine, eq(requestLine.requestId, request.id))
-      .innerJoin(product, eq(product.id, requestLine.productId))
       .where(eq(request.patientId, patientId))
       .orderBy(desc(request.createdAt))
       .limit(20)
     const ids = rows.map(({ id }) => id)
     if (ids.length === 0) return []
 
-    const [asked, answers] = await Promise.all([
+    const [sent, answers] = await Promise.all([
       db
         .select({
           requestId: broadcast.requestId,
-          total: countDistinct(broadcast.id),
-          // They will not answer any more, so nobody waits for them. The patient only sees a number.
-          silent:
-            sql<number>`count(DISTINCT ${broadcast.id}) FILTER (WHERE NOT ${pharmacyIsActive} AND ${response.id} IS NULL)`.mapWith(
-              Number,
-            ),
-          answersUntil: sql<Date>`max(${broadcast.answerUntil})`.mapWith(broadcast.answerUntil),
+          pharmacyId: broadcast.pharmacyId,
+          answerUntil: broadcast.answerUntil,
         })
         .from(broadcast)
-        .innerJoin(pharmacy, eq(pharmacy.id, broadcast.pharmacyId))
-        .leftJoin(
-          response,
-          and(
-            eq(response.requestId, broadcast.requestId),
-            eq(response.pharmacyId, broadcast.pharmacyId),
-            isNull(response.supersededAt),
-          ),
-        )
-        .where(inArray(broadcast.requestId, ids))
-        .groupBy(broadcast.requestId),
+        .where(inArray(broadcast.requestId, ids)),
       db
         .select({
           requestId: response.requestId,
+          pharmacyId: response.pharmacyId,
           status: response.status,
-          pharmacy: pharmacyCard,
-          isActive: pharmacyIsActive,
           answeredAt: response.createdAt,
           withdrawnAt: response.supersededAt,
         })
         .from(response)
-        .innerJoin(pharmacy, eq(pharmacy.id, response.pharmacyId))
         .where(inArray(response.requestId, ids))
         .orderBy(asc(response.createdAt)),
     ])
     return rows.map((row) => {
-      const all = answers.filter(({ requestId }) => requestId === row.id)
-      const sent = asked.find(({ requestId }) => requestId === row.id)
-      const own = all.filter(({ withdrawnAt }) => withdrawnAt === null)
+      const own = sent.filter(({ requestId }) => requestId === row.id)
+      const last = Math.max(...own.map(({ answerUntil }) => answerUntil.getTime()))
       return {
         ...row,
-        asked: sent?.total ?? 0,
-        answersUntil: sent?.answersUntil ?? row.expiresAt,
-        answered: own.length + (sent?.silent ?? 0),
-        offers: own
-          // Nobody is sent to a pharmacy that does not take part any more (INV-21).
-          .filter(({ status, isActive }) => status === 'AVAILABLE' && isActive)
-          .slice(0, maxOffers)
-          .map(({ pharmacy: card, answeredAt }) => ({ pharmacy: card, answeredAt })),
-        withdrawn: all.flatMap(({ status, pharmacy: { id, number }, answeredAt, withdrawnAt }) =>
-          status === 'AVAILABLE' && withdrawnAt
-            ? [{ pharmacy: { id, number }, answeredAt, withdrawnAt }]
-            : [],
-        ),
+        askedPharmacies: own.map(({ pharmacyId }) => pharmacyId),
+        answersUntil: own.length > 0 ? new Date(last) : row.expiresAt,
+        answers: answers.filter(({ requestId }) => requestId === row.id),
       }
     })
   }
@@ -152,11 +112,11 @@ export class DrizzleRequestRepository implements RequestRepository {
   // Never select the patient, the request ID or the request state here (INV-03, FR-REQ-043).
   // It says "closed" when the time to answer is over or the patient has closed it, which is only
   // possible while nothing is reserved. So it gives nothing away.
-  async listForPharmacy(pharmacyId: string): Promise<BoardEntry[]> {
+  async listForPharmacy(pharmacyId: string): Promise<BoardRow[]> {
     return this.database.current
       .select({
         id: broadcast.id,
-        medicine,
+        medicineId: requestLine.productId,
         packs: requestLine.quantity,
         askedAt: broadcast.createdAt,
         answer: response.status,
@@ -166,7 +126,6 @@ export class DrizzleRequestRepository implements RequestRepository {
       .from(broadcast)
       .innerJoin(request, eq(request.id, broadcast.requestId))
       .innerJoin(requestLine, eq(requestLine.requestId, broadcast.requestId))
-      .innerJoin(product, eq(product.id, requestLine.productId))
       .leftJoin(
         response,
         and(

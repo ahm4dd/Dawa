@@ -38,11 +38,11 @@ export class PharmacyService {
   /** What a pharmacy sees of itself. */
   async profile(pharmacyId: string): Promise<PharmacyProfileView> {
     const found = await this.directory.find(pharmacyId)
-    if (!found) throw unknownPharmacy()
+    const card = (await this.directory.cards([pharmacyId])).get(pharmacyId)
+    if (!found || !card) throw unknownPharmacy()
     const { standing, licenceExpiresOn } = found
-    const openings = await this.directory.openings([pharmacyId])
     return {
-      card: { ...found, openings: openings.get(pharmacyId) ?? [] },
+      card,
       participation: participationOf(standing),
       reason: standing.reason,
       licenceEndsOn: endsSoon(standing) ? licenceExpiresOn : null,

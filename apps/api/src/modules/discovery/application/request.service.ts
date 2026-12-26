@@ -8,20 +8,14 @@ import {
   assertAcceptsAnswers,
   assertAnswerCanChange,
   assertNothingReserved,
-  MAX_VISIBLE_OFFERS,
 } from '@/modules/discovery/domain/request.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { DEADLINES, minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
-import type {
-  BoardEntry,
-  Offer,
-  PatientRequestView,
-} from '@/modules/discovery/application/request.repository.js'
+import type { Offer } from '@/modules/discovery/application/request.repository.js'
 import type { AnswerStatus, RequestState } from '@/modules/discovery/domain/request.js'
-import type { OpenCard } from '@/modules/pharmacy/index.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
 @Injectable()
@@ -87,24 +81,6 @@ export class RequestService {
         }
       }),
     )
-  }
-
-  async listForPatient(patientId: string): Promise<PatientRequestView<OpenCard>[]> {
-    const views = await this.requests.listForPatient(patientId, MAX_VISIBLE_OFFERS)
-    const openings = await this.directory.openings(
-      views.flatMap(({ offers }) => offers.map(({ pharmacy }) => pharmacy.id)),
-    )
-    return views.map((view) => ({
-      ...view,
-      offers: view.offers.map(({ pharmacy, answeredAt }) => ({
-        pharmacy: { ...pharmacy, openings: openings.get(pharmacy.id) ?? [] },
-        answeredAt,
-      })),
-    }))
-  }
-
-  async listForPharmacy(pharmacyId: string): Promise<BoardEntry[]> {
-    return this.requests.listForPharmacy(pharmacyId)
   }
 
   /** The pharmacy says whether it has the medicine. */

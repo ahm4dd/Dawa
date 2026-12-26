@@ -3,6 +3,7 @@ import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 
 import { ActingMember, Allow } from '@/app/access/allow.js'
 import { IdParam, JsonBody } from '@/app/http/input.js'
+import { RequestViews } from '@/modules/discovery/application/request-views.js'
 import { RequestService } from '@/modules/discovery/application/request.service.js'
 
 import type { Member } from '@/shared-kernel/actor.js'
@@ -13,11 +14,14 @@ const STATUS = { available: 'AVAILABLE', unavailable: 'UNAVAILABLE' } as const
 @Controller('v1/pharmacies/:pharmacyId/broadcasts')
 @Allow('pharmacy.serve')
 export class PharmacyBoardController {
-  constructor(private readonly requests: RequestService) {}
+  constructor(
+    private readonly requests: RequestService,
+    private readonly views: RequestViews,
+  ) {}
 
   @Get()
   async list(@IdParam('pharmacyId') pharmacyId: string): Promise<PharmacyRequest[]> {
-    const entries = await this.requests.listForPharmacy(pharmacyId)
+    const entries = await this.views.listForPharmacy(pharmacyId)
     return entries.map(({ id, medicine, packs, askedAt, answer, answerUntil, closed }) => ({
       id,
       medicine,

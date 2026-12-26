@@ -5,21 +5,19 @@ import { Injectable } from '@nestjs/common'
 import { LiveService } from '@/app/live/live.service.js'
 import { RequestService } from '@/modules/discovery/index.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
+import { ReservationViews } from '@/modules/reservation/application/reservation-views.js'
 import { ReservationRepository } from '@/modules/reservation/application/reservation.repository.js'
 import { createPickupCode, readPickupCode } from '@/modules/reservation/domain/pickup-code.js'
 import { DEADLINES, minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
-import type { OpenCard, OpenReservations } from '@/modules/pharmacy/index.js'
+import type { OpenReservations } from '@/modules/pharmacy/index.js'
+import type { PharmacyReservationView } from '@/modules/reservation/application/reservation-views.js'
 import type {
   DeclineReason,
   NewReservation,
   Owner,
-  PatientEndedView,
-  PatientReservationView,
-  PharmacyEndedView,
-  PharmacyReservationView,
 } from '@/modules/reservation/application/reservation.repository.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
@@ -33,6 +31,7 @@ const CODE_ATTEMPTS = 5
 export class ReservationService implements OpenReservations {
   constructor(
     private readonly reservations: ReservationRepository,
+    private readonly views: ReservationViews,
     private readonly requests: RequestService,
     private readonly directory: PharmacyDirectory,
     private readonly transactions: Transactions,
@@ -49,27 +48,6 @@ export class ReservationService implements OpenReservations {
       await this.#tell(patientId, pharmacyId)
       return id
     })
-  }
-
-  async listForPatient(patientId: string): Promise<PatientReservationView<OpenCard>[]> {
-    const views = await this.reservations.listForPatient(patientId)
-    const openings = await this.directory.openings(views.map(({ pharmacy }) => pharmacy.id))
-    return views.map((view) => ({
-      ...view,
-      pharmacy: { ...view.pharmacy, openings: openings.get(view.pharmacy.id) ?? [] },
-    }))
-  }
-
-  async listForPharmacy(pharmacyId: string): Promise<PharmacyReservationView[]> {
-    return this.reservations.listActiveForPharmacy(pharmacyId)
-  }
-
-  async listEndedForPatient(patientId: string): Promise<PatientEndedView[]> {
-    return this.reservations.listEndedForPatient(patientId)
-  }
-
-  async listEndedForPharmacy(pharmacyId: string): Promise<PharmacyEndedView[]> {
-    return this.reservations.listEndedForPharmacy(pharmacyId)
   }
 
   /** The patient does not want it any more (FR-RES-017). */
@@ -115,8 +93,9 @@ export class ReservationService implements OpenReservations {
   async lookUp(pharmacyId: string, typed: string): Promise<PharmacyReservationView> {
     const code = readPickupCode(typed)
     const found = code && (await this.reservations.findByCode(pharmacyId, code))
-    if (!found) throw new DomainError('code-unknown', 'No confirmed reservation has this code here')
-    return found
+    const [view] = found ? await this.views.withMedicines([found]) : []
+    if (!view) throw new DomainError('code-unknown', 'No confirmed reservation has this code here')
+    return view
   }
 
   /** The patient has the medicine. The code is needed again, so it works exactly once. */

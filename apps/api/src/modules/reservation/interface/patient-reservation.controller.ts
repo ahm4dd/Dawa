@@ -4,6 +4,7 @@ import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 import { Allow, PatientId } from '@/app/access/allow.js'
 import { IdParam, JsonBody } from '@/app/http/input.js'
 import { toPharmacyDetails } from '@/modules/pharmacy/index.js'
+import { ReservationViews } from '@/modules/reservation/application/reservation-views.js'
 import { ReservationService } from '@/modules/reservation/application/reservation.service.js'
 
 import { ENDED_STATES } from './ended-states.js'
@@ -25,7 +26,10 @@ const STATES = {
 @Controller('v1/reservations')
 @Allow('requests.manage')
 export class PatientReservationController {
-  constructor(private readonly reservations: ReservationService) {}
+  constructor(
+    private readonly reservations: ReservationService,
+    private readonly views: ReservationViews,
+  ) {}
 
   @Post()
   async reserve(
@@ -37,7 +41,7 @@ export class PatientReservationController {
 
   @Get()
   async list(@PatientId() patientId: string): Promise<PatientReservation[]> {
-    const views = await this.reservations.listForPatient(patientId)
+    const views = await this.views.listForPatient(patientId)
     return views.map((view) => ({
       id: view.id,
       requestId: view.requestId,
@@ -52,7 +56,7 @@ export class PatientReservationController {
 
   @Get('ended')
   async listEnded(@PatientId() patientId: string): Promise<PatientEndedReservation[]> {
-    const views = await this.reservations.listEndedForPatient(patientId)
+    const views = await this.views.listEndedForPatient(patientId)
     return views.map((view) => ({
       id: view.id,
       requestId: view.requestId,
