@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-27
-- **Relates to:** SRS FR-REQ-002, 004, 017, FR-RSP-014, FR-RES-003, FR-CAT-020…022, INV-03, INV-09, INV-25, INV-27, DR-04, DR-13, NFR-SAF-03, H-01, H-09, H-11, `P-68`, `P-69`; SAD §10.3, §14.1; ADR-0007, ADR-0024; CR-36
+- **Relates to:** SRS FR-REQ-002, 004, 017, FR-RSP-014, FR-RES-003, FR-CAT-020…022, INV-03, INV-09, INV-25, INV-27, DR-04, DR-13, NFR-SAF-03, H-01, H-09, H-11, `P-68`…`P-70`; SAD §10.3, §14.1; ADR-0007, ADR-0024; CR-36
 
 ## Context and problem statement
 
@@ -23,19 +23,21 @@ A patient could choose only from the list. That was a privacy and safety rule: f
 
 ## Decision outcome
 
-**Chosen: option 3.** A. E. Tariq decided this on 2026-12-26 (CR-36). L. B. Taha has not confirmed it yet.
+**Chosen: option 3.** A. E. Tariq decided this on 2026-12-26 (CR-36). L. B. Taha has not confirmed it yet, and it is not built before that.
 
 - A request line names exactly one of three things: a product, a group of equal products, or a typed name. The database checks that.
 - Name, strength and form are separate fields with short limits. Before sending, the app says not to write anything personal.
-- The medicine that a typed line stands for is stored with the pharmacist's answer. The line itself never changes (INV-25).
+- The medicine that a typed line stands for is stored with the pharmacist's answer. The line itself never changes; only its text is deleted later (INV-25).
 - The database refuses a text that contains the name of a controlled medicine, or of its known brands, in Latin, Arabic or Kurdish letters, and also phone numbers, links and accounts. A patient can send `P-68` typed names a day, and each one counts towards the other limits as well.
 - Staff see the text marked "typed by the patient, not in the list". They can answer:
   - **this medicine of the list**: they choose it, and it must not be controlled. The patient sees what it is and must accept it before reserving;
   - **we have it, but it is not in the list**: the patient is asked to phone or visit. No reservation;
   - **not available**;
-  - **cannot be asked for here**: a neutral answer for medicines that the filter has missed. The line ends for everybody.
+  - **cannot be asked for here**: for medicines that the filter has missed. It counts as "not available" for this pharmacy, and the administrator is told and can put the name on the blocked list. One person at one pharmacy cannot end the request for everybody.
 - A reservation always has a listed, uncontrolled product, as before. The check for controlled medicines refuses an empty product instead of letting it pass.
-- An administrator sees the text without the patient, and can add the medicine to the list or connect the name to one that is there.
+- If the typed name is in the list after all, the app offers those medicines instead.
+- Strength and form may stay empty, because many people do not know them.
+- An administrator sees the text without the patient, the request or the pharmacy, and can add the medicine to the list or connect the name to one that is there.
 - The text is not written to the audit record, logs, traces, push messages or the research export. It is deleted after `P-69`.
 
 ### Consequences
@@ -44,6 +46,7 @@ A patient could choose only from the list. That was a privacy and safety rule: f
 - Good: what is reserved is still always a checked product.
 - Bad: the filter cannot catch every spelling of a controlled medicine. The pharmacist is the last check, as at the counter today. This is the new hazard H-11, and a pharmacist has to rate it before the pilot (G1-05).
 - Bad: the filter cannot recognise a person's name. The app asks people not to type one, and staff can report it.
+- Bad: until an administrator has blocked a name that the filter missed, other pharmacies still see it for the time of the request.
 - Bad: a typed name takes the pharmacist longer than one tap, so the limit is low.
 
 ## Confirmation
