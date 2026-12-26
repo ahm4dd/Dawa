@@ -3,7 +3,7 @@ import { product } from '@dawa/database/catalogue'
 import { broadcast, request, requestLine, response } from '@dawa/database/discovery'
 import { pharmacy, pharmacyCard, pharmacyIsActive } from '@dawa/database/pharmacy'
 import { Injectable } from '@nestjs/common'
-import { and, asc, count, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
+import { and, asc, countDistinct, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 
 import { MAX_REOPENINGS } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
@@ -91,10 +91,10 @@ export class DrizzleRequestRepository implements RequestRepository {
       db
         .select({
           requestId: broadcast.requestId,
-          total: count(),
+          total: countDistinct(broadcast.id),
           // They will not answer any more, so nobody waits for them. The patient only sees a number.
           silent:
-            sql<number>`count(*) FILTER (WHERE NOT ${pharmacyIsActive} AND ${response.id} IS NULL)`.mapWith(
+            sql<number>`count(DISTINCT ${broadcast.id}) FILTER (WHERE NOT ${pharmacyIsActive} AND ${response.id} IS NULL)`.mapWith(
               Number,
             ),
           answersUntil: sql<Date>`max(${broadcast.answerUntil})`.mapWith(broadcast.answerUntil),

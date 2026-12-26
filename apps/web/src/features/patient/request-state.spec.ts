@@ -57,10 +57,14 @@ describe('FR-ADM-004 where the patient must not go', () => {
     expect(status(stopped(1, request))).toBe('patient.stopped')
   })
 
-  it('is not said any more when the pharmacy is back, or after three hours', () => {
+  it('is still said to whoever opens the app the next morning', () => {
+    const overnight = stopped(8 * 60, { offers: [], ended: true })
+    expect(status(overnight)).toBe('patient.stopped')
+  })
+
+  it('is not said any more when the pharmacy is back, or after a day', () => {
     expect(stoppedAt(stopped(1, { offers: [offer(1), offer(2)] }))).toBeUndefined()
-    expect(stoppedAt(stopped(179))).toBeDefined()
-    expect(stoppedAt(stopped(181))).toBeUndefined()
+    expect(stoppedAt(stopped(25 * 60))).toBeUndefined()
   })
 
   it('is not said once something else is reserved', () => {

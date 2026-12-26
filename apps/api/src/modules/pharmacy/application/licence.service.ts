@@ -87,6 +87,9 @@ export class LicenceService {
       if (!(await this.pharmacies.change(before, change, decidedBy))) {
         throw new DomainError('wrong-state', 'Somebody else has just changed this pharmacy')
       }
+      if (before.state === 'SUSPENDED' && change.state === 'VERIFIED') {
+        await this.reservations.isBack(before.id)
+      }
       await this.live.publish([`pharmacy:${before.id}`])
       return { changed: true, pharmacy: await this.#find(number), endedReservations }
     })
@@ -124,7 +127,7 @@ export class LicenceService {
     if (asked.to !== 'renew') return asked
     const { number, authority, expiresOn } = { ...licence, ...asked.licence }
     if (!number || !authority || !expiresOn) {
-      throw new DomainError('wrong-state', 'This pharmacy has no licence yet: give all of it')
+      throw new DomainError('wrong-state', 'This pharmacy has no licence to renew')
     }
     const daysLeft = await this.pharmacies.daysUntil(expiresOn)
     return { to: 'renew', licence: { number, authority, expiresOn }, daysLeft }

@@ -63,8 +63,11 @@ function useRunning(): ReactNode {
   const { t } = useTexts()
   const { pathname } = useLocation()
   const all = useOwnActivity().data ?? []
-  const stopped = all.find((each) => stoppedAt(each))
-  const shown = stopped ?? all[0]
+  const [newest] = all
+  // Whoever has reserved something else needs that code now. The list still says where not to go.
+  const isHeld = newest?.reservation && newest.reservation.state !== 'collected'
+  const stopped = isHeld ? undefined : all.find((each) => stoppedAt(each))
+  const shown = stopped ?? newest
   if (!shown || pathname.startsWith('/patient/activity')) return null
   const step = stepOf(shown.request, shown.reservation)
   if (!stopped && !isRunning(step)) return null

@@ -38,7 +38,9 @@ export interface Change {
 const FROM = {
   verify: ['PENDING'],
   reject: ['PENDING'],
-  renew: ['PENDING', 'VERIFIED', 'SUSPENDED'],
+  // Whoever types a licence must not be the one who approves it (FR-ADM-003). So a wrong
+  // registration is refused and made again, and never changed.
+  renew: ['VERIFIED', 'SUSPENDED'],
   suspend: ['VERIFIED', 'SUSPENDED'],
   reinstate: ['SUSPENDED'],
   deactivate: ['VERIFIED', 'SUSPENDED'],

@@ -36,8 +36,11 @@ interface Standing {
   readonly ended: readonly PatientEndedReservation[]
 }
 
-/** Longer than any pharmacy holds a medicine, so nobody is on the way with a code any more. */
-const WARNED_MS = 3 * 60 * 60_000
+/**
+ * A licence ends at midnight, and the patient may open the app only the next morning or evening.
+ * After that the history still says it.
+ */
+const WARNED_MS = 24 * 60 * 60_000
 
 /**
  * The pharmacy where the patient must not go: it had the reservation and has stopped (FR-ADM-004).

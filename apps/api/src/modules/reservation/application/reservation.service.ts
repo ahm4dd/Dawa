@@ -144,6 +144,10 @@ export class ReservationService implements OpenReservations {
     return patients.length
   }
 
+  async isBack(pharmacyId: string): Promise<void> {
+    await this.requests.tellWhoAsks(pharmacyId)
+  }
+
   /** For what a pharmacy does. Undefined if it has no such reservation. */
   async #lockAt(pharmacyId: string, reservationId: string): Promise<string | undefined> {
     const requestId = await this.#lockRequestOf(reservationId, { pharmacyId })

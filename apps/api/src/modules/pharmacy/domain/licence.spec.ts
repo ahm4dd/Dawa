@@ -38,6 +38,7 @@ describe('FR-PHA-010 what a decision changes', () => {
     [{ to: 'reinstate' }, at('PENDING')],
     [{ to: 'reinstate' }, at('DEACTIVATED')],
     [{ to: 'suspend', reason: 'OTHER' }, at('PENDING')],
+    [renew(10), at('PENDING')],
     [renew(10), at('DEACTIVATED')],
     [renew(10), at('REJECTED', 'OTHER')],
   ])('refuses %j from %j', (decision, now) => {
@@ -67,7 +68,6 @@ describe('FR-PHA-010 what a decision changes', () => {
       reason: 'SAFETY',
       licence,
     })
-    expect(changeBy(at('PENDING'), renew(365))).toMatchObject({ state: 'PENDING' })
   })
 })
 

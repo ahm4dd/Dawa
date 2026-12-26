@@ -142,8 +142,16 @@ test('FR-ADM-004 wherever the patient is, the app says where not to go', async (
   await expect(patient.locator('.alert')).toHaveCount(0)
 
   // Once the pharmacy is back and offers it again, nothing contradicts that.
-  await decide(request, 2, { to: 'reinstate' })
-  await patient.reload()
   await tab(patient, 'Activity').click()
+  await decide(request, 2, { to: 'reinstate' })
   await expect(patient.locator('.entry__status')).toHaveText('2 pharmacies have it')
+
+  // The next notice leaves when it is not true any more, without anybody touching it.
+  await patient.locator('.entry').click()
+  await button(patient, 'Reserve: Demo Pharmacy 2').click()
+  await tab(patient, 'Settings').click()
+  await decide(request, 2, { to: 'suspend', reason: 'OTHER' })
+  await expect(notice).toBeVisible()
+  await decide(request, 2, { to: 'reinstate' })
+  await expect(patient.locator('.alert')).toHaveCount(0)
 })

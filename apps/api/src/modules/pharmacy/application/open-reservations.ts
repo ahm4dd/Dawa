@@ -9,4 +9,6 @@ export abstract class OpenReservations {
    * of the lock order (SAD §10.5). Returns how many it has ended.
    */
   abstract endAt(pharmacyId: string): Promise<number>
+  /** The pharmacy takes part again: open pages of patients show its offers again. */
+  abstract isBack(pharmacyId: string): Promise<void>
 }

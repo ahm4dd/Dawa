@@ -174,7 +174,7 @@ export class RequestService {
     if (!(await this.requests.reopen(requestId, until))) await this.requests.release(requestId)
   }
 
-  /** For the reservation module: an open page may still show the offer of a pharmacy that stops. */
+  /** For the reservation module: the offers of this pharmacy disappear or come back. */
   async tellWhoAsks(pharmacyId: string): Promise<void> {
     const patients = await this.requests.patientsAskingAt(pharmacyId)
     await this.live.publish(patients.map((patientId) => `patient:${patientId}` as const))
