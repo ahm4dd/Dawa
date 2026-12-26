@@ -148,12 +148,18 @@ jobs:
           TEST_DATABASE_URL: postgres://dawa:dawa@localhost:5432/dawa
         run: pnpm test:api
 
-  browser:
-    name: Browser tests (three languages)
+  # One after the other, the tests would run into the time limit.
+  browser-parts:
+    name: Browser tests, part ${{ matrix.part }} of 4
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      # A fault in one part must not hide faults in the others.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: prototype
@@ -179,13 +185,33 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ steps.playwright.outputs.version }}
       - run: pnpm --filter @dawa/web exec playwright install --with-deps chromium
-      - run: pnpm test:browser
+      # Without --fully-parallel only whole files would be divided. Each part still runs one
+      # test at a time, because every test resets the one demo.
+      - run: pnpm test:browser --fully-parallel --shard=${{ matrix.part }}/4
       - name: Keep screenshots and traces
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-tests
+          name: browser-tests-${{ matrix.part }}
           path: |
             prototype/apps/web/test-results/
             prototype/apps/web/playwright-report/
           retention-days: 7
+
+  # The merge rules ask for this name. It passes only when every part has passed.
+  browser:
+    name: Browser tests (three languages)
+    needs: [changes, browser-parts]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part has passed, or no code has changed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          PARTS: ${{ needs.browser-parts.result }}
+        run: |
+          echo "changes: $CHANGES, code: $CODE, parts: $PARTS"
+          test "$PARTS" = success ||
+            { test "$CHANGES" = success && test "$CODE" = false && test "$PARTS" = skipped; }
