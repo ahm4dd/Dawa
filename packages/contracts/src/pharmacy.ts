@@ -9,9 +9,15 @@ export const pharmacyDetails = pharmacyRef.extend({
   address: z.strictObject({ ckb: z.string(), ar: z.string(), en: z.string() }),
   /**
    * When it is open: the current period, if it is open, and those of the coming week, in order.
-   * Periods that touch are one. `until` is null if it goes on for longer than that.
+   * Periods that touch are one. `from` is null if it began more than a day ago, and `until` if it
+   * goes on for longer than that week.
    */
-  openings: z.array(z.strictObject({ from: z.iso.datetime(), until: z.iso.datetime().nullable() })),
+  openings: z.array(
+    z.strictObject({
+      from: z.iso.datetime().nullable(),
+      until: z.iso.datetime().nullable(),
+    }),
+  ),
   phone: z.string(),
 })
 export type PharmacyDetails = z.infer<typeof pharmacyDetails>

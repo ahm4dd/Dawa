@@ -20,9 +20,10 @@ const { id, number, pausedAt, pausedUntil } = pharmacy
 /** The same moment for the whole transaction, and the same one that the triggers judge by. */
 const isOpenNow = sql<boolean>`pharmacy.is_open(${id}, now())`
 // A period that reaches the edge of what is looked at goes on, so nobody may read the edge as a time.
-const openingsNow = sql<{ from: string; until: string | null }[]>`(
+const openingsNow = sql<{ from: string | null; until: string | null }[]>`(
   SELECT coalesce(json_agg(json_build_object(
-      'from', lower(period), 'until', nullif(upper(period), now() + interval '8 days')
+      'from', nullif(lower(period), now() - interval '1 day'),
+      'until', nullif(upper(period), now() + interval '8 days')
     ) ORDER BY period), '[]')
   FROM unnest(pharmacy.open_times(
     ${id}, tstzrange(now() - interval '1 day', now() + interval '8 days'))) AS period
@@ -72,7 +73,7 @@ export class DrizzlePharmacyDirectory implements PharmacyDirectory {
       rows.map((row) => [
         row.id,
         row.openings.map(({ from, until }) => ({
-          from: new Date(from),
+          from: from === null ? null : new Date(from),
           until: until === null ? null : new Date(until),
         })),
       ]),

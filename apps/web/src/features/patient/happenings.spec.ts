@@ -9,7 +9,7 @@ const pharmacy = (number: number) => ({
   id: `p${number}`,
   number,
   address: { ckb: '', ar: '', en: '' },
-  hours: { opens: '08:00', closes: '22:00' },
+  openings: [{ from: null, until: null }],
   phone: '',
 })
 const request: Activity['request'] = {

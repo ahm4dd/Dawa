@@ -1,5 +1,6 @@
 import { problem } from '@dawa/contracts'
 
+import { noteServerTime } from './clock'
 import { demoHeaders } from './demo-actor'
 
 import type { ZodType } from 'zod'
@@ -34,6 +35,7 @@ export async function post<T>(path: string, shape: ZodType<T>, body: unknown = {
 
 async function call<T>(path: string, shape: ZodType<T>, init: RequestInit): Promise<T> {
   let response: Response
+  const sentAt = Date.now()
   try {
     response = await fetch(path, init)
   } catch (error) {
@@ -41,6 +43,7 @@ async function call<T>(path: string, shape: ZodType<T>, init: RequestInit): Prom
     if (init.signal?.aborted) throw error
     throw new ApiError('offline')
   }
+  noteServerTime(response.headers.get('date'), sentAt, Date.now())
   const body: unknown = await response.json().catch(() => null)
   if (response.ok) return shape.parse(body)
   const known = problem.safeParse(body)

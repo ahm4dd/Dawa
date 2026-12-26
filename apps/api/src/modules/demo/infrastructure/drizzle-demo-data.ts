@@ -46,7 +46,7 @@ export class DrizzleDemoData implements DemoData {
       })
     // Only once, so that a restart does not undo what an administrator has decided.
     await db.execute(sql`SELECT set_config('dawa.licence_checked', 'yes', true)`)
-    await db
+    const added = await db
       .update(pharmacy)
       .set({
         state: 'VERIFIED',
@@ -64,17 +64,15 @@ export class DrizzleDemoData implements DemoData {
           isNull(pharmacy.licenceNo),
         ),
       )
-    await this.#openAlways()
+      .returning({ id: pharmacy.id })
+    await this.#openAlways(added.map(({ id }) => id))
   }
 
-  /** The samples have their first hours again. Changes only what differs. */
-  async #openAlways(): Promise<void> {
+  /** Changes only what differs. */
+  async #openAlways(samples: readonly string[]): Promise<void> {
+    if (samples.length === 0) return
     const db = this.database.current
-    const samples = db
-      .select({ id: pharmacy.id })
-      .from(pharmacy)
-      .where(like(pharmacy.licenceNo, `${SAMPLE_LICENCE.prefix}%`))
-    await db.delete(scheduleException).where(inArray(scheduleException.pharmacyId, samples))
+    await db.delete(scheduleException).where(inArray(scheduleException.pharmacyId, [...samples]))
     const { opensAt, closesAt } = SAMPLE_HOURS
     const asBefore = and(
       eq(openingInterval.opensAt, opensAt),
@@ -82,13 +80,12 @@ export class DrizzleDemoData implements DemoData {
     )
     await db
       .delete(openingInterval)
-      .where(and(inArray(openingInterval.pharmacyId, samples), sql`NOT (${asBefore})`))
-    const ids = await samples
+      .where(and(inArray(openingInterval.pharmacyId, [...samples]), sql`NOT (${asBefore})`))
     await db
       .insert(openingInterval)
       .values(
-        ids.flatMap(({ id }) =>
-          [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ pharmacyId: id, weekday, ...SAMPLE_HOURS })),
+        samples.flatMap((pharmacyId) =>
+          [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ pharmacyId, weekday, ...SAMPLE_HOURS })),
         ),
       )
       .onConflictDoNothing()
@@ -182,6 +179,10 @@ export class DrizzleDemoData implements DemoData {
     const db = this.database.current
     await db.execute(sql`TRUNCATE ${request}, ${reservation} CASCADE`)
     await db.update(pharmacy).set({ pausedAt: null, pausedUntil: null })
-    await this.#openAlways()
+    const samples = await db
+      .select({ id: pharmacy.id })
+      .from(pharmacy)
+      .where(like(pharmacy.licenceNo, `${SAMPLE_LICENCE.prefix}%`))
+    await this.#openAlways(samples.map(({ id }) => id))
   }
 }

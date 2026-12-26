@@ -23,4 +23,22 @@ const date = new Intl.DateTimeFormat('en-GB', {
 /** For a day without a time, such as `2027-12-31`. It is the same day everywhere. */
 export const day = (isoDay: string): string => date.format(new Date(isoDay))
 
-export const dayAndTime = (iso: string): string => `${calendar.format(new Date(iso))} ${time(iso)}`
+export const dayAndMonth = (moment: Date): string => calendar.format(moment)
+
+export const dayAndTime = (iso: string): string => `${dayAndMonth(new Date(iso))} ${time(iso)}`
+
+const isoCalendar = new Intl.DateTimeFormat('en-CA', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  timeZone: 'Asia/Baghdad',
+})
+
+/** The date in Baghdad as `YYYY-MM-DD`. Two of them can be compared as texts. */
+export const dateKey = (moment: Date): string => isoCalendar.format(moment)
+
+export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7
+
+/** The weekday in Baghdad, as in ISO 8601: 1 is Monday. */
+export const weekdayOf = (moment: Date): Weekday =>
+  (new Date(dateKey(moment)).getUTCDay() || 7) as Weekday

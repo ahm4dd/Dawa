@@ -2,12 +2,12 @@ import { Button } from '@mantine/core'
 import { useState } from 'react'
 
 import { Icon } from '@/components/icon'
+import { OpeningState } from '@/components/opening'
 import { PharmacyFacts } from '@/components/pharmacy-facts'
 import { Sheet } from '@/components/sheet'
 import { useTexts } from '@/lib/i18n'
+import { openingAt } from '@/lib/opening'
 import { useNow } from '@/lib/use-now'
-
-import { openingAt } from './opening'
 
 import type { PharmacyDetails } from '@dawa/contracts'
 import type { ReactNode } from 'react'
@@ -22,6 +22,8 @@ interface PharmacyOfferProps {
 export function PharmacyOffer({ pharmacy, busy, onReserve }: PharmacyOfferProps): ReactNode {
   const { t, language } = useTexts()
   const [isOpen, setIsOpen] = useState(false)
+  // FR-RSP-025: whoever wants to reserve must be able to go there.
+  const canReserve = openingAt(pharmacy.openings, useNow()).isOpen
   const name = t('pharmacy.name', { number: pharmacy.number })
   return (
     <div className="row offer enter">
@@ -35,43 +37,37 @@ export function PharmacyOffer({ pharmacy, busy, onReserve }: PharmacyOfferProps)
           {name}
           <Icon name="next" size={16} />
         </span>
-        <OpeningState hours={pharmacy.hours} />
+        <OpeningState openings={pharmacy.openings} />
         <span className="soft">{pharmacy.address[language]}</span>
       </button>
-      <Button
-        size="md"
-        disabled={busy}
-        aria-label={`${t('patient.reserve')}: ${name}`}
-        onClick={onReserve}
-      >
-        {t('patient.reserve')}
-      </Button>
+      {canReserve ? (
+        <Button
+          size="md"
+          disabled={busy}
+          aria-label={`${t('patient.reserve')}: ${name}`}
+          onClick={onReserve}
+        >
+          {t('patient.reserve')}
+        </Button>
+      ) : null}
       <Sheet title={name} opened={isOpen} onClose={() => setIsOpen(false)}>
         <div className="pickup">
-          <OpeningState hours={pharmacy.hours} />
+          <OpeningState openings={pharmacy.openings} />
           <PharmacyFacts pharmacy={pharmacy} />
-          <Button
-            size="lg"
-            disabled={busy}
-            onClick={() => {
-              setIsOpen(false)
-              onReserve()
-            }}
-          >
-            {t('patient.reserve')}
-          </Button>
+          {canReserve ? (
+            <Button
+              size="lg"
+              disabled={busy}
+              onClick={() => {
+                setIsOpen(false)
+                onReserve()
+              }}
+            >
+              {t('patient.reserve')}
+            </Button>
+          ) : null}
         </div>
       </Sheet>
     </div>
-  )
-}
-
-export function OpeningState({ hours }: Pick<PharmacyDetails, 'hours'>): ReactNode {
-  const { t } = useTexts()
-  const { open, until } = openingAt(hours, useNow())
-  return (
-    <span className="opening" data-open={open}>
-      {t(open ? 'pharmacy.openUntil' : 'pharmacy.opensAt', { time: until })}
-    </span>
   )
 }

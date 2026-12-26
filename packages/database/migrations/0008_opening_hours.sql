@@ -25,9 +25,12 @@ CREATE TABLE pharmacy.schedule_exception (
   CONSTRAINT schedule_exception_once UNIQUE NULLS NOT DISTINCT (pharmacy_id, day, kind, opens_at)
 );
 --> statement-breakpoint
--- Until now one pair of times counted for every day.
+-- Until now one pair of times was shown for every day, and did not decide anything. The invented
+-- pharmacies of the demo stay possible to ask at any time.
 INSERT INTO pharmacy.opening_interval (pharmacy_id, weekday, opens_at, closes_at)
-SELECT p.id, d.weekday, p.opens_at, p.closes_at
+SELECT p.id, d.weekday,
+  CASE WHEN p.licence_no LIKE 'DEMO-%' THEN '00:00' ELSE p.opens_at END,
+  CASE WHEN p.licence_no LIKE 'DEMO-%' THEN '00:00' ELSE p.closes_at END
 FROM pharmacy.pharmacy p CROSS JOIN generate_series(1, 7) AS d (weekday);
 --> statement-breakpoint
 DROP TRIGGER pharmacy_audit ON pharmacy.pharmacy;

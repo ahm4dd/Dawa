@@ -4,7 +4,15 @@ import { z } from 'zod'
 
 import { REASONS } from '@/modules/pharmacy/index.js'
 
-import type { AskedDecision, LicenceService, RegisteredPharmacy } from '@/modules/pharmacy/index.js'
+import type {
+  AskedDecision,
+  HoursChange,
+  HoursService,
+  HoursView,
+  LicenceService,
+  Period,
+  RegisteredPharmacy,
+} from '@/modules/pharmacy/index.js'
 
 const USAGE = `Usage: pnpm pharmacy <what> [number] --as "Your name" [options] [--yes]
 
@@ -17,10 +25,19 @@ const USAGE = `Usage: pnpm pharmacy <what> [number] --as "Your name" [options] [
   suspend    <number> --reason          ends its reservations and tells the patients
   reinstate  <number>                   it takes part again
   deactivate <number>                   it leaves for good, which cannot be undone
+  hours      <number>                   shows when it is open, and changes nothing
+  hours      <number> --weekdays all --open 08:00-13:00,16:00-22:00
+  hours      <number> --weekdays fri --open closed
+  hours      <number> --day 2027-03-21 --open closed --duty 22:00-08:00
 
   --as       the name of your administrator account, which is written into the record
   --expires  the last day of the licence, for example 2027-12-31
   --reason   licence-problem, owner-request, safety or other
+  --weekdays all, or some of sat,sun,mon,tue,wed,thu,fri
+  --day      one date that is not as usual, for example a holiday
+  --open     closed, or up to three periods. 22:00-02:00 ends the next day, 00:00-00:00 is 24 hours.
+             For a date also: usual
+  --duty     night duty on this date, on top of the other hours, or none
   --yes      do it. Without it, you only see what would happen, for the other author to check
 
 Give this pharmacy's own data only: nothing about patients.`
@@ -31,6 +48,24 @@ const reason = z
   .string()
   .transform((name) => name.toUpperCase().replaceAll('-', '_'))
   .pipe(z.enum(REASONS))
+const PERIOD = /^(?<opensAt>([01]\d|2[0-3]):[0-5]\d)-(?<closesAt>([01]\d|2[0-3]):[0-5]\d)$/u
+/** `08:00-13:00,16:00-22:00`, or one word that stands for no period. */
+const toPeriods = (typed: string, none: string, context: z.RefinementCtx): Period[] =>
+  typed === none
+    ? []
+    : typed.split(',').map((period) => {
+        const { opensAt, closesAt } = PERIOD.exec(period.trim())?.groups ?? {}
+        if (opensAt && closesAt) return { opensAt, closesAt }
+        context.addIssue(`"${period}" is not a period like 08:00-22:00, and not "${none}"`)
+        return z.NEVER
+      })
+/** As in ISO 8601: 1 is Monday. */
+const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
+const weekdays = z
+  .string()
+  .transform((typed) => (typed === 'all' ? [...WEEKDAYS] : typed.split(',')))
+  .pipe(z.array(z.enum(WEEKDAYS)))
+  .transform((names) => names.map((name) => WEEKDAYS.indexOf(name) + 1))
 const given = { as: text, yes: z.boolean().default(false) }
 const known = z.coerce.number().int().positive()
 
@@ -63,9 +98,42 @@ const input = z.discriminatedUnion('what', [
     number: known,
     ...given,
   }),
+  z
+    .strictObject({
+      what: z.literal('hours'),
+      number: known,
+      as: text.optional(),
+      yes: given.yes,
+      weekdays: weekdays.optional(),
+      day: z.iso.date().optional(),
+      open: z
+        .string()
+        .transform((typed, context) =>
+          typed === 'usual' ? null : toPeriods(typed, 'closed', context),
+        )
+        .optional(),
+      duty: z
+        .string()
+        .transform((typed, context) => toPeriods(typed, 'none', context))
+        .optional(),
+    })
+    .refine(({ open, duty, ...asked }) => {
+      const isChange = open !== undefined || duty !== undefined
+      return isChange === (asked.weekdays !== undefined || asked.day !== undefined)
+    }, 'Say both: the day and its hours')
+    .refine((asked) => !(asked.weekdays && asked.day), 'Give either --weekdays or --day')
+    .refine(
+      ({ open, duty, ...asked }) => !asked.weekdays || (open && !duty),
+      'For --weekdays, give --open with periods or closed. Duty and usual belong to a --day',
+    )
+    .refine(
+      (asked) => asked.as !== undefined || !(asked.weekdays || asked.day),
+      'Say who you are, with --as',
+    ),
 ])
 export type Input = z.infer<typeof input>
-type DecisionInput = Exclude<Input, { what: 'list' | 'register' }>
+type HoursInput = Extract<Input, { what: 'hours' }>
+type DecisionInput = Exclude<Input, { what: 'list' | 'register' | 'hours' }>
 
 const TEXTS = [
   'as',
@@ -79,6 +147,10 @@ const TEXTS = [
   'address-ar',
   'address-en',
   'reason',
+  'weekdays',
+  'day',
+  'open',
+  'duty',
 ]
 
 /** Throws with a text for the person who has typed it. */
@@ -125,11 +197,58 @@ function show({ number, state, reason: why, licence, daysLeft, hasOwner }: Regis
   return `Pharmacy ${number}: ${state}${why ? ` (${why})` : ''}, ${paper}${hasOwner ? '' : ', nobody has an account there yet'}`
 }
 
+function toHoursChange({ weekdays: days, day, open, duty }: HoursInput): HoursChange | undefined {
+  if (days && open) return { weekdays: days, hours: open }
+  if (day === undefined) return undefined
+  return { day, ...(open !== undefined && { hours: open }), ...(duty && { duty }) }
+}
+
+/** The next day is written out, so that whoever types 08:00-02:00 by mistake notices it. */
+const showPeriods = (hours: readonly Period[]): string =>
+  hours
+    .map(({ opensAt, closesAt }) => {
+      if (opensAt === closesAt) return `${opensAt} for 24 hours`
+      return `${opensAt} to ${closesAt}${closesAt < opensAt ? ' the next day' : ''}`
+    })
+    .join(' and ') || 'closed'
+
+function showHours(number: number, { schedule, isOpen }: HoursView): string[] {
+  // The week begins on Saturday here.
+  const week = [6, 7, 1, 2, 3, 4, 5].map((weekday) => {
+    const name = WEEKDAYS[weekday - 1] ?? ''
+    return `${name.padEnd(10)}  ${showPeriods(schedule.week[weekday - 1] ?? [])}`
+  })
+  const days = schedule.days.map(({ day, hours, duty }) => {
+    const said = hours ? showPeriods(hours) : 'as usual'
+    return `${day}  ${said}${duty.length > 0 ? `, and on duty ${showPeriods(duty)}` : ''}`
+  })
+  return [`Pharmacy ${number} is ${isOpen ? 'open' : 'closed'} now`, ...week, ...days]
+}
+
+async function runHours(service: HoursService, asked: HoursInput): Promise<string[]> {
+  const change = toHoursChange(asked)
+  if (!change || asked.as === undefined)
+    return showHours(asked.number, await service.show(asked.number))
+  const { changed, ...view } = await service.change(asked.as, asked.number, change, {
+    store: asked.yes,
+  })
+  return [...showHours(asked.number, view), changed ? lastLine(asked.yes) : UNCHANGED]
+}
+
+const UNCHANGED = 'It was so already. Nothing was changed.'
+const lastLine = (store: boolean): string =>
+  store ? 'Done.' : 'Nothing was changed. Add --yes to do it.'
+
+export interface Services {
+  readonly licences: LicenceService
+  readonly hours: HoursService
+}
+
 /** Returns what to print. */
-export async function runCommand(licences: LicenceService, asked: Input): Promise<string[]> {
+export async function runCommand({ licences, hours }: Services, asked: Input): Promise<string[]> {
+  if (asked.what === 'hours') return runHours(hours, asked)
   if (asked.what === 'list') return (await licences.list()).map((pharmacy) => show(pharmacy))
   const store = asked.yes
-  const last = store ? 'Done.' : 'Nothing was changed. Add --yes to do it.'
   if (asked.what === 'register') {
     const registered = await licences.register(
       asked.as,
@@ -144,7 +263,7 @@ export async function runCommand(licences: LicenceService, asked: Input): Promis
       },
       { store },
     )
-    return [show(registered), last]
+    return [show(registered), lastLine(store)]
   }
   const { changed, pharmacy, endedReservations } = await licences.decide(
     asked.as,
@@ -152,8 +271,8 @@ export async function runCommand(licences: LicenceService, asked: Input): Promis
     toDecision(asked),
     { store },
   )
-  if (!changed) return [show(pharmacy), 'It was so already. Nothing was changed.']
-  return [show(pharmacy), `Reservations that end: ${endedReservations}`, last]
+  if (!changed) return [show(pharmacy), UNCHANGED]
+  return [show(pharmacy), `Reservations that end: ${endedReservations}`, lastLine(store)]
 }
 
 /** A refusal by the database says more in its cause. */

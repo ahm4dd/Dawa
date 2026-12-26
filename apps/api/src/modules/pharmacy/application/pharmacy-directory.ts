@@ -17,7 +17,8 @@ export interface PharmacyCard extends KnownPharmacy {
 
 /** From when until when a pharmacy is open. Periods that touch are one. */
 export interface Opening {
-  readonly from: Date
+  /** Null: more than a day ago. */
+  readonly from: Date | null
   /** Null: longer than the coming week. */
   readonly until: Date | null
 }

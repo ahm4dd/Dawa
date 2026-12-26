@@ -7,7 +7,7 @@ export const toPharmacyDetails = (card: OpenCard): PharmacyDetails => ({
   number: card.number,
   address: { ckb: card.addressCkb, ar: card.addressAr, en: card.addressEn },
   openings: card.openings.map(({ from, until }) => ({
-    from: from.toISOString(),
+    from: from?.toISOString() ?? null,
     until: until?.toISOString() ?? null,
   })),
   phone: card.phone,

@@ -8,6 +8,7 @@ import { Page } from '@/components/page'
 import { Section } from '@/components/section'
 import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
+import { useNow } from '@/lib/use-now'
 
 import { happeningsOf } from './happenings'
 import { isRunning, statusOf, stepOf, stoppedAt } from './request-state'
@@ -64,6 +65,7 @@ function Entry({ activity }: { readonly activity: Activity }): ReactNode {
   const { t } = useTexts()
   const { request, reservation } = activity
   const { id, medicine, packs } = request
+  const now = useNow()
   const last = happeningsOf(activity).findLast(({ at }) => at)
   return (
     <Link className="row entry" to="/patient/activity/$requestId" params={{ requestId: id }}>
@@ -76,7 +78,7 @@ function Entry({ activity }: { readonly activity: Activity }): ReactNode {
           className="entry__status"
           data-step={stoppedAt(activity) ? 'stopped' : stepOf(request, reservation)}
         >
-          {statusOf(activity, t)}
+          {statusOf(activity, now, t)}
         </span>
         <span className="soft">
           {t('packs.count', { packs })} · <When at={last?.at ?? request.askedAt} />

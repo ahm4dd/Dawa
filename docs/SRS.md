@@ -7,9 +7,9 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.5.3 (draft for supervisor review) |
+| Version | 0.5.4 (draft for supervisor review) |
 | Status | Draft |
-| Date | 2026-12-26 |
+| Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
 | Standards followed | I. Sommerville, *Software Engineering* (10th ed.), Ch. 4 — SRS structure; ISO/IEC/IEEE 29148:2018 — SRS content and requirement quality; ISO/IEC 25010 — quality model for non-functional requirements |
@@ -32,6 +32,7 @@
 | 0.5.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | The catalogue comes from the national master list of the Kurdistan Medicines Control Agency (CR-33): TBD-09 answered for the source, open for the controlled list; F.3 updated |
 | 0.5.2 | 2026-12-26 | A. E. Tariq | Five roles in the pilot instead of three, and screens for the staff of a pharmacy (CR-34): FR-ACC-019, FR-PHA-030 and FR-PHA-032 are built instead of done by script; administrators in the matrix of §5.13. A. E. Tariq decided to merge before both authors had read it. L. B. Taha has not confirmed it yet, and both still have to read the code before anybody real uses it (NFR-ORG-12) |
 | 0.5.3 | 2026-12-26 | A. E. Tariq | A. E. Tariq reports that L. B. Taha agrees to the five roles (CR-34). No requirement changes. Both still have to read the code of sign-in and audit before anybody real uses it (NFR-ORG-12) |
+| 0.5.4 | 2026-12-27 | A. E. Tariq | Opening hours, holidays and night duty decide who is asked and where a patient can reserve (FR-PHA-015…017, INV-01, INV-28). No requirement changes; F.3 updated |
 
 ### Approval
 
@@ -2050,7 +2051,7 @@ The prototype reduces these further:
 
 | Requirement | Reduced form in the prototype |
 |---|---|
-| FR-REQ-001, FR-REQ-020 | In the demo no sign-in, but a role picker. Every demo pharmacy that is not paused is asked; opening hours do not count |
+| FR-REQ-001, FR-REQ-020 | In the demo no sign-in, but a role picker. Every demo pharmacy that is open and not paused is asked. They are open day and night until somebody changes that with the command |
 | FR-REQ-002, FR-REQ-004, FR-RSP-002 | One medicine from the national master list, never a controlled one; answers `AVAILABLE` (full quantity) and `UNAVAILABLE` only |
 | FR-CAT-001, FR-CAT-008 | Only what the national master list has: code, name, strength, form and route. No prescription status, cold-chain mark or pack size |
 | FR-CAT-010 | Kurdish and Arabic spellings for 41 medicines only, as drafts until a pharmacist has read them. All others are found by the names of the national master list |
@@ -2063,7 +2064,7 @@ The prototype reduces these further:
 | FR-RSP-013, FR-RES-009, FR-RES-017 | Notice and sound on an open page only; no push |
 | FR-NOT-016 | Notice and sound on an open page, repeated every `P-67` minutes until the reservation is set aside or refused. A browser allows sound only after the page was touched once; until then the page says that it is silent |
 | FR-NOT-020 | Notice and sound on an open page only, for a positive answer, an answer that is taken back, set aside, refused, collected, when no pharmacy has the medicine, and when the time of the request is over. A new notice about a request replaces the older one instead of waiting `P-46` seconds. No expiry reminders. A pharmacy without the medicine is counted and never named (FR-RSP-009) |
-| FR-RSP-021 | Invented address, the same opening hours every day, and a phone number that nobody can dial. The page works out from the hours whether the pharmacy is open. No distance, map link or prescription status |
+| FR-RSP-021 | Invented address, and a phone number that nobody can dial. The opening hours of the coming week with holidays and night duty. No distance, map link or prescription status |
 | FR-RES-011 | Status, pharmacy details and code; no countdown and no QR code of the pickup code |
 | FR-RES-019 | The full reserved quantity is collected |
 

@@ -7,6 +7,8 @@ import { openDatabase } from '@dawa/database'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { HoursService } from '@/modules/pharmacy/index.js'
+
 import { Patient, refusal, sampleData } from './people.js'
 import { createStore, startServer } from './server.js'
 
@@ -83,6 +85,8 @@ beforeAll(async () => {
       UPDATE reservation.reservation SET state = 'COLLECTED', collected_at = now()
       WHERE id = ${reservation}`)
   }
+  // Not one of the samples, so nothing gives it other hours.
+  await run(sql`INSERT INTO pharmacy.pharmacy (id, number) VALUES (${id(19)}, 9)`)
   await old.close()
   await rm(migrationsFolder, { recursive: true, force: true })
 
@@ -125,13 +129,20 @@ describe('migrations 0002 and 0003 on a database that is already in use', () => 
 
   it('keeps the pharmacies and fills in what is new', async () => {
     expect(one.id).toBe(id(11))
-    const { phone, address, hours, pause } = await one.profile()
-    expect({ phone, hours, pause }).toEqual({
+    const { phone, address, openings, pause } = await one.profile()
+    expect({ phone, openings, pause }).toEqual({
       phone: '+964 000 000 0001',
-      hours: { opens: '08:00', closes: '22:00' },
+      // A sample can be asked at any time. The hours of the others come along, see below.
+      openings: [{ from: null, until: null }],
       pause: null,
     })
     for (const text of Object.values(address)) expect(text).not.toBe('')
+  })
+
+  it('0008 keeps the hours that a real pharmacy had, for every weekday', async () => {
+    const { schedule } = await server.app.get(HoursService).show(9)
+    const hours = [{ opensAt: '08:00', closesAt: '22:00' }]
+    expect(schedule).toEqual({ week: Array.from({ length: 7 }, () => hours), days: [] })
   })
 
   it('lets old requests and reservations use the new changes', async () => {

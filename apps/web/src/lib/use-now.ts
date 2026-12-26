@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 
+import { serverNow } from './clock'
+
 const EVERY_MS = 10_000
 
-/** The time of this device, for texts that change by themselves. */
+/** The time, for texts that change by themselves. */
 export function useNow(): Date {
-  const [now, setNow] = useState(() => new Date())
+  const [now, setNow] = useState(() => serverNow())
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), EVERY_MS)
+    const timer = setInterval(() => setNow(serverNow()), EVERY_MS)
     return () => clearInterval(timer)
   }, [])
   return now

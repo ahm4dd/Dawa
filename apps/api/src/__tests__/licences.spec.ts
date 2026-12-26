@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { DemoData } from '@/modules/demo/application/demo-data.js'
 import { RequestService } from '@/modules/discovery/index.js'
 import { LicenceClock } from '@/modules/pharmacy/application/licence-clock.js'
-import { LicenceService, PharmacyDirectory } from '@/modules/pharmacy/index.js'
+import { HoursService, LicenceService, PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { explain, readCommand, runCommand } from '@/pharmacy-command.js'
 
 import { memberOf, Patient, refusal, sampleData } from './people.js'
@@ -99,7 +99,9 @@ const badMoment = (code: string): Error => Object.assign(new Error(code), { code
 
 /** What `pnpm pharmacy` prints. */
 const command = async (...args: string[]): Promise<string> =>
-  (await runCommand(licences, readCommand(args))).join('\n')
+  (await runCommand({ licences, hours: server.app.get(HoursService) }, readCommand(args))).join(
+    '\n',
+  )
 
 const reserveAt = async (requestId: string, pharmacy: Pharmacy) =>
   patient.send('/v1/reservations', { requestId, pharmacyId: pharmacy.id })
@@ -114,8 +116,9 @@ const newPharmacy = (number: string): NewPharmacy => ({
   addressCkb: 'نموونە',
   addressAr: 'مثال',
   addressEn: 'Example',
-  opensAt: '08:00',
-  closesAt: '20:00',
+  // Day and night, so that the tests do not depend on the clock.
+  opensAt: '00:00',
+  closesAt: '00:00',
   phone: '+964 000 000 0009',
 })
 
@@ -398,9 +401,9 @@ describe('what the database refuses by itself', () => {
     expect(
       await refused(sql`
         INSERT INTO pharmacy.pharmacy
-          (number, address_ckb, address_ar, address_en, opens_at, closes_at, phone, state,
+          (number, address_ckb, address_ar, address_en, phone, state,
            licence_no, licence_authority, licence_expires_on)
-        SELECT 99, address_ckb, address_ar, address_en, opens_at, closes_at, phone, 'VERIFIED',
+        SELECT 99, address_ckb, address_ar, address_en, phone, 'VERIFIED',
           'X-2', 'X', '2099-01-01'
         FROM pharmacy.pharmacy WHERE id = ${one.id}`),
     ).toContain('INV-21')

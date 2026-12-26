@@ -9,6 +9,7 @@ import { TabBar } from '@/components/tab-bar'
 import { useTexts } from '@/lib/i18n'
 import { usePerson } from '@/lib/session'
 import { useLive } from '@/lib/use-live'
+import { useNow } from '@/lib/use-now'
 
 import { AskDock } from './ask-dock'
 import { ChosenMedicine } from './chosen'
@@ -62,6 +63,7 @@ export function PatientApp(): ReactNode {
 function useRunning(): ReactNode {
   const { t } = useTexts()
   const { pathname } = useLocation()
+  const now = useNow()
   const all = useOwnActivity().data ?? []
   const [newest] = all
   // Whoever has reserved something else needs that code now. The list still says where not to go.
@@ -86,7 +88,7 @@ function useRunning(): ReactNode {
         <strong>
           <bdi>{medicine.name}</bdi>
         </strong>
-        <span role="status">{statusOf(shown, t)}</span>
+        <span role="status">{statusOf(shown, now, t)}</span>
       </span>
     </Link>
   )
