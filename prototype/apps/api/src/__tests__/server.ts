@@ -101,3 +101,14 @@ export async function openStream(
     close: () => abort.abort(),
   }
 }
+
+/**
+ * Empties the demo, and waits until the news has arrived. With PostgreSQL it can come later than
+ * the answer, and a stream that the test opens next would hear it.
+ */
+export async function resetDemo(url: string): Promise<void> {
+  const everyone = await openStream(`${url}/v1/streams/public`)
+  await fetch(`${url}/v1/demo/reset`, { method: 'POST' })
+  while ((await everyone.next()) !== 'reset');
+  everyone.close()
+}

@@ -1,0 +1,229 @@
+import { languages, messagesIn } from '@dawa/i18n'
+import { expect, test } from '@playwright/test'
+
+import { atRest, expectContrast, expectToFit, open, SCREENSHOTS } from './helpers'
+
+import type { Language, MessageKey } from '@dawa/i18n'
+import type { Locator, Page } from '@playwright/test'
+
+test.beforeEach(async ({ request }) => {
+  await request.post('/v1/demo/reset')
+})
+
+const textsIn =
+  (language: Language) =>
+  (key: MessageKey, values: Record<string, string | number> = {}): string =>
+    messagesIn(language)[key].replaceAll(/\{(\w+)\}/gu, (_, name: string) => String(values[name]))
+
+const button = (page: Page, name: string): Locator =>
+  page.getByRole('button', { name, exact: true })
+
+/** Asks for Salbutamol, and these pharmacies say that they have it. */
+async function offer(patient: Page, pharmacies: readonly Page[], language: Language = 'en') {
+  const text = textsIn(language)
+  await patient.getByRole('radio', { name: 'Salbutamol' }).click()
+  await button(patient, text('patient.ask')).click()
+  for (const pharmacy of pharmacies) await button(pharmacy, text('staff.available')).click()
+  await expect(patient.locator('.offer')).toHaveCount(pharmacies.length)
+}
+
+for (const language of languages) {
+  test(`refused, cancelled and closed: ${language}`, async ({ browser }) => {
+    const text = textsIn(language)
+    const name = (number: number): string => text('pharmacy.name', { number })
+    const viewport = { width: 320, height: 640 }
+    const [patient, one, two] = await Promise.all([
+      open(browser, '/patient', language, { viewport }),
+      open(browser, '/pharmacy/1', language, { viewport }),
+      open(browser, '/pharmacy/2', language, { viewport }),
+    ])
+    const fits = async (page: Page, shot: string): Promise<void> => {
+      await atRest(page)
+      await expectToFit(page)
+      await page.screenshot({ path: `${SCREENSHOTS}/${language}-${shot}.png` })
+    }
+    await offer(patient, [one, two], language)
+    await fits(patient, '10-offers')
+    await fits(one, '11-answered')
+
+    // FR-RES-007 and FR-RES-009: the pharmacy cannot hold it, so it no longer offers it
+    await button(patient, `${text('patient.reserve')}: ${name(1)}`).click()
+    await one.getByRole('link', { name: text('staff.reservations') }).click()
+    await button(one, text('staff.cannotHold')).click()
+    await fits(one, '12-reasons')
+    await one.getByRole('menuitem', { name: text('staff.outOfStock') }).click()
+    await expect(one.getByText(text('staff.declined'))).toBeVisible()
+    await fits(one, '13-ended')
+    await expect(patient.getByText(text('patient.declined', { pharmacy: name(1) }))).toBeVisible()
+    await expect(patient.locator('.offer')).toHaveCount(1)
+    await fits(patient, '14-told')
+
+    // FR-RES-017: the patient cancels a confirmed reservation, and the code stops working
+    await button(patient, `${text('patient.reserve')}: ${name(2)}`).click()
+    await two.getByRole('link', { name: text('staff.reservations') }).click()
+    await button(two, text('staff.setAside')).click()
+    const code = (await patient.getByTestId('pickup-code').textContent()) ?? ''
+    await fits(patient, '15-code')
+    await button(patient, text('patient.cancel')).click()
+    await fits(patient, '16-cancel')
+    await button(patient, text('patient.keep')).click()
+    await expect(patient.getByRole('dialog')).toBeHidden()
+    await expect(patient.getByTestId('pickup-code')).toHaveText(code)
+    await button(patient, text('patient.cancel')).click()
+    await button(patient, text('patient.cancelYes')).click()
+    await expect(patient.getByText(text('patient.cancelled', { pharmacy: name(2) }))).toBeVisible()
+    await expect(two.getByText(text('staff.cancelled'))).toBeVisible()
+    await button(two, text('staff.pickup')).click()
+    await two.getByLabel(text('staff.code')).pressSequentially(code)
+    await expect(two.getByRole('alert')).toHaveText(text('error.code'))
+    await two.keyboard.press('Escape')
+
+    // FR-REQ-040 and FR-REQ-043: every pharmacy sees the same, also the one that did not answer
+    await button(patient, text('patient.close')).click()
+    await button(patient, text('patient.closeYes')).click()
+    await expect(patient.getByText(text('patient.closed'))).toBeVisible()
+    await fits(patient, '17-closed')
+    const three = await open(browser, '/pharmacy/3', language, { viewport })
+    await two.getByRole('link', { name: text('staff.requests') }).click()
+    for (const pharmacy of [two, three]) {
+      await expect(pharmacy.getByText(text('staff.closed'))).toBeVisible()
+      await expect(button(pharmacy, text('staff.available'))).toHaveCount(0)
+    }
+    await fits(two, '18-closed')
+  })
+}
+
+test('FR-RSP-011 an answer can be corrected until it is reserved', async ({ browser }) => {
+  const [patient, pharmacy] = await Promise.all([
+    open(browser, '/patient', 'en'),
+    open(browser, '/pharmacy/1', 'en'),
+  ])
+  await offer(patient, [pharmacy])
+  const change = async (from: string, to: string): Promise<void> => {
+    await button(pharmacy, `Change answer, Salbutamol: ${from}`).click()
+    await pharmacy.getByRole('menuitemradio', { name: to, exact: true }).click()
+  }
+  await change('Available', 'Not available')
+  await expect(patient.locator('.offer')).toHaveCount(0)
+  await change('Not available', 'Available')
+  await button(patient, 'Reserve: Demo Pharmacy 1').click()
+  await expect(patient.getByText('Waiting for the pharmacy')).toBeVisible()
+  await change('Available', 'Not available')
+  await expect(pharmacy.getByRole('alert')).toHaveText('This answer cannot be changed now.')
+})
+
+test('FR-PHA-020 a paused pharmacy gets no new requests until it resumes', async ({ browser }) => {
+  const [patient, ...pharmacies] = await Promise.all([
+    open(browser, '/patient', 'en'),
+    ...[1, 2, 3].map(async (number) => open(browser, `/pharmacy/${number}/settings`, 'en')),
+  ])
+  for (const [index, length] of ['15 minutes', '60 minutes', 'Until I resume'].entries()) {
+    const page = pharmacies[index]
+    if (!page) throw new Error('no page')
+    await button(page, 'Pause').click()
+    await page.getByRole('menuitem', { name: length }).click()
+    await expect(button(page, 'Resume')).toBeVisible()
+  }
+  const [one, two, three] = pharmacies
+  await expect(one?.getByText(/Paused until \d\d:\d\d, 15 min left/u) as Locator).toBeVisible()
+  await expect(two?.getByText(/, 60 min left/u) as Locator).toBeVisible()
+  await expect(three?.getByText('Paused until you resume') as Locator).toBeVisible()
+
+  await patient.getByRole('radio', { name: 'Warfarin' }).click()
+  await button(patient, 'Ask pharmacies').click()
+  await expect(patient.getByRole('alert')).toContainText('No pharmacy takes new requests')
+
+  await one?.getByRole('link', { name: 'Requests' }).click()
+  await one?.getByRole('button', { name: 'Resume' }).click()
+  await button(patient, 'Ask pharmacies').click()
+  await expect(patient.getByText('1 pharmacies asked, 0 answered')).toBeVisible()
+  await expect(one?.getByText('Warfarin') as Locator).toBeVisible()
+})
+
+test('FR-RSP-021 the details of a pharmacy, without a number to call', async ({ browser }) => {
+  const [patient, pharmacy] = await Promise.all([
+    open(browser, '/patient', 'en'),
+    open(browser, '/pharmacy/1', 'en'),
+  ])
+  await offer(patient, [pharmacy])
+  await button(patient, 'Details: Demo Pharmacy 1').click()
+  const sheet = patient.getByRole('dialog')
+  await expect(sheet.getByText('1 Example Street, Demo Quarter')).toBeVisible()
+  await expect(sheet.getByText('08:00 – 22:00')).toBeVisible()
+  await expect(patient.locator('a[href^="tel:"]')).toHaveCount(0)
+  await sheet.getByRole('button', { name: 'Reserve' }).click()
+  await expect(patient.getByText('Waiting for the pharmacy')).toBeVisible()
+})
+
+for (const { language, typed } of [
+  { language: 'en', typed: 'salbutmol' },
+  { language: 'ckb', typed: 'سالبوتامول' },
+  { language: 'ar', typed: 'سالبوتامول' },
+] as const) {
+  test(`FR-CAT-010 finds a medicine by its ${language} name`, async ({ browser }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/patient', language)
+    await page.getByLabel(text('find.search')).fill(typed)
+    await expect(page.getByRole('radio')).toHaveCount(1)
+    await expect(page.getByRole('radio', { name: 'Salbutamol' })).toBeVisible()
+    await page.getByRole('button', { name: text('find.form') }).click()
+    await page.getByRole('menuitemradio', { name: text('form.syrup') }).click()
+    await expect(page.getByText(text('find.none'))).toBeVisible()
+    await page.getByRole('button', { name: text('find.clear') }).click()
+    await expect(page.getByRole('radio', { name: 'Paracetamol' })).toBeVisible()
+    await atRest(page)
+    await expectToFit(page)
+  })
+}
+
+test('the search field stays in reach, and hides no choice', async ({ browser }) => {
+  const page = await open(browser, '/patient', 'en')
+  await page.getByRole('radio').nth(20).scrollIntoViewIfNeeded()
+  const field = page.getByLabel('Search for a medicine')
+  await expect(field).toBeInViewport({ ratio: 1 })
+  await page.getByRole('radio').nth(20).click()
+  await expect(button(page, 'Ask pharmacies')).toBeVisible()
+  await field.fill('warf')
+  await expect(button(page, 'Ask pharmacies')).toBeHidden()
+})
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`NFR-ACC-01 menus, questions and warnings are readable: ${colorScheme}`, async ({
+    browser,
+  }) => {
+    const [patient, one, two] = await Promise.all([
+      open(browser, '/patient', 'en', { colorScheme }),
+      open(browser, '/pharmacy/1', 'en', { colorScheme }),
+      open(browser, '/pharmacy/2', 'en', { colorScheme }),
+    ])
+    await patient.getByRole('button', { name: 'Form' }).click()
+    await expect(patient.getByRole('menu')).toBeVisible()
+    await expectContrast(patient)
+    await patient.keyboard.press('Escape')
+    await offer(patient, [one, two])
+    await button(patient, 'Details: Demo Pharmacy 2').click()
+    await expect(patient.getByRole('dialog')).toBeVisible()
+    await expectContrast(patient)
+    await patient.keyboard.press('Escape')
+    await expect(patient.getByRole('dialog')).toBeHidden()
+    await button(patient, 'Reserve: Demo Pharmacy 1').click()
+    await one.getByRole('link', { name: 'Reserved' }).click()
+    await button(one, "Can't hold").click()
+    await expect(one.getByRole('menu')).toBeVisible()
+    await expectContrast(one)
+    await one.getByRole('menuitem', { name: 'Other reason' }).click()
+    await expect(patient.getByText('could not hold it')).toBeVisible()
+    await expectContrast(patient)
+    await button(patient, 'Close request').click()
+    await expect(patient.getByRole('dialog')).toBeVisible()
+    await expectContrast(patient)
+    await one.getByRole('link', { name: 'Pharmacy' }).click()
+    await button(one, 'Pause').click()
+    await expect(one.getByRole('menu')).toBeVisible()
+    await expectContrast(one)
+    await one.getByRole('menuitem', { name: '30 minutes' }).click()
+    await one.getByRole('link', { name: 'Requests' }).click()
+    await expect(one.getByText('30 min left')).toBeVisible()
+    await expectContrast(one)
+  })
+}

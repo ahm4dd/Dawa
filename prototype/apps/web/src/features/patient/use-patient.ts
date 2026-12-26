@@ -1,4 +1,11 @@
-import { created, medicineList, patientRequestList, patientReservationList } from '@dawa/contracts'
+import {
+  created,
+  done,
+  medicineList,
+  patientEndedReservationList,
+  patientRequestList,
+  patientReservationList,
+} from '@dawa/contracts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { get, post } from '@/lib/api'
@@ -18,18 +25,23 @@ export const useMedicines = () =>
     queryFn: async () => get('/v1/medicines', medicineList),
   })
 
-/** Newest first. Each request comes with its reservation, so that no page shows one without the other. */
+/**
+ * Newest first. Each request comes with its reservation, and with the last one that ended
+ * without collection, so that no page shows one without the other.
+ */
 export const useOwnActivity = () =>
   useQuery({
     queryKey: ['patient', 'activity'],
     queryFn: async () => {
-      const [requests, reservations] = await Promise.all([
+      const [requests, reservations, ended] = await Promise.all([
         get('/v1/requests', patientRequestList, headers),
         get('/v1/reservations', patientReservationList, headers),
+        get('/v1/reservations/ended', patientEndedReservationList, headers),
       ])
       return requests.map((request) => ({
         request,
         reservation: reservations.find(({ requestId }) => requestId === request.id),
+        ended: ended.find(({ requestId }) => requestId === request.id),
       }))
     },
   })
@@ -49,3 +61,16 @@ export const useReserve = () => {
     onSettled: async () => client.invalidateQueries({ queryKey: ['patient'] }),
   })
 }
+
+const useChange = (path: string) => {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async () => post(path, done, undefined, headers),
+    onSettled: async () => client.invalidateQueries({ queryKey: ['patient'] }),
+  })
+}
+
+export const useCancel = (reservationId: string) =>
+  useChange(`/v1/reservations/${reservationId}/cancel`)
+
+export const useClose = (requestId: string) => useChange(`/v1/requests/${requestId}/close`)

@@ -9,9 +9,11 @@ import { Section } from '@/components/section'
 import { time } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
 
+import { AnsweredRow } from './answered-row'
 import { useCurrentPharmacy } from './current-pharmacy'
+import { PauseNotice } from './pause'
 import { RequestCard } from './request-card'
-import { useBoard } from './use-pharmacy'
+import { isToAnswer, useBoard } from './use-pharmacy'
 
 import type { ReactNode } from 'react'
 
@@ -19,11 +21,13 @@ export function RequestsPage(): ReactNode {
   const { t } = useTexts()
   const { id, number } = useCurrentPharmacy()
   const requests = useBoard(id)
-  const open = requests.data?.filter(({ answer }) => answer === null) ?? []
-  const answered = requests.data?.filter(({ answer }) => answer !== null) ?? []
+  const open = requests.data?.filter(isToAnswer) ?? []
+  const answered = requests.data?.filter(({ answer, closed: over }) => answer && !over) ?? []
+  const closed = requests.data?.filter(({ closed: over }) => over) ?? []
   return (
     <Page title={t('staff.requests')}>
       <p className="soft lead">{t('pharmacy.name', { number })}</p>
+      <PauseNotice pharmacyId={id} />
       <ErrorNotice error={requests.error} />
       {requests.isPending ? <Loader aria-label={t('app.loading')} /> : null}
       {requests.data?.length === 0 ? (
@@ -45,16 +49,22 @@ export function RequestsPage(): ReactNode {
       {answered.length > 0 ? (
         <Section title={t('staff.answered')}>
           <div className="rows">
-            {answered.map(({ id: requestId, medicine, packs, answer, askedAt }) => (
+            {answered.map((request) => (
+              <AnsweredRow key={request.id} pharmacyId={id} request={request} />
+            ))}
+          </div>
+        </Section>
+      ) : null}
+      {closed.length > 0 ? (
+        <Section title={t('staff.closedOnes')}>
+          <div className="rows">
+            {closed.map(({ id: requestId, medicine, packs, askedAt }) => (
               <article key={requestId} className="row enter">
                 <MedicineName medicine={medicine}>
                   <span className="soft">
                     {t('packs.count', { packs })} · {time(askedAt)}
                   </span>
-                  <span className="verdict" data-good={answer === 'available'}>
-                    <Icon name={answer === 'available' ? 'check' : 'close'} size={16} />
-                    {t(answer === 'available' ? 'staff.available' : 'staff.unavailable')}
-                  </span>
+                  <span className="verdict">{t('staff.closed')}</span>
                 </MedicineName>
               </article>
             ))}

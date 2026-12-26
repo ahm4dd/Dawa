@@ -33,7 +33,7 @@ If a phone cannot open the page:
 
 | Step | Who                      | What to do                                             | What to say                                     |
 | ---- | ------------------------ | ------------------------------------------------------ | ----------------------------------------------- |
-| 1    | Patient                  | Choose _Insulin glargine_, 2 packs, **Ask pharmacies** | "Today I would phone or visit them one by one." |
+| 1    | Patient                  | Search _Insulin glargine_, 2 packs, **Ask pharmacies** | "Today I would phone or visit them one by one." |
 | 2    | Pharmacies               | The request appears by itself                          | "They see the medicine, not who is asking."     |
 | 3    | Pharmacy 1 and 2         | **Available**, **Not available**                       | "One tap. Nobody has to publish a stock list."  |
 | 4    | Patient                  | **Reserve**                                            | "Only I see who has it."                        |
@@ -42,13 +42,24 @@ If a phone cannot open the page:
 
 Press **Reset demo** before the next person.
 
+If they ask "what if…", you can show:
+
+| Question                                | Where                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------- |
+| I type the name in Kurdish or wrongly   | Patient, **Find**: for example _سالبوتامۆڵ_ or _salbutmol_                                  |
+| Where is the pharmacy?                  | Patient: touch the name of a pharmacy that has the medicine                                 |
+| The patient changes their mind          | Patient, below the request: **Cancel reservation**, **Close request**                       |
+| The pharmacy sold the last pack         | Pharmacy, **Reserved**: **Can't hold**. The patient is told and can choose another pharmacy |
+| The pharmacist touched the wrong button | Pharmacy, **Requests**, **Answered**: change the answer. Not once it is reserved            |
+| The pharmacy is too busy                | Pharmacy, **Pharmacy**: **Pause**. New requests go to the others only                       |
+
 Someone may ask why pharmacy 3 still sees the request. That is on purpose: other pharmacies must not find out that it was reserved elsewhere (FR-REQ-043).
 
 **With pharmacists:** let them finish the survey before they see the demo, or the demo changes their answers. Write down what they say, without names.
 
 ## Not included
 
-Sign-in, searching, time limits, cancelling, "Can't hold", alerts on a locked phone, map, prices, administration, hosting. The deadlines are stored but nothing happens when they pass. [SRS Appendix F](../docs/SRS.md) says when each feature comes.
+Sign-in, time limits, alerts on a locked phone, map, prices, administration, hosting. The deadlines are stored but nothing happens when they pass. [SRS Appendix F](../docs/SRS.md) says when each feature comes.
 
 The prototype does not show that the system is fast on a server, that alerts arrive, or that it is secure. The pilot has to show that.
 

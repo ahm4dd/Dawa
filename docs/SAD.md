@@ -2145,7 +2145,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | `Idempotency-Key` (§10.5) | Not used. Buttons are disabled while a call runs, and constraints stop second answers and reservations, but a repeated request is possible | 2 |
 | Audit records (INV-14) | None | 2 |
 | Pause (FR-PHA-021) | Compared with the clock whenever it is read. Nothing runs when it ends, so an open page has to count down by itself | 2 |
-| Pharmacy details | Columns of `pharmacy.pharmacy` with one interval for every day, filled by the demo. No exceptions, no "open now", and opening hours do not decide who is asked (INV-01, INV-28) | 1 and 2 |
+| Pharmacy details | Columns of `pharmacy.pharmacy` with one interval for every day, filled by the demo. No exceptions. The page works out "open now" by itself, and opening hours do not decide who is asked (INV-01, INV-28) | 1 and 2 |
 | Search (FR-CAT-010) | The browser gets the whole list with its spellings and searches there. No search index | 1 |
 | Deadlines | Stored, not acted on | 2 and 3 |
 | Pickup code (INV-15) | Stored as plain text; wrong codes are not limited (`P-27`) | 3 |

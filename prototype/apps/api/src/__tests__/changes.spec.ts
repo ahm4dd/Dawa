@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { Patient, refusal, sampleData } from './people.js'
-import { openStream, startServer } from './server.js'
+import { openStream, resetDemo, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
 import type { TestServer } from './server.js'
@@ -19,7 +19,7 @@ let two: Pharmacy
 let three: Pharmacy
 let patient: Patient
 
-const reset = async () => fetch(`${server.url}/v1/demo/reset`, { method: 'POST' })
+const reset = async () => resetDemo(server.url)
 
 beforeAll(async () => {
   server = await startServer()
