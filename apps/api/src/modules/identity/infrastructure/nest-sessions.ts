@@ -28,6 +28,10 @@ export class NestSessions implements Sessions {
     await this.signIns.signOutEverywhere(accountId)
   }
 
+  async endOthers(accountId: string, sessionId: string | null): Promise<void> {
+    await this.sessions.revokeAll(accountId, sessionId === null ? {} : { except: sessionId })
+  }
+
   async endOne(accountId: string, sessionId: string): Promise<boolean> {
     return this.sessions.revoke(sessionId, { userId: accountId })
   }

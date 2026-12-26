@@ -12,6 +12,8 @@ const PRODUCTION = {
   TRUSTED_PROXIES: '1',
 }
 
+const has = (env: NodeJS.ProcessEnv): boolean => readSettings(env).samplePharmacies
+
 describe('settings', () => {
   it('needs nothing on a laptop, and then has real sign-in', () => {
     const settings = readSettings({ DATABASE_URL: '' })
@@ -37,6 +39,19 @@ describe('settings', () => {
     expect(readSettings({ DATA_DIR: '/tmp/x' }).dataDir).toBe('/tmp/x')
   })
 
+  it('puts invented pharmacies only where no real ones can be', () => {
+    const DATABASE_URL = 'postgres://localhost/dawa'
+    expect([has({}), has({ DEMO: 'on' }), has({ SAMPLE_PHARMACIES: 'off' })]).toEqual([
+      true,
+      true,
+      false,
+    ])
+    // Also without NODE_ENV, for example for a command on the server.
+    expect(has({ DATABASE_URL })).toBe(false)
+    expect(has({ DATABASE_URL, SAMPLE_PHARMACIES: 'on' })).toBe(true)
+    expect(has(PRODUCTION)).toBe(false)
+  })
+
   it.each([
     ['PORT', { PORT: 'abc' }],
     ['DEMO', { DEMO: 'yes' }],
@@ -59,6 +74,7 @@ describe('settings in production', () => {
   const nothing = { PATIENT_ORIGIN: undefined, STAFF_ORIGIN: undefined, ADMIN_ORIGIN: undefined }
   it.each([
     ['the demo', { DEMO: 'on' }, 'must not run in production'],
+    ['invented pharmacies', { SAMPLE_PHARMACIES: 'on' }, 'SAMPLE_PHARMACIES'],
     ['no database server', { DATABASE_URL: '' }, 'DATABASE_URL'],
     ['no origins', nothing, 'Production needs PATIENT_ORIGIN'],
     ['only some origins', { ADMIN_ORIGIN: undefined }, 'together'],

@@ -59,6 +59,10 @@ const run = async (statement: ReturnType<typeof sql>): Promise<Record<string, un
   ((await server.database.current.execute(statement)) as unknown as { rows: [] }).rows
 const accounts = async (): Promise<number> =>
   Number((await run(sql`SELECT count(*) AS n FROM identity.account`))[0]?.['n'])
+/** The transactions that wait for another one right now. */
+const stopped = async (): Promise<unknown> =>
+  run(sql`SELECT 1 AS one FROM pg_stat_activity
+    WHERE datname = current_database() AND wait_event_type = 'Lock'`)
 /** As if the person had done nothing for this long. */
 const idle = async (id: string, time: string): Promise<unknown> =>
   run(sql`UPDATE identity.session
@@ -327,6 +331,19 @@ describe('the end of a session', () => {
 })
 
 describe('own passkeys', () => {
+  it('removing the key of a lost phone also signs that phone out', async () => {
+    const phone = await newPatient()
+    const laptop = phone.another()
+    await laptop.signIn()
+    Object.assign(laptop, { phone: new Authenticator() })
+    const options = await laptop.post('/v1/account/passkeys/options', passkeyOptions)
+    await laptop.post('/v1/account/passkeys', done, laptop.phone.create(options))
+    const [lost] = await laptop.get('/v1/account/passkeys', ownPasskeyList)
+    await laptop.post(`/v1/account/passkeys/${lost?.id}/remove`, done)
+    expect(await phone.person()).toBeNull()
+    expect(await laptop.person()).not.toBeNull()
+  })
+
   it('a second one can be added and the first removed, but never the last', async () => {
     const patient = await newPatient()
     const spare = patient.another()
@@ -338,6 +355,9 @@ describe('own passkeys', () => {
     const [first, second] = await patient.get('/v1/account/passkeys', ownPasskeyList)
     await patient.post(`/v1/account/passkeys/${first?.id}/remove`, done)
     expect(await refusal(patient.another().signIn())).toEqual(REFUSED)
+    // Removing a key signs out every other device, and the remaining key still works.
+    expect(await spare.person()).toBeNull()
+    expect((await spare.signIn()).status).toBe(200)
     expect(await refusal(spare.send(`/v1/account/passkeys/${second?.id}/remove`))).toEqual({
       status: 409,
       code: 'last-passkey',
@@ -488,6 +508,66 @@ describe('the staff of a pharmacy', () => {
     expect(await refusal(second.send(path))).toEqual(FORBIDDEN)
     expect((await admin.send(path)).status).toBe(201)
     expect(await second.person()).toBeNull()
+  })
+})
+
+describe('what a lost or removed account has sent out', () => {
+  it('FR-ACC-025 an administrator who lost the phone: the invitations stop too', async () => {
+    const second = await joined({ kind: 'admin', name: 'Robbed' })
+    const sent = await second.invite({ kind: 'admin', name: 'Thief' })
+    const other = await admin.invite({ kind: 'patient' })
+    const id = (await second.person())?.id
+    await admin.post(`/v1/administrators/${id}/new-device`, issuedInvitation)
+    const thief = new Browser(server)
+    expect(await refusal(thief.send('/v1/join/look-up', { code: sent.code }))).toEqual(INVALID)
+    expect((await thief.send('/v1/join/look-up', { code: other.code })).status).toBe(200)
+  })
+
+  it('FR-PHA-032 an owner who was removed cannot come back with an old code', async () => {
+    const three = (await admin.get('/v1/pharmacies', pharmacyList))[2]
+    if (!three) throw new Error('No third pharmacy')
+    const invite = { kind: 'staff', role: 'owner', pharmacyId: three.id } as const
+    const first = await joined({ ...invite, name: 'Old owner' })
+    const sent = await first.inviteStaff(three.id, 'Back door', 'pharmacist')
+    await admin.post(`${staffOf(three)}/${(await first.person())?.id}/remove`, done)
+    await joined({ ...invite, name: 'New owner' })
+    const answer = new Browser(server).send('/v1/join/look-up', { code: sent.code })
+    expect(await refusal(answer)).toEqual(INVALID)
+  })
+
+  // The embedded database has one connection, so nothing can happen in between there.
+  it.runIf(process.env['TEST_DATABASE_URL'])(
+    'an invitation that waits while its sender is signed out is refused',
+    async () => {
+      const second = await joined({ kind: 'admin', name: 'Quick' })
+      const id = (await second.person())?.id
+      const { promise: waiting, resolve: goOn } = Promise.withResolvers<void>()
+      const { promise: locked, resolve: isLocked } = Promise.withResolvers<void>()
+      const signingOut = server.database.transaction(async () => {
+        await run(sql`SELECT id FROM identity.account WHERE id = ${id} FOR NO KEY UPDATE`)
+        isLocked()
+        await waiting
+        await run(sql`DELETE FROM identity.session WHERE account_id = ${id}`)
+      })
+      await locked
+      const invitation = second.send('/v1/invitations', { kind: 'patient' })
+      await expect.poll(stopped).toHaveLength(1).finally(goOn)
+      await signingOut
+      expect(await refusal(invitation)).toEqual(SIGNED_OUT)
+    },
+  )
+
+  it('two administrators who replace each other never block each other', async () => {
+    const pair = [
+      await joined({ kind: 'admin', name: 'A' }),
+      await joined({ kind: 'admin', name: 'B' }),
+    ]
+    const ids = await Promise.all(pair.map(async (each) => (await each.person())?.id))
+    const answers = await Promise.all(
+      pair.map(async (each, index) => each.send(`/v1/administrators/${ids[1 - index]}/new-device`)),
+    )
+    // The first one wins, and the second one is already signed out.
+    expect(answers.map(({ status }) => status).toSorted()).toEqual([201, 401])
   })
 })
 

@@ -90,6 +90,8 @@ Each person needs their own browser profile or a private window, because a brows
 
 **Phones cannot use it yet.** A passkey works only over HTTPS or on the same computer, so phones need the hosted version (issue 60). The demo works on phones as before.
 
+With `DATABASE_URL`, no invented pharmacies are added, because a server may have real ones. For your own test database set `SAMPLE_PHARMACIES=on`.
+
 The data of the demo are in `.data/database`, the accounts in `.data/accounts`. They can never be mixed. If nobody can sign in any more, invite a new administrator with the command.
 
 ## Correct a translation

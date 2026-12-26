@@ -110,7 +110,7 @@ export class SignIn implements SessionWatch {
 
   async addPasskey({ accountId, sessionId }: Actor, passkey: CreatedPasskey): Promise<void> {
     await this.transactions.run(async () => {
-      await this.accounts.lockAccount(accountId)
+      await this.accounts.lockAccounts([accountId])
       // Somebody may have taken the device away a moment ago.
       if (!sessionId || (await this.isOver(sessionId))) {
         throw new DomainError('signed-out', 'This session has ended')
@@ -119,11 +119,14 @@ export class SignIn implements SessionWatch {
     })
   }
 
-  async removePasskey({ accountId }: Actor, passkeyId: string): Promise<void> {
+  /** Whoever removes a key may have lost the device, so every other device is signed out too. */
+  async removePasskey({ accountId, sessionId }: Actor, passkeyId: string): Promise<void> {
     await this.transactions.run(async () => {
-      await this.accounts.lockAccount(accountId)
+      await this.accounts.lockAccounts([accountId])
       assertMayRemovePasskey(await this.passkeys.list(accountId), passkeyId)
       await this.passkeys.remove(accountId, passkeyId)
+      await this.sessions.endOthers(accountId, sessionId)
+      await this.live.signOut(accountId)
     })
   }
 

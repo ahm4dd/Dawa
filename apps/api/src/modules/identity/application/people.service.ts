@@ -52,9 +52,9 @@ export class PeopleService {
   async replaceDevice(actor: Actor, person: DeviceOwner): Promise<IssuedCode> {
     return this.transactions.run(async () => {
       const { accountId } = person
-      await this.accounts.lockAccount(accountId)
+      await this.invitations.assertMayIssue(actor, [accountId])
       const names = await this.accounts.listNames([accountId])
-      await this.accounts.revokeInvitationsFor(accountId)
+      await this.accounts.revokeInvitationsOf(accountId)
       // First the passkeys: a sign-in that is just happening holds one, and is then ended too.
       await this.accounts.removePasskeys(accountId)
       await this.signOut(accountId)
@@ -68,8 +68,9 @@ export class PeopleService {
     })
   }
 
-  async withdrawInvitationsFor(accountId: string): Promise<void> {
-    await this.accounts.revokeInvitationsFor(accountId)
+  /** Also what the person has sent out: it could let them in again. */
+  async withdrawInvitationsOf(accountId: string): Promise<void> {
+    await this.accounts.revokeInvitationsOf(accountId)
   }
 
   async suspend(accountId: string): Promise<void> {

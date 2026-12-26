@@ -48,7 +48,8 @@ export abstract class AccountRepository {
   /** Open invitations of one pharmacy, or all of them. */
   abstract listInvitations(pharmacyId?: string): Promise<Invitation[]>
   abstract revokeInvitation(id: string, pharmacyId?: string): Promise<boolean>
-  abstract revokeInvitationsFor(accountId: string): Promise<void>
+  /** Those for this person, and those that this person has sent out. */
+  abstract revokeInvitationsOf(accountId: string): Promise<void>
 
   abstract addAccount(account: NewAccount): Promise<void>
   abstract addAcceptances(accountId: string, versions: Record<string, string>): Promise<void>
@@ -58,8 +59,8 @@ export abstract class AccountRepository {
 
   abstract hasDemoAccounts(): Promise<boolean>
 
-  /** Nobody else changes how this person signs in until the transaction ends. */
-  abstract lockAccount(accountId: string): Promise<void>
+  /** Nobody else changes how these people sign in until the transaction ends. */
+  abstract lockAccounts(accountIds: readonly string[]): Promise<void>
   /** Signs the account out everywhere. */
   abstract endSessions(accountId: string): Promise<void>
   /** Afterwards only a new invitation lets this person in. */

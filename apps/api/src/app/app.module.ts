@@ -35,8 +35,9 @@ export class AppModule {
         PharmacyModule,
         DiscoveryModule,
         ReservationModule,
-        // Invented pharmacies, and in the demo invented people. Never in production.
-        ...(settings.production ? [] : [DemoModule.with(settings)]),
+        // Invented pharmacies, and in the demo invented people. Never in production, and never
+        // over the real pharmacies of a database on a server.
+        ...(settings.samplePharmacies ? [DemoModule.with(settings)] : []),
       ],
       providers: [{ provide: APP_FILTER, useClass: ProblemFilter }],
     }

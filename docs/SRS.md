@@ -30,7 +30,7 @@
 | 0.4.4 | 2026-12-26 | A. E. Tariq | Notices in the prototype (CR-31): FR-NOT-016 and FR-NOT-020 move from the pilot to the prototype, on open pages only, with their reduced forms in F.3; the patient sees when each step of a request happened. Agreed by both authors |
 | 0.5.0 | 2026-12-26 | A. E. Tariq, L. B. Taha | The prototype stage is finished and the full application is built from now on (CR-32). Eight requirements move from the public launch to the pilot: several medicines in one request, partial quantities, alternative brands, asking again and the reminder before a hold ends. The launch gates do not change |
 | 0.5.1 | 2026-12-26 | A. E. Tariq, L. B. Taha | The catalogue comes from the national master list of the Kurdistan Medicines Control Agency (CR-33): TBD-09 answered for the source, open for the controlled list; F.3 updated |
-| 0.5.2 | 2026-12-26 | A. E. Tariq | Five roles in the pilot instead of three, and screens for the staff of a pharmacy (CR-34): FR-ACC-019, FR-PHA-030 and FR-PHA-032 are built instead of done by script; administrators in the matrix of §5.13. Both authors have to agree before the merge |
+| 0.5.2 | 2026-12-26 | A. E. Tariq | Five roles in the pilot instead of three, and screens for the staff of a pharmacy (CR-34): FR-ACC-019, FR-PHA-030 and FR-PHA-032 are built instead of done by script; administrators in the matrix of §5.13. A. E. Tariq decided to merge before both authors had read it. L. B. Taha has not confirmed it yet, and both still have to read the code before anybody real uses it (NFR-ORG-12) |
 
 ### Approval
 
