@@ -249,6 +249,28 @@ for (const language of ['en', 'ckb'] as const) {
   })
 }
 
+test('NFR-ACC-01 a long menu stays when the page scrolls to a choice', async ({ browser }) => {
+  const page = await open(browser, '/patient', 'en')
+  await page.setViewportSize({ width: 320, height: 568 })
+  const form = page.getByRole('button', { name: 'Form' })
+  await form.focus()
+  await page.keyboard.press('Enter')
+  await menuAtRest(page)
+  const last = page.getByRole('menuitemradio').last()
+  // As a screen reader does it. The second time, the button is no longer on the screen.
+  for (let times = 0; times < 2; times += 1) {
+    await last.evaluate((choice) => choice.scrollIntoView({ block: 'center' }))
+    await atRest(page)
+  }
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowUp')
+  await expect(last).toBeFocused()
+  await expect(last).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menu')).toBeHidden()
+  await expect(form).toContainText('other form')
+})
+
 test('the search field stays in reach, and hides no choice', async ({ browser }) => {
   const page = await open(browser, '/patient', 'en')
   await page.getByRole('radio').nth(20).scrollIntoViewIfNeeded()

@@ -27,9 +27,11 @@ export function GlassMenu({ target, children }: GlassMenuProps): ReactNode {
     <Menu
       position="bottom-end"
       offset={8}
-      // A long menu fits the free space and scrolls inside. If the page had to scroll to its last
-      // choice, the button would leave the screen, and the menu would leave with it.
+      // A long menu fits the free space and scrolls inside.
       middlewares={{ size: { padding: 12, apply: fitToScreen } }}
+      // The keyboard and a screen reader also scroll the page to a choice. The button can leave the
+      // screen then, but the menu must stay.
+      hideDetached={false}
       classNames={{ dropdown: 'glass menu', item: 'menu__item' }}
       transitionProps={{
         duration: 380,
