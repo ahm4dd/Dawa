@@ -10,6 +10,14 @@ const query = (): Error =>
     cause: Object.assign(new Error('no connection'), { code: '08006', detail: SECRET }),
   })
 
+function notJson(): unknown {
+  try {
+    return JSON.parse(SECRET)
+  } catch (error) {
+    return error
+  }
+}
+
 describe('NFR-OBS-06 a line of the log', () => {
   it.each([
     ['an error alone', query(), undefined],
@@ -17,6 +25,8 @@ describe('NFR-OBS-06 a line of the log', () => {
     ['the text of an error', {}, query().message],
     ['a stack in the place of the module', { module: query().stack }, 'Stopping'],
     ['an object that looks like an error', { err: { detail: SECRET, params: [SECRET] } }, 'x'],
+    ['a stack that has the text in it', { err: { stack: query().stack, type: SECRET } }, 'x'],
+    ['text that is no JSON', notJson(), undefined],
     ['a field that nobody has allowed', { patient: SECRET, body: { SECRET } }, 'x'],
     ['an address instead of a route', { route: `/v1/medicines?text=${SECRET}` }, 'x'],
     ['something that is no text', {}, { SECRET }],

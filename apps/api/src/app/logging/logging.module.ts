@@ -26,6 +26,9 @@ function optionsFor(settings: Settings, acting: ActingContext): Params {
       const { correlationId, accountId } = acting.current() ?? {}
       return { correlationId, actor: accountId ? pseudonym(accountId) : undefined }
     },
+    // Both, or pino would describe the finished failure once more, as an "Object".
+    serializers: { err: (failure: unknown) => failure },
+    wrapSerializers: false,
     formatters: { level: (level: string) => ({ level }) },
     hooks: {
       logMethod(this: Logger, [line, text]: unknown[], write: LogFn) {

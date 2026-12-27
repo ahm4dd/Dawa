@@ -12,6 +12,8 @@ describe('NFR-OBS-06 text in the log', () => {
     '0770 123 45 67',
     '+964 (770) 123-4567',
     '0533201267',
+    '0770.123.4567',
+    '0770/1234567',
     '٠٧٧٠١٢٣٤٥٦٧',
     '۰۷۷۰۱۲۳۴۵۶۷',
   ])('NFR-PRIV-04 keeps only the last two digits of %s', (phone) => {
@@ -23,6 +25,12 @@ describe('NFR-OBS-06 text in the log', () => {
     expect(cleanText(`session of user ${randomUUID()} failed`)).toBe('session of user <id> failed')
     expect(cleanText('Saving failed: Failed query: select $1\nparams: insulin')).toBe(
       'Saving failed: Failed query',
+    )
+  })
+
+  it('takes out what somebody searched for', () => {
+    expect(cleanText('Sent twice in "/v1/medicines?text=insulin&form=x".')).toBe(
+      'Sent twice in "/v1/medicines?…".',
     )
   })
 

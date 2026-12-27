@@ -1,5 +1,5 @@
 import { cleanText } from './clean-text.js'
-import { failureOf } from './failure.js'
+import { failureOf, placesOf } from './failure.js'
 
 import type { Failure } from './failure.js'
 
@@ -7,6 +7,7 @@ type Line = Record<string, unknown>
 
 /** A name such as `RoutesResolver`. The framework sometimes puts a whole error in this place. */
 const MODULE = /^\w{1,60}$/u
+const NAME = /^\w{1,40}$/u
 const ROUTE = /^\/v1\/[\w:/-]*$/u
 
 /**
@@ -25,11 +26,11 @@ export function toLogLine(given: unknown, text: unknown): Line {
     ...(typeof status === 'number' && { status }),
     ...(typeof durationMs === 'number' && { durationMs }),
     ...(line['err'] !== undefined && { err: toFailure(line['err']) }),
-    msg: typeof msg === 'string' ? cleanText(msg) : 'An error without a text',
+    msg: typeof msg === 'string' ? cleanText(msg) : 'An error of the framework',
   }
 }
 
-const matches = (value: unknown, pattern: RegExp): boolean =>
+const matches = (value: unknown, pattern: RegExp): value is string =>
   typeof value === 'string' && pattern.test(value)
 
 /** Our own code hands over a failure, the framework a whole error. */
@@ -38,9 +39,9 @@ function toFailure(given: unknown): Failure {
   if (!isOurs) return failureOf(given)
   const { type, code, message, stack } = given as Partial<Record<keyof Failure, unknown>>
   return {
-    type: typeof type === 'string' ? type : 'unknown',
-    ...(typeof code === 'string' && { code }),
+    type: matches(type, NAME) ? type : 'unknown',
+    ...(matches(code, NAME) && { code }),
     ...(typeof message === 'string' && { message: cleanText(message) }),
-    stack: typeof stack === 'string' ? stack : '',
+    stack: typeof stack === 'string' ? placesOf(stack) : '',
   }
 }

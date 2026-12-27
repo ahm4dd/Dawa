@@ -69,7 +69,7 @@ describe('logs', () => {
       service: 'api',
       module: 'Errors',
       msg: 'Unexpected error',
-      err: { code: '22P02' },
+      err: { type: 'error', code: '22P02' },
     })
     // The number that the person can tell us.
     expect(answer.instance).toBe(`urn:uuid:${String(failure?.['correlationId'])}`)
