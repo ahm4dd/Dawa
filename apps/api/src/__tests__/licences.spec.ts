@@ -2,10 +2,12 @@ import { auditRecord } from '@dawa/database/audit'
 import { sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { explain, readCommand, runCommand } from '@/cli/pharmacy-command.js'
+import { explain, readCommand, runCommand, servicesOf } from '@/cli/pharmacy-command.js'
 import { DemoData } from '@/modules/demo/application/ports/demo-data.js'
 import { EndOverdueRequestsHandler } from '@/modules/discovery/application/commands/end-overdue-requests.handler.js'
-import { HoursService, LicenceService, PharmacyDirectory } from '@/modules/pharmacy/index.js'
+import { SuspendExpiredHandler } from '@/modules/pharmacy/application/commands/suspend-expired.handler.js'
+import { PharmacyRepository } from '@/modules/pharmacy/application/ports/pharmacy.repository.js'
+import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { LicenceClock } from '@/modules/pharmacy/interface/jobs/licence-clock.js'
 
 import { asking, memberOf, Patient, refusal, sampleData } from './people.js'
@@ -13,6 +15,7 @@ import { bySystem, openStream, resetDemo, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
 import type { TestServer } from './server.js'
+import type { Services } from '@/cli/pharmacy-command.js'
 import type { AskedDecision, NewPharmacy } from '@/modules/pharmacy/index.js'
 import type { Medicine } from '@dawa/contracts'
 import type { SQL } from 'drizzle-orm'
@@ -29,7 +32,7 @@ let pharmacies: Pharmacy[]
 let one: Pharmacy
 let two: Pharmacy
 let patient: Patient
-let licences: LicenceService
+let services: Services
 let administrator: string
 
 beforeAll(async () => {
@@ -38,7 +41,7 @@ beforeAll(async () => {
   medicine = sample.medicines[0] as Medicine
   ;({ pharmacies } = sample)
   ;[one, two] = sample.pharmacies
-  licences = server.app.get(LicenceService)
+  services = servicesOf(server.app)
   const { rows } = await run(sql`SELECT name FROM identity.account WHERE kind = 'admin'`)
   administrator = String(rows[0]?.['name'])
   await bySystem(server, async () =>
@@ -67,7 +70,7 @@ async function run(statement: SQL) {
 }
 
 const decide = async (number: number, asked: AskedDecision) =>
-  licences.decide(COLLEAGUE, number, asked, store)
+  services.decide.execute(COLLEAGUE, number, asked, store)
 
 /** Time passes. Without the triggers, because no command can write such a day. */
 async function licenceEnds(pharmacy: Pharmacy, inDays: number): Promise<void> {
@@ -99,12 +102,22 @@ const badMoment = (code: string): Error => Object.assign(new Error(code), { code
 
 /** What `pnpm pharmacy` prints. */
 const command = async (...args: string[]): Promise<string> =>
-  (await runCommand({ licences, hours: server.app.get(HoursService) }, readCommand(args))).join(
-    '\n',
-  )
+  (await runCommand(services, readCommand(args))).join('\n')
 
 const reserveAt = async (requestId: string, pharmacy: Pharmacy) =>
   patient.tryToReserve(requestId, pharmacy)
+
+const reserveAtOne = async (): Promise<void> => {
+  const requestId = await patient.ask(medicine)
+  await one.answer('available')
+  await patient.reserve(requestId, one)
+}
+
+/** The next decision finds another state or licence than the one it has loaded. */
+const somebodyIsFaster = (): void => {
+  const repository = server.app.get(PharmacyRepository, { strict: false })
+  vi.spyOn(repository, 'save').mockResolvedValueOnce(false)
+}
 
 const minutesLeft = async (): Promise<number> => {
   const [own] = await patient.requests()
@@ -214,25 +227,36 @@ describe('FR-PHA-009 the clock', () => {
     const requestId = await patient.ask(medicine)
     await one.answer('available')
     await patient.reserve(requestId, one)
-    await expect(licences.suspendExpired(one.id)).rejects.toThrow('a moment ago')
+    await expect(server.app.get(SuspendExpiredHandler).execute(one.id)).rejects.toThrow(
+      'a moment ago',
+    )
     expect(await patient.reservations()).toHaveLength(1)
     expect(await one.profile()).toMatchObject({ participation: 'active' })
+  })
+
+  it('gives the reservations back when somebody was faster than the clock', async () => {
+    await reserveAtOne()
+    await licenceEnds(one, -1)
+    somebodyIsFaster()
+    await expect(server.app.get(SuspendExpiredHandler).execute(one.id)).rejects.toThrow(
+      'a moment ago',
+    )
+    expect(await patient.reservations()).toHaveLength(1)
   })
 
   it('goes on with the next pharmacy when one fails', async () => {
     await licenceEnds(one, -1)
     await licenceEnds(two, -1)
-    const suspend = licences.suspendExpired.bind(licences)
-    vi.spyOn(licences, 'suspendExpired').mockImplementation(async (id) => {
+    const handler = server.app.get(SuspendExpiredHandler)
+    const suspend = handler.execute.bind(handler)
+    vi.spyOn(handler, 'execute').mockImplementation(async (id) => {
       if (id === one.id) throw new Error('Something else is wrong with this one')
       return suspend(id)
     })
     await tick()
-    expect((await licences.list()).map(({ state }) => state).slice(0, 3)).toEqual([
-      'VERIFIED',
-      'SUSPENDED',
-      'VERIFIED',
-    ])
+    expect(
+      (await services.pharmacies.listRegistered()).map(({ state }) => state).slice(0, 3),
+    ).toEqual(['VERIFIED', 'SUSPENDED', 'VERIFIED'])
   })
 
   it('a new licence brings the pharmacy back', async () => {
@@ -306,6 +330,17 @@ describe('FR-ADM-004 FR-PHA-010 a suspension', () => {
     ])
   })
 
+  it('gives the reservations back when somebody else was faster', async () => {
+    await reserveAtOne()
+    somebodyIsFaster()
+    await expect(decide(one.number, suspend)).rejects.toMatchObject({
+      code: 'wrong-state',
+      message: 'Somebody else has just changed this pharmacy',
+    })
+    expect(await patient.reservations()).toHaveLength(1)
+    expect(await one.profile()).toMatchObject({ participation: 'active' })
+  })
+
   it('is not undone when the demo starts again', async () => {
     await decide(one.number, suspend)
     await bySystem(server, async () => server.app.get(DemoData).addSamples())
@@ -317,7 +352,9 @@ describe('FR-ADM-004 FR-PHA-010 a suspension', () => {
     await one.answer('available')
     await patient.reserve(requestId, one)
     const before = (await recordsOf(one)).length
-    const outcome = await licences.decide(administrator, one.number, suspend, { store: false })
+    const outcome = await services.decide.execute(administrator, one.number, suspend, {
+      store: false,
+    })
     expect(outcome).toMatchObject({ endedReservations: 1, pharmacy: { state: 'SUSPENDED' } })
     expect(await patient.reservations()).toHaveLength(1)
     expect(await one.profile()).toMatchObject({ participation: 'active' })
@@ -342,7 +379,7 @@ describe('FR-ADM-004 FR-PHA-010 a suspension', () => {
       before: { state: 'VERIFIED' },
       after: { state: 'SUSPENDED', state_reason: 'SAFETY' },
     })
-    await expect(licences.decide('Nobody', one.number, suspend, store)).rejects.toThrow(
+    await expect(services.decide.execute('Nobody', one.number, suspend, store)).rejects.toThrow(
       '0 administrators',
     )
   })
@@ -350,14 +387,18 @@ describe('FR-ADM-004 FR-PHA-010 a suspension', () => {
 
 describe('FR-PHA-001 FR-ADM-002 a new pharmacy', () => {
   it('INV-18 waits for its check, and its licence belongs to it alone', async () => {
-    const { number, state } = await licences.register(administrator, newPharmacy('س 12/3'), store)
+    const { number, state } = await services.register.execute(
+      administrator,
+      newPharmacy('س 12/3'),
+      store,
+    )
     expect(state).toBe('PENDING')
     await patient.ask(medicine)
     expect(await patient.requests()).toMatchObject([{ progress: { asked: 3 } }])
 
     // The same licence, typed on another keyboard.
     const twin = newPharmacy('س-۱۲٣')
-    await expect(licences.register(administrator, twin, store)).rejects.toMatchObject({
+    await expect(services.register.execute(administrator, twin, store)).rejects.toMatchObject({
       cause: { constraint: 'inv18_one_licence' },
     })
     await decide(number, { to: 'verify' })
@@ -367,16 +408,17 @@ describe('FR-PHA-001 FR-ADM-002 a new pharmacy', () => {
 
     // Who has left does not block the number.
     await decide(number, { to: 'deactivate' })
-    const next = await licences.register(administrator, twin, store)
+    const next = await services.register.execute(administrator, twin, store)
     await decide(next.number, { to: 'reject', reason: 'LICENCE_PROBLEM' })
-    const last = await licences.register(administrator, twin, store)
+    const last = await services.register.execute(administrator, twin, store)
     expect(last).toMatchObject({ state: 'PENDING', hasOwner: false })
     await decide(last.number, { to: 'reject', reason: 'OTHER' })
   })
 
   it('FR-ADM-003 is not approved by the administrator who has registered it', async () => {
-    const { number } = await licences.register(administrator, newPharmacy('TWO-1'), store)
-    const verify = async (name: string) => licences.decide(name, number, { to: 'verify' }, store)
+    const { number } = await services.register.execute(administrator, newPharmacy('TWO-1'), store)
+    const verify = async (name: string) =>
+      services.decide.execute(name, number, { to: 'verify' }, store)
     await expect(verify(administrator)).rejects.toMatchObject({ code: 'forbidden' })
     expect((await verify(COLLEAGUE)).pharmacy.state).toBe('VERIFIED')
     await decide(number, { to: 'deactivate' })
@@ -385,7 +427,9 @@ describe('FR-PHA-001 FR-ADM-002 a new pharmacy', () => {
   it('refuses a licence that has ended', async () => {
     const old = newPharmacy('OLD-1')
     const ended = { ...old, licence: { ...old.licence, expiresOn: '2020-01-01' } }
-    await expect(licences.register(administrator, ended, store)).rejects.toThrow('already ended')
+    await expect(services.register.execute(administrator, ended, store)).rejects.toThrow(
+      'already ended',
+    )
   })
 })
 

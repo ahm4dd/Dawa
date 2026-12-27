@@ -2,20 +2,24 @@ import { Injectable } from '@nestjs/common'
 
 import { Clock } from '@/app/clock/clock.js'
 import { failureOf } from '@/app/logging/failure.js'
-import { LicenceService } from '@/modules/pharmacy/application/licence.service.js'
+import { SuspendExpiredHandler } from '@/modules/pharmacy/application/commands/suspend-expired.handler.js'
+import { PharmacyViews } from '@/modules/pharmacy/application/queries/pharmacy-views.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 
 /** Suspends the pharmacies whose licence has ended (FR-PHA-009). */
 @Injectable()
 export class LicenceClock extends Clock {
-  constructor(private readonly licences: LicenceService) {
+  constructor(
+    private readonly pharmacies: PharmacyViews,
+    private readonly suspendExpired: SuspendExpiredHandler,
+  ) {
     super()
   }
 
   protected async round(): Promise<void> {
-    for (const pharmacyId of await this.licences.listExpired()) {
+    for (const pharmacyId of await this.pharmacies.listExpired()) {
       try {
-        await this.licences.suspendExpired(pharmacyId)
+        await this.suspendExpired.execute(pharmacyId)
       } catch (error) {
         // One pharmacy must not stop the others.
         if (error instanceof DomainError) continue

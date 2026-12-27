@@ -2,18 +2,25 @@ import { Global, Module } from '@nestjs/common'
 
 import { IdentityModule, Workplaces } from '@/modules/identity/index.js'
 
-import { HoursService } from './application/hours.service.js'
-import { LicenceService } from './application/licence.service.js'
-import { PharmacyService } from './application/pharmacy.service.js'
+import { ChangeHoursHandler } from './application/commands/change-hours.handler.js'
+import { DecideOnPharmacyHandler } from './application/commands/decide-on-pharmacy.handler.js'
+import { PausePharmacyHandler } from './application/commands/pause-pharmacy.handler.js'
+import { RegisterPharmacyHandler } from './application/commands/register-pharmacy.handler.js'
+import { ResumePharmacyHandler } from './application/commands/resume-pharmacy.handler.js'
+import { SuspendExpiredHandler } from './application/commands/suspend-expired.handler.js'
 import { HoursRepository } from './application/ports/hours.repository.js'
-import { LicenceRepository } from './application/ports/licence.repository.js'
 import { PharmacyDirectory } from './application/ports/pharmacy-directory.js'
+import { PharmacyReader } from './application/ports/pharmacy-reader.js'
+import { PharmacyRepository } from './application/ports/pharmacy.repository.js'
 import { StaffRepository } from './application/ports/staff.repository.js'
+import { HoursViews } from './application/queries/hours-views.js'
+import { PharmacyViews } from './application/queries/pharmacy-views.js'
 import { StaffWorkplaces } from './application/staff-workplaces.js'
 import { StaffService } from './application/staff.service.js'
 import { DrizzleHoursRepository } from './infrastructure/repositories/drizzle-hours.repository.js'
-import { DrizzleLicenceRepository } from './infrastructure/repositories/drizzle-licence.repository.js'
 import { DrizzlePharmacyDirectory } from './infrastructure/repositories/drizzle-pharmacy-directory.js'
+import { DrizzlePharmacyReader } from './infrastructure/repositories/drizzle-pharmacy-reader.js'
+import { DrizzlePharmacyRepository } from './infrastructure/repositories/drizzle-pharmacy.repository.js'
 import { DrizzleStaffRepository } from './infrastructure/repositories/drizzle-staff.repository.js'
 import { PharmacyController } from './interface/controllers/pharmacy.controller.js'
 import { StaffController } from './interface/controllers/staff.controller.js'
@@ -28,14 +35,20 @@ import { LicenceClock } from './interface/jobs/licence-clock.js'
   imports: [IdentityModule],
   controllers: [PharmacyController, StaffController],
   providers: [
-    HoursService,
+    RegisterPharmacyHandler,
+    DecideOnPharmacyHandler,
+    SuspendExpiredHandler,
+    ChangeHoursHandler,
+    PausePharmacyHandler,
+    ResumePharmacyHandler,
+    HoursViews,
+    PharmacyViews,
     LicenceClock,
-    LicenceService,
-    PharmacyService,
     StaffService,
     { provide: HoursRepository, useClass: DrizzleHoursRepository },
-    { provide: LicenceRepository, useClass: DrizzleLicenceRepository },
     { provide: PharmacyDirectory, useClass: DrizzlePharmacyDirectory },
+    { provide: PharmacyReader, useClass: DrizzlePharmacyReader },
+    { provide: PharmacyRepository, useClass: DrizzlePharmacyRepository },
     { provide: StaffRepository, useClass: DrizzleStaffRepository },
     { provide: Workplaces, useClass: StaffWorkplaces },
   ],

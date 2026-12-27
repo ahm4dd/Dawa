@@ -4,7 +4,9 @@ import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 import { ActingMember, Allow } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
 import { Answers, ID } from '@/app/http/shapes.js'
-import { PharmacyService } from '@/modules/pharmacy/application/pharmacy.service.js'
+import { PausePharmacyHandler } from '@/modules/pharmacy/application/commands/pause-pharmacy.handler.js'
+import { ResumePharmacyHandler } from '@/modules/pharmacy/application/commands/resume-pharmacy.handler.js'
+import { PharmacyViews } from '@/modules/pharmacy/application/queries/pharmacy-views.js'
 import { toPharmacyDetails } from '@/modules/pharmacy/interface/mappers/pharmacy-details.js'
 
 import type { Member } from '@/shared-kernel/actor.js'
@@ -20,13 +22,17 @@ const REASON_NAMES = {
 
 @Controller('v1/pharmacies')
 export class PharmacyController {
-  constructor(private readonly pharmacies: PharmacyService) {}
+  constructor(
+    private readonly views: PharmacyViews,
+    private readonly pausePharmacy: PausePharmacyHandler,
+    private readonly resumePharmacy: ResumePharmacyHandler,
+  ) {}
 
   @Get()
   @Answers(pharmacyList)
   @Allow('pharmacies.list')
   async list(): Promise<PharmacyRef[]> {
-    return this.pharmacies.list()
+    return this.views.list()
   }
 
   @Get(':pharmacyId/profile')
@@ -34,7 +40,7 @@ export class PharmacyController {
   @Allow('pharmacy.serve')
   async profile(@Param('pharmacyId', ID) pharmacyId: string): Promise<PharmacyProfile> {
     const { card, pause, participation, reason, licenceEndsOn, ringAgainMinutes } =
-      await this.pharmacies.profile(pharmacyId)
+      await this.views.profile(pharmacyId)
     return {
       ...toPharmacyDetails(card),
       pause: pause && { until: pause.until?.toISOString() ?? null },
@@ -54,7 +60,7 @@ export class PharmacyController {
     @ActingMember() member: Member,
     @Body({ schema: pauseBody }) body: PauseBody,
   ): Promise<Done> {
-    await this.pharmacies.pause(member, body.minutes)
+    await this.pausePharmacy.execute(member, body.minutes)
     return { done: true }
   }
 
@@ -64,7 +70,7 @@ export class PharmacyController {
   @HttpCode(200)
   @Once()
   async resume(@ActingMember() member: Member): Promise<Done> {
-    await this.pharmacies.resume(member)
+    await this.resumePharmacy.execute(member)
     return { done: true }
   }
 }

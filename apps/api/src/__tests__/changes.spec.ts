@@ -284,7 +284,11 @@ describe('the pharmacy changes its answer', () => {
 
 describe('the pharmacy pauses', () => {
   it.each([15, 30, 60] as const)('FR-PHA-020 FR-PHA-023 for %i minutes', async (minutes) => {
-    const before = Date.now()
+    // The database decides about time, and its clock is not always equal to the clock of this test.
+    const [clock] = await rows<{ now: string }>(
+      sql`SELECT date_trunc('milliseconds', clock_timestamp())::text AS now`,
+    )
+    const before = Date.parse(clock?.now ?? '')
     await one.pause(minutes)
     const { pause } = await one.profile()
     const left = Date.parse(pause?.until ?? '') - before

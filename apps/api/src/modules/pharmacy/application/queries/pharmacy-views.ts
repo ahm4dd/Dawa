@@ -1,21 +1,19 @@
 import { Injectable } from '@nestjs/common'
 
 import { PharmacyDirectory } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
+import { PharmacyReader } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
 import { endsSoon, participationOf } from '@/modules/pharmacy/domain/licence.js'
 import { isPaused } from '@/modules/pharmacy/domain/pause.js'
-import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
-import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
-import { Transactions } from '@/shared-kernel/transactions.js'
+import { Time } from '@/shared-kernel/time.js'
 
 import type {
   KnownPharmacy,
   OpenCard,
 } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
+import type { RegisteredPharmacy } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
 import type { Participation, StateReason } from '@/modules/pharmacy/domain/licence.js'
-import type { Pause } from '@/modules/pharmacy/domain/pause.js'
-import type { Member } from '@/shared-kernel/actor.js'
 
 export interface PharmacyProfileView {
   readonly card: OpenCard
@@ -30,21 +28,31 @@ export interface PharmacyProfileView {
 }
 
 @Injectable()
-export class PharmacyService {
+export class PharmacyViews {
   constructor(
     private readonly directory: PharmacyDirectory,
-    private readonly transactions: Transactions,
-    private readonly live: LiveNews,
+    private readonly reader: PharmacyReader,
     private readonly parameters: Parameters,
+    private readonly time: Time,
   ) {}
 
   async list(): Promise<KnownPharmacy[]> {
     return this.directory.list()
   }
 
+  /** With their licences, for administrators. */
+  async listRegistered(): Promise<RegisteredPharmacy[]> {
+    return this.reader.list()
+  }
+
+  /** For the clock: those that take part although their licence has ended. */
+  async listExpired(): Promise<string[]> {
+    return this.reader.listExpired()
+  }
+
   /** What a pharmacy sees of itself. */
   async profile(pharmacyId: string): Promise<PharmacyProfileView> {
-    const found = await this.directory.find(pharmacyId)
+    const found = await this.reader.findOwn(pharmacyId)
     const card = (await this.directory.cards([pharmacyId])).get(pharmacyId)
     if (!found || !card) throw unknownPharmacy()
     const { standing, licenceExpiresOn } = found
@@ -54,30 +62,9 @@ export class PharmacyService {
       participation: participationOf(standing),
       reason: standing.reason,
       licenceEndsOn: endsSoon(standing, licenceWarningDays) ? licenceExpiresOn : null,
-      pause: isPaused(found, new Date()) ? { until: found.pausedUntil } : null,
+      pause: isPaused(found, await this.time.now()) ? { until: found.pausedUntil } : null,
       ringAgainMinutes,
     }
-  }
-
-  /** No new requests for some minutes, or until resumed. Reservations still arrive (FR-PHA-022). */
-  async pause(member: Member, minutes: number | null): Promise<void> {
-    const now = new Date()
-    await this.#setPause(member, {
-      pausedAt: now,
-      pausedUntil: minutes === null ? null : minutesAfter(now, minutes),
-    })
-  }
-
-  async resume(member: Member): Promise<void> {
-    await this.#setPause(member, { pausedAt: null, pausedUntil: null })
-  }
-
-  /** Only the pharmacy itself hears about its pause. */
-  async #setPause(member: Member, pause: Pause): Promise<void> {
-    await this.transactions.run(async () => {
-      if (!(await this.directory.setPause(member, pause))) throw unknownPharmacy()
-      await this.live.publish([`pharmacy:${member.pharmacyId}`])
-    })
   }
 }
 

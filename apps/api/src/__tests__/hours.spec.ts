@@ -4,9 +4,9 @@ import { auditRecord } from '@dawa/database/audit'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { readCommand, runCommand } from '@/cli/pharmacy-command.js'
+import { readCommand, runCommand, servicesOf } from '@/cli/pharmacy-command.js'
 import { DemoData } from '@/modules/demo/application/ports/demo-data.js'
-import { HoursService, LicenceService, PharmacyDirectory } from '@/modules/pharmacy/index.js'
+import { ChangeHoursHandler, PharmacyDirectory } from '@/modules/pharmacy/index.js'
 
 import { asking, Patient, refusal, sampleData } from './people.js'
 import { bySystem, openStream, resetDemo, startServer } from './server.js'
@@ -31,7 +31,7 @@ let pharmacies: Pharmacy[]
 let one: Pharmacy
 let two: Pharmacy
 let patient: Patient
-let service: HoursService
+let hours: ChangeHoursHandler
 
 beforeAll(async () => {
   server = await startServer()
@@ -39,7 +39,7 @@ beforeAll(async () => {
   medicine = sample.medicines[0] as Medicine
   ;({ pharmacies } = sample)
   ;[one, two] = sample.pharmacies
-  service = server.app.get(HoursService)
+  hours = server.app.get(ChangeHoursHandler)
 })
 beforeEach(async () => {
   vi.restoreAllMocks()
@@ -53,11 +53,10 @@ const rowsOf = async (statement: SQL): Promise<Record<string, unknown>[]> =>
   ((await server.database.current.execute(statement)) as unknown as { rows: never[] }).rows
 
 const change = async ({ number }: Pharmacy, wanted: HoursChange) =>
-  service.change(ADMINISTRATOR, number, wanted, { store: true })
+  hours.execute(ADMINISTRATOR, number, wanted, { store: true })
 
 const command = async (...args: string[]): Promise<string> => {
-  const services = { licences: server.app.get(LicenceService), hours: service }
-  return (await runCommand(services, readCommand(args))).join('\n')
+  return (await runCommand(servicesOf(server.app), readCommand(args))).join('\n')
 }
 
 const askAll = async () => patient.send('/v1/requests', asking(medicine))
@@ -336,8 +335,8 @@ describe('FR-PHA-015 changing the hours', () => {
       { opensAt: '12:00', closesAt: '15:00' },
     ]
     const store = { store: true }
-    await expect(service.change('Nobody', 1, CLOSED, store)).rejects.toThrow('0 administrators')
-    await expect(service.change(ADMINISTRATOR, 99, CLOSED, store)).rejects.toMatchObject({
+    await expect(hours.execute('Nobody', 1, CLOSED, store)).rejects.toThrow('0 administrators')
+    await expect(hours.execute(ADMINISTRATOR, 99, CLOSED, store)).rejects.toMatchObject({
       code: 'not-found',
     })
     for (const wrong of [

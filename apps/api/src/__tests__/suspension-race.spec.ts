@@ -4,7 +4,7 @@ import { Logger } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { LicenceService } from '@/modules/pharmacy/index.js'
+import { DecideOnPharmacyHandler } from '@/modules/pharmacy/index.js'
 
 import { Patient, refusal, sampleData } from './people.js'
 import { startServer } from './server.js'
@@ -19,7 +19,7 @@ let server: TestServer
 let medicine: Medicine
 let one: Pharmacy
 let two: Pharmacy
-let licences: LicenceService
+let decision: DecideOnPharmacyHandler
 /** The database reports here when a transaction had to run again. */
 const warned = vi.spyOn(Logger.prototype, 'warn')
 
@@ -28,7 +28,7 @@ beforeAll(async () => {
   const sample = await sampleData(server)
   medicine = sample.medicines[0] as Medicine
   ;[one, two] = sample.pharmacies
-  licences = server.app.get(LicenceService)
+  decision = server.app.get(DecideOnPharmacyHandler)
 })
 afterEach(async () => {
   for (const { number } of [one, two]) {
@@ -39,7 +39,7 @@ afterEach(async () => {
 afterAll(async () => server.stop())
 
 const decide = async (number: number, asked: AskedDecision) =>
-  licences.decide('Demo administrator', number, asked, { store: true })
+  decision.execute('Demo administrator', number, asked, { store: true })
 
 const rowsOf = async (statement: SQL): Promise<Record<string, unknown>[]> =>
   ((await server.database.current.execute(statement)) as unknown as { rows: never[] }).rows

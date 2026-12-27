@@ -1,7 +1,3 @@
-import type { Standing } from '@/modules/pharmacy/domain/licence.js'
-import type { Pause } from '@/modules/pharmacy/domain/pause.js'
-import type { Member } from '@/shared-kernel/actor.js'
-
 export interface KnownPharmacy {
   readonly id: string
   readonly number: number
@@ -25,9 +21,7 @@ export interface Opening {
 
 export type OpenCard = PharmacyCard & { readonly openings: readonly Opening[] }
 
-export type OwnPharmacy = PharmacyCard &
-  Pause & { readonly standing: Standing; readonly licenceExpiresOn: string | null }
-
+/** What other modules may know of pharmacies. It changes nothing. */
 export abstract class PharmacyDirectory {
   /** Every pharmacy, without its details or its pause. */
   abstract list(): Promise<KnownPharmacy[]>
@@ -48,7 +42,4 @@ export abstract class PharmacyDirectory {
   abstract cards(
     pharmacyIds: readonly string[],
   ): Promise<ReadonlyMap<string, OpenCard & { readonly isActive: boolean }>>
-  abstract find(pharmacyId: string): Promise<OwnPharmacy | undefined>
-  /** False if there is no such pharmacy. */
-  abstract setPause(member: Member, pause: Pause): Promise<boolean>
 }
