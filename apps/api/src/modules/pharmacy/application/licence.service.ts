@@ -4,8 +4,8 @@ import { ActingContext } from '@/app/audit/acting.js'
 import { asOperator } from '@/app/commands/as-operator.js'
 import { LiveService } from '@/app/live/live.service.js'
 import { PeopleService } from '@/modules/identity/index.js'
-import { LicenceRepository } from '@/modules/pharmacy/application/licence.repository.js'
-import { OpenReservations } from '@/modules/pharmacy/application/open-reservations.js'
+import { LicenceRepository } from '@/modules/pharmacy/application/ports/licence.repository.js'
+import { OpenReservations } from '@/modules/pharmacy/application/ports/open-reservations.js'
 import { changeBy, hasLeft } from '@/modules/pharmacy/domain/licence.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
@@ -13,7 +13,7 @@ import { Transactions } from '@/shared-kernel/transactions.js'
 import type {
   NewPharmacy,
   RegisteredPharmacy,
-} from '@/modules/pharmacy/application/licence.repository.js'
+} from '@/modules/pharmacy/application/ports/licence.repository.js'
 import type { Decision, Licence } from '@/modules/pharmacy/domain/licence.js'
 
 /** What an administrator asks for. The new licence says by itself how long it lasts. */

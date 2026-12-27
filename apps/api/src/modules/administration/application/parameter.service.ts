@@ -7,9 +7,9 @@ import { PeopleService } from '@/modules/identity/index.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
-import { ParameterRepository } from './parameter.repository.js'
+import { ParameterRepository } from './ports/parameter.repository.js'
 
-import type { ParameterRow } from './parameter.repository.js'
+import type { ParameterRow } from './ports/parameter.repository.js'
 
 export interface AskedChange {
   /** For example `P-04`. */

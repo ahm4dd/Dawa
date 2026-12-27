@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { LiveService } from '@/app/live/live.service.js'
-import { PharmacyDirectory } from '@/modules/pharmacy/application/pharmacy-directory.js'
+import { PharmacyDirectory } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import { endsSoon, participationOf } from '@/modules/pharmacy/domain/licence.js'
 import { isPaused } from '@/modules/pharmacy/domain/pause.js'
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
@@ -9,7 +9,10 @@ import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
-import type { KnownPharmacy, OpenCard } from '@/modules/pharmacy/application/pharmacy-directory.js'
+import type {
+  KnownPharmacy,
+  OpenCard,
+} from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import type { Participation, StateReason } from '@/modules/pharmacy/domain/licence.js'
 import type { Pause } from '@/modules/pharmacy/domain/pause.js'
 import type { Member } from '@/shared-kernel/actor.js'

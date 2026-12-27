@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 
 import { LiveService } from '@/app/live/live.service.js'
 import { InvitationService, PeopleService } from '@/modules/identity/index.js'
-import { StaffRepository } from '@/modules/pharmacy/application/staff.repository.js'
+import { StaffRepository } from '@/modules/pharmacy/application/ports/staff.repository.js'
 import { Staff } from '@/modules/pharmacy/domain/staff.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 

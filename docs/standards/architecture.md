@@ -1,0 +1,65 @@
+# How the API is built
+
+Short rules for daily work in `apps/api`. The reasons are in [SAD §7](../SAD.md) and [ADR-0002](../adr/0002-modular-monolith-hexagonal-modules.md). The ideas come also from [`oNo500/nestjs-boilerplate`](https://github.com/oNo500/nestjs-boilerplate) and `scmp401-2026-team-sigma`; nothing is imported from them.
+
+## Folders
+
+```text
+apps/api/src/
+├── main.ts, create-app.ts
+├── app/                     what every module needs from the framework: settings, database, access, errors
+├── cli/                     commands for the terminal
+├── shared-kernel/           small plain types that all modules share
+└── modules/<name>/
+    ├── index.ts             the only door for other modules
+    ├── <name>.module.ts     says which adapter does the work of which port
+    ├── domain/              rules, without NestJS, database or Node
+    ├── application/
+    │   ├── commands/        what changes something, one class per use case
+    │   ├── queries/         what somebody sees
+    │   └── ports/           what the module needs from outside, as abstract classes
+    ├── infrastructure/
+    │   ├── repositories/    SQL
+    │   └── adapters/        packages and services of others
+    └── interface/
+        ├── controllers/     HTTP
+        ├── mappers/         our types to the shapes of packages/contracts
+        └── jobs/            what a clock starts
+```
+
+A folder exists only when it has a file. A module without states, such as the catalogue, needs no aggregates.
+
+## Who may import what
+
+| From | May use | Never |
+|---|---|---|
+| `domain/` | the `domain/` of its module, `shared-kernel/` | everything else |
+| `application/` | `domain/`, its `ports/`, `index.ts` of other modules, `shared-kernel/` | `infrastructure/`, `interface/`, tables, contracts |
+| `infrastructure/` | `application/`, `domain/`, its own tables, `app/`, `index.ts` of other modules, `shared-kernel/` | `interface/`, tables of others, contracts |
+| `interface/` | `application/`, `domain/`, contracts, `app/`, `index.ts` of other modules, `shared-kernel/` | `infrastructure/`, tables |
+| `app/`, `shared-kernel/` | each other | modules, except `app.module.ts`, which puts them together |
+| `cli/` | `index.ts` of modules, `app/`, `shared-kernel/` | the inside of a module |
+
+Two exceptions: the demo fills and empties the tables of all modules, and a module file (`<name>.module.ts`) sees every layer of its module.
+
+`pnpm deps` checks this in CI. Every rule has a file in `apps/api/dependency-fixtures/` that breaks it, so a rule that stops working is seen.
+
+## Different from the reference projects on purpose
+
+- **No event bus in memory.** After a crash the event would be lost (SAD §7.5).
+- **A port is an abstract class** and the injection key at once: one name instead of an interface and a symbol.
+- **No `@nestjs/cqrs`.** A bus hides who calls what.
+- **Access rules are in `app/access/`,** in one table for all modules, and not in each module.
+- **The layer is called `interface/`,** as in the SAD, and not `presentation/`.
+
+## Not there yet
+
+[Issue 105](https://github.com/ahm4dd/Dawa/issues/105) has the list and the order. Until its boxes are ticked:
+
+- some modules still have a service for many use cases directly in `application/`, instead of `commands/`;
+- rules are functions in `domain/`, not yet aggregates;
+- `application/` still imports from `app/`: live updates, the audit log, the acting person, the settings and what the terminal commands need;
+- `identity` and `audit` still have flat folders, because both authors read changes there first (NFR-ORG-12), and so does the sign-in of the demo;
+- an `index.ts` can export something from `interface/`, and `application/` of another module could import it without CI seeing it.
+
+New code follows the target.

@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.3 (draft for supervisor review) |
+| Version | 0.5.4 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -35,6 +35,7 @@
 | 0.5.1 | 2026-12-27 | A. E. Tariq | Search by brands and other names (ADR-0027): §10.3, §10.6, §20.1 |
 | 0.5.2 | 2026-12-27 | A. E. Tariq | Results in groups of the same content (`product.family`, ADR-0027): §10.6, §11.1 |
 | 0.5.3 | 2026-12-27 | A. E. Tariq | Several medicines in one request: place of a line, reference, and when an offer was first shown (§10.2, §10.3); a request follows from its reservations (§9.5) |
+| 0.5.4 | 2026-12-27 | A. E. Tariq | Folders of a module and of the repository as they are, policies in one place, and why the pharmacy may be locked before a reservation (§7.4, §10.5, §17.1). No decision changes |
 
 ### How to read this document
 
@@ -487,7 +488,6 @@ flowchart LR
     subgraph APP["Application layer (application/)"]
         CMD["Command handlers<br/>one per use case"]
         QRY["Query handlers<br/>(read models)"]
-        POL["Authorisation policies"]
     end
     subgraph DOM["Domain layer (domain/)"]
         AGG["Aggregates + state machines"]
@@ -502,7 +502,6 @@ flowchart LR
         CLK["Clock, ID, crypto"]
     end
     HTTP & TGIN & JOB --> CMD & QRY
-    CMD --> POL
     CMD --> AGG
     AGG --> VO & EVT & RULE
     CMD -- "ports (interfaces)" --> REPO & QUE & CH & CLK
@@ -519,11 +518,12 @@ apps/api/src/modules/discovery/
 ├── application/
 │   ├── commands/            # SubmitRequest, ExpandRadius, RespondToLine, CloseRequest, …
 │   ├── queries/             # PatientRequestView, StaffBroadcastView, …
-│   ├── policies/            # who may do what (permission matrix SRS §5.13)
 │   └── ports/               # RequestRepository, EligibilityReader, JobEnqueuer, Clock
-├── infrastructure/          # Drizzle repos, SQL, schema.ts, adapters
-└── interface/               # controllers, DTO mapping, Telegram callback routes, job handlers
+├── infrastructure/          # repositories/ (Drizzle, SQL), adapters/
+└── interface/               # controllers/, mappers/, jobs/, Telegram callback routes
 ```
+
+The authorisation policies of all modules stand in one table in `app/access/`, so that the matrix of SRS §5.13 can be read and tested in one place. `docs/standards/architecture.md` has the daily rules, and says what the code does not follow yet (issue 105).
 
 ### 7.5 Inter-module communication
 
@@ -1119,7 +1119,7 @@ CREATE CONSTRAINT TRIGGER staff_membership_owner_exists
 | Concern | Rule |
 |---|---|
 | Isolation level | `READ COMMITTED` (PostgreSQL default) plus explicit row locks and constraints. `SERIALIZABLE` is available through a `withSerializableRetry()` helper for rare multi-row checks, but no R1 path needs it; this avoids pervasive retry logic. |
-| Lock order | product → patient → request → reservation → offer → listing → pharmacy; several rows of one table in ID order. Any transaction that locks more than one of these follows the order. A handler that starts from a child row (for example a reservation timer that may reopen its request) first locks the parent request, then the child. |
+| Lock order | product → patient → request → reservation → offer → listing → pharmacy; several rows of one table in ID order. Any transaction that locks more than one of these follows the order. A handler that starts from a child row (for example a reservation timer that may reopen its request) first locks the parent request, then the child. A reservation is only locked by whoever holds its request, so it does not matter whether the pharmacy comes before or after the reservation: commands on one reservation take the pharmacy first, a suspension takes it last. |
 | Products | Every command that inserts a row naming a product (request line, alternative, reservation line, listing, wanted post) takes the product `FOR SHARE` as its **first** lock; the triggers of INV-09 and INV-19 then find it already held. A recall takes it `FOR NO KEY UPDATE`, so it waits for running commands and blocks new ones, without blocking foreign-key checks. |
 | Pharmacy suspension and deactivation | Commands take the pharmacy row last, `FOR SHARE`. The suspension transaction locks the affected requests, reservations, offers and listings in order, then the pharmacy `FOR UPDATE`, and reads the affected rows again. If a new one appeared in between, it rolls back and retries. After it commits, no new one can be created. |
 | Guarded transitions | Every state change is `UPDATE … SET state = $to WHERE id = $id AND state = $from [AND deadline > now()] RETURNING …`. Zero rows means "someone else got there first or the deadline passed"; the handler reports the current state. |
@@ -1964,31 +1964,27 @@ The service worker precaches the app shell and translation files. The patient's 
 ```text
 dawa/
 ├── apps/
-│   ├── api/                       # NestJS: main.api.ts and main.worker.ts entry points
+│   ├── api/                       # NestJS
 │   │   ├── src/modules/           # identity, pharmacy, catalogue, discovery, reservation,
-│   │   │                          # b2b, trust, notify, admin, audit, research
-│   │   ├── src/platform/          # db, transactions, jobs, auth guard, policies, logging, telemetry
-│   │   ├── migrations/            # reviewed SQL migrations
-│   │   └── test/                  # integration, invariant (INV-xx), concurrency, contract tests
-│   ├── patient-web/               # PWA
-│   ├── staff-web/
-│   └── admin-web/                 # admin + research console
+│   │   │                          # administration, audit, demo; planned: notification, trust,
+│   │   │                          # research, redistribution
+│   │   ├── src/app/               # settings, database, access, live updates, errors, commands
+│   │   ├── src/shared-kernel/     # small plain types that all modules share
+│   │   ├── src/cli/               # commands for the terminal
+│   │   ├── src/__tests__/         # integration, invariant (INV-xx) and concurrency tests
+│   │   └── dependency-fixtures/   # one broken example for every border rule
+│   └── web/                       # patient, pharmacy, administrator and demo pages
 ├── packages/
-│   ├── contracts/                 # zod schemas → OpenAPI 3.1 (shared by server and clients)
-│   ├── kernel/                    # value objects: ids, Quantity, MoneyIqd, H3Cell, DistanceBand, Clock
-│   ├── abuse-policy/              # pure leakage-control rules (used by api and simulator)
-│   ├── i18n/                      # ICU catalogues ar / ckb / en (web + bot)
-│   ├── ui/                        # Mantine theme, RTL-safe shared components
-│   └── config/                    # tsconfig, eslint, prettier, dependency-cruiser presets
-├── tools/
-│   ├── leakage-sim/               # offline simulator (TypeScript)
-│   ├── fake-telegram/             # local/CI stand-in for the Bot API
-│   ├── docgen/, survey/           # existing document tooling
-├── research/analysis/             # Python notebooks for the thesis figures
-├── infra/                         # IaC (OpenTofu), docker-compose, Cloudflare config
-├── docs/                          # literature review, SRS, SAD, ADRs, thesis, security checklist
+│   ├── contracts/                 # zod schemas, shared by server and client
+│   ├── database/                  # tables and reviewed SQL migrations
+│   ├── i18n/                      # texts in ar / ckb / en
+│   └── medicines/                 # the official medicine list, with its sources
+├── analysis/, report/             # research material and the thesis
+├── docs/                          # literature review, SRS, SAD, ADRs, standards
 └── .github/                       # workflows, CODEOWNERS, issue and PR templates
 ```
+
+Planned and not there yet: a second entry point for the worker, `packages/kernel` and `packages/abuse-policy`, `tools/leakage-sim` in TypeScript (§14.5), and `infra/`. Whether the web application is split into three (patient, staff, administrator) is decided with hosting (issue 60).
 
 ### 17.2 Conventions
 

@@ -2,7 +2,7 @@ import { foundMedicines, medicineDetails } from '@dawa/contracts'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { OfficialList } from '@/modules/catalogue/application/official-list.js'
+import { OfficialList } from '@/modules/catalogue/application/ports/official-list.js'
 
 import { asAdministrator, Patient, refusal, sampleData } from './people.js'
 import { startServer } from './server.js'

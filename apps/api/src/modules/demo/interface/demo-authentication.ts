@@ -2,9 +2,9 @@ import { demoActor } from '@dawa/contracts'
 import { AuthenticationProvider, AuthenticationRegistry } from '@nestjs/authentication'
 import { Injectable } from '@nestjs/common'
 
-import { DemoData } from '@/modules/demo/application/demo-data.js'
+import { DemoData } from '@/modules/demo/application/ports/demo-data.js'
 
-import type { DemoRole } from '@/modules/demo/application/demo-data.js'
+import type { DemoRole } from '@/modules/demo/application/ports/demo-data.js'
 import type { Actor } from '@/shared-kernel/actor.js'
 import type { AuthenticationResult } from '@nestjs/authentication'
 import type { ExecutionContext } from '@nestjs/common'

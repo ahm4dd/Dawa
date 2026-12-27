@@ -12,6 +12,7 @@
 | [SAD.md](SAD.md) | Software Architecture Document (`SAD-DAWA` v0.4.3): drivers, views, stack, data, security, privacy, observability, quality analysis, evaluation |
 | [adr/](adr/README.md) | Architecture Decision Records (ADR-0001…0025) |
 | [demo.md](demo.md) | How to start and show the demo |
+| [standards/architecture.md](standards/architecture.md) | How the API is built: folders, borders, what is different on purpose |
 | [standards/design.md](standards/design.md) | How the screens look and move, and why |
 | [standards/contributing.md](standards/contributing.md) | How we work: issues, branches, commits, reviews, checks |
 | [REVIEW.md](REVIEW.md) | Source-verification review of the v2 literature matrix (historical record) |

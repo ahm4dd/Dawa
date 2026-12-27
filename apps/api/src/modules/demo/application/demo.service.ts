@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common'
 import { ActingContext } from '@/app/audit/acting.js'
 import { Settings } from '@/app/config/settings.js'
 import { LiveService } from '@/app/live/live.service.js'
-import { DemoData } from '@/modules/demo/application/demo-data.js'
+import { DemoData } from '@/modules/demo/application/ports/demo-data.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type { OnApplicationBootstrap } from '@nestjs/common'

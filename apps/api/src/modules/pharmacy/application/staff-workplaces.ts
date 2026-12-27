@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
-import { PharmacyDirectory } from '@/modules/pharmacy/application/pharmacy-directory.js'
-import { StaffRepository } from '@/modules/pharmacy/application/staff.repository.js'
+import { PharmacyDirectory } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
+import { StaffRepository } from '@/modules/pharmacy/application/ports/staff.repository.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 
 import type { Workplace, Workplaces } from '@/modules/identity/index.js'
