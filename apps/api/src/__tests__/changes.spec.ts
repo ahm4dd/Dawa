@@ -14,6 +14,7 @@ const UNKNOWN = '00000000-0000-4000-8000-000000000000'
 
 let server: TestServer
 let insulin: Medicine
+let another: Medicine
 let one: Pharmacy
 let two: Pharmacy
 let three: Pharmacy
@@ -25,6 +26,7 @@ beforeAll(async () => {
   server = await startServer()
   const { medicines, pharmacies } = await sampleData(server)
   insulin = medicines[0] as Medicine
+  another = medicines[1] as Medicine
   ;[one, two, three] = pharmacies
 })
 beforeEach(async () => {
@@ -60,6 +62,17 @@ async function readsOfPatient(person: Patient): Promise<string> {
   const paths = ['requests', 'reservations', 'reservations/ended', 'medicines']
   const bodies = await Promise.all(paths.map(async (path) => person.read(`/v1/${path}`)))
   return bodies.join('\n')
+}
+
+/** Newest first, as the lists show them. */
+async function askedAndClosed(person: Patient, count: number): Promise<string[]> {
+  const ids: string[] = []
+  for (let each = 0; each < count; each += 1) {
+    const id = await person.ask(insulin)
+    await person.close(id)
+    ids.unshift(id)
+  }
+  return ids
 }
 
 describe('the patient cancels a reservation', () => {
@@ -134,6 +147,48 @@ describe('lists', () => {
     const fourth = await patient.reserve(newer, two)
     expect((await patient.requests()).map(({ id }) => id)).toEqual([newer, requestId])
     expect((await patient.reservations()).map(({ id }) => id)).toEqual([fourth, third])
+  })
+
+  it('FR-RES-011 the patient sees all that still runs, however many newer ones are over', async () => {
+    const collecting = await patient.ask([insulin, another])
+    await one.answer('available')
+    const reservationId = await patient.reserve(collecting, one, [0])
+    await one.setAside(reservationId)
+    // Only the second medicine is over: the first one still waits for the patient.
+    await patient.close(collecting)
+    const waiting = await patient.ask(insulin)
+
+    const over = await askedAndClosed(patient, 21)
+    expect((await patient.requests()).map(({ id }) => id)).toEqual([
+      ...over.slice(0, 20),
+      waiting,
+      collecting,
+    ])
+    const [kept, ...rest] = await patient.reservations()
+    expect(kept).toMatchObject({ id: reservationId, state: 'confirmed' })
+    expect(kept?.pickupCode).toBeTruthy()
+    expect(rest).toEqual([])
+  })
+
+  it('FR-RSP-001 FR-REQ-043 a pharmacy sees every open request, also one reserved elsewhere', async () => {
+    const elsewhere = new Patient(server)
+    const taken = await elsewhere.ask(insulin)
+    await two.answer('available')
+    await elsewhere.reserve(taken, two)
+    const waiting = await patient.ask(insulin)
+    const open = await one.board()
+    expect(open.map(({ closed }) => closed)).toEqual([false, false])
+
+    await askedAndClosed(new Patient(server), 51)
+    const board = await one.board()
+    expect(board).toHaveLength(52)
+    // Leaving the list earlier would tell of the reservation.
+    expect(board.filter(({ closed }) => !closed)).toEqual(open)
+
+    // It can still be answered, and the patient hears of it.
+    expect((await one.tryToAnswer('available', open[0]?.id)).status).toBe(200)
+    const seen = (await patient.requests()).find(({ id }) => id === waiting)
+    expect(seen?.offers.map(({ pharmacy }) => pharmacy.id)).toEqual([one.id])
   })
 })
 

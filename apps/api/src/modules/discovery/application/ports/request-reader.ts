@@ -44,10 +44,16 @@ export interface BoardRow {
   readonly closed: boolean
 }
 
-/** What people see of requests. */
+/**
+ * What people see of requests. A list always has everything that still runs, and only the newest of
+ * what is over: a code that waits or a question without an answer must not disappear.
+ *
+ * An open request ends with its time. Until there are quotas (issue 51), nothing else limits how many
+ * of them run at once.
+ */
 export abstract class RequestReader {
-  /** The newest requests of a patient, as many as the app shows. */
-  abstract recentOf(patientId: string): Promise<string[]>
+  /** The IDs of `listForPatient`. */
+  abstract shownTo(patientId: string): Promise<string[]>
   abstract listForPatient(patientId: string): Promise<PatientRow[]>
   abstract listForPharmacy(pharmacyId: string): Promise<BoardRow[]>
   /**

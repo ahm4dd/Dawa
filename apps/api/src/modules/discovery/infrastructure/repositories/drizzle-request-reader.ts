@@ -1,7 +1,7 @@
 import { Database } from '@dawa/database'
 import { broadcast, request, response } from '@dawa/database/discovery'
 import { Injectable } from '@nestjs/common'
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm'
 
 import { linesOf } from './request-lines.js'
 import { current, inTime, NOT_OVER, stateNow } from './request-sql.js'
@@ -11,23 +11,28 @@ import type {
   PatientRow,
   RequestReader,
 } from '@/modules/discovery/application/ports/request-reader.js'
+import type { SQL } from 'drizzle-orm'
 
-/** As many as the patient's app shows. */
-const RECENT = 20
-/** As many as the counter of a pharmacy shows. */
-const ON_THE_BOARD = 50
+/** How many a patient sees of those that are over. What still runs is always shown. */
+const OVER_FOR_PATIENT = 20
+/** How many a pharmacy sees of those that are closed. Open ones are always shown. */
+const CLOSED_ON_THE_BOARD = 50
+
+/** A request can be closed while one of its medicines still waits for the patient. */
+const isRunning = sql`(${inArray(stateNow, NOT_OVER)}
+  OR discovery.has_active_reservation(${request.id}))`
+/** For a pharmacy, only the time and the patient close a request (FR-REQ-043). */
+const isClosed = sql<boolean>`(NOT ${inTime} OR ${request.closedByPatient})`
 
 @Injectable()
 export class DrizzleRequestReader implements RequestReader {
   constructor(private readonly database: Database) {}
 
-  async recentOf(patientId: string): Promise<string[]> {
+  async shownTo(patientId: string): Promise<string[]> {
     const rows = await this.database.current
       .select({ id: request.id })
       .from(request)
-      .where(eq(request.patientId, patientId))
-      .orderBy(desc(request.createdAt))
-      .limit(RECENT)
+      .where(this.#isShownTo(patientId))
     return rows.map(({ id }) => id)
   }
 
@@ -44,9 +49,8 @@ export class DrizzleRequestReader implements RequestReader {
         ended: sql<boolean>`${stateNow} IN ('CLOSED', 'EXPIRED') AND NOT ${request.closedByPatient}`,
       })
       .from(request)
-      .where(eq(request.patientId, patientId))
+      .where(this.#isShownTo(patientId))
       .orderBy(desc(request.createdAt))
-      .limit(RECENT)
     const ids = rows.map(({ id }) => id)
     if (ids.length === 0) return []
 
@@ -115,6 +119,13 @@ export class DrizzleRequestReader implements RequestReader {
   // with and without a reservation, so it gives nothing away.
   async listForPharmacy(pharmacyId: string): Promise<BoardRow[]> {
     const db = this.database.current
+    const newestClosed = db
+      .select({ id: broadcast.id })
+      .from(broadcast)
+      .innerJoin(request, eq(request.id, broadcast.requestId))
+      .where(and(eq(broadcast.pharmacyId, pharmacyId), isClosed))
+      .orderBy(desc(broadcast.createdAt))
+      .limit(CLOSED_ON_THE_BOARD)
     const rows = await db
       .select({
         id: broadcast.id,
@@ -123,13 +134,17 @@ export class DrizzleRequestReader implements RequestReader {
         publicRef: request.publicRef,
         askedAt: broadcast.createdAt,
         answerUntil: broadcast.answerUntil,
-        closed: sql<boolean>`NOT ${inTime} OR ${request.closedByPatient}`,
+        closed: isClosed,
       })
       .from(broadcast)
       .innerJoin(request, eq(request.id, broadcast.requestId))
-      .where(eq(broadcast.pharmacyId, pharmacyId))
+      .where(
+        and(
+          eq(broadcast.pharmacyId, pharmacyId),
+          or(not(isClosed), inArray(broadcast.id, newestClosed)),
+        ),
+      )
       .orderBy(desc(broadcast.createdAt))
-      .limit(ON_THE_BOARD)
     const ids = rows.map(({ requestId }) => requestId)
     if (ids.length === 0) return []
     const [lines, answers] = await Promise.all([
@@ -166,5 +181,16 @@ export class DrizzleRequestReader implements RequestReader {
       .from(broadcast)
       .where(eq(broadcast.requestId, requestId))
     return rows.map(({ id }) => id)
+  }
+
+  /** Everything that still runs, and the newest of what is over. */
+  #isShownTo(patientId: string): SQL | undefined {
+    const newestOver = this.database.current
+      .select({ id: request.id })
+      .from(request)
+      .where(and(eq(request.patientId, patientId), not(isRunning)))
+      .orderBy(desc(request.createdAt))
+      .limit(OVER_FOR_PATIENT)
+    return and(eq(request.patientId, patientId), or(isRunning, inArray(request.id, newestOver)))
   }
 }
