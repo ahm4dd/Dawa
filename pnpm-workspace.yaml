@@ -14,6 +14,8 @@ allowBuilds:
   esbuild: true
   '@nestjs/core': false
   '@tanstack/react-router': false
+  # Counts installations for the maker of swagger-ui.
+  '@scarf/scarf': false
 
 # @swc/cli still asks for minimatch 9, which has two known weaknesses
 # (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). Remove this once it asks for 11.
@@ -41,6 +43,8 @@ catalog:
   '@nestjs/testing': ^12.6.3
   '@nestjs/cli': ^12.0.15
   '@nestjs/schematics': ^12.0.17
+  # Writes docs/openapi.json. The server does not carry it.
+  '@nestjs/swagger': ^12.2.0
   # Sign-in, roles and rate limits. Exact versions: read what changed before an update (ADR-0025).
   '@nestjs/authentication': 1.1.0
   '@nestjs/authorization': 1.0.0

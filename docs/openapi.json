@@ -1,0 +1,3856 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/session": {
+      "get": {
+        "operationId": "Session.who",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Session"
+        ]
+      },
+      "post": {
+        "operationId": "Session.start",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/usedPasskey"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/v1/session/options": {
+      "post": {
+        "operationId": "Session.options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/v1/session/end": {
+      "post": {
+        "description": "Needs the permission `account.manage`.",
+        "operationId": "Session.end",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/v1/session/end-everywhere": {
+      "post": {
+        "description": "Needs the permission `account.manage`.",
+        "operationId": "Session.endEverywhere",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/v1/session/confirm/options": {
+      "post": {
+        "description": "Needs the permission `account.manage`.",
+        "operationId": "Session.confirmOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/v1/session/confirm": {
+      "post": {
+        "description": "Needs the permission `account.manage`.",
+        "operationId": "Session.confirm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/usedPasskey"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/v1/join/look-up": {
+      "post": {
+        "operationId": "Join.lookUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/invitationBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Join"
+        ]
+      }
+    },
+    "/v1/join/options": {
+      "post": {
+        "operationId": "Join.options",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/invitationBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Join"
+        ]
+      }
+    },
+    "/v1/join": {
+      "post": {
+        "operationId": "Join.join",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/joinBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Join"
+        ]
+      }
+    },
+    "/v1/account/places": {
+      "get": {
+        "description": "Needs the permission `account.manage`.",
+        "operationId": "Account.places",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/account/places/{placeId}/end": {
+      "post": {
+        "description": "Needs the permission `account.manage`.",
+        "operationId": "Account.endPlace",
+        "parameters": [
+          {
+            "name": "placeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{1,1400}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/account/passkeys": {
+      "get": {
+        "description": "Needs the permission `account.manage`.",
+        "operationId": "Account.passkeys",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Account"
+        ]
+      },
+      "post": {
+        "description": "Needs the permission `account.manage`.",
+        "operationId": "Account.addPasskey",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/newPasskey"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/account/passkeys/options": {
+      "post": {
+        "description": "Needs the permission `account.manage`.",
+        "operationId": "Account.passkeyOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/account/passkeys/{passkeyId}/remove": {
+      "post": {
+        "description": "Needs the permission `account.manage`.",
+        "operationId": "Account.removePasskey",
+        "parameters": [
+          {
+            "name": "passkeyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{1,1400}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/invitations": {
+      "get": {
+        "description": "Needs the permission `people.invite`.",
+        "operationId": "People.open",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "People"
+        ]
+      },
+      "post": {
+        "description": "Needs the permission `people.invite`.",
+        "operationId": "People.invite",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/invitePersonBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/v1/invitations/{invitationId}/withdraw": {
+      "post": {
+        "description": "Needs the permission `people.invite`.",
+        "operationId": "People.withdraw",
+        "parameters": [
+          {
+            "name": "invitationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/v1/administrators": {
+      "get": {
+        "description": "Needs the permission `people.invite`.",
+        "operationId": "People.administrators",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/v1/administrators/{accountId}/new-device": {
+      "post": {
+        "description": "Needs the permission `people.invite`.",
+        "operationId": "People.newDevice",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/v1/streams": {
+      "get": {
+        "description": "Needs the permission `live.listen`.",
+        "operationId": "Live.stream",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Live news",
+            "content": {
+              "text/event-stream": {}
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Live"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "Health.live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/health"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "Health.ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/health"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/v1/medicines": {
+      "get": {
+        "description": "Needs the permission `medicines.search`.",
+        "operationId": "Catalogue.search",
+        "parameters": [
+          {
+            "name": "text",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "form",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/medicineForm"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/foundMedicines"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Catalogue"
+        ]
+      }
+    },
+    "/v1/medicines/{id}": {
+      "get": {
+        "description": "Needs the permission `medicines.search`.",
+        "operationId": "Catalogue.details",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/medicineDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Catalogue"
+        ]
+      }
+    },
+    "/v1/pharmacies": {
+      "get": {
+        "description": "Needs the permission `pharmacies.list`.",
+        "operationId": "Pharmacy.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/pharmacyList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Pharmacy"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/profile": {
+      "get": {
+        "description": "Needs the permission `pharmacy.serve`.",
+        "operationId": "Pharmacy.profile",
+        "parameters": [
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/pharmacyProfile"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Pharmacy"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/pause": {
+      "post": {
+        "description": "Needs the permission `pharmacy.pause`.",
+        "operationId": "Pharmacy.pause",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/pauseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Pharmacy"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/resume": {
+      "post": {
+        "description": "Needs the permission `pharmacy.pause`.",
+        "operationId": "Pharmacy.resume",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Pharmacy"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/staff": {
+      "get": {
+        "description": "Needs the permission `staff.manage`.",
+        "operationId": "Staff.list",
+        "parameters": [
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/staff/invitations": {
+      "post": {
+        "description": "Needs the permission `staff.manage`.",
+        "operationId": "Staff.invite",
+        "parameters": [
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/inviteStaffBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/staff/invitations/{invitationId}/withdraw": {
+      "post": {
+        "description": "Needs the permission `staff.manage`.",
+        "operationId": "Staff.withdraw",
+        "parameters": [
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "invitationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/staff/{accountId}/role": {
+      "post": {
+        "description": "Needs the permission `staff.manage`.",
+        "operationId": "Staff.changeRole",
+        "parameters": [
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/changeRoleBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/staff/{accountId}/remove": {
+      "post": {
+        "description": "Needs the permission `staff.manage`.",
+        "operationId": "Staff.remove",
+        "parameters": [
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/staff/{accountId}/new-device": {
+      "post": {
+        "description": "Needs the permission `staff.manage`.",
+        "operationId": "Staff.newDevice",
+        "parameters": [
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Not described yet (issue 105, step E)"
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/v1/requests": {
+      "post": {
+        "description": "Needs the permission `requests.manage`.",
+        "operationId": "PatientRequest.ask",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/askBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/created"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PatientRequest"
+        ]
+      },
+      "get": {
+        "description": "Needs the permission `requests.manage`.",
+        "operationId": "PatientRequest.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/patientRequestList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PatientRequest"
+        ]
+      }
+    },
+    "/v1/requests/{requestId}/close": {
+      "post": {
+        "description": "Needs the permission `requests.manage`.",
+        "operationId": "PatientRequest.close",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PatientRequest"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/broadcasts": {
+      "get": {
+        "description": "Needs the permission `pharmacy.serve`.",
+        "operationId": "PharmacyBoard.list",
+        "parameters": [
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/pharmacyRequestList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PharmacyBoard"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/broadcasts/{broadcastId}/responses": {
+      "post": {
+        "description": "Needs the permission `pharmacy.serve`.",
+        "operationId": "PharmacyBoard.answer",
+        "parameters": [
+          {
+            "name": "broadcastId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/answerBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PharmacyBoard"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/broadcasts/{broadcastId}/responses/change": {
+      "post": {
+        "description": "Needs the permission `pharmacy.serve`.",
+        "operationId": "PharmacyBoard.change",
+        "parameters": [
+          {
+            "name": "broadcastId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/changeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PharmacyBoard"
+        ]
+      }
+    },
+    "/v1/reservations": {
+      "post": {
+        "description": "Needs the permission `requests.manage`.",
+        "operationId": "PatientReservation.reserve",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/reserveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/created"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PatientReservation"
+        ]
+      },
+      "get": {
+        "description": "Needs the permission `requests.manage`.",
+        "operationId": "PatientReservation.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/patientReservationList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PatientReservation"
+        ]
+      }
+    },
+    "/v1/reservations/ended": {
+      "get": {
+        "description": "Needs the permission `requests.manage`.",
+        "operationId": "PatientReservation.listEnded",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/patientEndedReservationList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PatientReservation"
+        ]
+      }
+    },
+    "/v1/reservations/{reservationId}/cancel": {
+      "post": {
+        "description": "Needs the permission `requests.manage`.",
+        "operationId": "PatientReservation.cancel",
+        "parameters": [
+          {
+            "name": "reservationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PatientReservation"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/reservations": {
+      "get": {
+        "description": "Needs the permission `pharmacy.serve`.",
+        "operationId": "PharmacyReservation.list",
+        "parameters": [
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/pharmacyReservationList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PharmacyReservation"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/reservations/ended": {
+      "get": {
+        "description": "Needs the permission `pharmacy.serve`.",
+        "operationId": "PharmacyReservation.listEnded",
+        "parameters": [
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/pharmacyEndedReservationList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PharmacyReservation"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/reservations/{reservationId}/decline": {
+      "post": {
+        "description": "Needs the permission `pharmacy.serve`.",
+        "operationId": "PharmacyReservation.decline",
+        "parameters": [
+          {
+            "name": "reservationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/declineBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PharmacyReservation"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/reservations/{reservationId}/confirm": {
+      "post": {
+        "description": "Needs the permission `pharmacy.serve`.",
+        "operationId": "PharmacyReservation.confirm",
+        "parameters": [
+          {
+            "name": "reservationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PharmacyReservation"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/pickup-lookup": {
+      "post": {
+        "description": "Needs the permission `pharmacy.serve`.",
+        "operationId": "PharmacyReservation.lookUp",
+        "parameters": [
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/pickupBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/pickup"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PharmacyReservation"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/reservations/{reservationId}/collect": {
+      "post": {
+        "description": "Needs the permission `pharmacy.serve`.",
+        "operationId": "PharmacyReservation.collect",
+        "parameters": [
+          {
+            "name": "reservationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/pickupBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PharmacyReservation"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Dawa",
+    "description": "Made from the code with `pnpm openapi`. Do not edit it.",
+    "version": "1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-dawa_sid"
+      }
+    },
+    "schemas": {
+      "usedPasskey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000,
+            "pattern": "^[\\w-]*$"
+          },
+          "rawId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000,
+            "pattern": "^[\\w-]*$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "public-key"
+            ]
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "clientDataJSON": {
+                "type": "string",
+                "maxLength": 12000,
+                "pattern": "^[\\w-]*$"
+              },
+              "authenticatorData": {
+                "type": "string",
+                "maxLength": 12000,
+                "pattern": "^[\\w-]*$"
+              },
+              "signature": {
+                "type": "string",
+                "maxLength": 12000,
+                "pattern": "^[\\w-]*$"
+              },
+              "userHandle": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 12000,
+                    "pattern": "^[\\w-]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "clientDataJSON",
+              "authenticatorData",
+              "signature"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "rawId",
+          "type",
+          "response"
+        ]
+      },
+      "invitationBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "joinBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 40
+          },
+          "isAdult": {
+            "type": "boolean"
+          },
+          "accepted": {
+            "type": "object",
+            "properties": {
+              "privacy": {
+                "type": "string",
+                "enum": [
+                  "draft-1"
+                ]
+              },
+              "terms": {
+                "type": "string",
+                "enum": [
+                  "draft-1"
+                ]
+              }
+            },
+            "required": [
+              "privacy",
+              "terms"
+            ],
+            "additionalProperties": false
+          },
+          "passkey": {
+            "$ref": "#/components/schemas/newPasskey"
+          }
+        },
+        "required": [
+          "code",
+          "isAdult",
+          "accepted",
+          "passkey"
+        ],
+        "additionalProperties": false
+      },
+      "newPasskey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000,
+            "pattern": "^[\\w-]*$"
+          },
+          "rawId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000,
+            "pattern": "^[\\w-]*$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "public-key"
+            ]
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "clientDataJSON": {
+                "type": "string",
+                "maxLength": 12000,
+                "pattern": "^[\\w-]*$"
+              },
+              "attestationObject": {
+                "type": "string",
+                "maxLength": 12000,
+                "pattern": "^[\\w-]*$"
+              },
+              "transports": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 32
+                }
+              }
+            },
+            "required": [
+              "clientDataJSON",
+              "attestationObject"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "rawId",
+          "type",
+          "response"
+        ]
+      },
+      "invitePersonBody": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "patient"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "admin"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "staff"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "role": {
+                "$ref": "#/components/schemas/staffRole"
+              },
+              "pharmacyId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "kind",
+              "name",
+              "role",
+              "pharmacyId"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "staffRole": {
+        "type": "string",
+        "enum": [
+          "assistant",
+          "pharmacist",
+          "owner"
+        ]
+      },
+      "health": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "medicineForm": {
+        "type": "string",
+        "enum": [
+          "tablet",
+          "capsule",
+          "syrup",
+          "sachet",
+          "drops",
+          "inhaler",
+          "injection",
+          "cream",
+          "suppository",
+          "other"
+        ]
+      },
+      "foundMedicines": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "medicines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/foundMedicine"
+            }
+          },
+          "areSimilar": {
+            "type": "boolean"
+          },
+          "isControlled": {
+            "type": "boolean"
+          },
+          "mostPacks": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "mostLines": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "total",
+          "medicines",
+          "areSimilar",
+          "isControlled",
+          "mostPacks",
+          "mostLines"
+        ],
+        "additionalProperties": false
+      },
+      "foundMedicine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "string"
+          },
+          "form": {
+            "$ref": "#/components/schemas/medicineForm"
+          },
+          "officialForm": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "knownAs": {
+            "type": "string"
+          },
+          "ingredient": {
+            "type": "string"
+          },
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/medicineForm"
+            }
+          },
+          "lines": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "strength",
+          "form",
+          "officialForm",
+          "route",
+          "title",
+          "forms",
+          "lines"
+        ],
+        "additionalProperties": false
+      },
+      "medicineDetails": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ingredientNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "areNamesChecked": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "strength": {
+                  "type": "string"
+                },
+                "form": {
+                  "$ref": "#/components/schemas/medicineForm"
+                },
+                "officialForm": {
+                  "type": "string"
+                },
+                "route": {
+                  "type": "string"
+                },
+                "brands": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "strength",
+                "form",
+                "officialForm",
+                "route",
+                "brands"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "title",
+          "names",
+          "ingredientNames",
+          "areNamesChecked",
+          "lines"
+        ],
+        "additionalProperties": false
+      },
+      "pharmacyList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/pharmacyRef"
+        }
+      },
+      "pharmacyRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "number"
+        ],
+        "additionalProperties": false
+      },
+      "pharmacyProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "address": {
+            "type": "object",
+            "properties": {
+              "ckb": {
+                "type": "string"
+              },
+              "ar": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ckb",
+              "ar",
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "openings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "until": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "from",
+                "until"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "phone": {
+            "type": "string"
+          },
+          "pause": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "until": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "until"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "participation": {
+            "type": "string",
+            "enum": [
+              "active",
+              "waiting",
+              "refused",
+              "licence-ended",
+              "suspended",
+              "left"
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "licence-ended",
+                  "licence-problem",
+                  "owner-request",
+                  "safety",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "licenceEndsOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ringAgainMinutes": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "address",
+          "openings",
+          "phone",
+          "pause",
+          "participation",
+          "reason",
+          "licenceEndsOn",
+          "ringAgainMinutes"
+        ],
+        "additionalProperties": false
+      },
+      "pauseBody": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [
+                  15,
+                  30,
+                  60
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "minutes"
+        ],
+        "additionalProperties": false
+      },
+      "done": {
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "done"
+        ],
+        "additionalProperties": false
+      },
+      "inviteStaffBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "role": {
+            "$ref": "#/components/schemas/staffRole"
+          }
+        },
+        "required": [
+          "name",
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "changeRoleBody": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "assistant",
+              "pharmacist"
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "askBody": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "medicineId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "packs": {
+                  "$ref": "#/components/schemas/packs"
+                }
+              },
+              "required": [
+                "medicineId",
+                "packs"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "lines"
+        ],
+        "additionalProperties": false
+      },
+      "packs": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50
+      },
+      "created": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "patientRequestList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/patientRequest"
+        }
+      },
+      "patientRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/requestLine"
+            }
+          },
+          "askedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "progress": {
+            "type": "object",
+            "properties": {
+              "asked": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "answered": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "asked",
+              "answered"
+            ],
+            "additionalProperties": false
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pharmacy": {
+                  "$ref": "#/components/schemas/pharmacyDetails"
+                },
+                "lines": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "answeredAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "answeredAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "pharmacy",
+                "lines"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "earlierOffers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pharmacy": {
+                  "$ref": "#/components/schemas/pharmacyRef"
+                },
+                "lineId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "answeredAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "withdrawnAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "pharmacy",
+                "lineId",
+                "answeredAt",
+                "withdrawnAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "answersUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "ended": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "lines",
+          "askedAt",
+          "progress",
+          "offers",
+          "earlierOffers",
+          "answersUntil",
+          "expiresAt",
+          "closed",
+          "ended"
+        ],
+        "additionalProperties": false
+      },
+      "requestLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "medicine": {
+            "$ref": "#/components/schemas/medicine"
+          },
+          "packs": {
+            "$ref": "#/components/schemas/packs"
+          }
+        },
+        "required": [
+          "id",
+          "medicine",
+          "packs"
+        ],
+        "additionalProperties": false
+      },
+      "medicine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "string"
+          },
+          "form": {
+            "$ref": "#/components/schemas/medicineForm"
+          },
+          "officialForm": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "strength",
+          "form",
+          "officialForm",
+          "route"
+        ],
+        "additionalProperties": false
+      },
+      "pharmacyDetails": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "address": {
+            "type": "object",
+            "properties": {
+              "ckb": {
+                "type": "string"
+              },
+              "ar": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ckb",
+              "ar",
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "openings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "until": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "from",
+                "until"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "address",
+          "openings",
+          "phone"
+        ],
+        "additionalProperties": false
+      },
+      "pharmacyRequestList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/pharmacyRequest"
+        }
+      },
+      "pharmacyRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "medicine": {
+                  "$ref": "#/components/schemas/medicine"
+                },
+                "packs": {
+                  "$ref": "#/components/schemas/packs"
+                },
+                "answer": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/answer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "medicine",
+                "packs",
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "askedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answerUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "lines",
+          "askedAt",
+          "answerUntil",
+          "closed"
+        ],
+        "additionalProperties": false
+      },
+      "answer": {
+        "type": "string",
+        "enum": [
+          "available",
+          "unavailable"
+        ]
+      },
+      "answerBody": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/changeBody"
+            }
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "additionalProperties": false
+      },
+      "changeBody": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/answer"
+          }
+        },
+        "required": [
+          "lineId",
+          "answer"
+        ],
+        "additionalProperties": false
+      },
+      "reserveBody": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pharmacyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineIds": {
+            "$ref": "#/components/schemas/lineIds"
+          }
+        },
+        "required": [
+          "requestId",
+          "pharmacyId",
+          "lineIds"
+        ],
+        "additionalProperties": false
+      },
+      "lineIds": {
+        "minItems": 1,
+        "maxItems": 10,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "patientReservationList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/patientReservation"
+        }
+      },
+      "patientReservation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineIds": {
+            "$ref": "#/components/schemas/lineIds"
+          },
+          "pharmacy": {
+            "$ref": "#/components/schemas/pharmacyDetails"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed",
+              "collected"
+            ]
+          },
+          "pickupCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setAsideAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "collectedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "requestId",
+          "lineIds",
+          "pharmacy",
+          "state",
+          "pickupCode",
+          "reservedAt",
+          "setAsideAt",
+          "collectedAt"
+        ],
+        "additionalProperties": false
+      },
+      "patientEndedReservationList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/patientEndedReservation"
+        }
+      },
+      "patientEndedReservation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineIds": {
+            "$ref": "#/components/schemas/lineIds"
+          },
+          "pharmacy": {
+            "$ref": "#/components/schemas/pharmacyRef"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "declined",
+              "cancelled",
+              "stopped"
+            ]
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setAsideAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "requestId",
+          "lineIds",
+          "pharmacy",
+          "state",
+          "reservedAt",
+          "setAsideAt",
+          "endedAt"
+        ],
+        "additionalProperties": false
+      },
+      "pharmacyReservationList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/pharmacyReservation"
+        }
+      },
+      "pharmacyReservation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "medicines": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "medicine": {
+                  "$ref": "#/components/schemas/medicine"
+                },
+                "packs": {
+                  "$ref": "#/components/schemas/packs"
+                }
+              },
+              "required": [
+                "medicine",
+                "packs"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed"
+            ]
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "medicines",
+          "state",
+          "reservedAt"
+        ],
+        "additionalProperties": false
+      },
+      "pharmacyEndedReservationList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/pharmacyEndedReservation"
+        }
+      },
+      "pharmacyEndedReservation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "medicines": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "medicine": {
+                  "$ref": "#/components/schemas/medicine"
+                },
+                "packs": {
+                  "$ref": "#/components/schemas/packs"
+                }
+              },
+              "required": [
+                "medicine",
+                "packs"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "declined",
+              "cancelled",
+              "stopped",
+              "collected"
+            ]
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "medicines",
+          "state",
+          "endedAt"
+        ],
+        "additionalProperties": false
+      },
+      "declineBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "out-of-stock",
+              "cannot-hold",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "pickupBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "pickup": {
+        "type": "object",
+        "properties": {
+          "reservationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "medicines": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "medicine": {
+                  "$ref": "#/components/schemas/medicine"
+                },
+                "packs": {
+                  "$ref": "#/components/schemas/packs"
+                }
+              },
+              "required": [
+                "medicine",
+                "packs"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "reservationId",
+          "medicines"
+        ],
+        "additionalProperties": false
+      },
+      "problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "instance"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

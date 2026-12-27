@@ -44,34 +44,41 @@ function uncheckedInputOf(type: object, key: string): string[] {
   )
 }
 
+interface Handler {
+  readonly type: object & { readonly prototype: Record<string, object> }
+  readonly key: string
+  readonly handler: object
+}
+
 /** Read from the running application, so no route can be forgotten. */
-export function routesOf({ app }: TestServer): Route[] {
+export function handlersOf({ app }: TestServer): Handler[] {
   return [...app.get(ModulesContainer).values()]
     .flatMap((module) => [...module.controllers.values()])
     .flatMap(({ metatype }) => {
-      const type = metatype as { prototype: Record<string, object> }
+      const type = metatype as Handler['type']
       return Object.getOwnPropertyNames(type.prototype).flatMap((key) => {
-        // A class carries the address of its controller, but it is not a route.
-        if (key === 'constructor') return []
         const handler = type.prototype[key]
-        const sub = handler && read(PATH_METADATA, handler)
-        if (!handler || typeof sub !== 'string') return []
-        const path = `/${String(read(PATH_METADATA, type))}/${sub}`.replaceAll(/\/+/gu, '/')
-        const method = RequestMethod[Number(read(METHOD_METADATA, handler))] ?? ''
-        const clean = path.length > 1 ? path.replace(/\/$/u, '') : path
-        return [
-          {
-            name: `${method} ${clean}`,
-            method,
-            path: clean,
-            capability: (read(CAPABILITY, handler) ?? read(CAPABILITY, type)) as
-              | Capability
-              | undefined,
-            isOnce: read(ONCE, handler) === true,
-            isChecked: read(ANSWER, handler) !== undefined,
-            uncheckedInput: uncheckedInputOf(type, key),
-          },
-        ]
+        // A class carries the address of its controller, but it is not a route.
+        const isRoute = key !== 'constructor' && handler && read(PATH_METADATA, handler)
+        return typeof isRoute === 'string' ? [{ type, key, handler: handler as object }] : []
       })
     })
 }
+
+export function toRoute({ type, key, handler }: Handler): Route {
+  const sub = String(read(PATH_METADATA, handler))
+  const path = `/${String(read(PATH_METADATA, type))}/${sub}`.replaceAll(/\/+/gu, '/')
+  const method = RequestMethod[Number(read(METHOD_METADATA, handler))] ?? ''
+  const clean = path.length > 1 ? path.replace(/\/$/u, '') : path
+  return {
+    name: `${method} ${clean}`,
+    method,
+    path: clean,
+    capability: (read(CAPABILITY, handler) ?? read(CAPABILITY, type)) as Capability | undefined,
+    isOnce: read(ONCE, handler) === true,
+    isChecked: read(ANSWER, handler) !== undefined,
+    uncheckedInput: uncheckedInputOf(type, key),
+  }
+}
+
+export const routesOf = (server: TestServer): Route[] => handlersOf(server).map(toRoute)
