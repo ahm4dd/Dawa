@@ -4,6 +4,7 @@ import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js'
 import {
   ApiHeader,
   ApiOperation,
+  ApiParam,
   ApiResponse,
   ApiSecurity,
   DocumentBuilder,
@@ -18,7 +19,7 @@ import type { TestServer } from './server.js'
 import type { ZodType } from '@dawa/contracts'
 import type { OpenAPIObject } from '@nestjs/swagger'
 
-const { z, KEY_HEADER, problem } = contracts
+const { z, KEY_HEADER, health, problem } = contracts
 const SIGN_IN = 'session'
 
 type Schema = Record<string, unknown>
@@ -49,7 +50,7 @@ export function describeApi(server: TestServer): OpenAPIObject {
   const searches = new Set<unknown>()
   for (const found of handlersOf(server)) {
     const { type, key, handler } = found
-    const { capability, isOnce } = toRoute(found)
+    const { capability, isOnce, path } = toRoute(found)
     const say = (...decorators: (MethodDecorator & Partial<ClassDecorator>)[]): void => {
       for (const decorate of decorators) {
         decorate(type.prototype, key, Object.getOwnPropertyDescriptor(type.prototype, key) ?? {})
@@ -77,6 +78,12 @@ export function describeApi(server: TestServer): OpenAPIObject {
         },
       }),
     )
+    if (path === '/health/ready') {
+      say(ApiResponse({ status: 503, description: 'Not ready', standardSchema: health }))
+    }
+    for (const name of readOnlyByGuards(type, key, path)) {
+      say(ApiParam({ name, schema: { type: 'string', format: 'uuid' } }))
+    }
     if (capability) say(ApiSecurity(SIGN_IN))
     if (isOnce) {
       say(
@@ -131,6 +138,22 @@ export function describeApi(server: TestServer): OpenAPIObject {
     },
   }
   return document
+}
+
+/** The IDs in an address that the route itself does not ask for, for example the own pharmacy. */
+function readOnlyByGuards(type: object, key: string, path: string): string[] {
+  const all = (Reflect.getMetadata(ROUTE_ARGS_METADATA, type, key) ?? {}) as Record<
+    string,
+    { data?: unknown }
+  >
+  const asked = new Set(
+    Object.entries(all)
+      .filter(([name]) => name.startsWith(`${RouteParamtypes.PARAM}:`))
+      .map(([, { data }]) => data),
+  )
+  return [...path.matchAll(/:(\w+)/gu)]
+    .map(([, name = '']) => name)
+    .filter((name) => !asked.has(name))
 }
 
 /** Hands the shapes of the input to the package in the way it understands. */

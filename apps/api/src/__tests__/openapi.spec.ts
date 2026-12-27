@@ -7,6 +7,12 @@ import { startServer } from './server.js'
 import type { TestServer } from './server.js'
 import type { OpenAPIObject } from '@nestjs/swagger'
 
+interface Parameter {
+  readonly name: string
+  readonly in: string
+  readonly required?: boolean
+}
+
 let server: TestServer
 let description: OpenAPIObject
 beforeAll(async () => {
@@ -37,6 +43,24 @@ describe('API description', () => {
       { name: 'text', in: 'query' },
       { name: 'form', in: 'query', required: false },
     ])
+  })
+
+  it('declares every ID that is in an address', () => {
+    const wrong = Object.entries(description.paths).flatMap(([path, methods]) => {
+      const inAddress = [...path.matchAll(/\{(\w+)\}/gu)].map(([, name]) => name).toSorted()
+      return Object.entries(methods as Record<string, { parameters?: Parameter[] }>)
+        .filter(([, { parameters = [] }]) => {
+          const declared = parameters.filter((each) => each.in === 'path' && each.required)
+          return (
+            declared
+              .map(({ name }) => name)
+              .toSorted()
+              .join(' ') !== inAddress.join(' ')
+          )
+        })
+        .map(([method]) => `${method} ${path}`)
+    })
+    expect(wrong).toEqual([])
   })
 
   it('holds every route, and nothing of the demo', () => {

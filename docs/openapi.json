@@ -801,6 +801,16 @@
               }
             }
           },
+          "503": {
+            "description": "Not ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/health"
+                }
+              }
+            }
+          },
           "default": {
             "description": "A problem (RFC 9457)",
             "content": {
@@ -1015,6 +1025,15 @@
         "operationId": "Pharmacy.pause",
         "parameters": [
           {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "idempotency-key",
             "in": "header",
             "description": "New for each wish. A repeat with the same key does nothing twice.",
@@ -1073,6 +1092,15 @@
         "description": "Needs the permission `pharmacy.pause`.",
         "operationId": "Pharmacy.resume",
         "parameters": [
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "idempotency-key",
             "in": "header",
@@ -1635,6 +1663,15 @@
             }
           },
           {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "idempotency-key",
             "in": "header",
             "description": "New for each wish. A repeat with the same key does nothing twice.",
@@ -1695,6 +1732,15 @@
         "parameters": [
           {
             "name": "broadcastId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pharmacyId",
             "required": true,
             "in": "path",
             "schema": {
@@ -2058,6 +2104,15 @@
             }
           },
           {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "idempotency-key",
             "in": "header",
             "description": "New for each wish. A repeat with the same key does nothing twice.",
@@ -2118,6 +2173,15 @@
         "parameters": [
           {
             "name": "reservationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pharmacyId",
             "required": true,
             "in": "path",
             "schema": {
@@ -2234,6 +2298,15 @@
         "parameters": [
           {
             "name": "reservationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pharmacyId",
             "required": true,
             "in": "path",
             "schema": {
