@@ -1,11 +1,43 @@
 import { z } from './zod.ts'
 
+/** What the server can refuse. docs/guides/errors.md says when, and what the person reads. */
+export const problemCode = z.enum([
+  'request-invalid',
+  'too-many-packs',
+  'too-many-medicines',
+  'medicine-twice',
+  'wrong-hours',
+  'signed-out',
+  'passkey-refused',
+  'forbidden',
+  'confirm-first',
+  'adults-only',
+  'wrong-address',
+  'not-found',
+  'code-unknown',
+  'invitation-invalid',
+  'already-answered',
+  'already-reserved',
+  'last-passkey',
+  'no-pharmacy-available',
+  'not-offered',
+  'owner-exists',
+  'owner-needed',
+  'pharmacy-closed',
+  'pharmacy-not-active',
+  'wrong-state',
+  'key-used',
+  'too-many-tries',
+  'unexpected',
+])
+export type ProblemCode = z.infer<typeof problemCode>
+
 /** RFC 9457. `code` is stable; the web app translates it. `detail` is for developers. */
 export const problem = z.object({
   type: z.string(),
   title: z.string(),
   status: z.int(),
-  code: z.string(),
+  code: problemCode,
   detail: z.string().optional(),
   instance: z.string(),
 })

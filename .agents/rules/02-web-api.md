@@ -39,7 +39,7 @@ NestJS + Fastify executes middleware, hooks, guards, interceptors, and pipes in 
 - `apps/api/src/create-app.ts` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` (`apps/api/src/app/http/headers.ts`), and `Content-Security-Policy`.
 - **Target production hardening (WS-1 / Issue 60):** eliminate `style-src 'self' 'unsafe-inline'` (currently needed for Mantine dynamic styles & scroll lock), restrict `frame-ancestors 'none'` outside `settings.demo`, add `Cross-Origin-Opener-Policy: same-origin` and `Permissions-Policy`, and raise `bodyLimit` from `16 KiB` to `>= 64 KiB` so valid `newPasskey` attestations (`<= 24 KiB` in `packages/contracts/src/identity.ts`) are never truncated.
 
-## RFC 9457 Problem Details (`apps/api/src/app/errors/problem.filter.ts`)
+## RFC 9457 Problem Details (`apps/api/src/app/errors/problem.ts`)
 
 Every `4xx`/`5xx` HTTP error MUST return `Content-Type: application/problem+json` and `Cache-Control: no-store`:
 
@@ -54,11 +54,11 @@ Every `4xx`/`5xx` HTTP error MUST return `Content-Type: application/problem+json
 }
 ```
 
-- `code` and HTTP `status` MUST come from `ERRORS` in `apps/api/src/shared-kernel/domain-error.ts`. New user-facing codes MUST also add messages in `packages/i18n/src/messages.ts` (`ckb`, `ar`, `en`) and mappings in `apps/web/src/components/error-notice.tsx` (only internal/fallback codes such as `request-invalid`, `medicine-twice`, `wrong-hours`, `key-used`, and `confirm-first` intentionally omit dedicated error notices).
+- `code` and HTTP `status` MUST come from `ERRORS` in `apps/api/src/shared-kernel/domain-error.ts`. Every code also has a text in `packages/i18n/src/messages.ts` (`ckb`, `ar`, `en`) and a line in `apps/web/src/lib/error-texts.ts`; without it the web app does not compile. Read `docs/guides/errors.md` before you add, change or handle a code: it lists all of them, and tests compare it with the code.
 - `detail` is developer diagnostics only and MUST NOT contain personal names, pickup/invitation codes, phone numbers, medicine names, coordinates, or raw SQL. Unknown/unexpected errors and `RangeError`/`TypeError` return `500 unexpected` without leaking internal causes.
 - Invalid, expired, and already-used invitation/pickup/OTP codes MUST return one indistinguishable error response (`code-unknown` / `invitation-invalid`) so callers learn nothing.
 - Validation failures SHOULD return RFC 6901 `errors: [{ pointer, detail }]` without echoing rejected field values.
-- `ProblemFilter` `RULES` MUST map every PostgreSQL invariant/constraint prefix (`INV-*`, `FR-*`, `NFR-PERF-06`) so concurrency rejections map to 4xx instead of `500`.
+- `RULES` in `apps/api/src/app/errors/problem.ts` MUST map every PostgreSQL invariant/constraint prefix (`INV-*`, `FR-*`, `NFR-PERF-06`) so concurrency rejections map to 4xx instead of `500`.
 
 ## Idempotency (`@Once()`, `apps/api/src/app/commands/repeats.ts`)
 

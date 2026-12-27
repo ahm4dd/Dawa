@@ -6,7 +6,7 @@ Normative specifications: `docs/SRS.md` (§5, §6, §7, §8, Appendix B) and `do
 
 ## Error-Code Contract (`apps/api/src/shared-kernel/domain-error.ts`)
 
-Business-rule failures throw `DomainError(code, safeDetail)`. Programmer assertions and DB corruption guards throw `RangeError`/`TypeError` → `500 unexpected`. New codes MUST be added simultaneously to `ERRORS` in `apps/api/src/shared-kernel/domain-error.ts`, all 3 languages in `packages/i18n/src/messages.ts`, and `apps/web/src/components/error-notice.tsx`.
+Business-rule failures throw `DomainError(code, safeDetail)`. Programmer assertions and DB corruption guards throw `RangeError`/`TypeError` → `500 unexpected`. New codes MUST be added simultaneously to `ERRORS` in `apps/api/src/shared-kernel/domain-error.ts`, all 3 languages in `packages/i18n/src/messages.ts`, and `apps/web/src/lib/error-texts.ts`.
 
 | Code | HTTP | Condition / Use Case |
 |---|---:|---|
@@ -36,7 +36,7 @@ Business-rule failures throw `DomainError(code, safeDetail)`. Programmer asserti
 | `wrong-state` | 409 | Invalid state transition (`INV-08`), expired broadcast (`INV-07`), or concurrent change |
 | `key-used` | 422 | `idempotency-key` reused with different route or body fingerprint (`@Once()`) |
 | `too-many-tries` | 429 | Rate-limit / `LimitsGuard` exceeded (`NFR-SEC-06`, `P-27`) |
-| `unexpected` | 500 | Unhandled error, `RangeError`, `TypeError` (via `apps/api/src/app/errors/problem.filter.ts`) |
+| `unexpected` | 500 | Unhandled error, `RangeError`, `TypeError` (via `apps/api/src/app/errors/problem.ts`) |
 
 ## Core State Machines (`SRS §7.3`)
 

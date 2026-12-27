@@ -1,4 +1,4 @@
-/** Every business error the server can return, with its HTTP status. The web app translates the code. */
+/** Every business error the server can return, with its HTTP status. See docs/guides/errors.md. */
 export const ERRORS = {
   'request-invalid': 400,
   'too-many-packs': 400,

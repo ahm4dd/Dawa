@@ -37,6 +37,15 @@ describe('API description', () => {
     await expect(text).toMatchFileSnapshot('../../../../docs/openapi.json')
   })
 
+  it('names only shapes that it also holds', () => {
+    const named = JSON.stringify(description).matchAll(/"\$ref":"([^"]+)"/gu)
+    const held = Object.keys(description.components?.schemas ?? {})
+    const missing = [...new Set([...named].map(([, name = '']) => name))].filter(
+      (name) => !held.some((each) => name === `#/components/schemas/${each}`),
+    )
+    expect(missing).toEqual([])
+  })
+
   it('names what a search can say', () => {
     const search = description.paths['/v1/medicines']?.get?.parameters ?? []
     expect(search).toMatchObject([

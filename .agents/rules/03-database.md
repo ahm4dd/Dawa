@@ -70,7 +70,7 @@ if (saved.length === 0) throw new DomainError('wrong-state', 'Changed concurrent
 ## Audit Triggers & DB Constraint Mapping (`INV-14`, `ADR-0016`)
 
 - Core stateful tables fire `audit.record` triggers requiring `dawa.actor_type` (`SET LOCAL` in `apps/api/src/app/audit/audit-log.ts`). Missing actor context throws an error and aborts the transaction.
-- `apps/api/src/app/errors/problem.filter.ts` MUST map every PostgreSQL constraint/trigger error prefix (`INV-01`, `INV-04`, `INV-05`, `INV-07`, `INV-08`, `INV-09`, `INV-15`, `INV-16`, `INV-17`, `INV-18`, `INV-21`, `INV-25`, `INV-27`, `INV-28`, `FR-ACC-025`, `FR-PHA-036`, `FR-RSP-025`, `NFR-PERF-06`) to its `DomainError` code.
+- `RULES` in `apps/api/src/app/errors/problem.ts` MUST map every PostgreSQL constraint/trigger error prefix (`INV-01`, `INV-04`, `INV-05`, `INV-07`, `INV-08`, `INV-09`, `INV-15`, `INV-16`, `INV-17`, `INV-18`, `INV-21`, `INV-25`, `INV-27`, `INV-28`, `FR-ACC-025`, `FR-PHA-036`, `FR-RSP-025`, `NFR-PERF-06`) to its `DomainError` code.
 
 ## Migrations (`FF-05`, `ADR-0008`, `ADR-0023`)
 

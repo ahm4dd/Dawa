@@ -128,7 +128,10 @@ export function describeApi(server: TestServer): OpenAPIObject {
       },
     },
   )
-  const { schema, components } = toSchema(problem, 'output')
+  // The package does this for the shapes of the routes. This one we add ourselves.
+  const { schema, components } = JSON.parse(
+    JSON.stringify(toSchema(problem, 'output')).replaceAll('#/$defs/', '#/components/schemas/'),
+  ) as ReturnType<typeof toSchema>
   document.components = {
     ...document.components,
     schemas: {

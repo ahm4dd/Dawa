@@ -1,0 +1,63 @@
+import { HttpException } from '@nestjs/common'
+
+import { DomainError, ERRORS } from '@/shared-kernel/domain-error.js'
+
+import type { Problem } from '@dawa/contracts'
+import type { FastifyReply } from 'fastify'
+
+type Known = Pick<Problem, 'status' | 'code' | 'detail'>
+
+/** Every error as an RFC 9457 problem (SAD §11.1). All codes are in docs/guides/errors.md. */
+export function toProblem(error: unknown, correlationId: string): Problem {
+  const known = describe(error)
+  return {
+    type: `https://dawa.example/problems/${known.code}`,
+    title: known.code,
+    ...known,
+    instance: `urn:uuid:${correlationId}`,
+  }
+}
+
+export function sendProblem(reply: FastifyReply, problem: Problem): void {
+  void reply.status(problem.status).type('application/problem+json').send(problem)
+}
+
+function describe(error: unknown): Known {
+  if (error instanceof DomainError) {
+    return { status: ERRORS[error.code], code: error.code, detail: error.message }
+  }
+  // Something else happened between the check and the write, and the database refused.
+  const rule = error instanceof Error ? ruleBroken(error) : undefined
+  if (rule) return { status: ERRORS[rule], code: rule }
+  const status = error instanceof HttpException ? error.getStatus() : statusOf(error)
+  if (status === 401) return { status, code: 'signed-out' }
+  if (status === 403) return { status, code: 'forbidden' }
+  if (status === 404) return { status, code: 'not-found' }
+  if (status >= 400 && status < 500) return { status, code: 'request-invalid' }
+  return { status: 500, code: 'unexpected' }
+}
+
+/** What a refusal of the database means for whoever asked. */
+export const RULES = {
+  'INV-01': 'no-pharmacy-available',
+  'INV-09': 'not-offered',
+  'INV-16': 'owner-needed',
+  'INV-21': 'pharmacy-not-active',
+  'INV-28': 'not-offered',
+  'FR-ACC-025': 'invitation-invalid',
+  'FR-PHA-036': 'forbidden',
+  'FR-RSP-025': 'pharmacy-closed',
+} as const
+
+/** An error at the end of a transaction comes without the wrapper of a query. */
+function ruleBroken(error: Error): (typeof RULES)[keyof typeof RULES] | undefined {
+  const { message } = error.cause instanceof Error ? error.cause : error
+  const [name = ''] = message.split(':')
+  return name in RULES ? RULES[name as keyof typeof RULES] : undefined
+}
+
+/** Fastify puts the status on its own errors, for example for malformed JSON. */
+function statusOf(error: unknown): number {
+  const status = error instanceof Error && 'statusCode' in error ? error.statusCode : undefined
+  return typeof status === 'number' ? status : 500
+}

@@ -3906,7 +3906,7 @@
             "maximum": 9007199254740991
           },
           "code": {
-            "type": "string"
+            "$ref": "#/components/schemas/problemCode"
           },
           "detail": {
             "type": "string"
@@ -3923,6 +3923,38 @@
           "instance"
         ],
         "additionalProperties": false
+      },
+      "problemCode": {
+        "type": "string",
+        "enum": [
+          "request-invalid",
+          "too-many-packs",
+          "too-many-medicines",
+          "medicine-twice",
+          "wrong-hours",
+          "signed-out",
+          "passkey-refused",
+          "forbidden",
+          "confirm-first",
+          "adults-only",
+          "wrong-address",
+          "not-found",
+          "code-unknown",
+          "invitation-invalid",
+          "already-answered",
+          "already-reserved",
+          "last-passkey",
+          "no-pharmacy-available",
+          "not-offered",
+          "owner-exists",
+          "owner-needed",
+          "pharmacy-closed",
+          "pharmacy-not-active",
+          "wrong-state",
+          "key-used",
+          "too-many-tries",
+          "unexpected"
+        ]
       }
     }
   }

@@ -1,0 +1,95 @@
+# All error codes
+
+Open this before you add, change or handle an error. The two tables are checked: a code, a status, a place or a text that differs from the code fails a test.
+
+## What the server sends
+
+Every refusal is a problem (RFC 9457, ADR-0014) with the type `application/problem+json`:
+
+| Field | Content |
+|---|---|
+| `code` | One of the codes below. It never changes its meaning |
+| `status` | The HTTP status |
+| `type`, `title` | The code again: as an address, and as it is |
+| `detail` | English, for developers. Never shown, and never with a name, a code, a phone number or a medicine |
+| `instance` | A number for this one answer. If the request came as far as our own code, the log and the audit record have the same number |
+
+The server does not know the language of the person. It sends the code, and the web app has the texts (`apps/web/src/lib/error-texts.ts` and `packages/i18n/src/messages.ts`).
+
+Three answers are not problems: `/health/ready` says 503 in its own shape, and Fastify answers by itself, with a fixed text, a request that is not valid HTTP (400, 408, 431) or that arrives while the server closes (503).
+
+## Codes of the server
+
+"Comes from" names the folders that throw the code, and the rules of the database that turn into it (`apps/api/src/app/errors/problem.ts`).
+
+| Code | Status | When | Comes from | What the person reads |
+|---|---|---|---|---|
+| `request-invalid` | 400 | The input does not have the agreed shape, an answer to a request leaves out a medicine, or a parameter is out of its bounds. Also with 413 (too large), 414 (a part of the address is too long) and 415 (not JSON) | `app` `administration` `discovery` | This was not accepted. Check what you entered and try again. |
+| `too-many-packs` | 400 | More packs of one medicine than `P-23` allows | `discovery` | You cannot ask for that many packs. Choose fewer. |
+| `too-many-medicines` | 400 | More medicines in one request than `P-05` allows | `discovery` | You cannot ask for that many medicines at once. Remove one. |
+| `medicine-twice` | 400 | The same medicine stands in a request twice | `discovery` | The same medicine is in your list twice. Remove one. |
+| `wrong-hours` | 400 | Opening hours overlap, are too many for one day, or are for a day that is too far away. Only the command `pnpm pharmacy` changes hours today | `pharmacy` | These opening hours cannot be saved. Check the times and the dates. |
+| `signed-out` | 401 | Nobody is signed in, or the session has ended | `app` `identity` | You are signed out. Please sign in again. |
+| `passkey-refused` | 401 | The passkey is unknown, was used wrongly, or its question is too old. At sign-in always the same answer | `identity` | This key does not work here. If you have an invitation, use it first. |
+| `forbidden` | 403 | This person has no right to it, or the request comes from another website | `app` `identity` `pharmacy` `shared-kernel` `FR-PHA-036` | You are not allowed to do this. |
+| `confirm-first` | 403 | The step needs a passkey from the last minutes | `app` | Nothing was confirmed. Please try again. |
+| `adults-only` | 403 | A patient who joins has not said that they are 18 or over | `identity` | Only people of 18 or older can take part. |
+| `wrong-address` | 403 | The account belongs to the address of another group, for example staff at the address of patients (ADR-0009) | `identity` | This account belongs to another address of Dawa. Open the link of your invitation. |
+| `not-found` | 404 | The address does not exist, or the thing does not exist for this person. A request of somebody else looks the same as none | `app` `administration` `catalogue` `discovery` `identity` `pharmacy` `reservation` | This has already changed. The page now shows the newest state. |
+| `code-unknown` | 404 | No reservation that is set aside here has this pickup code. A wrong code and a wrong state look the same | `reservation` | This code is not right for this pharmacy. Check it with the patient. |
+| `invitation-invalid` | 404 | The invitation is mistyped, used, withdrawn or too old. Always the same answer | `identity` `FR-ACC-025` | This code does not work. It may be mistyped, used or too old. Ask for a new one. |
+| `already-answered` | 409 | A colleague of this pharmacy was faster | `discovery` | This has already changed. The page now shows the newest state. |
+| `already-reserved` | 409 | The medicine has an active reservation (INV-04) | `discovery` `reservation` | This has already changed. The page now shows the newest state. |
+| `last-passkey` | 409 | It is the only passkey of the account | `identity` | This is your only key. Add another one first. |
+| `no-pharmacy-available` | 409 | No pharmacy that is open and takes part can be asked | `discovery` `INV-01` | No pharmacy takes new requests at the moment. Please try again later. |
+| `not-offered` | 409 | The pharmacy does not offer this medicine, or no longer | `discovery` `INV-09` `INV-28` | This has already changed. The page now shows the newest state. |
+| `owner-exists` | 409 | A second owner would join | `pharmacy` | This pharmacy already has an owner. |
+| `owner-needed` | 409 | Staff would join before the owner, or the owner would leave staff behind | `pharmacy` `INV-16` | A pharmacy with staff needs its owner. The owner joins first and leaves last. |
+| `pharmacy-closed` | 409 | The pharmacy is closed at this moment | `discovery` `FR-RSP-025` | This pharmacy has just closed. Choose another one, or ask again when it is open. |
+| `pharmacy-not-active` | 409 | The pharmacy is suspended, or its licence has ended | `discovery` `reservation` `INV-21` | Your pharmacy is not taking part at the moment. |
+| `wrong-state` | 409 | The request, reservation, answer or pharmacy is not in a state that allows this step. Mostly somebody or the time was faster | `discovery` `pharmacy` `reservation` | This has already changed. The page now shows the newest state. |
+| `key-used` | 422 | The `Idempotency-Key` was already used for something else. The web app never does this | `app` | This was not sent. Open the page again and repeat it. |
+| `too-many-tries` | 429 | Too many requests from one address. `Retry-After` says when to come back | `app` | Too many attempts. Please wait a few minutes. |
+| `unexpected` | 500 | Our mistake. The cause is only in the log, under the number in `instance` | `app` | Something went wrong. Please try again. |
+
+Two texts can be different in one place. `confirm-first` is normally not seen at all, because the app asks for the passkey and tries again. `wrong-state` says something better where a pharmacy changes its answer: "This answer cannot be changed now."
+
+## Codes of the web app
+
+They never come from the server.
+
+| Code | When | What the person reads |
+|---|---|---|
+| `offline` | The server did not answer | No connection. Check the network and try again. |
+| `passkey-stopped` | The person closed the question for the passkey, or it took too long | Nothing was confirmed. Please try again. |
+| `passkey-exists` | The device already has a passkey for this account | This device already has a key for this account. |
+| `passkey-unsupported` | The browser has no passkeys, or refuses to make one | This browser cannot make a key. Set a screen lock and use an up-to-date Chrome or Safari. |
+
+A code that the app does not know, for example from a newer server, shows the text of `unexpected`.
+
+## Which code to choose
+
+1. **Is there one already?** Take it if the person would do the same next. A code is for what the person can do, not for each `if`.
+2. **Would the difference tell something?** Then use the same code for all reasons. A wrong and a used code, or a missing request and one of somebody else, must look the same (rule 04).
+3. **Whose fault is it?** What the input alone shows is 400. What depends on the state at this moment is 409. What we did wrong is not a `DomainError`: throw a `RangeError` or a `TypeError`, and it becomes `unexpected`.
+
+## Where to throw it
+
+| Layer | Throws |
+|---|---|
+| `domain/` | `DomainError` when a rule of the aggregate or a policy is broken |
+| `application/` | `DomainError` when something is not there, or when somebody was faster: a save that changed no row |
+| `infrastructure/` | Nothing of its own. It returns `undefined` or `false`, and the handler decides what that means. The one exception is the sign-in package, whose refusals become `passkey-refused` |
+| `interface/`, `app/` | `DomainError` for input, sign-in, permission, limits and repeats |
+| The database | `RAISE EXCEPTION 'INV-NN: …'`. If a person can cause it, its rule stands in the table in `apps/api/src/app/errors/problem.ts` |
+
+## Add a code
+
+1. `packages/contracts/src/problem.ts`: the code.
+2. `apps/api/src/shared-kernel/domain-error.ts`: its status.
+3. `packages/i18n/src/messages.ts`: a text in three languages that says what happened and what to do (NFR-USE-04). Kurdish and Arabic are drafts until a native speaker has read them (NFR-LOC-05).
+4. `apps/web/src/lib/error-texts.ts`: which text belongs to the code. It does not compile without.
+5. This guide: a line in the table.
+6. `pnpm openapi`, and a test that causes the error.
+
+What fails if you forget one: the compiler for 2 and 4, `apps/api/src/app/errors/error-codes.spec.ts` and `apps/web/src/lib/error-texts.spec.ts` for the others. Nothing sees that the test of step 6 is missing.

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { access } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 
@@ -8,6 +9,7 @@ import { Logger } from 'nestjs-pino'
 
 import { AppModule } from '@/app/app.module.js'
 import { ActingContext } from '@/app/audit/acting.js'
+import { sendProblem, toProblem } from '@/app/errors/problem.js'
 import { headersOf } from '@/app/http/headers.js'
 import { AccessLog } from '@/app/logging/access-log.js'
 import { startLogger } from '@/app/logging/start-log.js'
@@ -27,7 +29,7 @@ export async function createApp(settings: Settings): Promise<NestFastifyApplicat
       trustProxy: (_address, hop) => hop < settings.trustedProxies,
       // An address that cannot be read is refused before any hook.
       frameworkErrors: (error: Error, _request: FastifyRequest, reply: FastifyReply) => {
-        reply.headers(headers).send(error)
+        sendProblem(reply.headers(headers), toProblem(error, randomUUID()))
       },
     }),
     { logger: startLogger, abortOnError: false, bodyParser: false },

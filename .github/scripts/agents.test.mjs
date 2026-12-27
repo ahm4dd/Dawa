@@ -45,6 +45,21 @@ const faults = {
     (folder) => writeFileSync(join(folder, 'docs/standards/new.md'), '# New\n'),
     /AGENTS\.md is old/u,
   ],
+  'a long guide that no rule names': [
+    (folder) => {
+      mkdirSync(join(folder, 'docs/guides'), { recursive: true })
+      writeFileSync(join(folder, 'docs/guides/new.md'), '# New\n')
+    },
+    /No rule names docs\/guides\/new\.md/u,
+  ],
+  'a long guide that names a file that does not exist': [
+    (folder) => {
+      mkdirSync(join(folder, 'docs/guides'), { recursive: true })
+      writeFileSync(join(folder, 'docs/guides/new.md'), 'Look at `apps/api/src/nothing.ts`.\n')
+      appendFileSync(join(folder, RULE), '\nRead `docs/guides/new.md`.\n')
+    },
+    /docs\/guides\/new\.md names apps\/api\/src\/nothing\.ts/u,
+  ],
   'a rule without its first lines': [
     (folder) => writeFileSync(join(folder, RULE), 'Tests are good.\n'),
     /must begin with "# Rule 05: title"/u,
