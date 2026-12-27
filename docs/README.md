@@ -16,6 +16,7 @@
 | [standards/architecture.md](standards/architecture.md) | How the API is built: folders, borders, what is different on purpose |
 | [standards/design.md](standards/design.md) | How the screens look and move, and why |
 | [standards/contributing.md](standards/contributing.md) | How we work: issues, branches, commits, reviews, checks |
+| [guides/](guides/) | Longer guides for one kind of work, such as all error codes. The rules name them |
 | [REVIEW.md](REVIEW.md) | Source-verification review of the v2 literature matrix (historical record) |
 | [references.bib](references.bib) / [references.ris](references.ris) | Bibliography for all chapters (BibTeX master; RIS export for EndNote) |
 

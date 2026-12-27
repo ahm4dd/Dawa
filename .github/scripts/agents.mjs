@@ -17,6 +17,8 @@ const SKILLS_MIRROR = '.claude/skills'
 const IGNORE_SRC = '.agents/ignore'
 /** They are the rules for their part, so nobody has to write them a second time. */
 const GUIDES = 'docs/standards'
+/** Too long for every session. A rule names each one, and it is opened for the work it is about. */
+const LONG_GUIDES = 'docs/guides'
 const START = '<!-- agents:start -->'
 const END = '<!-- agents:end -->'
 /** About 30,000 tokens across AGENTS.md, rules, and guides — matches scmp401 depth while blocking unbounded bloat. */
@@ -41,6 +43,7 @@ const filesIn = (folder) =>
     .map((name) => `${folder}/${name}`)
 const rules = filesIn(RULES)
 const loaded = [...rules, ...filesIn(GUIDES)]
+const longGuides = exists(LONG_GUIDES) ? filesIn(LONG_GUIDES) : []
 
 const titleOf = (path) => read(path).split('\n')[0].replace(/^# (Rule \d+: )?/u, '')
 
@@ -151,8 +154,12 @@ function findProblems() {
     if (!third?.startsWith('> **Applies to:** ')) problems.push(`${path} does not say what it applies to`)
   })
 
+  for (const path of longGuides) {
+    if (!loaded.some((rule) => read(rule).includes(`\`${path}\``))) problems.push(`No rule names ${path}`)
+  }
+
   const { scripts } = JSON.parse(read('package.json'))
-  for (const path of ['AGENTS.md', '.agents/README.md', ...loaded]) {
+  for (const path of ['AGENTS.md', '.agents/README.md', ...loaded, ...longGuides]) {
     const text = read(path)
     // Paths from the root of the repository. A * or <name> stands for many.
     for (const [, named] of text.matchAll(/`((?:apps|packages|docs|\.github|\.agents)\/[^`\s]*)`/gu)) {
