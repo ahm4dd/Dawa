@@ -1,6 +1,6 @@
 import { Request } from '@/modules/discovery/domain/aggregates/request.js'
 
-import type { CatalogueService } from '@/modules/catalogue/index.js'
+import type { CatalogueService, TypedNameKind, TypedNames } from '@/modules/catalogue/index.js'
 import type { Facts, StoredRequest } from '@/modules/discovery/domain/aggregates/request.js'
 import type { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import type { ActingAs } from '@/shared-kernel/acting-as.js'
@@ -23,6 +23,8 @@ export const DEFAULT_PARAMETERS: ParameterSet = {
   afterFailedHoldMinutes: 20,
   reopenings: 3,
   ringAgainMinutes: 2,
+  typedNames: 2,
+  typedNameDays: 30,
 }
 
 export const fakeTransactions = (): Transactions => ({
@@ -85,6 +87,9 @@ export const fakeActingAs = (): ActingAs & { readonly counts: { system: number }
 
 export const fakeCatalogue = (offered = true): CatalogueService =>
   ({ lockOffered: async () => offered }) as unknown as CatalogueService
+
+export const fakeTypedNames = (kind: TypedNameKind = 'free'): TypedNames =>
+  ({ kindOf: async () => kind }) as unknown as TypedNames
 
 export const fakeDirectory = ({
   askable = ['pharmacy-1', 'pharmacy-2'],

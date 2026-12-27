@@ -1,6 +1,6 @@
 import type { LineRow } from './request-reader.js'
 import type { RequestState } from '@/modules/discovery/domain/aggregates/request.js'
-import type { AnswerStatus } from '@/modules/discovery/domain/policies/answers.js'
+import type { AnswerStatus, LineAnswer } from '@/modules/discovery/domain/policies/answers.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
 /** A request as one of the pharmacies that were asked can act on it. */
@@ -12,15 +12,21 @@ export interface AskedRequest {
   readonly lines: readonly LineRow[]
 }
 
-export interface GivenAnswer {
-  readonly lineId: string
+export type GivenAnswer = LineAnswer & { readonly lineId: string }
+
+/** An answer that stands. */
+export interface CurrentAnswer {
   readonly status: AnswerStatus
+  readonly medicineId: string | null
+  readonly packs: number | null
 }
 
 /** One medicine that a pharmacy has offered for a request. */
 export interface Offer {
   readonly requestLineId: string
   readonly responseId: string
+  /** The patient must accept what it is (FR-RES-003). */
+  readonly isAlternative: boolean
   readonly productId: string
   readonly quantity: number
 }
@@ -45,7 +51,7 @@ export abstract class AnswerRepository {
     member: Member,
     answers: readonly GivenAnswer[],
   ): Promise<boolean>
-  abstract current(lineId: string, pharmacyId: string): Promise<AnswerStatus | undefined>
+  abstract current(lineId: string, pharmacyId: string): Promise<CurrentAnswer | undefined>
   /** Whether the patient has reserved it at this pharmacy, or has collected it there. */
   abstract isHeldAt(lineId: string, pharmacyId: string): Promise<boolean>
   /** Keeps the old answers as history (FR-RSP-012). */

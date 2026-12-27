@@ -522,8 +522,9 @@ describe('what the database refuses by itself', () => {
     ).toContain('INV-01')
     expect(
       await refused(sql`
-        INSERT INTO discovery.response (request_id, request_line_id, pharmacy_id, status, answered_by)
-        SELECT request_id, id, ${one.id}, 'AVAILABLE', ${memberOf(one)}
+        INSERT INTO discovery.response
+          (request_id, request_line_id, pharmacy_id, status, product_id, quantity, answered_by)
+        SELECT request_id, id, ${one.id}, 'AVAILABLE', product_id, quantity, ${memberOf(one)}
         FROM discovery.request_line WHERE request_id = ${requestId}`),
     ).toContain('INV-21')
     expect(

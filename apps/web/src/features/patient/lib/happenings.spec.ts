@@ -22,11 +22,17 @@ const line = (id: string) => ({
     officialForm: '',
     route: '',
   },
+  typed: null,
   packs: 1,
 })
 const offer = (number: number, minute: number, ...lineIds: string[]) => ({
   pharmacy: pharmacy(number),
-  lines: lineIds.map((id) => ({ id, answeredAt: at(minute) })),
+  lines: lineIds.map((id) => ({
+    id,
+    answeredAt: at(minute),
+    answer: 'available' as const,
+    offered: null,
+  })),
 })
 const earlier = (number: number, minute: number, lineId: string, withdrawn: number | null) => ({
   pharmacy: { id: `p${number}`, number },
@@ -54,6 +60,7 @@ const held = (id: string, number: number, ...lineIds: string[]) => ({
   id,
   requestId: 'r',
   lineIds,
+  medicines: [],
   pharmacy: pharmacy(number),
   state: 'pending' as const,
   pickupCode: null,
@@ -83,6 +90,7 @@ describe('happeningsOf', () => {
       id: 'v',
       requestId: 'r',
       lineIds: ['a'],
+      medicines: [],
       pharmacy: pharmacy(3),
       state: 'collected' as const,
       pickupCode: null,

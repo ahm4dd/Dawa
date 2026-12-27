@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common'
 
-import { CatalogueService } from '@/modules/catalogue/index.js'
+import { CatalogueService, TypedNames } from '@/modules/catalogue/index.js'
 import { RequestRepository } from '@/modules/discovery/application/ports/request.repository.js'
 import { assertCanBeAsked } from '@/modules/discovery/domain/aggregates/request.js'
+import { assertCanBeTyped, wholeText } from '@/modules/discovery/domain/policies/typed-name.js'
 import { RequestReference } from '@/modules/discovery/domain/value-objects/request-reference.vo.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
@@ -24,6 +25,7 @@ export class SubmitRequestHandler {
   constructor(
     private readonly requests: RequestRepository,
     private readonly catalogue: CatalogueService,
+    private readonly typedNames: TypedNames,
     private readonly directory: PharmacyDirectory,
     private readonly transactions: Transactions,
     private readonly live: LiveNews,
@@ -36,9 +38,8 @@ export class SubmitRequestHandler {
     return this.transactions.run(async () => {
       const limits = await this.parameters.current()
       assertCanBeAsked(wanted, limits)
-      if (!(await this.catalogue.lockOffered(wanted.map(({ medicineId }) => medicineId)))) {
-        throw new DomainError('not-found', 'This medicine is not in the list')
-      }
+      await this.#assertCanBeFound(wanted)
+      if (wanted.some((each) => 'typed' in each)) await this.requests.lockTypedNames(patientId)
       const submittedAt = await this.time.now()
       const pharmacies = await this.directory.listAskable(submittedAt)
       if (pharmacies.length === 0) {
@@ -58,6 +59,17 @@ export class SubmitRequestHandler {
       ])
       return id
     })
+  }
+
+  async #assertCanBeFound(wanted: readonly WantedMedicine[]): Promise<void> {
+    const listed = wanted.flatMap((each) => ('medicineId' in each ? [each.medicineId] : []))
+    if (!(await this.catalogue.lockOffered(listed))) {
+      throw new DomainError('not-found', 'This medicine is not in the list')
+    }
+    for (const each of wanted) {
+      if ('medicineId' in each) continue
+      assertCanBeTyped(await this.typedNames.kindOf(each.typed.name, wholeText(each.typed)))
+    }
   }
 
   async #openWithFreeReference(input: Omit<NewRequest, 'publicRef'>): Promise<string> {

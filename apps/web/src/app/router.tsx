@@ -116,6 +116,11 @@ const patientPages = [
   }),
   createRoute({
     getParentRoute: () => patient,
+    path: '/find/typed',
+    component: lazyRouteComponent(patientLater, 'TypedPage'),
+  }),
+  createRoute({
+    getParentRoute: () => patient,
     path: '/find/$medicineId',
     component: lazyRouteComponent(patientLater, 'MedicinePage'),
   }),

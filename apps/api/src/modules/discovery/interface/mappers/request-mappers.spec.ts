@@ -24,7 +24,14 @@ describe('discovery interface mappers', () => {
     const view: PatientRequestView = {
       id: '00000000-0000-4000-8000-000000000010',
       publicRef: 'R-7KQ2M',
-      lines: [{ id: '00000000-0000-4000-8000-000000000020', medicine: MEDICINE, packs: 2 }],
+      lines: [
+        {
+          id: '00000000-0000-4000-8000-000000000020',
+          medicine: MEDICINE,
+          typed: null,
+          packs: 2,
+        },
+      ],
       asked: 3,
       answered: 1,
       offers: [
@@ -38,7 +45,14 @@ describe('discovery interface mappers', () => {
             phone: '07700000000',
             openings: [{ from: t0, until: t2 }],
           },
-          lines: [{ id: '00000000-0000-4000-8000-000000000020', answeredAt: t1 }],
+          lines: [
+            {
+              id: '00000000-0000-4000-8000-000000000020',
+              answeredAt: t1,
+              status: 'ALTERNATIVE',
+              offered: { medicine: MEDICINE, packs: 1 },
+            },
+          ],
         },
       ],
       earlierOffers: [
@@ -60,6 +74,10 @@ describe('discovery interface mappers', () => {
     expect(dto.reference).toBe('R-7KQ2M')
     expect(dto.askedAt).toBe('2027-01-09T12:00:00.000Z')
     expect(dto.offers[0]?.lines[0]?.answeredAt).toBe('2027-01-09T12:05:00.000Z')
+    expect(dto.offers[0]?.lines[0]).toMatchObject({
+      answer: 'alternative',
+      offered: { medicine: MEDICINE, packs: 1 },
+    })
     expect(dto.earlierOffers[0]?.withdrawnAt).toBe('2027-01-09T12:05:00.000Z')
   })
 
@@ -73,8 +91,10 @@ describe('discovery interface mappers', () => {
         {
           id: '00000000-0000-4000-8000-000000000020',
           medicine: MEDICINE,
+          typed: null,
           packs: 1,
           answer: 'AVAILABLE',
+          offered: null,
         },
       ],
       askedAt: t0,
@@ -86,7 +106,16 @@ describe('discovery interface mappers', () => {
     expect(dto).toEqual({
       id: entry.id,
       reference: 'R-7KQ2M',
-      lines: [{ id: entry.lines[0]?.id, medicine: MEDICINE, packs: 1, answer: 'available' }],
+      lines: [
+        {
+          id: entry.lines[0]?.id,
+          medicine: MEDICINE,
+          typed: null,
+          packs: 1,
+          answer: 'available',
+          offered: null,
+        },
+      ],
       askedAt: '2027-01-09T12:00:00.000Z',
       answerUntil: '2027-01-09T13:00:00.000Z',
       closed: false,
@@ -96,5 +125,8 @@ describe('discovery interface mappers', () => {
       lineId: 'l1',
       status: 'UNAVAILABLE',
     })
+    expect(
+      toGivenAnswer({ lineId: 'l1', answer: 'alternative', medicineId: 'med-1', packs: 2 }),
+    ).toEqual({ lineId: 'l1', status: 'ALTERNATIVE', medicineId: 'med-1', packs: 2 })
   })
 })

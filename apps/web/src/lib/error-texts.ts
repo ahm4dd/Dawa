@@ -34,6 +34,12 @@ const SERVER_TEXTS: Record<ProblemCode, MessageKey> = {
   'no-pharmacy-available': 'error.noPharmacy',
   'request-invalid': 'error.invalid',
   'medicine-twice': 'error.medicineTwice',
+  'name-controlled': 'find.controlled',
+  'name-nearly-controlled': 'error.nameNearly',
+  'name-not-a-medicine': 'error.nameOnly',
+  'name-listed': 'error.nameListed',
+  'too-many-typed-names': 'error.tooManyNames',
+  'offer-changed': 'error.offerChanged',
   'wrong-hours': 'error.hours',
   'key-used': 'error.keyUsed',
   // The app asks for the passkey by itself. The person sees this only if that did not help.

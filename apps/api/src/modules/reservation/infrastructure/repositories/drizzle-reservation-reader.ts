@@ -46,7 +46,7 @@ export class DrizzleReservationReader implements ReservationReader {
       .from(reservation)
       .where(and(inArray(reservation.requestId, [...requestIds]), inArray(reservation.state, LIVE)))
       .orderBy(desc(reservation.createdAt))
-    return this.#withLineIds(rows)
+    return this.#withMedicines(await this.#withLineIds(rows))
   }
 
   async listActiveForPharmacy(pharmacyId: string): Promise<ActiveRow[]> {

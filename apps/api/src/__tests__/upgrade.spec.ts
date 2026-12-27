@@ -203,6 +203,12 @@ it('migration 0013 gives old requests a place and a reference, and knows what wa
   const old = await openOldVersion(store, 13)
   await old.transaction(async () => {
     const { current } = old
+    await current.execute(sql`
+      INSERT INTO catalogue.product
+        (id, code, name, strength, route, official_form, form, source, controlled, status,
+          family, title)
+      VALUES (${id(1)}, 'E', 'Example', '1 mg', 'Oral', 'Tablet', 'tablet', 'x', false, 'active',
+        '= x', 'Example')`)
     // Without the triggers, which would ask who does this and whether it is in time.
     await current.execute(sql`SET LOCAL session_replication_role = replica`)
     for (const last of [21, 22]) {
@@ -215,6 +221,9 @@ it('migration 0013 gives old requests a place and a reference, and knows what wa
     }
     // Pharmacies 1 to 7 have it and 8 does not. Pharmacy 2 has taken it back.
     for (const number of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      await current.execute(sql`
+        INSERT INTO discovery.broadcast (request_id, pharmacy_id, answer_until)
+        VALUES (${id(21)}, ${id(number)}, now())`)
       await current.execute(sql`
         INSERT INTO discovery.response
           (id, request_id, request_line_id, pharmacy_id, status, quantity, created_at, superseded_at)

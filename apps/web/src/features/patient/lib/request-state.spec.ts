@@ -23,7 +23,12 @@ const minutesAgo = (minutes: number): string =>
   new Date(Date.now() - minutes * 60_000).toISOString()
 const offer = (number: number, ...ids: string[]) => ({
   pharmacy: pharmacy(number),
-  lines: (ids.length > 0 ? ids : ['a']).map((id) => ({ id, answeredAt: minutesAgo(9) })),
+  lines: (ids.length > 0 ? ids : ['a']).map((id) => ({
+    id,
+    answeredAt: minutesAgo(9),
+    answer: 'available' as const,
+    offered: null,
+  })),
 })
 const line = (id: string) => ({
   id,
@@ -35,6 +40,7 @@ const line = (id: string) => ({
     officialForm: '',
     route: '',
   },
+  typed: null,
   packs: 1,
 })
 
@@ -115,6 +121,7 @@ describe('FR-ADM-004 where the patient must not go', () => {
       id: 'v',
       requestId: 'r',
       lineIds: ['a'],
+      medicines: [],
       pharmacy: pharmacy(1),
       state: 'pending' as const,
       pickupCode: null,
@@ -135,6 +142,7 @@ const held = (
   id,
   requestId: 'r',
   lineIds,
+  medicines: [],
   pharmacy: pharmacy(number),
   state,
   pickupCode: null,

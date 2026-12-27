@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  fakeCatalogue,
   fakeDirectory,
   fakeLiveNews,
   fakeTransactions,
@@ -12,11 +13,11 @@ import { ChangeResponseHandler } from './change-response.handler.js'
 import type {
   AnswerRepository,
   AskedRequest,
+  CurrentAnswer,
   GivenAnswer,
 } from '@/modules/discovery/application/ports/answer.repository.js'
 import type { RequestRepository } from '@/modules/discovery/application/ports/request.repository.js'
 import type { Request } from '@/modules/discovery/domain/aggregates/request.js'
-import type { AnswerStatus } from '@/modules/discovery/domain/policies/answers.js'
 
 const MEMBER = { accountId: 'staff-1', pharmacyId: 'pharmacy-1' }
 
@@ -24,7 +25,7 @@ const ASKED: AskedRequest = {
   requestId: 'request-1',
   patientId: 'patient-1',
   inTime: true,
-  lines: [{ id: 'line-1', medicineId: 'med-1', packs: 1 }],
+  lines: [{ id: 'line-1', medicineId: 'med-1', packs: 1, typed: null }],
 }
 
 function makeHandler({
@@ -33,12 +34,14 @@ function makeHandler({
   held = false,
   current = 'AVAILABLE',
   active = true,
+  offered = true,
 }: {
   readonly asked?: AskedRequest | null
   readonly request?: Request | null
   readonly held?: boolean
-  readonly current?: AnswerStatus | null
+  readonly current?: CurrentAnswer['status'] | null
   readonly active?: boolean
+  readonly offered?: boolean
 } = {}) {
   const replaced: GivenAnswer[] = []
   const live = fakeLiveNews()
@@ -46,7 +49,7 @@ function makeHandler({
   const answers = {
     findAsked: async () => asked ?? undefined,
     isHeldAt: async () => held,
-    current: async () => current ?? undefined,
+    current: async () => (current ? { status: current, medicineId: null, packs: null } : undefined),
     replace: async (_asked: AskedRequest, _member: unknown, next: readonly GivenAnswer[]) => {
       replaced.push(...next)
     },
@@ -54,6 +57,7 @@ function makeHandler({
   const handler = new ChangeResponseHandler(
     requests,
     answers,
+    fakeCatalogue(offered),
     fakeDirectory({ active }),
     fakeTransactions(),
     live,

@@ -12,6 +12,7 @@ import { Parameters } from '@/shared-kernel/parameters.js'
 import { Time } from '@/shared-kernel/time.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
+import type { Accepted } from '@/modules/discovery/index.js'
 import type { NewReservation } from '@/modules/reservation/application/ports/reservation.repository.js'
 
 const CODE_ATTEMPTS = 5
@@ -33,9 +34,16 @@ export class ReserveHandler {
     requestId: string,
     pharmacyId: string,
     lineIds: readonly string[],
+    accepted: readonly Accepted[] = [],
   ): Promise<string> {
     return this.transactions.run(async () => {
-      const offers = await this.requests.takeOffers(requestId, patientId, pharmacyId, lineIds)
+      const offers = await this.requests.takeOffers(
+        requestId,
+        patientId,
+        pharmacyId,
+        lineIds,
+        accepted,
+      )
       // After the lock of the request, so nobody can reserve one of them in between.
       if (await this.reservations.isAnyHeld(lineIds)) {
         throw new DomainError('already-reserved', 'One of these medicines is already reserved')

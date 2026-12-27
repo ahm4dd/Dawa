@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from 'react'
 
 import { AlertStack, useAlerts } from '@/components/alerts'
+import { shownOf } from '@/components/line-name'
 import { useOwnActivity } from '@/features/patient/hooks/use-patient'
 import { HAPPENING_TEXTS, happeningsOf, topicOf } from '@/features/patient/lib/happenings'
 import { isFree, stoppedAt } from '@/features/patient/lib/request-state'
@@ -10,6 +11,7 @@ import { useTexts } from '@/lib/i18n'
 import type { Alert } from '@/components/alerts'
 import type { Happening } from '@/features/patient/lib/happenings'
 import type { Activity } from '@/features/patient/lib/request-state'
+import type { Texts } from '@/lib/i18n'
 import type { Tune } from '@/lib/sound'
 import type { ReactNode } from 'react'
 
@@ -28,8 +30,12 @@ const TUNES: Partial<Record<Happening['kind'], Tune>> = {
 const stoppedKey = (requestId: string, pharmacy: number): string =>
   `${requestId} stopped ${pharmacy}`
 
-const medicinesOf = ({ request }: Activity, lineIds: readonly string[]): Alert['medicines'] =>
-  request.lines.filter(({ id }) => lineIds.includes(id)).map(({ medicine }) => medicine)
+const medicinesOf = (
+  { request }: Activity,
+  lineIds: readonly string[],
+  t: Texts['t'],
+): Alert['medicines'] =>
+  request.lines.filter(({ id }) => lineIds.includes(id)).map((line) => shownOf(line, t))
 
 export function PatientAlerts(): ReactNode {
   const { t } = useTexts()
@@ -43,7 +49,7 @@ export function PatientAlerts(): ReactNode {
     for (const { activity: about, ...happening } of fresh) {
       const { kind, pharmacy = 0, lineIds } = happening
       const { request } = about
-      const medicines = medicinesOf(about, lineIds)
+      const medicines = medicinesOf(about, lineIds, t)
       const tune = TUNES[kind]
       const isOffer = kind === 'offer' || kind === 'withdrawn'
       // Other offers do not matter for what is reserved already (FR-REQ-044).

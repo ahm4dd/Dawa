@@ -14,6 +14,8 @@ export const PARAMETER_IDS = {
   afterFailedHoldMinutes: 'P-63',
   reopenings: 'P-66',
   ringAgainMinutes: 'P-67',
+  typedNames: 'P-68',
+  typedNameDays: 'P-69',
 } as const
 
 export type ParameterValues = Readonly<Record<keyof typeof PARAMETER_IDS, number>>

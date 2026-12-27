@@ -5,6 +5,7 @@ import { Settings } from '@/app/config/settings.js'
 import { CatalogueRepository } from './application/ports/catalogue.repository.js'
 import { ListChoice } from './application/ports/list-choice.js'
 import { OfficialList } from './application/ports/official-list.js'
+import { TypedNames } from './application/queries/typed-names.js'
 import { CatalogueService } from './application/services/catalogue.service.js'
 import { ListImport } from './application/services/list-import.js'
 import { DrizzleCatalogueRepository } from './infrastructure/repositories/drizzle-catalogue.repository.js'
@@ -16,6 +17,7 @@ import { CatalogueController } from './interface/controllers/catalogue.controlle
   providers: [
     CatalogueService,
     ListImport,
+    TypedNames,
     { provide: CatalogueRepository, useClass: DrizzleCatalogueRepository },
     {
       provide: ListChoice,
@@ -26,6 +28,6 @@ import { CatalogueController } from './interface/controllers/catalogue.controlle
     },
     { provide: OfficialList, useClass: DrizzleOfficialList },
   ],
-  exports: [CatalogueService],
+  exports: [CatalogueService, TypedNames],
 })
 export class CatalogueModule {}

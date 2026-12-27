@@ -1,4 +1,4 @@
-import type { Offer } from '@/modules/discovery/index.js'
+import type { TakenOffer } from '@/modules/discovery/index.js'
 import type { Reservation } from '@/modules/reservation/domain/aggregates/reservation.js'
 
 export interface NewReservation {
@@ -9,7 +9,7 @@ export interface NewReservation {
   readonly confirmBy: Date
   readonly paramVersion: number
   /** At least one. */
-  readonly offers: readonly Offer[]
+  readonly offers: readonly TakenOffer[]
 }
 
 /** Whose reservation it has to be. */

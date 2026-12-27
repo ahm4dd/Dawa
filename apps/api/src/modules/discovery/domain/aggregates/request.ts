@@ -1,13 +1,16 @@
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 
+import type { TypedName } from '@/modules/discovery/domain/policies/typed-name.js'
+
 /** HOLDING: the time is over, but a reservation still waits for its patient. */
 export type RequestState = 'DRAFT' | 'OPEN' | 'SATISFIED' | 'HOLDING' | 'CLOSED' | 'EXPIRED'
 
-export interface WantedMedicine {
-  readonly medicineId: string
-  readonly packs: number
-}
+/** A medicine of the list, or one that the patient has typed (FR-REQ-002). */
+export type WantedMedicine = { readonly packs: number } & (
+  | { readonly medicineId: string }
+  | { readonly typed: TypedName }
+)
 
 interface Limits {
   /** P-05. */
@@ -27,7 +30,9 @@ export function assertCanBeAsked(wanted: readonly WantedMedicine[], limits: Limi
   if (wanted.some(({ packs }) => packs > limits.packs)) {
     throw new DomainError('too-many-packs', `At most ${limits.packs} packs`)
   }
-  if (new Set(wanted.map(({ medicineId }) => medicineId)).size < wanted.length) {
+  // Two typed names are compared by the database, which knows what counts as the same letter.
+  const listed = wanted.flatMap((each) => ('medicineId' in each ? [each.medicineId] : []))
+  if (new Set(listed).size < listed.length) {
     throw new DomainError('medicine-twice', 'The same medicine is in the request twice')
   }
 }

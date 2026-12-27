@@ -2,7 +2,26 @@ import { DomainError } from '@/shared-kernel/domain-error.js'
 
 import type { RequestState } from '@/modules/discovery/domain/aggregates/request.js'
 
-export type AnswerStatus = 'AVAILABLE' | 'UNAVAILABLE'
+/**
+ * For a typed name: `ALTERNATIVE` is the medicine of the list that the pharmacist takes it for,
+ * `UNLISTED` is "we have it, but it is not in the list", and `NOT_ASKABLE` "cannot be asked for here".
+ */
+export type AnswerStatus = 'AVAILABLE' | 'ALTERNATIVE' | 'UNLISTED' | 'UNAVAILABLE' | 'NOT_ASKABLE'
+
+/** What a pharmacy says about one medicine of a request. */
+export type LineAnswer =
+  | { readonly status: Exclude<AnswerStatus, 'ALTERNATIVE'> }
+  | { readonly status: 'ALTERNATIVE'; readonly medicineId: string; readonly packs: number }
+
+/** BR-01: something can be reserved with it. */
+export const isPositive = (status: AnswerStatus): boolean =>
+  status === 'AVAILABLE' || status === 'ALTERNATIVE'
+
+export type GoodNews = 'AVAILABLE' | 'ALTERNATIVE' | 'UNLISTED'
+
+/** The patient hears of it, and it names the pharmacy (FR-RSP-009, FR-RSP-014). */
+export const isGoodNews = (status: AnswerStatus): status is GoodNews =>
+  isPositive(status) || status === 'UNLISTED'
 
 /** `inTime` is false once the time to answer is over, also if the patient got more time. */
 interface Asked {
@@ -31,6 +50,22 @@ export function assertAnswersAll(
   if (!isComplete) {
     throw new DomainError('request-invalid', 'Every medicine of the request needs one answer')
   }
+}
+
+interface AskedLine {
+  /** Null for a typed name. */
+  readonly medicineId: string | null
+  readonly packs: number
+}
+
+/** FR-RSP-002, FR-RSP-014: which answers fit a medicine of the list, and which a typed name. */
+export function assertAnswerFits(asked: AskedLine, answer: LineAnswer): void {
+  const isTyped = asked.medicineId === null
+  const fits =
+    answer.status === 'UNAVAILABLE' ||
+    ((answer.status === 'AVAILABLE' ? !isTyped : isTyped) &&
+      (answer.status !== 'ALTERNATIVE' || answer.packs <= asked.packs))
+  if (!fits) throw new DomainError('request-invalid', 'This answer does not fit the medicine')
 }
 
 /**

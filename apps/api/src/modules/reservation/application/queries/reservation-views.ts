@@ -24,7 +24,7 @@ type WithMedicines<Row> = Omit<Row, 'medicines'> & {
 
 export type PharmacyReservationView = WithMedicines<ActiveRow>
 export type PharmacyEndedView = WithMedicines<OverRow>
-export interface PatientReservationView extends Omit<PatientRow, 'pharmacyId'> {
+export interface PatientReservationView extends WithMedicines<Omit<PatientRow, 'pharmacyId'>> {
   readonly pharmacy: OpenCard
 }
 export interface PatientEndedView extends Omit<PatientEndedRow, 'pharmacyId'> {
@@ -44,7 +44,7 @@ export class ReservationViews {
   async listForPatient(patientId: string): Promise<PatientReservationView[]> {
     const rows = await this.reservations.listForPatient(await this.requests.shownTo(patientId))
     const pharmacies = await this.directory.cards(rows.map(({ pharmacyId }) => pharmacyId))
-    return rows.map(({ pharmacyId, ...row }) => ({
+    return (await this.#withMedicines(rows)).map(({ pharmacyId, ...row }) => ({
       ...row,
       pharmacy: known(pharmacies, pharmacyId),
     }))

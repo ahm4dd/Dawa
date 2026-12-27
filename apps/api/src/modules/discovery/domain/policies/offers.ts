@@ -1,16 +1,23 @@
 /** What one pharmacy has of a request. */
 export interface OfferingPharmacy {
   readonly pharmacyId: string
-  /** At least one. */
-  readonly lines: readonly { readonly lineId: string; readonly answeredAt: Date }[]
+  /** At least one. `isPositive` is false if it cannot be reserved (`UNLISTED`). */
+  readonly lines: readonly {
+    readonly lineId: string
+    readonly answeredAt: Date
+    readonly isPositive: boolean
+  }[]
 }
 
 const firstAnswer = ({ lines }: OfferingPharmacy): number =>
   Math.min(...lines.map(({ answeredAt }) => answeredAt.getTime()))
 
+const covered = ({ lines }: OfferingPharmacy): number =>
+  lines.filter(({ isPositive }) => isPositive).length
+
 /** Most medicines, then the earliest answer: distance is not built yet (FR-RSP-022, reduced). */
 const better = (one: OfferingPharmacy, two: OfferingPharmacy): number =>
-  two.lines.length - one.lines.length ||
+  covered(two) - covered(one) ||
   firstAnswer(one) - firstAnswer(two) ||
   one.pharmacyId.localeCompare(two.pharmacyId)
 

@@ -32,8 +32,10 @@ export function ReservationCard({ pharmacyId, reservation }: ReservationCardProp
   return (
     <article className="card">
       {/* All of them or none: the patient comes once for everything (FR-RES-001). */}
-      {reservation.medicines.map(({ medicine, packs }) => (
-        <div key={medicine.id} className="item">
+      {reservation.medicines.map(({ medicine, packs }, index) => (
+        // Two names can mean the same medicine, so the place is the key.
+        // oxlint-disable-next-line react/no-array-index-key
+        <div key={index} className="item">
           <MedicineName medicine={medicine} size={72} />
           <Quantity packs={packs} size={44} />
         </div>

@@ -9,7 +9,7 @@ import { Notice } from '@/components/notice'
 import { Quantity } from '@/components/quantity'
 import { Stepper } from '@/components/stepper'
 import { useAsk, useLimits } from '@/features/patient/hooks/use-patient'
-import { useWanted, withWanted } from '@/features/patient/lib/wanted'
+import { questionOf, useWanted, withWanted } from '@/features/patient/lib/wanted'
 import { useTexts } from '@/lib/i18n'
 import { wantsRest } from '@/lib/rest'
 
@@ -82,7 +82,7 @@ function Dock({ medicine, isOpen, onClose, onAsked, onListed, onGone }: DockProp
   const ask = useAsk()
   const { mostPacks: most, mostLines } = useLimits()
   const { list, setList } = useWanted()
-  const listed = list.find((each) => each.medicine.id === medicine.id)
+  const listed = list.find((each) => each.medicine?.id === medicine.id)
   const [wanted, setWanted] = useState<number>()
   // The limit may become lower while somebody counts.
   const packs = Math.min(wanted ?? listed?.packs ?? 1, most)
@@ -139,10 +139,7 @@ function Dock({ medicine, isOpen, onClose, onAsked, onListed, onGone }: DockProp
             fullWidth
             loading={ask.isPending}
             onClick={() =>
-              ask.mutate(
-                { lines: [{ medicineId: medicine.id, packs }] },
-                { onSuccess: ({ id }) => onAsked(id) },
-              )
+              ask.mutate(questionOf([{ medicine, packs }]), { onSuccess: ({ id }) => onAsked(id) })
             }
           >
             {t('patient.ask')}

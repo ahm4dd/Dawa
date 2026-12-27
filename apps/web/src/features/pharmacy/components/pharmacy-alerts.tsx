@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent } from 'react'
 
 import { AlertStack, useAlerts } from '@/components/alerts'
 import { Lens } from '@/components/lens'
+import { shownOf } from '@/components/line-name'
 import { ShortNames } from '@/components/medicine-list'
 import { MedicinePicture } from '@/components/medicine-picture'
 import { Stays } from '@/components/stays'
@@ -21,17 +22,19 @@ import { useTexts } from '@/lib/i18n'
 import { useTakesPart } from './participation'
 
 import type { Alert } from '@/components/alerts'
-import type { ReservedMedicine as Held } from '@dawa/contracts'
+import type { Asked } from '@/components/line-name'
+import type { Texts } from '@/lib/i18n'
 import type { ReactNode } from 'react'
 
 type News = Pick<Alert, 'key' | 'medicines'>
 
 const newsOf = (
-  items: readonly { readonly id: string; readonly medicines: readonly Held[] }[] | undefined,
+  items: readonly { readonly id: string; readonly medicines: readonly Asked[] }[] | undefined,
+  t: Texts['t'],
 ): News[] | undefined =>
   items?.map(({ id, medicines }) => ({
     key: id,
-    medicines: medicines.map((each) => each.medicine),
+    medicines: medicines.map((each) => shownOf(each, t)),
   }))
 
 export function PharmacyAlerts(): ReactNode {
@@ -56,13 +59,13 @@ export function PharmacyAlerts(): ReactNode {
     )
 
   const questions = toAnswer?.map(({ id: key, lines }) => ({ id: key, medicines: lines }))
-  useNews(newsOf(questions), (news) => {
+  useNews(newsOf(questions, t), (news) => {
     const to = `/pharmacy/${number}/requests`
     tell(news.map((each) => ({ ...each, tune: 'request', title: t('news.request'), to })))
   })
-  useNews(newsOf(toSetAside), ring)
+  useNews(newsOf(toSetAside, t), ring)
   // It takes the place of the notice that asked to set it aside.
-  useNews(newsOf(cancelled), (news) =>
+  useNews(newsOf(cancelled, t), (news) =>
     tell(
       news.map((each) => ({ ...each, tune: 'problem', title: t('news.cancelled'), to: reserved })),
     ),
@@ -73,7 +76,7 @@ export function PharmacyAlerts(): ReactNode {
   const waitingMedicines = oldest?.medicines.map(({ medicine }) => medicine) ?? []
   const [first] = waitingMedicines
   const againMinutes = useProfile(id).data?.ringAgainMinutes
-  const ringAgain = useEffectEvent(() => ring(newsOf(toSetAside) ?? []))
+  const ringAgain = useEffectEvent(() => ring(newsOf(toSetAside, t) ?? []))
   // It rings until somebody sets it aside or refuses it (FR-NOT-016).
   useEffect(() => {
     if (!isWaiting || againMinutes === undefined) return

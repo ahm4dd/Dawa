@@ -220,8 +220,9 @@ describe('the database refuses what is late', () => {
     await later(requestId, 60)
     expect(
       await refused(sql`
-        INSERT INTO discovery.response (request_id, request_line_id, pharmacy_id, status, quantity, answered_by)
-        SELECT request_id, id, ${one.id}, 'AVAILABLE', 1, ${memberOf(one)}
+        INSERT INTO discovery.response
+          (request_id, request_line_id, pharmacy_id, status, product_id, quantity, answered_by)
+        SELECT request_id, id, ${one.id}, 'AVAILABLE', product_id, 1, ${memberOf(one)}
         FROM discovery.request_line WHERE request_id = ${requestId}`),
     ).toContain('the time to answer is over')
     expect(

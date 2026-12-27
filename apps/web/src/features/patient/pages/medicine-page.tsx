@@ -3,15 +3,15 @@ import { useLocation, useParams } from '@tanstack/react-router'
 import { useEffect, useEffectEvent, useState } from 'react'
 
 import { ErrorNotice } from '@/components/error-notice'
-import { Icon } from '@/components/icon'
-import { ExactForm } from '@/components/medicine-name'
+import { MedicineCard } from '@/components/medicine-card'
 import { MedicinePicture } from '@/components/medicine-picture'
 import { Notice } from '@/components/notice'
 import { Page } from '@/components/page'
 import { Section } from '@/components/section'
-import { useLimits, useMedicine } from '@/features/patient/hooks/use-patient'
+import { useLimits } from '@/features/patient/hooks/use-patient'
 import { useChosen } from '@/features/patient/lib/chosen'
 import { useFinding, withOpened } from '@/features/patient/lib/finding'
+import { useMedicine } from '@/hooks/use-medicines'
 import { useTexts } from '@/lib/i18n'
 import { wantsRest } from '@/lib/rest'
 
@@ -178,51 +178,20 @@ interface LinesProps {
   readonly first: string | undefined
 }
 
-const plain = (name: string): string => name.toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, '')
-
 function Lines({ title, lines, medicine, first }: LinesProps): ReactNode {
-  const { t } = useTexts()
   const { medicine: chosen } = useChosen()
   if (lines.length === 0) return null
   return (
     <Section title={title ?? ''}>
       <div className="rows">
-        {lines.map((line) => {
-          const { id, name, strength, officialForm, route } = line
-          // The agency writes some strengths into the name, and some names differ a little.
-          const isSameName = plain(name) === plain(medicine)
-          return (
-            <Radio.Card
-              key={id}
-              id={`medicine-${id}`}
-              value={id}
-              className="medicine"
-              aria-label={[name, strength, t(`form.${line.form}`), officialForm, route]
-                .filter(Boolean)
-                .join(' ')}
-              // One stop for the Tab key; the arrow keys move inside the list.
-              tabIndex={id === chosen?.id || (!chosen && id === first) ? 0 : -1}
-            >
-              <MedicinePicture medicine={{ name: medicine, form: line.form }} size={44} />
-              <span className="named__text">
-                <strong>
-                  <bdi>{strength || name}</bdi>
-                </strong>
-                <span className="soft">
-                  <ExactForm medicine={line} />
-                </span>
-                {strength && !isSameName ? (
-                  <span className="soft small">
-                    <bdi>{name}</bdi>
-                  </span>
-                ) : null}
-              </span>
-              <span className="mark" aria-hidden="true">
-                <Icon name="check" size={18} />
-              </span>
-            </Radio.Card>
-          )
-        })}
+        {lines.map((line) => (
+          <MedicineCard
+            key={line.id}
+            line={line}
+            title={medicine}
+            isStop={chosen ? line.id === chosen.id : line.id === first}
+          />
+        ))}
       </div>
     </Section>
   )

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
+import { CatalogueService } from '@/modules/catalogue/index.js'
 import { AnswerRepository } from '@/modules/discovery/application/ports/answer.repository.js'
 import { RequestReader } from '@/modules/discovery/application/ports/request-reader.js'
 import { RequestRepository } from '@/modules/discovery/application/ports/request.repository.js'
@@ -12,6 +13,15 @@ import type { Offer } from '@/modules/discovery/application/ports/answer.reposit
 import type { Request } from '@/modules/discovery/domain/aggregates/request.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
+/** What a patient has read and accepted of a line that a pharmacist has chosen for (FR-RES-003). */
+export interface Accepted {
+  readonly lineId: string
+  readonly medicineId: string
+  readonly packs: number
+}
+
+export type TakenOffer = Omit<Offer, 'isAlternative'>
+
 /**
  * What the reservation module needs of a request, inside its own transaction. This facade remembers
  * nothing, and never hands out the request itself.
@@ -22,6 +32,7 @@ export class RequestReservations {
     private readonly requests: RequestRepository,
     private readonly answers: AnswerRepository,
     private readonly reader: RequestReader,
+    private readonly catalogue: CatalogueService,
     private readonly directory: PharmacyDirectory,
     private readonly live: LiveNews,
     private readonly parameters: Parameters,
@@ -41,7 +52,12 @@ export class RequestReservations {
     patientId: string,
     pharmacyId: string,
     lineIds: readonly string[],
-  ): Promise<Offer[]> {
+    accepted: readonly Accepted[],
+  ): Promise<TakenOffer[]> {
+    // The medicines come first in the order of the locks (SAD §10.5). What was read before the lock
+    // of the request is read again below, and the database decides whether they can be reserved.
+    const before = await this.answers.offersOf(requestId, pharmacyId, lineIds)
+    await this.catalogue.lockOffered([...new Set(before.map(({ productId }) => productId))])
     const request = await this.requests.load(requestId, patientId)
     if (!request) throw new DomainError('not-found', 'This patient has no such request')
     request.assertHasFreeMedicine()
@@ -54,7 +70,19 @@ export class RequestReservations {
     if (!(await this.directory.isOpen(pharmacyId))) {
       throw new DomainError('pharmacy-closed', 'This pharmacy is closed now')
     }
-    return offers
+    return offers.map(({ isAlternative, ...offer }) => {
+      // Exactly this medicine and this number: the pharmacy may have changed it a moment ago.
+      const isAccepted = accepted.some(
+        ({ lineId, medicineId, packs }) =>
+          lineId === offer.requestLineId &&
+          medicineId === offer.productId &&
+          packs === offer.quantity,
+      )
+      if (isAlternative && !isAccepted) {
+        throw new DomainError('offer-changed', 'The patient has not accepted this medicine')
+      }
+      return offer
+    })
   }
 
   /**

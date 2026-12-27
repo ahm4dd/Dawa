@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 
 import { CatalogueService } from '@/modules/catalogue/index.js'
 import { RequestReader } from '@/modules/discovery/application/ports/request-reader.js'
+import { isGoodNews, isPositive } from '@/modules/discovery/domain/policies/answers.js'
 import { bestOffers } from '@/modules/discovery/domain/policies/offers.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { known } from '@/shared-kernel/known.js'
@@ -12,12 +13,20 @@ import type {
   AnswerRow,
   BoardRow,
   LineRow,
+  OfferedMedicine,
   PatientRow,
 } from '@/modules/discovery/application/ports/request-reader.js'
+import type { GoodNews } from '@/modules/discovery/domain/policies/answers.js'
 import type { KnownPharmacy, OpenCard } from '@/modules/pharmacy/index.js'
 
 type WithMedicine<Line extends LineRow> = Omit<Line, 'medicineId'> & {
+  /** Null for a typed name. */
+  readonly medicine: MedicineCard | null
+}
+
+interface OfferedView {
   readonly medicine: MedicineCard
+  readonly packs: number
 }
 
 export interface PatientRequestView extends Omit<
@@ -29,7 +38,12 @@ export interface PatientRequestView extends Omit<
   readonly answered: number
   readonly offers: readonly {
     readonly pharmacy: OpenCard
-    readonly lines: readonly { readonly id: string; readonly answeredAt: Date }[]
+    readonly lines: readonly {
+      readonly id: string
+      readonly answeredAt: Date
+      readonly status: GoodNews
+      readonly offered: OfferedView | null
+    }[]
   }[]
   readonly earlierOffers: readonly {
     readonly pharmacy: KnownPharmacy
@@ -40,11 +54,16 @@ export interface PatientRequestView extends Omit<
 }
 
 export interface BoardEntry extends Omit<BoardRow, 'lines'> {
-  readonly lines: readonly WithMedicine<BoardRow['lines'][number]>[]
+  readonly lines: readonly (Omit<WithMedicine<BoardRow['lines'][number]>, 'offered'> & {
+    readonly offered: OfferedView | null
+  })[]
 }
 
 type Pharmacies = Awaited<ReturnType<PharmacyDirectory['cards']>>
 
+type GoodAnswer = AnswerRow & { readonly status: GoodNews }
+
+const isGood = (answer: AnswerRow): answer is GoodAnswer => isGoodNews(answer.status)
 const isNew = ({ shownAt }: AnswerRow): boolean => shownAt === null
 
 /** What people see of requests. Names and addresses come from the modules that own them. */
@@ -61,7 +80,7 @@ export class RequestViews {
   async listForPatient(patientId: string): Promise<PatientRequestView[]> {
     const rows = await this.requests.listForPatient(patientId)
     const [medicines, pharmacies, { visibleAnswers }] = await Promise.all([
-      this.catalogue.cards(rows.flatMap(({ lines }) => lines.map(({ medicineId }) => medicineId))),
+      this.catalogue.cards(rows.flatMap((row) => medicinesOf(row.lines, row.answers))),
       this.directory.cards(rows.flatMap(({ askedPharmacies }) => askedPharmacies)),
       this.parameters.current(),
     ])
@@ -95,7 +114,12 @@ export class RequestViews {
           const { isActive: _, ...pharmacy } = known(pharmacies, pharmacyId)
           return {
             pharmacy,
-            lines: shown.map(({ lineId, answeredAt }) => ({ id: lineId, answeredAt })),
+            lines: shown.map(({ lineId, answeredAt, status, offered }) => ({
+              id: lineId,
+              answeredAt,
+              status,
+              offered: withMedicine(offered, medicines),
+            })),
           }
         }),
         earlierOffers: answers
@@ -111,39 +135,67 @@ export class RequestViews {
   async listForPharmacy(pharmacyId: string): Promise<BoardEntry[]> {
     const rows = await this.requests.listForPharmacy(pharmacyId)
     const medicines = await this.catalogue.cards(
-      rows.flatMap(({ lines }) => lines.map(({ medicineId }) => medicineId)),
+      rows.flatMap(({ lines }) => medicinesOf(lines, lines)),
     )
-    return rows.map((row) => ({ ...row, lines: withMedicines(row.lines, medicines) }))
+    return rows.map((row) => ({
+      ...row,
+      lines: withMedicines(row.lines, medicines).map(({ offered, ...line }) => ({
+        ...line,
+        offered: withMedicine(offered, medicines),
+      })),
+    }))
   }
 }
+
+/** Every medicine that a list has to name. */
+const medicinesOf = (
+  lines: readonly LineRow[],
+  answers: readonly { readonly offered: OfferedMedicine | null }[],
+): string[] =>
+  [...lines, ...answers.map(({ offered }) => offered)].flatMap((each) =>
+    each?.medicineId ? [each.medicineId] : [],
+  )
+
+const withMedicine = (
+  offered: OfferedMedicine | null,
+  medicines: ReadonlyMap<string, MedicineCard>,
+): OfferedView | null =>
+  offered && { medicine: known(medicines, offered.medicineId), packs: offered.packs }
 
 const withMedicines = <Line extends LineRow>(
   lines: readonly Line[],
   medicines: ReadonlyMap<string, MedicineCard>,
 ): WithMedicine<Line>[] =>
-  lines.map(({ medicineId, ...line }) => ({ ...line, medicine: known(medicines, medicineId) }))
+  lines.map(({ medicineId, ...line }) => ({
+    ...line,
+    medicine: medicineId === null ? null : known(medicines, medicineId),
+  }))
 
 /** The offers of one request that the patient sees now, with the answers behind them. */
 function offersOf(
   { lines, answers, closed, ended }: PatientRow,
   pharmacies: Pharmacies,
   most: number,
-): { readonly pharmacyId: string; readonly answers: readonly AnswerRow[] }[] {
-  const standing = answers.filter(
-    ({ pharmacyId, status, withdrawnAt, shownAt }) =>
-      status === 'AVAILABLE' &&
-      withdrawnAt === null &&
-      // Nobody is sent to a pharmacy that does not take part any more (INV-21).
-      known(pharmacies, pharmacyId).isActive &&
-      // When it is over, nobody needs to hear of one more pharmacy (INV-11).
-      (shownAt !== null || !(closed || ended)),
-  )
+): { readonly pharmacyId: string; readonly answers: readonly GoodAnswer[] }[] {
+  const standing = answers
+    .filter((each) => isGood(each))
+    .filter(
+      ({ pharmacyId, withdrawnAt, shownAt }) =>
+        withdrawnAt === null &&
+        // Nobody is sent to a pharmacy that does not take part any more (INV-21).
+        known(pharmacies, pharmacyId).isActive &&
+        // When it is over, nobody needs to hear of one more pharmacy (INV-11).
+        (shownAt !== null || !(closed || ended)),
+    )
   const byPharmacy = Map.groupBy(
     // In the order of the request.
     lines.flatMap(({ id }) => standing.filter(({ lineId }) => lineId === id)),
     ({ pharmacyId }) => pharmacyId,
   )
-  const all = [...byPharmacy].map(([pharmacyId, own]) => ({ pharmacyId, lines: own }))
+  const all = [...byPharmacy].map(([pharmacyId, own]) => ({
+    pharmacyId,
+    lines: own.map((answer) => ({ ...answer, isPositive: isPositive(answer.status) })),
+  }))
   return bestOffers(all, most).map(({ pharmacyId }) => ({
     pharmacyId,
     answers: byPharmacy.get(pharmacyId) ?? [],

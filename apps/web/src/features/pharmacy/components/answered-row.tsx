@@ -1,14 +1,31 @@
+import { useState } from 'react'
+
 import { ChoiceMenu } from '@/components/choice-menu'
 import { ErrorNotice } from '@/components/error-notice'
-import { MedicineName } from '@/components/medicine-name'
+import { LineName, nameOf, shownOf } from '@/components/line-name'
 import { When } from '@/components/when'
 import { useChangeAnswer } from '@/features/pharmacy/hooks/use-pharmacy'
 import { useTexts } from '@/lib/i18n'
 
+import { ChooseMedicine } from './choose-medicine'
 import { useTakesPart } from './participation'
 
-import type { PharmacyRequest } from '@dawa/contracts'
+import type { Answer, LineAnswer, PharmacyRequest } from '@dawa/contracts'
+import type { MessageKey } from '@dawa/i18n'
 import type { ReactNode } from 'react'
+
+const LISTED = [
+  { value: 'available', text: 'staff.available' },
+  { value: 'unavailable', text: 'staff.unavailable' },
+] as const satisfies readonly { value: Answer; text: MessageKey }[]
+
+/** For a typed name, "we have it" means that a pharmacist says which medicine it is (FR-RSP-014). */
+const TYPED = [
+  { value: 'alternative', text: 'staff.available' },
+  { value: 'unlisted', text: 'staff.unlisted' },
+  { value: 'unavailable', text: 'staff.unavailable' },
+  { value: 'not-askable', text: 'staff.notAskable' },
+] as const satisfies readonly { value: Answer; text: MessageKey }[]
 
 interface AnsweredRowProps {
   readonly pharmacyId: string
@@ -17,34 +34,79 @@ interface AnsweredRowProps {
 
 /** The answers that were given. Each menu shows one and can correct it (FR-RSP-011). */
 export function AnsweredRow({ pharmacyId, request }: AnsweredRowProps): ReactNode {
-  const { t } = useTexts()
   const { id, lines, askedAt } = request
   const change = useChangeAnswer(pharmacyId, id)
-  const takesPart = useTakesPart(pharmacyId)
+  const isFixed = !useTakesPart(pharmacyId) || change.isPending
   return (
     <article className="row answered enter">
       <div className="together">
-        {lines.map(({ id: lineId, medicine, packs, answer }) => (
-          <MedicineName key={lineId} medicine={medicine}>
-            <span className="soft">
-              {t('packs.count', { packs })} · <When at={askedAt} />
-            </span>
-            <span className="verdict" data-good={answer === 'available'}>
-              <ChoiceMenu
-                label={`${t('staff.changeAnswer')}, ${medicine.name}`}
-                value={answer ?? 'unavailable'}
-                disabled={change.isPending || !takesPart}
-                choices={[
-                  { value: 'available', label: t('staff.available') },
-                  { value: 'unavailable', label: t('staff.unavailable') },
-                ]}
-                onChoose={(next) => change.mutate({ lineId, answer: next })}
-              />
-            </span>
-          </MedicineName>
+        {lines.map((line) => (
+          <AnsweredLine
+            key={line.id}
+            line={line}
+            askedAt={askedAt}
+            isFixed={isFixed}
+            onChange={(next) => change.mutate(next)}
+          />
         ))}
       </div>
       <ErrorNotice error={change.error} refused="error.answer" />
     </article>
+  )
+}
+
+interface AnsweredLineProps {
+  readonly line: PharmacyRequest['lines'][number]
+  readonly askedAt: string
+  readonly isFixed: boolean
+  readonly onChange: (answer: LineAnswer) => void
+}
+
+function AnsweredLine({ line, askedAt, isFixed, onChange }: AnsweredLineProps): ReactNode {
+  const { t } = useTexts()
+  const [isChoosing, setIsChoosing] = useState(false)
+  const { id: lineId, medicine, packs, answer, offered } = line
+  const isMeant = answer === 'alternative' && offered !== null
+  const choices = medicine ? LISTED : TYPED
+  return (
+    <LineName line={line}>
+      <span className="soft">
+        {t('packs.count', { packs })} · <When at={askedAt} />
+      </span>
+      {isMeant ? (
+        <span className="chosen">
+          <bdi>{nameOf(offered, t)}</bdi> · {t('packs.count', { packs: offered.packs })}
+        </span>
+      ) : null}
+      <span className="verdict" data-good={answer === 'available' || answer === 'alternative'}>
+        <ChoiceMenu<Answer>
+          label={`${t('staff.changeAnswer')}, ${shownOf(line, t).name}`}
+          value={answer ?? 'unavailable'}
+          disabled={isFixed}
+          choices={choices.map(({ value, text }) => ({ value, label: t(text) }))}
+          onChoose={(next) =>
+            next === 'alternative' ? setIsChoosing(true) : onChange({ lineId, answer: next })
+          }
+        />
+      </span>
+      {isMeant ? (
+        <button
+          type="button"
+          className="text-button"
+          disabled={isFixed}
+          onClick={() => setIsChoosing(true)}
+        >
+          {t('staff.other')}
+        </button>
+      ) : null}
+      {medicine ? null : (
+        <ChooseMedicine
+          line={line}
+          opened={isChoosing}
+          onClose={() => setIsChoosing(false)}
+          onChoose={({ answer: next }) => onChange(next)}
+        />
+      )}
+    </LineName>
   )
 }

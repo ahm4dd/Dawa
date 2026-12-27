@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 
 import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
+import { shownOf } from '@/components/line-name'
 import { ShortNames } from '@/components/medicine-list'
 import { MedicinePicture } from '@/components/medicine-picture'
 import { Page } from '@/components/page'
@@ -62,13 +63,13 @@ export function ActivityPage(): ReactNode {
 function Entry({ activity }: { readonly activity: Activity }): ReactNode {
   const { t } = useTexts()
   const { id, lines, askedAt } = activity.request
-  const medicines = lines.map(({ medicine }) => medicine)
+  const medicines = lines.map((line) => shownOf(line, t))
   const [first] = lines
   const { text, step, code } = statusOf(activity, useNow(), t)
   const last = happeningsOf(activity).findLast(({ at }) => at)
   return (
     <Link className="row entry" to="/patient/activity/$requestId" params={{ requestId: id }}>
-      {first ? <MedicinePicture medicine={first.medicine} size={52} /> : null}
+      {first ? <MedicinePicture medicine={shownOf(first, t)} size={52} /> : null}
       <span className="named__text">
         <strong>
           <ShortNames medicines={medicines} />

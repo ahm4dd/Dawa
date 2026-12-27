@@ -7,7 +7,11 @@ import type { OfferingPharmacy } from './offers.js'
 /** `at('one', 'ab', 3)`: pharmacy one has the medicines a and b, and answered in minute 3. */
 const at = (pharmacyId: string, has: string, minute: number): OfferingPharmacy => ({
   pharmacyId,
-  lines: [...has].map((lineId) => ({ lineId, answeredAt: new Date(minute * 60_000) })),
+  lines: [...has].map((lineId) => ({
+    lineId,
+    answeredAt: new Date(minute * 60_000),
+    isPositive: true,
+  })),
 })
 const shown = (all: readonly OfferingPharmacy[], most = 5): string[] =>
   bestOffers(all, most).map(({ pharmacyId }) => pharmacyId)

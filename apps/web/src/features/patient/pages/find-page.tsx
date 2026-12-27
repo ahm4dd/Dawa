@@ -6,28 +6,20 @@ import { Link } from '@tanstack/react-router'
 import { ChoiceMenu } from '@/components/choice-menu'
 import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
+import { shownOf } from '@/components/line-name'
 import { ShortNames } from '@/components/medicine-list'
 import { MedicinePicture } from '@/components/medicine-picture'
 import { Notice } from '@/components/notice'
 import { Page } from '@/components/page'
 import { Section } from '@/components/section'
 import { Finder } from '@/features/patient/components/finder'
-import { useMedicines } from '@/features/patient/hooks/use-patient'
 import { useFinding } from '@/features/patient/lib/finding'
 import { useWanted } from '@/features/patient/lib/wanted'
+import { countText, TYPING_MS, useMedicines } from '@/hooks/use-medicines'
 import { useTexts } from '@/lib/i18n'
 
 import type { FoundMedicine, FoundMedicines } from '@dawa/contracts'
-import type { MessageKey } from '@dawa/i18n'
 import type { ReactNode } from 'react'
-
-const countText = (total: number, shown: number): MessageKey => {
-  if (total === 0) return 'find.none'
-  return total > shown ? 'find.more' : 'find.count'
-}
-
-/** Short enough to feel immediate, long enough not to ask for every letter. */
-const TYPING_MS = 180
 
 /** Search as people know medicines: by the name on the box, in any of the three languages. */
 export function FindPage(): ReactNode {
@@ -56,7 +48,23 @@ export function FindPage(): ReactNode {
       {isEmpty ? <BeforeTyping /> : null}
       {!isEmpty && !found && !error ? <Loader aria-label={t('app.loading')} /> : null}
       <Results found={found} isOld={isOld} />
+      {found && !found.isControlled ? <ByName /> : null}
     </Page>
+  )
+}
+
+/** The official list is not complete, so a name can be asked for too (FR-REQ-017). */
+function ByName(): ReactNode {
+  const { t } = useTexts()
+  return (
+    <Link to="/patient/find/typed" className="row">
+      <Icon name="requests" size={28} />
+      <span className="named__text">
+        <strong>{t('typed.ask')}</strong>
+        <span className="soft">{t('typed.askWhy')}</span>
+      </span>
+      <Icon name="next" size={20} />
+    </Link>
   )
 }
 
@@ -68,11 +76,11 @@ function OwnList(): ReactNode {
   return first ? (
     <div className="rows">
       <Link to="/patient/list" className="row">
-        <MedicinePicture medicine={first.medicine} size={44} />
+        <MedicinePicture medicine={shownOf(first, t)} size={44} />
         <span className="named__text">
           <strong>{t('list.title')}</strong>
           <span className="soft">
-            <ShortNames medicines={list.map(({ medicine }) => medicine)} />
+            <ShortNames medicines={list.map((each) => shownOf(each, t))} />
           </span>
         </span>
         <Icon name="next" size={20} />

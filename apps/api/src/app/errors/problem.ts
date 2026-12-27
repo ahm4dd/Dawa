@@ -41,12 +41,16 @@ function describe(error: unknown): Known {
 export const RULES = {
   'INV-01': 'no-pharmacy-available',
   'INV-09': 'not-offered',
+  'INV-09 typed name': 'name-controlled',
   'INV-16': 'owner-needed',
   'INV-21': 'pharmacy-not-active',
   'INV-28': 'not-offered',
   'FR-ACC-025': 'invitation-invalid',
   'FR-PHA-036': 'forbidden',
+  'FR-REQ-003': 'medicine-twice',
+  'FR-REQ-017': 'name-not-a-medicine',
   'FR-RSP-025': 'pharmacy-closed',
+  'P-68': 'too-many-typed-names',
 } as const
 
 /** An error at the end of a transaction comes without the wrapper of a query. */

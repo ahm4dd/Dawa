@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react'
 
 import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
+import { LineName, nameOf, shownOf } from '@/components/line-name'
 import { Names } from '@/components/medicine-list'
-import { MedicineName } from '@/components/medicine-name'
 import { Notice } from '@/components/notice'
 import { OpeningState } from '@/components/opening'
 import { Page } from '@/components/page'
@@ -17,7 +17,7 @@ import { RollingNumber } from '@/components/rolling-number'
 import { Section } from '@/components/section'
 import { TimeLeft } from '@/components/time-left'
 import { CancelReservation, CloseRequest } from '@/features/patient/components/change-mind'
-import { PharmacyOffer } from '@/features/patient/components/pharmacy-offer'
+import { acceptedIn, PharmacyOffer } from '@/features/patient/components/pharmacy-offer'
 import { Timeline } from '@/features/patient/components/timeline'
 import { useOwnActivity, useReserve } from '@/features/patient/hooks/use-patient'
 import {
@@ -41,7 +41,7 @@ import { useSound } from '@/lib/sound'
 
 import type { RingPart } from '@/components/ring'
 import type { Activity } from '@/features/patient/lib/request-state'
-import type { PatientRequest, PatientReservation, RequestLine } from '@dawa/contracts'
+import type { PatientRequest, PatientReservation } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
 export function RequestPage(): ReactNode {
@@ -99,9 +99,7 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
           <Reserved
             key={reservation.id}
             reservation={reservation}
-            medicines={
-              lines.length > 1 ? lines.filter(({ id }) => reservation.lineIds.includes(id)) : []
-            }
+            isNamed={lines.length > 1 || lines.some(({ medicine }) => !medicine)}
           />
         ))}
       {over ? (
@@ -112,13 +110,13 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
             <Names
               names={lines
                 .filter(({ id }) => isFree(activity, id))
-                .map(({ medicine }) => medicine.name)}
+                .map((line) => shownOf(line, t).name)}
             />
           ) : null}
         </div>
       ) : null}
       {free.length > 0 && !over ? <Answers request={request} /> : null}
-      {canChoose ? <Offers activity={activity} /> : null}
+      {canChoose ? <Offers activity={activity} /> : <StillThere activity={activity} />}
       {steps.every((step) => step === 'none') ? <Notice>{t('patient.none')}</Notice> : null}
       <Timeline activity={activity} />
       {isRunning(stepOf(activity)) ? null : (
@@ -144,25 +142,25 @@ function Asked({ activity }: { readonly activity: Activity }): ReactNode {
         <Reference reference={reference} />
       </p>
       {lines.length === 1 ? (
-        lines.map(({ id, medicine, packs }) => (
-          <div key={id} className="card card--line">
-            <MedicineName medicine={medicine} />
-            <Quantity packs={packs} size={34} />
+        lines.map((line) => (
+          <div key={line.id} className="card card--line">
+            <LineName line={line} />
+            <Quantity packs={line.packs} size={34} />
           </div>
         ))
       ) : (
         <ul className="rows">
           {lines.map((line) => {
-            const { id, medicine, packs } = line
+            const { id, packs } = line
             const step = lineStep(activity, id)
             return (
               <li key={id} className="row">
-                <MedicineName medicine={medicine} size={52}>
+                <LineName line={line} size={52}>
                   <span className="soft">{t('packs.count', { packs })}</span>
                   <span className="entry__status" data-step={step}>
                     {describeStep(activity, step, [line], now, t)}
                   </span>
-                </MedicineName>
+                </LineName>
               </li>
             )
           })}
@@ -192,7 +190,7 @@ function LastEnd({ activity, isOver: isAllOver }: LastEndProps): ReactNode {
       {t(last.state === 'declined' ? 'patient.declined' : 'patient.cancelled', {
         pharmacy: t('pharmacy.name', { number: last.pharmacy.number }),
       })}
-      {lines.length > 1 ? <Names names={freed.map(({ medicine }) => medicine.name)} /> : null}
+      {lines.length > 1 ? <Names names={freed.map((line) => shownOf(line, t).name)} /> : null}
     </Notice>
   )
 }
@@ -259,18 +257,23 @@ function Offers({ activity }: { readonly activity: Activity }): ReactNode {
       <div className="rows">
         {offers.map(({ pharmacy }) => {
           const offer = request.offers.find((each) => each.pharmacy.id === pharmacy.id)
-          const has = new Set(offer?.lines.map(({ id }) => id))
           return (
             <PharmacyOffer
               key={pharmacy.id}
               pharmacy={pharmacy}
-              lines={request.lines
-                .filter(({ id }) => has.has(id))
-                .map((line) => ({ ...line, isReserved: !isFree(activity, line.id) }))}
+              lines={request.lines.flatMap((line) => {
+                const has = offer?.lines.find(({ id }) => id === line.id)
+                return has ? [{ ...line, ...has, isReserved: !isFree(activity, line.id) }] : []
+              })}
               asked={request.lines.length}
               busy={reserve.isPending}
-              onReserve={(lineIds) =>
-                reserve.mutate({ requestId: request.id, pharmacyId: pharmacy.id, lineIds })
+              onReserve={(chosen) =>
+                reserve.mutate({
+                  requestId: request.id,
+                  pharmacyId: pharmacy.id,
+                  lineIds: chosen.map(({ id }) => id),
+                  accepted: acceptedIn(chosen),
+                })
               }
             />
           )
@@ -281,18 +284,50 @@ function Offers({ activity }: { readonly activity: Activity }): ReactNode {
   )
 }
 
-interface ReservedProps {
-  readonly reservation: PatientReservation
-  /** Only if the patient has asked for several. */
-  readonly medicines: readonly RequestLine[]
+/**
+ * What cannot be reserved here stays when nothing can be chosen any more: the patient may be on the
+ * way there, and needs the address and the telephone number (FR-RSP-014).
+ */
+function StillThere({ activity }: { readonly activity: Activity }): ReactNode {
+  const { t } = useTexts()
+  const { request } = activity
+  const there = request.offers.flatMap(({ pharmacy, lines }) => {
+    const unlisted = request.lines.flatMap((line) => {
+      const has = lines.find(({ id, answer }) => id === line.id && answer === 'unlisted')
+      return has && isFree(activity, line.id) ? [{ ...line, ...has, isReserved: false }] : []
+    })
+    return unlisted.length > 0 ? [{ pharmacy, lines: unlisted }] : []
+  })
+  if (there.length === 0) return null
+  return (
+    <Section title={t(request.lines.length > 1 ? 'offer.title' : 'patient.available')}>
+      <div className="rows">
+        {there.map(({ pharmacy, lines }) => (
+          <PharmacyOffer
+            key={pharmacy.id}
+            pharmacy={pharmacy}
+            lines={lines}
+            asked={request.lines.length}
+          />
+        ))}
+      </div>
+    </Section>
+  )
 }
 
-function Reserved({ reservation, medicines }: ReservedProps): ReactNode {
+interface ReservedProps {
+  readonly reservation: PatientReservation
+  /** Several medicines, or a typed name: then it says what is reserved. */
+  readonly isNamed: boolean
+}
+
+function Reserved({ reservation, isNamed }: ReservedProps): ReactNode {
   const { t } = useTexts()
   const { state, pickupCode } = reservation
   const pharmacy = t('pharmacy.name', { number: reservation.pharmacy.number })
-  const names =
-    medicines.length > 0 ? <Names names={medicines.map(({ medicine }) => medicine.name)} /> : null
+  const names = isNamed ? (
+    <Names names={reservation.medicines.map((each) => nameOf(each, t))} />
+  ) : null
   return (
     <>
       <div role="status">

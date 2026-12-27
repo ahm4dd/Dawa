@@ -325,8 +325,8 @@ describe('INV-09 controlled and recalled medicines', () => {
           SELECT id, 1, ${insulin.id}::uuid, 1 FROM r`
         expect(await refused(line)).toContain('INV-09')
         const answer = sql`
-          INSERT INTO discovery.response (request_id, request_line_id, pharmacy_id, status, quantity)
-          SELECT request_id, id, ${one.id}::uuid, 'AVAILABLE', 1
+          INSERT INTO discovery.response (request_id, request_line_id, pharmacy_id, status, product_id, quantity)
+          SELECT request_id, id, ${one.id}::uuid, 'AVAILABLE', product_id, 1
           FROM discovery.request_line WHERE request_id = ${waiting}`
         expect(await refused(answer)).toContain('INV-09')
         const reservation = await patient.tryToReserve(offered, one)

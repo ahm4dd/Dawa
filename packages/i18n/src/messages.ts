@@ -288,6 +288,66 @@ export const messages = {
     ckb: '{count} جۆر',
     ar: 'عدد الأنواع: {count}',
   },
+  'typed.ask': {
+    en: 'Not in the list? Ask with a name',
+    ckb: 'لە لیستەکەدا نییە؟ بە ناو داوا بکە',
+    ar: 'ليس في القائمة؟ اطلب بالاسم',
+  },
+  'typed.askWhy': {
+    en: 'Pharmacists read the name and say whether they have it.',
+    ckb: 'دەرمانسازەکان ناوەکە دەخوێننەوە و دەڵێن هەیانە یان نا.',
+    ar: 'يقرأ الصيادلة الاسم ويجيبون إن كان متوفرًا لديهم.',
+  },
+  'typed.title': {
+    en: 'Ask with a name',
+    ckb: 'بە ناو داوا بکە',
+    ar: 'اطلب بالاسم',
+  },
+  'typed.how': {
+    en: 'Write the name exactly as it is on the box or the prescription. Pharmacies read what you write, so write nothing about yourself.',
+    ckb: 'ناوەکە ڕێک وەک سەر پاکەتەکە یان ڕەچەتەکە بنووسە. دەرمانخانەکان ئەوە دەخوێننەوە کە دەینووسیت، بۆیە هیچ شتێک لەبارەی خۆتەوە مەنووسە.',
+    ar: 'اكتب الاسم تمامًا كما هو على العلبة أو الوصفة. تقرأ الصيدليات ما تكتبه، فلا تكتب شيئًا عن نفسك.',
+  },
+  'typed.name': {
+    en: 'Name of the medicine',
+    ckb: 'ناوی دەرمانەکە',
+    ar: 'اسم الدواء',
+  },
+  'typed.strength': {
+    en: 'Strength, if you know it',
+    ckb: 'هێزی دەرمانەکە، ئەگەر دەیزانیت',
+    ar: 'التركيز، إن كنت تعرفه',
+  },
+  'typed.strengthHint': {
+    en: 'For example 500 mg',
+    ckb: 'بۆ نموونە 500 mg',
+    ar: 'مثلًا 500 mg',
+  },
+  'typed.form': {
+    en: 'Form, if you know it',
+    ckb: 'جۆر، ئەگەر دەیزانیت',
+    ar: 'الشكل، إن كنت تعرفه',
+  },
+  'typed.formHint': {
+    en: 'For example tablets or syrup',
+    ckb: 'بۆ نموونە حەب یان شروب',
+    ar: 'مثلًا أقراص أو شراب',
+  },
+  'typed.mark': {
+    en: 'Typed name, not in the list',
+    ckb: 'ناوی نووسراو، لە لیستەکەدا نییە',
+    ar: 'اسم مكتوب، ليس في القائمة',
+  },
+  'typed.deleted': {
+    en: 'Typed name, deleted',
+    ckb: 'ناوی نووسراو، سڕاوەتەوە',
+    ar: 'اسم مكتوب، حُذف',
+  },
+  'typed.search': {
+    en: 'Search the list',
+    ckb: 'لە لیستەکەدا بگەڕێ',
+    ar: 'ابحث في القائمة',
+  },
   'medicine.title': {
     en: 'Medicine',
     ckb: 'دەرمان',
@@ -422,6 +482,41 @@ export const messages = {
     en: 'Reserve {count, plural, one {# medicine} other {{count} medicines}}',
     ckb: '{count} دەرمانم بۆ دابنێ',
     ar: 'احجز {count, plural, one {دواءً واحدًا} two {دواءين} few {{count} أدوية} other {{count} دواءً}}',
+  },
+  'offer.means': {
+    en: 'The pharmacist means this medicine',
+    ckb: 'دەرمانسازەکە مەبەستی ئەم دەرمانەیە',
+    ar: 'يقصد الصيدلي هذا الدواء',
+  },
+  'offer.typed': {
+    en: 'You wrote',
+    ckb: 'تۆ نووسیوتە',
+    ar: 'ما كتبته',
+  },
+  'offer.check': {
+    en: 'Compare name, strength and form with your box or prescription. If you are not sure, ask the pharmacy before you reserve.',
+    ckb: 'ناو و هێز و جۆرەکە لەگەڵ پاکەتەکەت یان ڕەچەتەکەت بەراورد بکە. ئەگەر دڵنیا نیت، پێش ئەوەی بۆت دابنرێت لە دەرمانخانەکە بپرسە.',
+    ar: 'قارن الاسم والتركيز والشكل بعلبتك أو وصفتك. إن لم تكن متأكدًا فاسأل الصيدلية قبل الحجز.',
+  },
+  'offer.look': {
+    en: 'See the medicine',
+    ckb: 'دەرمانەکە ببینە',
+    ar: 'اطّلع على الدواء',
+  },
+  'offer.haveRead': {
+    en: 'I have read the new answer',
+    ckb: 'وەڵامە نوێیەکەم خوێندەوە',
+    ar: 'قرأت الإجابة الجديدة',
+  },
+  'offer.accept': {
+    en: 'Yes, reserve this medicine',
+    ckb: 'بەڵێ، ئەم دەرمانەم بۆ دابنێ',
+    ar: 'نعم، احجز هذا الدواء',
+  },
+  'offer.unlisted': {
+    en: 'Has it, but it cannot be reserved here. Call or go there.',
+    ckb: 'هەیەتی، بەڵام لێرەوە ناتوانرێت دابنرێت. پەیوەندییان پێوە بکە یان بڕۆ بۆ ئەوێ.',
+    ar: 'متوفر لديها، لكن لا يمكن حجزه هنا. اتصل بها أو اذهب إليها.',
   },
   'status.some': {
     en: '{status} ({count} of {all} medicines)',
@@ -643,6 +738,51 @@ export const messages = {
   'staff.unavailable': { en: 'Not available', ckb: 'نییە', ar: 'غير متوفر' },
   'staff.allAvailable': { en: 'All available', ckb: 'هەمووی هەیە', ar: 'كلها متوفرة' },
   'staff.noneAvailable': { en: 'None available', ckb: 'هیچیان نییە', ar: 'لا شيء متوفر' },
+  'staff.choose': {
+    en: 'Choose the medicine',
+    ckb: 'دەرمانەکە هەڵبژێرە',
+    ar: 'اختر الدواء',
+  },
+  'staff.chooseHow': {
+    en: 'Search for the medicine that the patient means. The patient sees your choice and has to agree.',
+    ckb: 'بگەڕێ بۆ ئەو دەرمانەی نەخۆشەکە مەبەستیەتی. نەخۆشەکە هەڵبژاردنەکەت دەبینێت و پێویستە ڕازی بێت.',
+    ar: 'ابحث عن الدواء الذي يقصده المريض. يرى المريض اختيارك ويجب أن يوافق عليه.',
+  },
+  'staff.wrote': {
+    en: 'The patient wrote',
+    ckb: 'نەخۆشەکە نووسیویەتی',
+    ar: 'كتب المريض',
+  },
+  'staff.controlled': {
+    en: 'Nobody can ask for this medicine here. Answer with “Cannot be asked for here”.',
+    ckb: 'کەس ناتوانێت لێرەدا داوای ئەم دەرمانە بکات. بە «لێرەدا ناتوانرێت داوا بکرێت» وەڵام بدەوە.',
+    ar: 'لا يمكن لأحد طلب هذا الدواء هنا. أجب بـ«لا يمكن طلبه هنا».',
+  },
+  'staff.canGive': {
+    en: 'How many packs can you give?',
+    ckb: 'دەتوانیت چەند پاکەت بدەیت؟',
+    ar: 'كم علبة يمكنك أن تعطي؟',
+  },
+  'staff.answerThis': {
+    en: 'Answer with this medicine',
+    ckb: 'بەم دەرمانە وەڵام بدەوە',
+    ar: 'أجب بهذا الدواء',
+  },
+  'staff.other': {
+    en: 'Choose another medicine',
+    ckb: 'دەرمانێکی تر هەڵبژێرە',
+    ar: 'اختر دواءً آخر',
+  },
+  'staff.unlisted': {
+    en: 'We have it, but it is not in the list',
+    ckb: 'هەمانە، بەڵام لە لیستەکەدا نییە',
+    ar: 'متوفر لدينا، لكنه ليس في القائمة',
+  },
+  'staff.notAskable': {
+    en: 'Cannot be asked for here',
+    ckb: 'لێرەدا ناتوانرێت داوا بکرێت',
+    ar: 'لا يمكن طلبه هنا',
+  },
   'staff.send': {
     en: 'Send answers ({count} of {all})',
     ckb: 'ناردنی وەڵامەکان ({count} لە {all})',
@@ -1303,6 +1443,31 @@ export const messages = {
     en: 'You cannot ask for that many medicines at once. Remove one.',
     ckb: 'ناتوانیت بە یەکجار داوای ئەو ژمارەیە دەرمان بکەیت. یەکێکیان لاببە.',
     ar: 'لا يمكنك طلب هذا العدد من الأدوية دفعة واحدة. أزل واحدًا منها.',
+  },
+  'error.nameNearly': {
+    en: 'This is very close to the name of a medicine that cannot be asked for here. Check the spelling, or ask a pharmacist directly.',
+    ckb: 'ئەمە زۆر نزیکە لە ناوی دەرمانێک کە لێرەدا ناتوانرێت داوا بکرێت. نووسینەکە بپشکنە، یان ڕاستەوخۆ لە دەرمانسازێک بپرسە.',
+    ar: 'هذا قريب جدًا من اسم دواء لا يمكن طلبه هنا. تحقق من الكتابة، أو اسأل صيدليًا مباشرة.',
+  },
+  'error.nameOnly': {
+    en: 'Write only the name of the medicine, its strength and its form. Phone numbers, links and unusual signs are not possible.',
+    ckb: 'تەنها ناوی دەرمانەکە و هێز و جۆرەکەی بنووسە. ژمارەی تەلەفۆن و بەستەر و هێمای نائاسایی ناکرێت.',
+    ar: 'اكتب فقط اسم الدواء وتركيزه وشكله. لا يمكن كتابة أرقام هواتف أو روابط أو رموز غير معتادة.',
+  },
+  'error.nameListed': {
+    en: 'This medicine is in the list. Choose it there, so that every pharmacy knows exactly what you mean.',
+    ckb: 'ئەم دەرمانە لە لیستەکەدا هەیە. لەوێ هەڵیبژێرە، بۆ ئەوەی هەموو دەرمانخانەیەک ڕێک بزانێت مەبەستت چییە.',
+    ar: 'هذا الدواء موجود في القائمة. اختره منها لتعرف كل صيدلية ما تقصده تمامًا.',
+  },
+  'error.tooManyNames': {
+    en: 'You can ask with only a few typed names in one day. Try again tomorrow, or choose from the list.',
+    ckb: 'لە یەک ڕۆژدا تەنها بە چەند ناوێکی نووسراو دەتوانیت داوا بکەیت. سبەینێ هەوڵ بدەوە، یان لە لیستەکە هەڵبژێرە.',
+    ar: 'يمكنك الطلب ببضعة أسماء مكتوبة فقط في اليوم. حاول غدًا، أو اختر من القائمة.',
+  },
+  'error.offerChanged': {
+    en: 'The pharmacy has changed its answer. Look at the medicine again before you reserve it.',
+    ckb: 'دەرمانخانەکە وەڵامەکەی گۆڕیوە. پێش ئەوەی دابنرێت، دووبارە سەیری دەرمانەکە بکەوە.',
+    ar: 'غيّرت الصيدلية إجابتها. اطّلع على الدواء مرة أخرى قبل حجزه.',
   },
   'error.offline': {
     en: 'No connection. Check the network and try again.',

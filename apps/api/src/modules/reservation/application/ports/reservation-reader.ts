@@ -12,6 +12,8 @@ export interface PatientRow {
   readonly id: string
   readonly requestId: string
   readonly lineIds: readonly string[]
+  /** What it holds. For a typed name, this is what the pharmacist has chosen (FR-RES-003). */
+  readonly medicines: readonly HeldMedicine[]
   readonly pharmacyId: string
   readonly state: LiveState
   readonly pickupCode: string
