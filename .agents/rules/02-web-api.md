@@ -7,24 +7,30 @@
 - All business endpoints live under `/v1/` in lowercase kebab-case with plural nouns (`/v1/requests`, `/v1/pharmacies/:pharmacyId/reservations`). Singleton resources per actor are singular (`/v1/session`, `/v1/account`, plus `/v1/join`). Actions use `POST` sub-paths (`POST /v1/requests/:requestId/close`). Only `/health/live` and `/health/ready` are unversioned.
 - Every route and contract change MUST regenerate `docs/openapi.json` via `pnpm openapi` in the same PR. CI fails on drift (`NFR-MNT-05`). Target WS-2: serve interactive Scalar API docs at `/docs` when `!production` and eliminate all legacy route exemptions in `apps/api/src/__tests__/openapi.ts`.
 
-## Request Pipeline (Exact Execution Order)
+## Request Pipeline
 
-NestJS + Fastify executes middleware, hooks, guards, interceptors, and pipes in this order (`apps/api/src/create-app.ts`, `apps/api/src/app/app.module.ts`):
+**Read `docs/guides/api.md` before you add or change a route, or anything in `apps/api/src/app/`.** It has the exact order of all steps with file and refusal, and a recipe for a new route. `apps/api/src/__tests__/order.spec.ts` compares that table with the server; run it after a change of a global guard or of the imports in `apps/api/src/app/app.module.ts`. In short:
 
 ```text
-1. Fastify adapter          bodyLimit (raise >= 64 KiB for WebAuthn), trustProxy (< trustedProxies), JSON-only (no text/plain)
-2. Security headers hook    CSP, X-Content-Type-Options: nosniff, Referrer-Policy: no-referrer (+ target COOP, Cache-Control: no-store)
-3. CSRF protection          app.enableCsrfProtection() (Fetch Metadata / Origin verification on unsafe requests)
-4. preHandler hook          ActingContext.forRequest() + AccessLog.remember() (correlationId + request metadata)
-5. LimitsGuard              @nestjs/throttler global (600/min) & @FewTries() (100/15m) -> 429 too-many-tries (+ target P-27 & UNLOGGED PG)
-6. AuthenticationGuard      @nestjs/authentication opaque __Host-dawa_sid cookie + per-audience origin check (ADR-0009, ADR-0025)
-7. AuthorizationGuard       @Allow(capability) / @Public() against PERMISSIONS matrix (deny-by-default)
-8. RecentlyConfirmedGuard   @RecentlyConfirmed() enforces <= 15-min passkey/step-up confirmation (NFR-SEC-13)
-9. OnceInterceptor          @Once() checks `idempotency-key` UUID + SHA-256 fingerprint in kernel.command tx (SAD §10.5)
-10. Validation pipes        @Body({ schema }), @Query({ schema }), @Param('id', ID) via packages/contracts z.strictObject
-11. Controller + Handler    Calls ONE command handler or query; handler opens Transactions.run()
-12. @Answers + ProblemFilter Serialize/validate response schema; ProblemFilter maps any error -> application/problem+json
+ 1. Fastify                  reads the address (-> 400, too long 414)
+ 2. CSRF protection          app.enableCsrfProtection(): Fetch Metadata / Origin (-> 403), before every hook
+ 3. onRequest hook           headers: CSP, nosniff, Referrer-Policy, Cache-Control: no-store
+ 4. Fastify                  body: JSON only (-> 415), bodyLimit 16 KB (-> 413), readable (-> 400)
+ 5. preHandler hook          ActingContext.forRequest() + AccessLog.remember() (correlation ID)
+ 6. LimitsGuard              @nestjs/throttler: 600 in a minute, @FewTries() 100 in 15 minutes (-> 429)
+ 7. AuthenticationGuard      opaque __Host-dawa_sid cookie + address of the audience (ADR-0009, ADR-0025) (-> 401)
+ 8. AuthorizationGuard       @Allow(capability) / @Public() against PERMISSIONS, deny by default (-> 403)
+ 9. RecentlyConfirmedGuard   @RecentlyConfirmed(): passkey in the last 15 minutes, NFR-SEC-13 (-> 403)
+10. OnceInterceptor          @Once(): `idempotency-key` UUID (-> 400), fingerprint in kernel.command (-> 422); opens the transaction
+11. Validation pipes         @Body({ schema }), @Query({ schema }), @Param('id', ID) with packages/contracts (-> 400)
+12. Controller + handler     one command handler or query
+13. @Answers                 checks the answer (-> 500); ProblemFilter turns every error into application/problem+json
 ```
+
+- `@Allow` knows the role and the pharmacy, not whose request or reservation it is. The handler asks for the row together with its owner, and what belongs to somebody else is `not-found`, not `forbidden`.
+- A code, name or phone number MUST NOT stand in an address or a query: addresses end up in histories and logs. Send it in the body.
+- Every text and every list that comes in MUST have a `.max(…)`.
+- A new field in an answer breaks a web app that is still open, because its shapes are strict. Say so in the pull request.
 
 ## Thin Controllers & Contracts
 

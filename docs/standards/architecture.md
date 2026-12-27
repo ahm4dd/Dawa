@@ -87,6 +87,8 @@ async close(@PatientId() patientId: string, @Param('requestId', ID) requestId: s
 
 A test fails when a route has no `@Answers`, except live streams and the routes under "Not there yet". Another one fails when a route reads something that has no shape.
 
+In which order a request is checked, and how to add a route, is in [`docs/guides/api.md`](../guides/api.md).
+
 After a change of a route or a shape, run `pnpm openapi`. It writes [`docs/openapi.json`](../openapi.json), the description of the API for other programs. CI fails when that file is old.
 
 ## What the log may hold
