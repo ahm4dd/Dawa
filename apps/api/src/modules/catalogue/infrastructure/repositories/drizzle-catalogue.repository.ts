@@ -1,7 +1,7 @@
 import { Database } from '@dawa/database'
 import { controlledName, product, productName } from '@dawa/database/catalogue'
 import { Injectable } from '@nestjs/common'
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm'
 
 import { LONG } from '@/modules/catalogue/domain/policies/search.js'
 
@@ -66,9 +66,11 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
     return this.database.transaction(async () => {
       const database = this.database.current
       if (isSimilarEnough) {
-        await database.execute(
-          sql`SELECT set_config('pg_trgm.word_similarity_threshold', ${leastSimilarity(words)}, true)`,
-        )
+        // PostgreSQL believes that comparing two texts costs nothing, and would read every name
+        // instead of using the index: 145 ms for 20,000 medicines, and not 10 (NFR-PERF-03).
+        await database.execute(sql`
+          SELECT set_config('pg_trgm.word_similarity_threshold', ${leastSimilarity(words)}, true),
+            set_config('enable_seqscan', 'off', true)`)
       }
       return this.#withNames(
         and(
@@ -116,8 +118,13 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
       })
       .from(productName)
       // One parameter, however many medicines fit.
-      .where(sql`${productName.productId} = ANY (${`{${medicineIds.join(',')}}`}::uuid[])`)
-      .orderBy(asc(productName.name))
+      .where(
+        and(
+          sql`${productName.productId} = ANY (${`{${medicineIds.join(',')}}`}::uuid[])`,
+          ne(productName.kind, 'official'),
+        ),
+      )
+      .orderBy(asc(productName.name), asc(productName.language), asc(productName.productId))
     return rows.flatMap(({ kind, ...row }) => (kind === 'official' ? [] : [{ ...row, kind }]))
   }
 
