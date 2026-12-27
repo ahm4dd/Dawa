@@ -320,6 +320,21 @@ describe('when one of several reservations fails', () => {
     expect(await rowOf(requestId)).toEqual({ state: 'OPEN', reopened: 0 })
   })
 
+  it('P-66 three early refusals leave all the time after the hour', async () => {
+    const wish = await patient.ask([wanted[0]!])
+    for (const pharmacy of [one, two, three]) await pharmacy.answer(YES)
+    for (const pharmacy of [one, two, three]) {
+      await pharmacy.decline(await patient.reserve(wish, pharmacy), 'other')
+    }
+    expect(await rowOf(wish)).toEqual({ state: 'OPEN', reopened: 0 })
+    await one.change(YES)
+    const last = await patient.reserve(wish, one)
+    await endTime(wish)
+    await clock()
+    await one.decline(last, 'other')
+    expect(await rowOf(wish)).toEqual({ state: 'OPEN', reopened: 1 })
+  })
+
   it('P-66 a pharmacy that stops with two reservations uses up one reopening', async () => {
     await two.decline(atTwo, 'other')
     await patient.reserve(requestId, one, [1])
