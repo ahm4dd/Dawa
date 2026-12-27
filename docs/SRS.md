@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.6.2 (draft for supervisor review) |
+| Version | 0.6.3 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -36,6 +36,7 @@
 | 0.6.0 | 2026-12-27 | A. E. Tariq | Two decisions of 2026-12-26. **Scope (CR-35), agreed by both authors as A. E. Tariq reports:** everything for the public launch is built now, with eight small features from "later"; trading between pharmacies is built last and stays switched off (Appendix F). **Typed names (CR-36, ADR-0026), decided by A. E. Tariq, not yet confirmed by L. B. Taha:** a patient can ask for a medicine that is not in the list (FR-REQ-002, 004, 017, FR-RSP-014, INV-09, DR-04, DR-13, NFR-SAF-03, H-11, `P-68`…`P-70`). The launch gates do not change |
 | 0.6.1 | 2026-12-27 | A. E. Tariq | Search by brands and by Arabic and Kurdish names (FR-CAT-010, 011, ADR-0027). No requirement changes; F.3 and TBD-09 updated |
 | 0.6.2 | 2026-12-27 | A. E. Tariq | Search results in groups, a page for each medicine and a page of sources (FR-CAT-012, ADR-0027). No requirement changes; F.3 updated |
+| 0.6.3 | 2026-12-27 | A. E. Tariq | Up to `P-05` medicines in one request, answered and reserved one by one, and a request reference (FR-REQ-001, 003, 011, 040, 041, FR-RSP-003, 022, 026). A. E. Tariq reports that L. B. Taha agrees to CR-36. No requirement changes; F.3 updated |
 
 ### Approval
 
@@ -2073,16 +2074,18 @@ The prototype reduces these further:
 | Requirement | Reduced form in the prototype |
 |---|---|
 | FR-REQ-001, FR-REQ-020 | In the demo no sign-in, but a role picker. Every demo pharmacy that is open and not paused is asked. They are open day and night until somebody changes that with the command |
-| FR-REQ-002, FR-REQ-004, FR-RSP-002 | One medicine from the national master list, never a controlled one; answers `AVAILABLE` (full quantity) and `UNAVAILABLE` only |
+| FR-REQ-002, FR-REQ-004, FR-RSP-002 | Medicines from the national master list only, never a controlled one; answers `AVAILABLE` (full quantity) and `UNAVAILABLE` only |
 | FR-CAT-001, FR-CAT-008 | Only what the national master list has: code, name, strength, form and route. No prescription status, cold-chain mark or pack size |
 | FR-CAT-010 | Brands and Arabic and Kurdish names from public registers for about 2,300 medicines (ADR-0027). Many well-known brands and most Kurdish names are still missing. A pharmacist must confirm each name; until then it exists only where the pharmacies are invented too. All medicines are found by the names of the national master list |
 | FR-CAT-012 | Results are grouped by brand or by content; the page of a medicine shows every strength, form and route. No packs, because the source has none. Lines with the same content form a group only so that they are easier to find: this is not the group of equal medicines of FR-CAT-002, which a pharmacist must confirm |
 | FR-PHA-020…023 | In the demo, whoever has the pharmacy's page open can pause it. With real sign-in only its staff. No bot command |
 | FR-RES-006, FR-RES-008 | The deadlines of reservations are stored; nothing happens when they pass. Requests do end on time (FR-REQ-012, FR-REQ-042, FR-REQ-045) |
 | FR-REQ-024 | If every pharmacy is closed or paused, the request is refused with a message that does not say why, and nothing is stored |
-| FR-REQ-040 | Close only, and only while nothing is reserved; the patient cancels the reservation first. Every pharmacy that was asked sees the same "closed" mark, as FR-REQ-043 asks |
-| FR-REQ-041 | The request opens again when its reservation is declined or cancelled before `expires_at`. After that it opens again only for a declined one (FR-REQ-045) |
-| FR-RSP-004 | No distance, note or reference |
+| FR-REQ-040 | Close only, and only while a medicine is not reserved; what is reserved stays reserved, and the patient can cancel each reservation. Every pharmacy that was asked sees the same "closed" mark, as FR-REQ-043 asks |
+| FR-REQ-041 | The request opens again when one of its reservations is declined or cancelled before `expires_at`. After that it opens again only for a declined one (FR-REQ-045) |
+| FR-RSP-004 | No distance and no note |
+| FR-RSP-022, FR-RSP-024 | No distance. If more than `P-11` pharmacies answer, the order can hide the only one with a certain medicine, or an open one behind closed ones. Issue 92 decides |
+| FR-RES-001 | A pharmacy sets all medicines of a reservation aside, or refuses all of them |
 | FR-RSP-013, FR-RES-009, FR-RES-017 | Notice and sound on an open page only; no push |
 | FR-NOT-016 | Notice and sound on an open page, repeated every `P-67` minutes until the reservation is set aside or refused. A browser allows sound only after the page was touched once; until then the page says that it is silent |
 | FR-NOT-020 | Notice and sound on an open page only, for a positive answer, an answer that is taken back, set aside, refused, collected, when no pharmacy has the medicine, and when the time of the request is over. A new notice about a request replaces the older one instead of waiting `P-46` seconds. No expiry reminders. A pharmacy without the medicine is counted and never named (FR-RSP-009) |

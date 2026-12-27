@@ -45,11 +45,6 @@ export interface BoardEntry extends Omit<BoardRow, 'lines'> {
 
 type Pharmacies = Awaited<ReturnType<PharmacyDirectory['cards']>>
 
-const isOpenAt = ({ openings: [first] }: OpenCard, now: Date): boolean =>
-  first !== undefined &&
-  (first.from === null || first.from <= now) &&
-  (first.until === null || first.until > now)
-
 const isNew = ({ shownAt }: AnswerRow): boolean => shownAt === null
 
 /** What people see of requests. Names and addresses come from the modules that own them. */
@@ -70,8 +65,7 @@ export class RequestViews {
       this.directory.cards(rows.flatMap(({ askedPharmacies }) => askedPharmacies)),
       this.parameters.current(),
     ])
-    const now = new Date()
-    const chosen = rows.map((row) => offersOf(row, pharmacies, visibleAnswers, now))
+    const chosen = rows.map((row) => offersOf(row, pharmacies, visibleAnswers))
     const shownNow = await this.requests.markShown(
       chosen
         .flat()
@@ -134,7 +128,6 @@ function offersOf(
   { lines, answers, closed, ended }: PatientRow,
   pharmacies: Pharmacies,
   most: number,
-  now: Date,
 ): { readonly pharmacyId: string; readonly answers: readonly AnswerRow[] }[] {
   const standing = answers.filter(
     ({ pharmacyId, status, withdrawnAt, shownAt }) =>
@@ -150,14 +143,9 @@ function offersOf(
     lines.flatMap(({ id }) => standing.filter(({ lineId }) => lineId === id)),
     ({ pharmacyId }) => pharmacyId,
   )
-  const all = [...byPharmacy].map(([pharmacyId, own]) => ({
+  const all = [...byPharmacy].map(([pharmacyId, own]) => ({ pharmacyId, lines: own }))
+  return bestOffers(all, most).map(({ pharmacyId }) => ({
     pharmacyId,
-    isOpen: isOpenAt(known(pharmacies, pharmacyId), now),
-    lines: own,
+    answers: byPharmacy.get(pharmacyId) ?? [],
   }))
-  return bestOffers(
-    all,
-    lines.map(({ id }) => id),
-    most,
-  ).map(({ pharmacyId }) => ({ pharmacyId, answers: byPharmacy.get(pharmacyId) ?? [] }))
 }

@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.2 (draft for supervisor review) |
+| Version | 0.5.3 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -34,6 +34,7 @@
 | 0.5.0 | 2026-12-27 | A. E. Tariq | The complete application is built before the pilot, trading last and switched off (§20.1…20.3, R-16); CR-35. Typed medicine names (ADR-0026, §10.3, §13.8, §14.1); CR-36. Parameters are read, not cached (§10.7) |
 | 0.5.1 | 2026-12-27 | A. E. Tariq | Search by brands and other names (ADR-0027): §10.3, §10.6, §20.1 |
 | 0.5.2 | 2026-12-27 | A. E. Tariq | Results in groups of the same content (`product.family`, ADR-0027): §10.6, §11.1 |
+| 0.5.3 | 2026-12-27 | A. E. Tariq | Several medicines in one request: place of a line, reference, and when an offer was first shown (§10.2, §10.3); a request follows from its reservations (§9.5) |
 
 ### How to read this document
 
@@ -836,10 +837,12 @@ Three layers make deadlines exact: (1) guarded commands make late actions imposs
 **A hold that fails after the request's time is up (FR-REQ-042, FR-REQ-045).** The hold (`P-04`) usually outlasts the request (`P-03`), so `request.expire` moves a request with an active reservation to `HOLDING` rather than to a final state. Answers stop at `broadcast.answer_until`, which was set from the original `expires_at`. When a decline, lapse or pharmacy cancellation ends that reservation, the same transaction locks the request, then the reservation, and:
 
 1. ends the reservation and releases its lines;
-2. if `reopen_count` < `P-66`, sets `state = 'OPEN'`, `expires_at = greatest(expires_at, now() + P-63)`, `reopen_count = reopen_count + 1`, and enqueues a new `request.expire`; otherwise closes the request;
+2. gives more time only if that makes a difference: if `expires_at < now() + P-63` and `reopen_count` < `P-66`, sets `state = 'OPEN'`, `expires_at = now() + P-63`, `reopen_count = reopen_count + 1`, and enqueues a new `request.expire`. A request with enough time left opens again without using one up. If nothing more is allowed, the request closes, or stays `HOLDING` while another of its reservations is active;
 3. notifies the patient with the remaining positive responses.
 
 The same steps extend a request that is still `OPEN` or `SATISFIED` when the hold fails. In both cases `answer_until` of existing broadcasts stays as it was, so pharmacies learn nothing from a reopening or extension. A radius expansion moves `answer_until` of broadcasts that are still open, creates new ones, and never shortens `expires_at`. An older `request.expire` job finds `expires_at` in the future and does nothing.
+
+**Several medicines (FR-REQ-041).** One request can have several reservations. After each change to one of them, in the same transaction and with the request locked, its state follows from what is left: `OPEN` while a medicine is free, `SATISFIED` when every one is reserved or collected. A pharmacy that stops ends all its reservations of a request in one step, so that this uses up at most one reopening.
 
 ### 9.6 Pickup verification (UC-23)
 
@@ -930,6 +933,7 @@ erDiagram
         uuid request_id FK "UNIQUE (id, request_id)"
         uuid product_id FK "nullable"
         uuid equivalence_group_id FK "nullable"
+        int position "UNIQUE (request_id, position)"
         text typed_name "nullable, with typed_strength and typed_form"
         timestamptz typed_deleted_at "nullable"
         int quantity "CHECK >= 1"
@@ -953,6 +957,7 @@ erDiagram
         uuid staff_id FK
         text channel
         timestamptz superseded_at "NULL = current"
+        timestamptz shown_at "first shown to the patient"
     }
     RESERVATION {
         uuid id PK
@@ -1007,7 +1012,7 @@ SRS §7.1 requires the design to name the mechanism for each invariant. The *pri
 | INV-08 terminal states final | `BEFORE UPDATE OF state` trigger checks `kernel.allowed_transition(entity, from, to)`; terminal states have no outgoing rows | Domain state machines in `domain/` |
 | INV-09 no controlled products | `BEFORE INSERT` triggers on `request_line`, `response` (alternative, or the product chosen for a typed name), `reservation_line`, `listing`, `wanted_post` call `catalogue.assert_product_allowed()` which reads the product `FOR SHARE` and refuses an empty one. `CHECK`: a request line has exactly one of product, group or typed name (or the mark that its text was deleted). A trigger compares a typed name with the blocked names in three scripts (ADR-0026) | Catalogue search never returns controlled products to patients, and answers their names and brands (`catalogue.controlled_name`), anywhere in the text and in three scripts, with "cannot be asked for here"; staff can answer "cannot be asked for here" |
 | INV-10 listing shelf life | `CHECK (expiry_date - created_local_date BETWEEN min_shelf_days AND max_shelf_days)` using snapshotted bounds; daily job + guarded update move listings to `EXPIRED` below `P-14` | Marketplace queries filter on `auto_expire_on > today` |
-| INV-11 no stock or holder-set exposure | **By construction**: no endpoint, view or export joins product → set of pharmacies except the patient's own request view (capped at `P-11` in SQL) and research exports | dependency-cruiser rule forbids Redistribution/Catalogue facades from exposing response data; ZAP + manual authorisation test (NFR-SEC-15) |
+| INV-11 no stock or holder-set exposure | `response.shown_at` says which offers the patient has seen: only those can be reserved, and only of those does the patient hear that they were taken back. **By construction**: no endpoint, view or export joins product → set of pharmacies except the patient's own request view (capped at `P-11` in SQL) and research exports | dependency-cruiser rule forbids Redistribution/Catalogue facades from exposing response data; ZAP + manual authorisation test (NFR-SEC-15) |
 | INV-12 listing quantities balance | `CHECK (listed_qty = available_qty + committed_qty + transferred_qty)` and non-negativity checks; all changes are single guarded `UPDATE`s ⚡. Every decrease of `committed_qty` adds the same amount to `available_qty` or `transferred_qty`, whatever the listing's state | Offer state machine; new offers require `state = 'ACTIVE'`, so stock on an ended listing cannot be offered |
 | INV-13 B2B anonymity until acceptance | Counterpart details are read only through a query that joins on `offer.state IN ('ACCEPTED','COMPLETED',…)`; listing/offer DTOs carry no identity fields; notes pass the contact-data filter | Contract tests; photo re-encoding strips EXIF (FR-B2B-011) |
 | INV-14 exactly one audit record per transition | `AFTER INSERT OR UPDATE OF state` trigger on each core table writes the audit row in the same transaction; it raises if the transaction has not set the actor context (`SET LOCAL dawa.actor_*`) | Test counts audit rows per transition; ADR-0016 |
