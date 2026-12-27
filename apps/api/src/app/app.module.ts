@@ -16,6 +16,7 @@ import { CommandsModule } from './commands/commands.module.js'
 import { SettingsModule } from './config/settings.module.js'
 import { DatabaseModule } from './database/database.module.js'
 import { ProblemFilter } from './errors/problem.filter.js'
+import { HttpModule } from './http/http.module.js'
 import { LimitsModule } from './limits/limits.module.js'
 import { LiveModule } from './live/live.module.js'
 
@@ -29,6 +30,7 @@ export class AppModule {
       module: AppModule,
       imports: [
         SettingsModule.with(settings),
+        HttpModule,
         AuditLogModule,
         DatabaseModule,
         // Global guards run in this order: how often, who, and then what they may do.

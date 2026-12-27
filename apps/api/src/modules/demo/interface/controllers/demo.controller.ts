@@ -1,11 +1,11 @@
 import { networkInterfaces } from 'node:os'
 
-import { demoActor, z } from '@dawa/contracts'
+import { demoActor, demoAddresses, done, pharmacyList, z } from '@dawa/contracts'
 import { Public } from '@nestjs/authentication'
 import { Controller, Get, HttpCode, Post, Query, Sse } from '@nestjs/common'
 
 import { Settings } from '@/app/config/settings.js'
-import { checked } from '@/app/http/input.js'
+import { Answers } from '@/app/http/shapes.js'
 import { LiveService } from '@/app/live/live.service.js'
 import { DemoService } from '@/modules/demo/application/demo.service.js'
 import { phoneAddresses } from '@/modules/demo/domain/phone-addresses.js'
@@ -30,6 +30,7 @@ export class DemoController {
   ) {}
 
   @Get('addresses')
+  @Answers(demoAddresses)
   addresses(): DemoAddresses {
     const networks = Object.entries(networkInterfaces()).flatMap(([name, entries = []]) =>
       entries.map((entry) => ({ ...entry, name })),
@@ -38,6 +39,7 @@ export class DemoController {
   }
 
   @Get('pharmacies')
+  @Answers(pharmacyList)
   async pharmacies(): Promise<PharmacyRef[]> {
     return this.demo.pharmacies()
   }
@@ -45,7 +47,7 @@ export class DemoController {
   /** One stream for all pages of a browser, which are different people in the demo. */
   @Sse('streams')
   async streams(
-    @Query('as', checked(listeners)) actors: DemoActor[],
+    @Query('as', { schema: listeners }) actors: DemoActor[],
   ): Promise<Observable<MessageEvent>> {
     const pharmacies = await this.demo.pharmacies()
     return this.live.stream(
@@ -59,6 +61,7 @@ export class DemoController {
   }
 
   @Post('reset')
+  @Answers(done)
   @HttpCode(200)
   async reset(): Promise<Done> {
     await this.demo.reset()

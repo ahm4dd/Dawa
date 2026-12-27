@@ -1,9 +1,9 @@
-import { answerBody, changeBody } from '@dawa/contracts'
-import { Controller, Get, HttpCode, Post } from '@nestjs/common'
+import { answerBody, changeBody, done, pharmacyRequestList } from '@dawa/contracts'
+import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 
 import { ActingMember, Allow } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
-import { IdParam, JsonBody } from '@/app/http/input.js'
+import { Answers, ID } from '@/app/http/shapes.js'
 import { RequestViews } from '@/modules/discovery/application/queries/request-views.js'
 import { RequestService } from '@/modules/discovery/application/request.service.js'
 
@@ -28,7 +28,8 @@ export class PharmacyBoardController {
   ) {}
 
   @Get()
-  async list(@IdParam('pharmacyId') pharmacyId: string): Promise<PharmacyRequest[]> {
+  @Answers(pharmacyRequestList)
+  async list(@Param('pharmacyId', ID) pharmacyId: string): Promise<PharmacyRequest[]> {
     const entries = await this.views.listForPharmacy(pharmacyId)
     return entries.map(({ id, publicRef, lines, askedAt, answerUntil, closed }) => ({
       id,
@@ -41,12 +42,13 @@ export class PharmacyBoardController {
   }
 
   @Post(':broadcastId/responses')
+  @Answers(done)
   @HttpCode(200)
   @Once()
   async answer(
     @ActingMember() member: Member,
-    @IdParam('broadcastId') broadcastId: string,
-    @JsonBody(answerBody) body: AnswerBody,
+    @Param('broadcastId', ID) broadcastId: string,
+    @Body({ schema: answerBody }) body: AnswerBody,
   ): Promise<Done> {
     await this.requests.answer(member, broadcastId, body.answers.map(toGiven))
     return { done: true }
@@ -54,12 +56,13 @@ export class PharmacyBoardController {
 
   /** A route of its own: a second answer by mistake stays refused (INV-05). */
   @Post(':broadcastId/responses/change')
+  @Answers(done)
   @HttpCode(200)
   @Once()
   async change(
     @ActingMember() member: Member,
-    @IdParam('broadcastId') broadcastId: string,
-    @JsonBody(changeBody) body: LineAnswer,
+    @Param('broadcastId', ID) broadcastId: string,
+    @Body({ schema: changeBody }) body: LineAnswer,
   ): Promise<Done> {
     await this.requests.changeAnswer(member, broadcastId, toGiven(body))
     return { done: true }

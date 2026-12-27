@@ -1,9 +1,9 @@
-import { pauseBody } from '@dawa/contracts'
-import { Controller, Get, HttpCode, Post } from '@nestjs/common'
+import { done, pauseBody, pharmacyList, pharmacyProfile } from '@dawa/contracts'
+import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 
 import { ActingMember, Allow } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
-import { IdParam, JsonBody } from '@/app/http/input.js'
+import { Answers, ID } from '@/app/http/shapes.js'
 import { PharmacyService } from '@/modules/pharmacy/application/pharmacy.service.js'
 import { toPharmacyDetails } from '@/modules/pharmacy/interface/mappers/pharmacy-details.js'
 
@@ -23,14 +23,16 @@ export class PharmacyController {
   constructor(private readonly pharmacies: PharmacyService) {}
 
   @Get()
+  @Answers(pharmacyList)
   @Allow('pharmacies.list')
   async list(): Promise<PharmacyRef[]> {
     return this.pharmacies.list()
   }
 
   @Get(':pharmacyId/profile')
+  @Answers(pharmacyProfile)
   @Allow('pharmacy.serve')
-  async profile(@IdParam('pharmacyId') pharmacyId: string): Promise<PharmacyProfile> {
+  async profile(@Param('pharmacyId', ID) pharmacyId: string): Promise<PharmacyProfile> {
     const { card, pause, participation, reason, licenceEndsOn, ringAgainMinutes } =
       await this.pharmacies.profile(pharmacyId)
     return {
@@ -44,15 +46,20 @@ export class PharmacyController {
   }
 
   @Post(':pharmacyId/pause')
+  @Answers(done)
   @Allow('pharmacy.pause')
   @HttpCode(200)
   @Once()
-  async pause(@ActingMember() member: Member, @JsonBody(pauseBody) body: PauseBody): Promise<Done> {
+  async pause(
+    @ActingMember() member: Member,
+    @Body({ schema: pauseBody }) body: PauseBody,
+  ): Promise<Done> {
     await this.pharmacies.pause(member, body.minutes)
     return { done: true }
   }
 
   @Post(':pharmacyId/resume')
+  @Answers(done)
   @Allow('pharmacy.pause')
   @HttpCode(200)
   @Once()

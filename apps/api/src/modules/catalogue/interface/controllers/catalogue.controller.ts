@@ -1,8 +1,8 @@
-import { medicineSearch } from '@dawa/contracts'
-import { Controller, Get, Query } from '@nestjs/common'
+import { foundMedicines, medicineDetails, medicineSearch } from '@dawa/contracts'
+import { Controller, Get, Param, Query } from '@nestjs/common'
 
 import { Allow } from '@/app/access/allow.js'
-import { checked, IdParam } from '@/app/http/input.js'
+import { Answers, ID } from '@/app/http/shapes.js'
 import { CatalogueService } from '@/modules/catalogue/application/catalogue.service.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 
@@ -16,9 +16,10 @@ export class CatalogueController {
   ) {}
 
   @Get()
+  @Answers(foundMedicines)
   @Allow('medicines.search')
   async search(
-    @Query(checked(medicineSearch)) { text, form }: MedicineSearch,
+    @Query({ schema: medicineSearch }) { text, form }: MedicineSearch,
   ): Promise<FoundMedicines> {
     const { medicines, ...result } = await this.catalogue.search(text, form)
     const { packs: mostPacks, lines: mostLines } = await this.parameters.current()
@@ -31,8 +32,9 @@ export class CatalogueController {
   }
 
   @Get(':id')
+  @Answers(medicineDetails)
   @Allow('medicines.search')
-  async details(@IdParam('id') id: string): Promise<MedicineDetails> {
+  async details(@Param('id', ID) id: string): Promise<MedicineDetails> {
     const { title, otherNames, lines } = await this.catalogue.details(id)
     const known = otherNames.filter(({ language }) => language !== 'en')
     const namesOf = (kind: 'spelling' | 'ingredient'): string[] => [
