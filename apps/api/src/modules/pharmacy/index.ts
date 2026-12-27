@@ -5,7 +5,8 @@ export type { KnownPharmacy, OpenCard } from './application/ports/pharmacy-direc
 export { toPharmacyDetails } from './interface/mappers/pharmacy-details.js'
 export { PharmacyModule } from './pharmacy.module.js'
 
-// Only for `pnpm pharmacy` in `cli/`, with which administrators decide in the pilot (SRS F.2).
+// Only for `pnpm pharmacy` in `cli/` and for `apps/web/e2e/licences-server.mjs`: in the pilot,
+// administrators decide on the server (SRS F.2).
 export { ChangeHoursHandler } from './application/commands/change-hours.handler.js'
 export { DecideOnPharmacyHandler } from './application/commands/decide-on-pharmacy.handler.js'
 export type { AskedDecision, Outcome } from './application/commands/decide-on-pharmacy.handler.js'

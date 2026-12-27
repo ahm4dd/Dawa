@@ -122,6 +122,23 @@ describe('two decide at the same moment', () => {
 
   it('SAD §10.5 is neither loaded nor saved outside a transaction', async () => {
     const pharmacies = server.app.get(PharmacyRepository, { strict: false })
-    await expect(pharmacies.load(1)).rejects.toThrow('inside a transaction')
+    const pharmacy = new Pharmacy({
+      id: '00000000-0000-4000-8000-000000000000',
+      number: 1,
+      state: 'VERIFIED',
+      reason: null,
+      daysLeft: -1,
+      licence,
+      decidedBy: null,
+    })
+    pharmacy.endLicence()
+    const attempts = [
+      async () => pharmacies.load(1),
+      async () => pharmacies.loadById(pharmacy.id),
+      async () => pharmacies.save(pharmacy),
+    ]
+    for (const attempt of attempts) {
+      await expect(attempt()).rejects.toThrow('inside a transaction')
+    }
   })
 })

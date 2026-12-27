@@ -6,6 +6,7 @@ import { explain, readCommand, runCommand, servicesOf } from '@/cli/pharmacy-com
 import { DemoData } from '@/modules/demo/application/ports/demo-data.js'
 import { EndOverdueRequestsHandler } from '@/modules/discovery/application/commands/end-overdue-requests.handler.js'
 import { SuspendExpiredHandler } from '@/modules/pharmacy/application/commands/suspend-expired.handler.js'
+import { PharmacyRepository } from '@/modules/pharmacy/application/ports/pharmacy.repository.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { LicenceClock } from '@/modules/pharmacy/interface/jobs/licence-clock.js'
 
@@ -105,6 +106,18 @@ const command = async (...args: string[]): Promise<string> =>
 
 const reserveAt = async (requestId: string, pharmacy: Pharmacy) =>
   patient.tryToReserve(requestId, pharmacy)
+
+const reserveAtOne = async (): Promise<void> => {
+  const requestId = await patient.ask(medicine)
+  await one.answer('available')
+  await patient.reserve(requestId, one)
+}
+
+/** The next decision finds another state or licence than the one it has loaded. */
+const somebodyIsFaster = (): void => {
+  const repository = server.app.get(PharmacyRepository, { strict: false })
+  vi.spyOn(repository, 'save').mockResolvedValueOnce(false)
+}
 
 const minutesLeft = async (): Promise<number> => {
   const [own] = await patient.requests()
@@ -221,6 +234,16 @@ describe('FR-PHA-009 the clock', () => {
     expect(await one.profile()).toMatchObject({ participation: 'active' })
   })
 
+  it('gives the reservations back when somebody was faster than the clock', async () => {
+    await reserveAtOne()
+    await licenceEnds(one, -1)
+    somebodyIsFaster()
+    await expect(server.app.get(SuspendExpiredHandler).execute(one.id)).rejects.toThrow(
+      'a moment ago',
+    )
+    expect(await patient.reservations()).toHaveLength(1)
+  })
+
   it('goes on with the next pharmacy when one fails', async () => {
     await licenceEnds(one, -1)
     await licenceEnds(two, -1)
@@ -305,6 +328,17 @@ describe('FR-ADM-004 FR-PHA-010 a suspension', () => {
     expect(await patient.requests()).toMatchObject([
       { offers: [], progress: { asked: 3, answered: 2 } },
     ])
+  })
+
+  it('gives the reservations back when somebody else was faster', async () => {
+    await reserveAtOne()
+    somebodyIsFaster()
+    await expect(decide(one.number, suspend)).rejects.toMatchObject({
+      code: 'wrong-state',
+      message: 'Somebody else has just changed this pharmacy',
+    })
+    expect(await patient.reservations()).toHaveLength(1)
+    expect(await one.profile()).toMatchObject({ participation: 'active' })
   })
 
   it('is not undone when the demo starts again', async () => {
