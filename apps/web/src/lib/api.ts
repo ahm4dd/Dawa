@@ -1,10 +1,13 @@
-import { KEY_HEADER, problem } from '@dawa/contracts'
+import { KEY_HEADER, problem, z } from '@dawa/contracts'
 
 import { noteServerTime } from './clock'
 import { demoHeaders } from './demo-actor'
 import { randomId } from './random-id'
 
 import type { ZodType } from 'zod'
+
+/** A newer server may send a code that this page does not know yet. */
+const anyProblem = problem.extend({ code: z.string() })
 
 /** `code` is a key of the translated error texts; it is never shown itself (NFR-USE-04). */
 export class ApiError extends Error {
@@ -101,6 +104,6 @@ async function call<T>(path: string, shape: ZodType<T>, init: RequestInit): Prom
   noteServerTime(response.headers.get('date'), sentAt, Date.now())
   const body: unknown = await response.json().catch(() => null)
   if (response.ok) return shape.parse(body)
-  const known = problem.safeParse(body)
+  const known = anyProblem.safeParse(body)
   throw new ApiError(known.success ? known.data.code : 'unexpected')
 }

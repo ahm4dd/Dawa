@@ -4,7 +4,9 @@
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
     "typecheck": {},
     "deps": {},
-    "test": {},
+    "test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/guides/**", "$TURBO_ROOT$/docs/openapi.json"]
+    },
     "dev": {
       "persistent": true,
       "cache": false,

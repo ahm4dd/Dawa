@@ -1314,6 +1314,26 @@ export const messages = {
     ckb: 'هەڵەیەک ڕوویدا. تکایە دووبارە هەوڵ بدەرەوە.',
     ar: 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
   },
+  'error.invalid': {
+    en: 'This was not accepted. Check what you entered and try again.',
+    ckb: 'ئەمە وەرنەگیرا. ئەوەی نووسیوتە بپشکنە و دووبارە هەوڵ بدەرەوە.',
+    ar: 'لم يُقبل هذا. تحقق مما أدخلته وحاول مرة أخرى.',
+  },
+  'error.medicineTwice': {
+    en: 'The same medicine is in your list twice. Remove one.',
+    ckb: 'هەمان دەرمان دوو جار لە لیستەکەتدایە. یەکێکیان لاببە.',
+    ar: 'الدواء نفسه موجود مرتين في قائمتك. أزل واحدًا منهما.',
+  },
+  'error.hours': {
+    en: 'These opening hours cannot be saved. Check the times and the dates.',
+    ckb: 'ئەم کاتانەی کارکردن پاشەکەوت ناکرێن. کات و ڕۆژەکان بپشکنە.',
+    ar: 'لا يمكن حفظ ساعات العمل هذه. تحقق من الأوقات والتواريخ.',
+  },
+  'error.keyUsed': {
+    en: 'This was not sent. Open the page again and repeat it.',
+    ckb: 'ئەمە نەنێردرا. پەڕەکە سەرلەنوێ بکەرەوە و دووبارەی بکەرەوە.',
+    ar: 'لم يُرسل هذا. افتح الصفحة من جديد وكرّر المحاولة.',
+  },
   'error.changed': {
     en: 'This has already changed. The page now shows the newest state.',
     ckb: 'ئەمە پێشتر گۆڕاوە. پەڕەکە ئێستا دوایین دۆخ پیشان دەدات.',
