@@ -16,6 +16,7 @@ const STATES: Record<ReservationState, true> = {
   CONFIRMED: true,
   COLLECTED: true,
   DECLINED: true,
+  NOT_DISPENSED: true,
   CANCELLED_BY_PATIENT: true,
   CANCELLED_BY_PHARMACY: true,
 }
@@ -24,6 +25,9 @@ const STEPS: readonly ((reservation: Reservation) => unknown)[] = [
   (one) => one.decline('staff', 'OTHER'),
   (one) => one.collect('staff', 'ABCDEF'),
   (one) => one.cancel(),
+  (one) => one.callOff('staff', 'OTHER'),
+  (one) => one.refuse('staff', 'ABCDEF', 'OTHER'),
+  (one) => one.leave('staff', 'ABCDEF'),
   (one) => one.stop(),
 ]
 

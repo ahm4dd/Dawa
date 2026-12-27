@@ -6,10 +6,15 @@ import { ErrorNotice } from '@/components/error-notice'
 import { MedicineName } from '@/components/medicine-name'
 import { Notice } from '@/components/notice'
 import { Quantity } from '@/components/quantity'
-import { useCollect, useLookUp } from '@/features/pharmacy/hooks/use-pharmacy'
+import { useCollect, useLookUp, useNotHandedOver } from '@/features/pharmacy/hooks/use-pharmacy'
+import { COUNTER_REASONS } from '@/features/pharmacy/lib/reasons'
+import { useSecondTap } from '@/hooks/use-second-tap'
 import { useTexts } from '@/lib/i18n'
 
 import type { ReactNode } from 'react'
+
+/** Always the same function, so it runs only when the text appears and never takes the focus back. */
+const focusOn = (text: HTMLElement | null): void => text?.focus()
 
 /** The sixth letter checks the code. The medicine and the button then appear in the same place. */
 export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNode {
@@ -17,10 +22,20 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
   const [code, setCode] = useState('')
   const lookUp = useLookUp(pharmacyId)
   const collect = useCollect(pharmacyId)
+  const notHandedOver = useNotHandedOver(pharmacyId)
+  const isBusy = collect.isPending || notHandedOver.isPending
+  const [isRefusing, setIsRefusing] = useState(false)
+  // One tap on a reason ends it for good, and the reasons come where the other buttons were.
+  const { isTooSoon, begin } = useSecondTap()
+  const turnTo = (refusing: boolean): void => {
+    begin()
+    setIsRefusing(refusing)
+  }
   const found = lookUp.data
 
   const startOver = (): void => {
     setCode('')
+    setIsRefusing(false)
     lookUp.reset()
   }
 
@@ -29,9 +44,40 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
     setCode(next)
     lookUp.reset()
     collect.reset()
+    notHandedOver.reset()
     if (next.length === CODE_LENGTH) lookUp.mutate(next)
   }
 
+  // In the place of the other buttons: a menu would be glass on glass.
+  if (found && isRefusing) {
+    return (
+      <div className="pickup">
+        <p role="status" tabIndex={-1} ref={focusOn}>
+          {t('staff.whyNot')}
+        </p>
+        <ErrorNotice error={notHandedOver.error} />
+        {COUNTER_REASONS.map(({ reason, text }) => (
+          <Button
+            key={reason}
+            size="lg"
+            variant="default"
+            disabled={isBusy || isTooSoon}
+            onClick={() =>
+              notHandedOver.mutate(
+                { reservationId: found.reservationId, code, reason },
+                { onSuccess: startOver },
+              )
+            }
+          >
+            {t(text)}
+          </Button>
+        ))}
+        <Button variant="default" disabled={isBusy || isTooSoon} onClick={() => turnTo(false)}>
+          {t('app.back')}
+        </Button>
+      </div>
+    )
+  }
   if (found) {
     return (
       <div className="pickup">
@@ -49,13 +95,17 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
           fullWidth
           autoFocus
           loading={collect.isPending}
+          disabled={isBusy || isTooSoon}
           onClick={() =>
             collect.mutate({ reservationId: found.reservationId, code }, { onSuccess: startOver })
           }
         >
           {t('staff.collected')}
         </Button>
-        <Button variant="default" onClick={startOver}>
+        <Button size="lg" variant="default" disabled={isBusy} onClick={() => turnTo(true)}>
+          {t('staff.notHandedOver')}
+        </Button>
+        <Button variant="default" disabled={isBusy} onClick={startOver}>
           {t('app.back')}
         </Button>
       </div>
@@ -64,6 +114,7 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
   return (
     <div className="pickup">
       {collect.isSuccess ? <Notice kind="good">{t('staff.done')}</Notice> : null}
+      {notHandedOver.isSuccess ? <Notice>{t('staff.putBack')}</Notice> : null}
       <p>{t('staff.code')}</p>
       <CodeInput
         label={t('staff.code')}

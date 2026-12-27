@@ -12,19 +12,21 @@ import type { Activity } from '@/features/patient/lib/request-state'
 import type { ReactNode } from 'react'
 
 const SIGNS = {
-  asked: 'requests',
-  offer: 'check',
-  changed: 'check',
-  withdrawn: 'close',
-  none: 'minus',
-  reserved: 'reserved',
-  ready: 'check',
-  collected: 'check',
-  declined: 'warning',
-  cancelled: 'close',
-  stopped: 'warning',
-  closed: 'close',
-  ended: 'activity',
+  'asked': 'requests',
+  'offer': 'check',
+  'changed': 'check',
+  'withdrawn': 'close',
+  'none': 'minus',
+  'reserved': 'reserved',
+  'ready': 'check',
+  'collected': 'check',
+  'called-off': 'close',
+  'refused': 'close',
+  'declined': 'warning',
+  'cancelled': 'close',
+  'stopped': 'warning',
+  'closed': 'close',
+  'ended': 'activity',
 } as const satisfies Record<Happening['kind'], IconName>
 
 /** These are about the request and not about a medicine. */

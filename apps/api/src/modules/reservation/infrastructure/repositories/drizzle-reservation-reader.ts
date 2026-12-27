@@ -5,6 +5,7 @@ import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 
 import type {
   ActiveRow,
+  Ending,
   OverRow,
   PatientEndedRow,
   PatientRow,
@@ -14,11 +15,23 @@ import type { SQL } from 'drizzle-orm'
 
 const ACTIVE = ['PENDING_CONFIRMATION', 'CONFIRMED'] as const
 const LIVE = [...ACTIVE, 'COLLECTED'] as const
-const ENDED = ['DECLINED', 'CANCELLED_BY_PATIENT', 'CANCELLED_BY_PHARMACY'] as const
+const ENDED = [
+  'DECLINED',
+  'NOT_DISPENSED',
+  'CANCELLED_BY_PATIENT',
+  'CANCELLED_BY_PHARMACY',
+] as const
 const OVER = [...ENDED, 'COLLECTED'] as const
 
 /** The state, for queries that ask only for these states. */
 const stateIn = <S extends string>(_states: readonly S[]) => sql<S>`${reservation.state}`
+/** Two states can each come from two sides. Only for reservations that are over. */
+const ending = sql<Ending | 'COLLECTED'>`CASE ${reservation.state}
+  WHEN 'CANCELLED_BY_PATIENT' THEN
+    CASE WHEN ${reservation.endedBy} IS NULL THEN 'CANCELLED' ELSE 'NOT_TAKEN' END
+  WHEN 'CANCELLED_BY_PHARMACY' THEN
+    CASE WHEN ${reservation.endedBy} IS NULL THEN 'STOPPED' ELSE 'CALLED_OFF' END
+  ELSE ${reservation.state} END`
 /** The database sets it for every ended reservation (`reservation_ended_check`). */
 const endedAt = sql<Date>`${reservation.endedAt}`.mapWith(reservation.endedAt)
 /** A collected reservation has the time of the collection instead. */
@@ -60,7 +73,7 @@ export class DrizzleReservationReader implements ReservationReader {
         id: reservation.id,
         requestId: reservation.requestId,
         pharmacyId: reservation.pharmacyId,
-        state: stateIn(ENDED),
+        ending: sql<Ending>`${ending}`,
         reservedAt: reservation.createdAt,
         setAsideAt: reservation.confirmedAt,
         endedAt,
@@ -76,7 +89,7 @@ export class DrizzleReservationReader implements ReservationReader {
   // Never select the patient, the request or the pickup code here (INV-03).
   async listEndedForPharmacy(pharmacyId: string): Promise<OverRow[]> {
     const rows = await this.database.current
-      .select({ id: reservation.id, state: stateIn(OVER), endedAt: overAt })
+      .select({ id: reservation.id, ending, endedAt: overAt })
       .from(reservation)
       .where(and(eq(reservation.pharmacyId, pharmacyId), inArray(reservation.state, OVER)))
       .orderBy(desc(overAt))

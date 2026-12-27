@@ -2166,6 +2166,83 @@
         ]
       }
     },
+    "/v1/pharmacies/{pharmacyId}/reservations/{reservationId}/call-off": {
+      "post": {
+        "description": "Needs the permission `pharmacy.serve`.",
+        "operationId": "PharmacyReservation.callOff",
+        "parameters": [
+          {
+            "name": "reservationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/declineBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PharmacyReservation"
+        ]
+      }
+    },
     "/v1/pharmacies/{pharmacyId}/reservations/{reservationId}/confirm": {
       "post": {
         "description": "Needs the permission `pharmacy.serve`.",
@@ -2295,6 +2372,160 @@
       "post": {
         "description": "Needs the permission `pharmacy.serve`.",
         "operationId": "PharmacyReservation.collect",
+        "parameters": [
+          {
+            "name": "reservationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/pickupBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PharmacyReservation"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/reservations/{reservationId}/refuse": {
+      "post": {
+        "description": "Needs the permission `pharmacy.serve`.",
+        "operationId": "PharmacyReservation.refuse",
+        "parameters": [
+          {
+            "name": "reservationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/refuseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PharmacyReservation"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/reservations/{reservationId}/leave": {
+      "post": {
+        "description": "Needs the permission `pharmacy.serve`.",
+        "operationId": "PharmacyReservation.leave",
         "parameters": [
           {
             "name": "reservationId",
@@ -3973,6 +4204,8 @@
             "type": "string",
             "enum": [
               "declined",
+              "called-off",
+              "refused",
               "cancelled",
               "stopped"
             ]
@@ -4099,8 +4332,11 @@
             "type": "string",
             "enum": [
               "declined",
+              "called-off",
+              "refused",
               "cancelled",
               "stopped",
+              "not-taken",
               "collected"
             ]
           },
@@ -4178,6 +4414,28 @@
         "required": [
           "reservationId",
           "medicines"
+        ],
+        "additionalProperties": false
+      },
+      "refuseBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "prescription",
+              "clinical",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "reason"
         ],
         "additionalProperties": false
       },

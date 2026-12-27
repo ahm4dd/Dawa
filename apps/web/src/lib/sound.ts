@@ -20,6 +20,11 @@ const TUNES = {
     [0.12, 831],
     [0.24, 988],
   ],
+  /** Neither good nor bad: twice the same note. */
+  news: [
+    [0, 659],
+    [0.18, 659],
+  ],
   problem: [
     [0, 494],
     [0.2, 392],

@@ -33,7 +33,10 @@ export const patientReservation = z.strictObject({
   requestId: z.uuid(),
   /** Which medicines of the request it holds. */
   lineIds,
-  /** What it holds: for a typed name, the medicine that the pharmacist has chosen. */
+  /**
+   * What it holds, in the order of `lineIds`: for a typed name, the medicine that the pharmacist has
+   * chosen.
+   */
   medicines: reservedMedicines,
   pharmacy: pharmacyDetails,
   state: z.enum(['pending', 'confirmed', 'collected']),
@@ -46,10 +49,14 @@ export const patientReservation = z.strictObject({
 export const patientReservationList = z.array(patientReservation)
 export type PatientReservation = z.infer<typeof patientReservation>
 
-/** `stopped`: the pharmacy does not take part any more, so nobody must go there (FR-ADM-004). */
-const endedState = z.enum(['declined', 'cancelled', 'stopped'])
+/**
+ * `called-off`: the pharmacy had set it aside and cannot keep it (FR-RES-020). `refused`: the
+ * pharmacist did not hand it over (DR-17). `stopped`: the pharmacy does not take part any more, so
+ * nobody must go there (FR-ADM-004).
+ */
+const endedState = z.enum(['declined', 'called-off', 'refused', 'cancelled', 'stopped'])
 
-/** The pharmacy could not hold it or had to stop, or the patient cancelled. Its request can be reserved again. */
+/** Its medicines are free again. Nobody says here why the pharmacist did not hand it over. */
 export const patientEndedReservation = z.strictObject({
   id: z.uuid(),
   requestId: z.uuid(),
@@ -77,13 +84,14 @@ export type PharmacyReservation = z.infer<typeof pharmacyReservation>
 export const pharmacyEndedReservation = z.strictObject({
   id: z.uuid(),
   medicines: reservedMedicines,
-  state: z.enum([...endedState.options, 'collected']),
+  /** `not-taken`: the patient came and took nothing (FR-RES-023). */
+  state: z.enum([...endedState.options, 'not-taken', 'collected']),
   endedAt: z.iso.datetime(),
 })
 export const pharmacyEndedReservationList = z.array(pharmacyEndedReservation)
 export type PharmacyEndedReservation = z.infer<typeof pharmacyEndedReservation>
 
-/** FR-RES-007. */
+/** Why a pharmacy cannot hold it, or not any more (FR-RES-007, FR-RES-020). */
 export const declineBody = z.strictObject({
   reason: z.enum(['out-of-stock', 'cannot-hold', 'other']),
 })
@@ -91,6 +99,12 @@ export type DeclineBody = z.infer<typeof declineBody>
 
 export const pickupBody = z.strictObject({ code: z.string().max(20) })
 export type PickupBody = z.infer<typeof pickupBody>
+/** Why the pharmacist does not hand it over. Only a kind of reason, never a text (FR-RES-022). */
+export const refuseBody = z.strictObject({
+  ...pickupBody.shape,
+  reason: z.enum(['prescription', 'clinical', 'other']),
+})
+export type RefuseBody = z.infer<typeof refuseBody>
 export const pickup = z.strictObject({ reservationId: z.uuid(), medicines: reservedMedicines })
 export type Pickup = z.infer<typeof pickup>
 

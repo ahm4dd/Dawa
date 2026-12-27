@@ -15,6 +15,7 @@ export const reservation = reservationSchema.table('reservation', {
       'CONFIRMED',
       'COLLECTED',
       'DECLINED',
+      'NOT_DISPENSED',
       'CANCELLED_BY_PATIENT',
       'CANCELLED_BY_PHARMACY',
     ],
@@ -27,13 +28,16 @@ export const reservation = reservationSchema.table('reservation', {
   confirmedAt: time(),
   expiresAt: time(),
   collectedAt: time(),
-  /** When it was declined or cancelled. */
+  /** When it ended without collection. */
   endedAt: time(),
   confirmedBy: uuid(),
   declinedBy: uuid(),
   collectedBy: uuid(),
+  /** Who ended it at the pharmacy after it was set aside. */
+  endedBy: uuid(),
   declineReason: text({ enum: ['OUT_OF_STOCK', 'CANNOT_HOLD', 'OTHER'] }),
-  cancelReason: text({ enum: ['PHARMACY_INACTIVE'] }),
+  cancelReason: text({ enum: ['PHARMACY_INACTIVE', 'OUT_OF_STOCK', 'CANNOT_HOLD', 'OTHER'] }),
+  refusalReason: text({ enum: ['PRESCRIPTION', 'CLINICAL', 'OTHER'] }),
   /** The version of the parameters that its newest deadline comes from (INV-06). */
   paramVersion: integer().notNull(),
 })

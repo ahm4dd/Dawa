@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.6.5 (draft for supervisor review) |
+| Version | 0.6.6 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -39,6 +39,7 @@
 | 0.6.3 | 2026-12-27 | A. E. Tariq | Up to `P-05` medicines in one request, answered and reserved one by one, and a request reference (FR-REQ-001, 003, 011, 040, 041, FR-RSP-003, 022, 026). A. E. Tariq reports that L. B. Taha agrees to CR-36. No requirement changes; F.3 updated |
 | 0.6.4 | 2026-12-27 | A. E. Tariq | Typed names are built (FR-REQ-017, FR-RSP-014, FR-RES-003, CR-36). No requirement changes; F.3 updated |
 | 0.6.5 | 2026-12-27 | A. E. Tariq | A pharmacy can answer with only some of the packs (`PARTIAL`, FR-RSP-002). No requirement changes; F.3 updated |
+| 0.6.6 | 2026-12-27 | A. E. Tariq | A pharmacy can cancel what it has set aside, and record that it was not handed over (FR-RES-020, FR-RES-022, FR-RES-023). No requirement changes; F.3 updated |
 
 ### Approval
 
@@ -2087,11 +2088,11 @@ The prototype reduces these further:
 | FR-RES-006, FR-RES-008 | The deadlines of reservations are stored; nothing happens when they pass. Requests do end on time (FR-REQ-012, FR-REQ-042, FR-REQ-045) |
 | FR-REQ-024 | If every pharmacy is closed or paused, the request is refused with a message that does not say why, and nothing is stored |
 | FR-REQ-040 | Close only, and only while a medicine is not reserved; what is reserved stays reserved, and the patient can cancel each reservation. Every pharmacy that was asked sees the same "closed" mark, as FR-REQ-043 asks |
-| FR-REQ-041 | The request opens again when one of its reservations is declined or cancelled before `expires_at`. After that it opens again only for a declined one (FR-REQ-045) |
+| FR-REQ-041 | The request opens again when one of its reservations is declined or cancelled before `expires_at`. After that it opens again only for one that the pharmacy declined or cancelled (FR-REQ-045) |
 | FR-RSP-004 | No distance and no note |
 | FR-RSP-022, FR-RSP-024 | No distance. If more than `P-11` pharmacies answer, the order can hide the only one with a certain medicine, or an open one behind closed ones. `P-11` counts the pharmacies shown at one time: when a better offer takes the place of a shown one, the history of the request still names the older pharmacy, so that over time a patient can see more than `P-11` (INV-11). Issue 92 decides both |
 | FR-RES-001 | A pharmacy sets all medicines of a reservation aside, or refuses all of them |
-| FR-RSP-013, FR-RES-009, FR-RES-017 | Notice and sound on an open page only; no push |
+| FR-RSP-013, FR-RES-009, FR-RES-017, FR-RES-020 | Notice and sound on an open page only; no push. A reservation that a pharmacy cancels is stored with its reason and not counted as broken, because there are no metrics of a pharmacy yet |
 | FR-NOT-016 | Notice and sound on an open page, repeated every `P-67` minutes until the reservation is set aside or refused. A browser allows sound only after the page was touched once; until then the page says that it is silent |
 | FR-NOT-020 | Notice and sound on an open page only, for a positive answer, an answer that is taken back, set aside, refused, collected, when no pharmacy has the medicine, and when the time of the request is over. A new notice about a request replaces the older one instead of waiting `P-46` seconds. No expiry reminders. A pharmacy without the medicine is counted and never named (FR-RSP-009) |
 | FR-RSP-021 | Invented address, and a phone number that nobody can dial. The opening hours of the coming week with holidays and night duty. No distance, map link or prescription status |

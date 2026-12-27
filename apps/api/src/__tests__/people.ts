@@ -27,6 +27,7 @@ import type {
   LineAnswer,
   Medicine,
   PauseBody,
+  RefuseBody,
   ReserveInput,
   TypedName,
   ZodType,
@@ -255,6 +256,22 @@ export class Pharmacy extends Caller {
 
   decline = async (reservationId: string, reason: DeclineBody['reason']): Promise<void> => {
     await this.post(`${this.path}/reservations/${reservationId}/decline`, { reason }, done)
+  }
+
+  callOff = async (reservationId: string, reason: DeclineBody['reason']): Promise<void> => {
+    await this.post(`${this.path}/reservations/${reservationId}/call-off`, { reason }, done)
+  }
+
+  refuse = async (
+    reservationId: string,
+    code: string,
+    reason: RefuseBody['reason'],
+  ): Promise<void> => {
+    await this.post(`${this.path}/reservations/${reservationId}/refuse`, { code, reason }, done)
+  }
+
+  leave = async (reservationId: string, code: string): Promise<void> => {
+    await this.post(`${this.path}/reservations/${reservationId}/leave`, { code }, done)
   }
 
   setAside = async (reservationId: string): Promise<void> => {

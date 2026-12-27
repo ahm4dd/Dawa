@@ -9,6 +9,7 @@ import type {
   PharmacyRef,
   RequestLine,
 } from '@dawa/contracts'
+import type { MessageKey } from '@dawa/i18n'
 
 /** One request with everything that belongs to it. */
 export interface Activity {
@@ -66,13 +67,20 @@ export function stepOf(activity: Activity): Step {
 }
 
 /**
- * How many packs it is about, for a request with one medicine: what is reserved, or else what was
- * asked for. The reservation can hold fewer (FR-RSP-002).
+ * How many packs of a medicine it is about: what is reserved, or else what was asked for. The
+ * reservation can hold fewer (FR-RSP-002).
  */
-export function packsOf({ request, reservations }: Activity): number {
-  const held = reservations[0]?.medicines.reduce((sum, { packs }) => sum + packs, 0)
-  return held ?? request.lines[0]?.packs ?? 0
+export const packsOf = (activity: Activity, { id, packs }: RequestLine): number => {
+  const holder = holderOf(activity, id)
+  return holder?.medicines[holder.lineIds.indexOf(id)]?.packs ?? packs
 }
+
+/** What a reservation holds, in the order in which the patient asked. */
+export const heldIn = (
+  { lineIds, medicines }: PatientReservation,
+  lines: readonly RequestLine[],
+): PatientReservation['medicines'] =>
+  lines.flatMap(({ id }) => medicines[lineIds.indexOf(id)] ?? [])
 
 /** Nobody can answer or reserve any more. */
 export const isOver = (step: Step): step is 'closed' | 'ended' =>
@@ -116,20 +124,48 @@ export const lastEnded = (
     ? activity.ended.find(({ lineIds }) => lineIds.includes(lineId))
     : undefined
 
+export const DO_NOT_GO_TEXTS = {
+  'stopped': 'patient.stopped',
+  'called-off': 'patient.calledOff',
+} as const satisfies Partial<Record<PatientEndedReservation['state'], MessageKey>>
+type Broken = keyof typeof DO_NOT_GO_TEXTS
+
+export const isBroken = (state: string): state is Broken => state in DO_NOT_GO_TEXTS
+
+export interface DoNotGo extends PharmacyRef {
+  readonly why: Broken
+  /** The medicines that are not there for the patient. */
+  readonly lineIds: readonly string[]
+}
+
 /**
- * The pharmacies where the patient must not go: they had a reservation and have stopped
- * (FR-ADM-004). More important than everything else about the request, also after it is over.
+ * The pharmacies where the patient must not go: they had a reservation, and have stopped
+ * (FR-ADM-004) or cannot keep it (FR-RES-020). More important than everything else about the
+ * request, also after it is over.
  */
-export function stoppedAt(activity: Activity): PharmacyRef[] {
-  const stopped = new Map<string, PharmacyRef>()
+export function doNotGoTo(activity: Activity): DoNotGo[] {
+  const places = new Map<string, DoNotGo>()
   for (const { id } of activity.request.lines) {
     const last = lastEnded(activity, id)
-    if (last?.state !== 'stopped') continue
-    const isBack = activity.request.offers.some(({ pharmacy }) => pharmacy.id === last.pharmacy.id)
-    const isLongAgo = serverNow().getTime() - Date.parse(last.endedAt) > WARNED_MS
-    if (!isBack && !isLongAgo) stopped.set(last.pharmacy.id, last.pharmacy)
+    if (!last || !isBroken(last.state)) continue
+    const { pharmacy, endedAt, state } = last
+    const there = activity.request.offers.find((offer) => offer.pharmacy.id === pharmacy.id)
+    // Whoever has stopped offers nothing. Whoever only cannot keep this one may still offer others,
+    // so there only a new answer about this medicine counts.
+    const isBack =
+      state === 'stopped'
+        ? there !== undefined
+        : there?.lines.some((line) => line.id === id && line.answeredAt > endedAt) === true
+    const isLongAgo = serverNow().getTime() - Date.parse(endedAt) > WARNED_MS
+    if (isBack || isLongAgo) continue
+    const known = places.get(pharmacy.id)
+    places.set(pharmacy.id, {
+      ...pharmacy,
+      why: known?.why === 'stopped' ? 'stopped' : state,
+      lineIds: [...(known?.lineIds ?? []), id],
+    })
   }
-  return [...stopped.values()]
+  return [...places.values()]
 }
 
 /** What these medicines, which all stand at the same step, wait for. */
@@ -177,10 +213,10 @@ export interface Status {
 
 /** Where not to go comes before everything else. */
 export function statusOf(activity: Activity, now: Date, t: Texts['t']): Status {
-  const [stopped] = stoppedAt(activity)
-  if (!stopped) return progressOf(activity, now, t)
-  const pharmacy = t('pharmacy.name', { number: stopped.number })
-  return { text: t('patient.stopped', { pharmacy }), step: 'stopped', code: null }
+  const [first] = doNotGoTo(activity)
+  if (!first) return progressOf(activity, now, t)
+  const pharmacy = t('pharmacy.name', { number: first.number })
+  return { text: t(DO_NOT_GO_TEXTS[first.why], { pharmacy }), step: 'stopped', code: null }
 }
 
 /** How far it is, with the name of the pharmacy where one matters. */

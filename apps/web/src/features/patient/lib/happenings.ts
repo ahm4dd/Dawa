@@ -4,19 +4,21 @@ import type { Activity, Step } from './request-state'
 import type { MessageKey } from '@dawa/i18n'
 
 export const HAPPENING_TEXTS = {
-  asked: 'event.asked',
-  offer: 'event.offer',
-  changed: 'event.changed',
-  withdrawn: 'event.withdrawn',
-  none: 'patient.none',
-  reserved: 'event.reserved',
-  ready: 'event.ready',
-  collected: 'event.collected',
-  declined: 'patient.declined',
-  cancelled: 'patient.cancelled',
-  stopped: 'event.stopped',
-  closed: 'patient.closed',
-  ended: 'patient.ended',
+  'asked': 'event.asked',
+  'offer': 'event.offer',
+  'changed': 'event.changed',
+  'withdrawn': 'event.withdrawn',
+  'none': 'patient.none',
+  'reserved': 'event.reserved',
+  'ready': 'event.ready',
+  'collected': 'event.collected',
+  'declined': 'patient.declined',
+  'called-off': 'event.calledOff',
+  'refused': 'patient.refused',
+  'cancelled': 'patient.cancelled',
+  'stopped': 'event.stopped',
+  'closed': 'patient.closed',
+  'ended': 'patient.ended',
 } as const satisfies Record<string, MessageKey>
 
 export interface Happening {
@@ -75,7 +77,7 @@ export function happeningsOf(activity: Activity): Happening[] {
     // Refusing a reservation takes back the offer too, and that is told below.
     const isRefusal = ended.some(
       (end) =>
-        end.state === 'declined' &&
+        (end.state === 'declined' || end.state === 'called-off') &&
         end.pharmacy.id === pharmacy.id &&
         end.lineIds.includes(lineId) &&
         end.endedAt >= answeredAt,

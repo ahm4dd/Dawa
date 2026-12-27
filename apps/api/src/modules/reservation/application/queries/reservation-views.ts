@@ -31,6 +31,17 @@ export interface PatientEndedView extends Omit<PatientEndedRow, 'pharmacyId'> {
   readonly pharmacy: KnownPharmacy
 }
 
+/** For a pharmacy: by name. The order of the patient does not matter there. */
+const onShelf = <Row extends Pick<PharmacyReservationView, 'medicines'>>(
+  rows: readonly Row[],
+): Row[] =>
+  rows.map((row) => ({
+    ...row,
+    medicines: row.medicines.toSorted((one, two) =>
+      one.medicine.name.localeCompare(two.medicine.name, 'en'),
+    ),
+  }))
+
 /** What people see of reservations. Names and addresses come from the modules that own them. */
 @Injectable()
 export class ReservationViews {
@@ -60,18 +71,22 @@ export class ReservationViews {
   }
 
   async listForPharmacy(pharmacyId: string): Promise<PharmacyReservationView[]> {
-    return this.#withMedicines(await this.reservations.listActiveForPharmacy(pharmacyId))
+    return onShelf(
+      await this.#withMedicines(await this.reservations.listActiveForPharmacy(pharmacyId)),
+    )
   }
 
   async listEndedForPharmacy(pharmacyId: string): Promise<PharmacyEndedView[]> {
-    return this.#withMedicines(await this.reservations.listEndedForPharmacy(pharmacyId))
+    return onShelf(
+      await this.#withMedicines(await this.reservations.listEndedForPharmacy(pharmacyId)),
+    )
   }
 
   /** Finds the reservation that belongs to a code. The same answer for every kind of wrong code. */
   async findByCode(pharmacyId: string, typed: string): Promise<PharmacyReservationView> {
     const code = readPickupCode(typed)
     const found = code && (await this.reservations.findByCode(pharmacyId, code))
-    const [view] = found ? await this.#withMedicines([found]) : []
+    const [view] = found ? onShelf(await this.#withMedicines([found])) : []
     if (!view) throw new DomainError('code-unknown', 'No confirmed reservation has this code here')
     return view
   }
@@ -84,10 +99,10 @@ export class ReservationViews {
     )
     return rows.map((row) => ({
       ...row,
-      medicines: row.medicines
-        .map(({ medicineId, packs }) => ({ medicine: known(cards, medicineId), packs }))
-        // As on a shelf. The order of the patient does not matter to the pharmacy.
-        .toSorted((one, two) => one.medicine.name.localeCompare(two.medicine.name, 'en')),
+      medicines: row.medicines.map(({ medicineId, packs }) => ({
+        medicine: known(cards, medicineId),
+        packs,
+      })),
     }))
   }
 }

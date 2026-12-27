@@ -13,6 +13,7 @@ const STATES: readonly ReservationState[] = [
   'CONFIRMED',
   'COLLECTED',
   'DECLINED',
+  'NOT_DISPENSED',
   'CANCELLED_BY_PATIENT',
   'CANCELLED_BY_PHARMACY',
 ]
@@ -46,6 +47,8 @@ const worksFrom = (act: (reservation: Reservation) => unknown, reason: string) =
   })
 const confirm = (one: Reservation): void => one.confirm('staff', { minutes: 120, paramVersion: 7 })
 const decline = (one: Reservation): void => one.decline('staff', 'OUT_OF_STOCK')
+const refuse = (one: Reservation): void => one.refuse('staff', CODE, 'PRESCRIPTION')
+const callOff = (one: Reservation): void => one.callOff('staff', 'OUT_OF_STOCK')
 
 describe('reservation', () => {
   it('FR-RES-008 is put aside once, for the time in force now', () => {
@@ -86,6 +89,45 @@ describe('reservation', () => {
       collectedAt: NOW,
     })
     expect(() => reservation.collect('staff', CODE)).toThrow('This code cannot be used here')
+  })
+
+  it('FR-RES-022 DR-17 is refused only at the counter, with the code and a kind of reason', () => {
+    expect(worksFrom(refuse, 'cannot be used here')).toEqual(['CONFIRMED'])
+    const reservation = load('CONFIRMED')
+    expect(() => reservation.refuse('staff', 'ABCDEG', 'OTHER')).toThrow('cannot be used here')
+    refuse(reservation)
+    expect(reservation.changes?.to).toEqual({
+      state: 'NOT_DISPENSED',
+      refusalReason: 'PRESCRIPTION',
+      endedBy: 'staff',
+      endedAt: NOW,
+    })
+  })
+
+  it('FR-RES-023 the patient takes nothing, and the member who recorded it is known', () => {
+    expect(worksFrom((one) => one.leave('staff', CODE), 'cannot be used here')).toEqual([
+      'CONFIRMED',
+    ])
+    const reservation = load('CONFIRMED')
+    expect(() => reservation.leave('staff', 'ABCDEG')).toThrow('cannot be used here')
+    reservation.leave('staff', CODE)
+    expect(reservation.changes?.to).toEqual({
+      state: 'CANCELLED_BY_PATIENT',
+      endedBy: 'staff',
+      endedAt: NOW,
+    })
+  })
+
+  it('FR-RES-020 is called off only after it was set aside, with a reason', () => {
+    expect(worksFrom(callOff, 'is not set aside')).toEqual(['CONFIRMED'])
+    const reservation = load('CONFIRMED')
+    callOff(reservation)
+    expect(reservation.changes?.to).toEqual({
+      state: 'CANCELLED_BY_PHARMACY',
+      cancelReason: 'OUT_OF_STOCK',
+      endedBy: 'staff',
+      endedAt: NOW,
+    })
   })
 
   it('FR-RES-017 the patient cancels it until it has ended', () => {

@@ -231,6 +231,45 @@ describe('at the same moment', () => {
   )
 
   it.each(rounds)(
+    'INV-08 FR-RES-020 either the pharmacy cancels or the patient does, round %i',
+    async (round) => {
+      const { patient, requestId, id } = await reserved()
+      await pharmacy.setAside(id)
+      const [winner, reason] = await oneWinner(round, {
+        cancel: async () => patient.send(`/v1/reservations/${id}/cancel`),
+        callOff: async () =>
+          pharmacy.send(`${pharmacy.path}/reservations/${id}/call-off`, { reason: 'other' }),
+      })
+      expect(reason).toBe('wrong-state')
+      const calledOff = winner === 'callOff'
+      expect(await patient.ended()).toMatchObject([
+        { requestId, state: calledOff ? 'called-off' : 'cancelled' },
+      ])
+      // The pharmacy that could not keep it has it no more, and the medicine is free (INV-04).
+      expect((await patient.requests())[0]?.offers).toHaveLength(calledOff ? 0 : 1)
+    },
+  )
+
+  it.each(rounds)(
+    'INV-08 INV-15 FR-RES-022 it is handed over or refused, never both, round %i',
+    async (round) => {
+      const { patient, id } = await reserved()
+      await pharmacy.setAside(id)
+      const [reservation] = await patient.reservations()
+      const code = reservation?.pickupCode
+      const [winner, reason] = await oneWinner(round, {
+        collect: async () => pharmacy.send(`${pharmacy.path}/reservations/${id}/collect`, { code }),
+        refuse: async () =>
+          pharmacy.send(`${pharmacy.path}/reservations/${id}/refuse`, { code, reason: 'clinical' }),
+      })
+      expect(reason).toBe('code-unknown')
+      const collected = winner === 'collect'
+      expect(await patient.reservations()).toMatchObject(collected ? [{ state: 'collected' }] : [])
+      expect(await patient.ended()).toMatchObject(collected ? [] : [{ state: 'refused' }])
+    },
+  )
+
+  it.each(rounds)(
     'INV-08 FR-RES-007 either the pharmacy sets it aside or declines it, round %i',
     async (round) => {
       const { patient, id } = await reserved()

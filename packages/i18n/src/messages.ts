@@ -636,6 +636,16 @@ export const messages = {
     ckb: 'دانانەکەت لە {pharmacy} هەڵوەشاندەوە.',
     ar: 'ألغيت الحجز في {pharmacy}.',
   },
+  'patient.calledOff': {
+    en: "{pharmacy} can't keep it for you after all. Don't go there for it.",
+    ckb: '{pharmacy} ناتوانێت چیتر بۆت هەڵبگرێت. بۆ ئەوە مەچۆ بۆ ئەوێ.',
+    ar: 'لم تعد {pharmacy} قادرة على الاحتفاظ به لك. لا تذهب إليها من أجله.',
+  },
+  'patient.refused': {
+    en: '{pharmacy} did not hand it over. The pharmacist can tell you why.',
+    ckb: '{pharmacy} دەرمانەکەی نەدا. دەرمانساز دەتوانێت هۆکارەکەت پێ بڵێت.',
+    ar: 'لم تسلّمه {pharmacy}. يمكن للصيدلي أن يوضح لك السبب.',
+  },
   'patient.stopped': {
     en: "{pharmacy} is not taking part at the moment. Don't go there.",
     ckb: 'لە ئێستادا {pharmacy} بەشدار نییە. مەچۆ بۆ ئەوێ.',
@@ -687,6 +697,11 @@ export const messages = {
     en: '{pharmacy} stopped taking part, so your reservation there ended',
     ckb: '{pharmacy} چیتر بەشدار نەبوو، بۆیە دانانەکەت لەوێ کۆتایی هات',
     ar: 'توقفت {pharmacy} عن المشاركة، فانتهى حجزك فيها',
+  },
+  'event.calledOff': {
+    en: '{pharmacy} could not keep it for you',
+    ckb: '{pharmacy} نەیتوانی بۆت هەڵبگرێت',
+    ar: 'لم تتمكن {pharmacy} من الاحتفاظ به لك',
   },
   'event.reserved': {
     en: 'You reserved it at {pharmacy}',
@@ -873,6 +888,51 @@ export const messages = {
     en: 'Ended, because your pharmacy did not take part',
     ckb: 'کۆتایی هات، چونکە دەرمانخانەکەتان بەشدار نەبوو',
     ar: 'انتهى، لأن صيدليتكم لم تكن مشاركة',
+  },
+  'staff.calledOff': {
+    en: 'You could not keep it',
+    ckb: 'نەتانتوانی هەڵیبگرن',
+    ar: 'لم تتمكنوا من الاحتفاظ به',
+  },
+  'staff.refused': { en: 'Not handed over', ckb: 'نەدرا بە نەخۆشەکە', ar: 'لم يُسلَّم' },
+  'staff.tookNothing': {
+    en: 'The patient took nothing',
+    ckb: 'نەخۆشەکە هیچی نەبرد',
+    ar: 'لم يأخذ المريض شيئًا',
+  },
+  'staff.notHandedOver': { en: 'Not handed over', ckb: 'نەیدەمێ', ar: 'لن أسلّمه' },
+  'staff.whyNot': { en: 'Why is it not handed over?', ckb: 'بۆچی نادرێت؟', ar: 'لماذا لا يُسلَّم؟' },
+  'staff.noPrescription': {
+    en: 'Prescription missing or not valid',
+    ckb: 'ڕەچەتە نییە یان دروست نییە',
+    ar: 'الوصفة غير موجودة أو غير صالحة',
+  },
+  'staff.clinical': { en: 'Medical concern', ckb: 'نیگەرانیی پزیشکی', ar: 'سبب طبي' },
+  'staff.putBack': {
+    en: 'Recorded. You can put it back.',
+    ckb: 'تۆمار کرا. دەتوانیت بیگەڕێنیتەوە شوێنی خۆی.',
+    ar: 'تم التسجيل. يمكنك إعادته إلى مكانه.',
+  },
+  'staff.cannotKeep': { en: "Can't keep it", ckb: 'ناتوانم هەڵیبگرم', ar: 'لا يمكنني الاحتفاظ به' },
+  'staff.callOffAsk': {
+    en: 'Cancel this reservation?',
+    ckb: 'ئەم دانانە هەڵدەوەشێنیتەوە؟',
+    ar: 'هل تريد إلغاء هذا الحجز؟',
+  },
+  'staff.callOffText': {
+    en: 'You have promised it, and the patient may be on the way. They are told at once, and your answer changes to "not available".',
+    ckb: 'بەڵێنت پێی داوە، و لەوانەیە نەخۆشەکە لە ڕێگا بێت. یەکسەر ئاگادار دەکرێتەوە، و وەڵامەکەت دەبێتە «نییە».',
+    ar: 'لقد وعدت به، وربما يكون المريض في الطريق. سيُبلَّغ فورًا، وتتغير إجابتك إلى «غير متوفر».',
+  },
+  'staff.callOffYes': {
+    en: 'Yes, cancel it',
+    ckb: 'بەڵێ، هەڵیبوەشێنەوە',
+    ar: 'نعم، ألغِه',
+  },
+  'staff.promised': {
+    en: 'Already set aside for others: {packs, plural, one {# pack} other {# packs}}',
+    ckb: 'پێشتر بۆ کەسانی تر دانراوە: {packs} پاکەت',
+    ar: 'موضوع جانبًا لآخرين: {packs, plural, one {علبة واحدة} two {علبتان} few {{packs} علب} other {{packs} علبة}}',
   },
   'staff.ready': { en: 'Waiting for the patient', ckb: 'چاوەڕوانی نەخۆش', ar: 'بانتظار المريض' },
   'staff.setAside': { en: 'Set aside', ckb: 'دامنا', ar: 'وضعته جانبًا' },

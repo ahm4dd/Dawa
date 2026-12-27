@@ -1,6 +1,17 @@
 /** Reservations that count. The others have ended without collection. */
 export type LiveState = 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'COLLECTED'
-export type EndedState = 'DECLINED' | 'CANCELLED_BY_PATIENT' | 'CANCELLED_BY_PHARMACY'
+/** How it ended without collection, and at the pharmacy who ended it. */
+export type Ending =
+  | 'DECLINED'
+  /** The patient, from the app. */
+  | 'CANCELLED'
+  /** The patient, at the counter. */
+  | 'NOT_TAKEN'
+  /** The pharmacy could not keep it. */
+  | 'CALLED_OFF'
+  /** The pharmacy does not take part any more. */
+  | 'STOPPED'
+  | 'NOT_DISPENSED'
 
 /** One medicine of a reservation. */
 export interface HeldMedicine {
@@ -12,7 +23,10 @@ export interface PatientRow {
   readonly id: string
   readonly requestId: string
   readonly lineIds: readonly string[]
-  /** What it holds. For a typed name, this is what the pharmacist has chosen (FR-RES-003). */
+  /**
+   * What it holds, in the order of `lineIds`. For a typed name, this is what the pharmacist has
+   * chosen (FR-RES-003).
+   */
   readonly medicines: readonly HeldMedicine[]
   readonly pharmacyId: string
   readonly state: LiveState
@@ -34,7 +48,7 @@ export interface PatientEndedRow {
   readonly requestId: string
   readonly lineIds: readonly string[]
   readonly pharmacyId: string
-  readonly state: EndedState
+  readonly ending: Ending
   readonly reservedAt: Date
   readonly setAsideAt: Date | null
   readonly endedAt: Date
@@ -43,7 +57,7 @@ export interface PatientEndedRow {
 export interface OverRow {
   readonly id: string
   readonly medicines: readonly HeldMedicine[]
-  readonly state: EndedState | 'COLLECTED'
+  readonly ending: Ending | 'COLLECTED'
   readonly endedAt: Date
 }
 

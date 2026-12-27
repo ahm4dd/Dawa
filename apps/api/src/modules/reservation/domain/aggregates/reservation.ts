@@ -6,9 +6,13 @@ export type ReservationState =
   | 'CONFIRMED'
   | 'COLLECTED'
   | 'DECLINED'
+  | 'NOT_DISPENSED'
   | 'CANCELLED_BY_PATIENT'
   | 'CANCELLED_BY_PHARMACY'
+/** Why a pharmacy cannot hold it: before it was set aside, or after. */
 export type DeclineReason = 'OUT_OF_STOCK' | 'CANNOT_HOLD' | 'OTHER'
+/** Why a pharmacist does not hand it over (DR-17). */
+export type RefusalReason = 'PRESCRIPTION' | 'CLINICAL' | 'OTHER'
 
 export interface StoredReservation {
   readonly id: string
@@ -49,10 +53,27 @@ export type Step =
       readonly endedAt: Date
     }
   | { readonly state: 'COLLECTED'; readonly collectedBy: string; readonly collectedAt: Date }
-  | { readonly state: 'CANCELLED_BY_PATIENT'; readonly endedAt: Date }
+  | {
+      readonly state: 'CANCELLED_BY_PATIENT'
+      /** The member who recorded that the patient took nothing. */
+      readonly endedBy?: string
+      readonly endedAt: Date
+    }
   | {
       readonly state: 'CANCELLED_BY_PHARMACY'
       readonly cancelReason: 'PHARMACY_INACTIVE'
+      readonly endedAt: Date
+    }
+  | {
+      readonly state: 'CANCELLED_BY_PHARMACY'
+      readonly cancelReason: DeclineReason
+      readonly endedBy: string
+      readonly endedAt: Date
+    }
+  | {
+      readonly state: 'NOT_DISPENSED'
+      readonly refusalReason: RefusalReason
+      readonly endedBy: string
       readonly endedAt: Date
     }
 
@@ -112,8 +133,41 @@ export class Reservation {
 
   /** The same answer for a wrong code and a wrong state, so nobody learns which one it was. */
   collect(accountId: string, code: string): void {
-    if (this.state !== 'CONFIRMED' || code !== this.#pickupCode) throw codeUnknown()
+    this.#assertIsAtCounter(code)
     this.#step = { state: 'COLLECTED', collectedBy: accountId, collectedAt: this.#at }
+  }
+
+  /** The pharmacist decides not to hand it over (DR-17, FR-RES-022). Nobody is blamed for it. */
+  refuse(accountId: string, code: string, refusalReason: RefusalReason): void {
+    this.#assertIsAtCounter(code)
+    this.#step = {
+      state: 'NOT_DISPENSED',
+      refusalReason,
+      endedBy: accountId,
+      endedAt: this.#at,
+    }
+  }
+
+  /** The patient has come, and takes nothing (FR-RES-023). */
+  leave(accountId: string, code: string): void {
+    this.#assertIsAtCounter(code)
+    this.#step = { state: 'CANCELLED_BY_PATIENT', endedBy: accountId, endedAt: this.#at }
+  }
+
+  /**
+   * The pharmacy has set it aside and cannot keep it after all (FR-RES-020). This breaks a promise
+   * (BR-02), and the patient may be on the way.
+   */
+  callOff(accountId: string, cancelReason: DeclineReason): void {
+    if (this.state !== 'CONFIRMED') {
+      throw new DomainError('wrong-state', 'This reservation is not set aside')
+    }
+    this.#step = {
+      state: 'CANCELLED_BY_PHARMACY',
+      cancelReason,
+      endedBy: accountId,
+      endedAt: this.#at,
+    }
   }
 
   /** The patient does not want it any more (FR-RES-017). */
@@ -148,6 +202,11 @@ export class Reservation {
 
   #isActive(): boolean {
     return this.state === 'PENDING_CONFIRMATION' || this.state === 'CONFIRMED'
+  }
+
+  /** The code shows that the patient is there. */
+  #assertIsAtCounter(code: string): void {
+    if (this.state !== 'CONFIRMED' || code !== this.#pickupCode) throw codeUnknown()
   }
 
   #assertIsWaiting(): void {

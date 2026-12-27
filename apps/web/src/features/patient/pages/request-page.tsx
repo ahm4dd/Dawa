@@ -27,14 +27,16 @@ import {
   isFree,
   isOver,
   isRunning,
+  DO_NOT_GO_TEXTS,
   lastEnded,
   lineStep,
+  heldIn,
   openOffers,
   packsOf,
   opensInTime,
   stepOf,
   stepsOf,
-  stoppedAt,
+  doNotGoTo,
 } from '@/features/patient/lib/request-state'
 import { useNow } from '@/hooks/use-now'
 import { useTexts } from '@/lib/i18n'
@@ -87,10 +89,18 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
   return (
     <>
       <Asked activity={activity} />
-      {stoppedAt(activity).map(({ id, number }) => (
+      {doNotGoTo(activity).map(({ id, number, why, lineIds }) => (
         <Notice key={id} kind="problem">
-          {t('patient.stopped', { pharmacy: t('pharmacy.name', { number }) })}
+          {t(DO_NOT_GO_TEXTS[why], { pharmacy: t('pharmacy.name', { number }) })}
           {canChoose ? ` ${t('patient.chooseOther')}` : null}
+          {/* The same pharmacy may still have the others. */}
+          {lines.length > 1 && why === 'called-off' ? (
+            <Names
+              names={lines
+                .filter((line) => lineIds.includes(line.id))
+                .map((line) => shownOf(line, t).name)}
+            />
+          ) : null}
         </Notice>
       ))}
       <LastEnd activity={activity} isOver={over !== undefined} />
@@ -101,9 +111,10 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
           <Reserved
             key={reservation.id}
             reservation={reservation}
+            lines={lines}
             isNamed={
               lines.length > 1 ||
-              lines.some(({ medicine, packs }) => !medicine || packs !== packsOf(activity))
+              lines.some((line) => !line.medicine || line.packs !== packsOf(activity, line))
             }
           />
         ))}
@@ -147,25 +158,33 @@ function Asked({ activity }: { readonly activity: Activity }): ReactNode {
         <Reference reference={reference} />
       </p>
       {lines.length === 1 ? (
-        lines.map((line) => (
-          <div key={line.id} className="card card--line">
-            <LineName line={line}>
-              {packsOf(activity) < line.packs ? (
-                <strong>{t('packs.of', { packs: packsOf(activity), all: line.packs })}</strong>
-              ) : null}
-            </LineName>
-            <Quantity packs={packsOf(activity)} size={34} />
-          </div>
-        ))
+        lines.map((line) => {
+          const packs = packsOf(activity, line)
+          return (
+            <div key={line.id} className="card card--line">
+              <LineName line={line}>
+                {packs < line.packs ? (
+                  <strong>{t('packs.of', { packs, all: line.packs })}</strong>
+                ) : null}
+              </LineName>
+              <Quantity packs={packs} size={34} />
+            </div>
+          )
+        })
       ) : (
         <ul className="rows">
           {lines.map((line) => {
-            const { id, packs } = line
+            const { id } = line
+            const packs = packsOf(activity, line)
             const step = lineStep(activity, id)
             return (
               <li key={id} className="row">
                 <LineName line={line} size={52}>
-                  <span className="soft">{t('packs.count', { packs })}</span>
+                  <span className="soft">
+                    {packs < line.packs
+                      ? t('packs.of', { packs, all: line.packs })
+                      : t('packs.count', { packs })}
+                  </span>
                   <span className="entry__status" data-step={step}>
                     {describeStep(activity, step, [line], now, t)}
                   </span>
@@ -184,19 +203,25 @@ interface LastEndProps {
   readonly isOver: boolean
 }
 
-/** Why a medicine that was reserved is free again. That a pharmacy has stopped is said above. */
+const END_TEXTS = {
+  declined: 'patient.declined',
+  refused: 'patient.refused',
+  cancelled: 'patient.cancelled',
+} as const
+
+/** Why a medicine that was reserved is free again. Where not to go is said above. */
 function LastEnd({ activity, isOver: isAllOver }: LastEndProps): ReactNode {
   const { t } = useTexts()
   const { lines } = activity.request
   const [last] = activity.ended
-  if (!last || last.state === 'stopped') return null
+  if (!last || last.state === 'stopped' || last.state === 'called-off') return null
   // Whoever has finished knows what they have cancelled, but not what a pharmacy has refused.
   if (isAllOver && last.state === 'cancelled') return null
   const freed = lines.filter(({ id }) => lastEnded(activity, id) === last)
   if (freed.length === 0) return null
   return (
-    <Notice kind={last.state === 'declined' ? 'problem' : 'plain'}>
-      {t(last.state === 'declined' ? 'patient.declined' : 'patient.cancelled', {
+    <Notice kind={last.state === 'cancelled' ? 'plain' : 'problem'}>
+      {t(END_TEXTS[last.state], {
         pharmacy: t('pharmacy.name', { number: last.pharmacy.number }),
       })}
       {lines.length > 1 ? <Names names={freed.map((line) => shownOf(line, t).name)} /> : null}
@@ -326,22 +351,25 @@ function StillThere({ activity }: { readonly activity: Activity }): ReactNode {
 
 interface ReservedProps {
   readonly reservation: PatientReservation
+  /** Everything that the patient asked for. */
+  readonly lines: PatientRequest['lines']
   /** Several medicines, a typed name or fewer packs: then it says what is reserved. */
   readonly isNamed: boolean
 }
 
-function Reserved({ reservation, isNamed }: ReservedProps): ReactNode {
+function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
   const { t } = useTexts()
+  const held = heldIn(reservation, lines)
   const { state, pickupCode } = reservation
   const pharmacy = t('pharmacy.name', { number: reservation.pharmacy.number })
   const names = isNamed ? (
     <span className="names">
-      {reservation.medicines.map((each, index) => (
+      {held.map((each, index) => (
         // Two names can mean the same medicine, so the place is the key.
         // oxlint-disable-next-line react/no-array-index-key
         <span key={index}>
           <bdi>{nameOf(each, t)}</bdi> – {t('packs.count', { packs: each.packs })}
-          {index < reservation.medicines.length - 1 ? ' ·' : null}
+          {index < held.length - 1 ? ' ·' : null}
         </span>
       ))}
     </span>

@@ -12,11 +12,11 @@ import { When } from '@/components/when'
 import { useOwnActivity } from '@/features/patient/hooks/use-patient'
 import { happeningsOf } from '@/features/patient/lib/happenings'
 import {
+  doNotGoTo,
   isRunning,
   packsOf,
   statusOf,
   stepOf,
-  stoppedAt,
 } from '@/features/patient/lib/request-state'
 import { useNow } from '@/hooks/use-now'
 import { useTexts } from '@/lib/i18n'
@@ -28,7 +28,7 @@ export function ActivityPage(): ReactNode {
   const { t } = useTexts()
   const activity = useOwnActivity()
   const all = activity.data ?? []
-  const running = all.filter((each) => stoppedAt(each).length > 0 || isRunning(stepOf(each)))
+  const running = all.filter((each) => doNotGoTo(each).length > 0 || isRunning(stepOf(each)))
   const earlier = all.filter((each) => !running.includes(each))
   return (
     <Page title={t('patient.activity')}>
@@ -86,7 +86,7 @@ function Entry({ activity }: { readonly activity: Activity }): ReactNode {
         <span className="soft">
           {/* Several medicines have different numbers, and the page of the request shows them. */}
           {first && lines.length === 1
-            ? `${t('packs.count', { packs: packsOf(activity) })} · `
+            ? `${t('packs.count', { packs: packsOf(activity, first) })} · `
             : null}
           <When at={last?.at ?? askedAt} />
         </span>
