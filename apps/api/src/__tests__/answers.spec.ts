@@ -38,6 +38,11 @@ describe('answers', () => {
     expect(unchecked.toSorted()).toEqual(STREAMS)
   })
 
+  it('SAD §11.1 every route compares what it reads with a shape', () => {
+    const unchecked = routesOf(server).filter(({ uncheckedInput }) => uncheckedInput.length > 0)
+    expect(unchecked).toEqual([])
+  })
+
   it('INV-03 an answer with something about the patient does not leave the server', async () => {
     const patient = new Patient(server)
     await patient.ask(insulin)

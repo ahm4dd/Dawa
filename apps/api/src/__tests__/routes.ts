@@ -1,5 +1,6 @@
 import { RequestMethod } from '@nestjs/common'
-import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js'
+import { METHOD_METADATA, PATH_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants.js'
+import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js'
 import { ModulesContainer } from '@nestjs/core'
 
 import { CAPABILITY } from '@/app/access/allow.js'
@@ -18,9 +19,30 @@ export interface Route {
   readonly isOnce: boolean
   /** Its answer is checked before it is sent. */
   readonly isChecked: boolean
+  /** What it reads from the address or the body without comparing it with a shape. */
+  readonly uncheckedInput: readonly string[]
 }
 
 const read = (key: string, target: object): unknown => Reflect.getMetadata(key, target)
+
+interface Argument {
+  readonly schema?: unknown
+  readonly pipes: readonly unknown[]
+}
+const INPUTS = ['BODY', 'QUERY', 'PARAM'] as const
+
+function uncheckedInputOf(type: object, key: string): string[] {
+  const all = (Reflect.getMetadata(ROUTE_ARGS_METADATA, type, key) ?? {}) as Record<
+    string,
+    Argument
+  >
+  return INPUTS.filter((input) =>
+    Object.entries(all).some(
+      ([name, { schema, pipes }]) =>
+        name.startsWith(`${RouteParamtypes[input]}:`) && !schema && pipes.length === 0,
+    ),
+  )
+}
 
 /** Read from the running application, so no route can be forgotten. */
 export function routesOf({ app }: TestServer): Route[] {
@@ -47,6 +69,7 @@ export function routesOf({ app }: TestServer): Route[] {
               | undefined,
             isOnce: read(ONCE, handler) === true,
             isChecked: read(ANSWER, handler) !== undefined,
+            uncheckedInput: uncheckedInputOf(type, key),
           },
         ]
       })

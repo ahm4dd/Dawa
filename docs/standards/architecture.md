@@ -53,9 +53,9 @@ async close(@PatientId() patientId: string, @Param('requestId', ID) requestId: s
 ```
 
 - **Input:** `@Body({ schema })`, `@Query({ schema })` and `@Param('id', ID)`, with a shape of `packages/contracts`. The pipe of NestJS checks it before the controller runs.
-- **Answer:** `@Answers(shape)` on every route. The server checks the answer before it sends it.
+- **Answer:** `@Answers(shape)`. The server checks the answer before it sends it. With `@Once()`, the work is already saved when the answer is checked, so such a route answers only with an ID or `done`.
 
-A test fails when a route has no `@Answers`.
+A test fails when a route has no `@Answers`, except live streams and the routes under "Not there yet". Another one fails when a route reads something that has no shape.
 
 ## Different from the reference projects on purpose
 
@@ -74,6 +74,7 @@ A test fails when a route has no `@Answers`.
 - `application/` still imports from `app/`: live updates, the audit log, the acting person, the settings and what the terminal commands need;
 - `identity` and `audit` still have flat folders, because both authors read changes there first (NFR-ORG-12), and so does the sign-in of the demo;
 - the routes of `identity` and for the staff of a pharmacy still use `app/http/input.ts`, and their answers are checked only in tests, for the same reason;
+- files directly in a module's folder, next to `<name>.module.ts`, follow no layer rule, so put none there;
 - an `index.ts` can export something from `interface/`, and `application/` of another module could import it without CI seeing it.
 
 New code follows the target.

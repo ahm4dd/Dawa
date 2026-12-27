@@ -10,7 +10,9 @@ export const ANSWER = 'dawa:answer'
 
 /**
  * What a route answers with. It is checked before it leaves the server: a field that the contract
- * does not know, for example about a patient (INV-03), becomes an error and is not sent.
+ * does not know, for example about a patient (INV-03), is not sent.
+ *
+ * After `@Once()` has saved the work, so keep the answers of commands as small as `done`.
  */
 export const Answers = (shape: ZodType): MethodDecorator =>
   applyDecorators(
