@@ -16,6 +16,8 @@ import type { Pause } from '@/modules/pharmacy/domain/pause.js'
 import type { Member } from '@/shared-kernel/actor.js'
 import type { AnyColumn, SQL } from 'drizzle-orm'
 
+/** Later than every earlier decision, also after waiting for the lock. `now()` would not be. */
+const NOW = sql`clock_timestamp()`
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7]
 
 const toColumns = ({ number, authority, expiresOn }: Licence) => ({
@@ -43,6 +45,7 @@ export class DrizzlePharmacyRepository implements PharmacyRepository {
         ...details,
         ...toColumns(licence),
         decidedBy,
+        decidedAt: NOW,
         // Two at the same time: the second one is refused, because a number is unique.
         number: sql`(SELECT coalesce(max(p.number), 0) + 1 FROM pharmacy.pharmacy p)`,
       })
@@ -76,6 +79,7 @@ export class DrizzlePharmacyRepository implements PharmacyRepository {
         state: to.state,
         stateReason: to.reason,
         decidedBy: to.decidedBy,
+        decidedAt: NOW,
         ...(renewed && toColumns(renewed)),
       })
       .where(

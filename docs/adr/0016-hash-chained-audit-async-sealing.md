@@ -30,6 +30,7 @@ Every state transition must produce exactly one audit record in the same transac
 
 - A patient has two codes on each day: one for the account (joining, signing in, passkeys) and one for requests and reservations. The account keeps the exact time when it was made, and this time finds the record of joining. With one code, that record would lead on to the requests of the same day, also after the key is destroyed.
 - When time ends a request, the actor is `system`, also if the command of a person was the first to notice it.
+- Records of licence decisions and of changed opening hours name the administrator, also when it is the same one as the last time (issue 125). Records from before migration 0015 name the administrator only when it was another one, and some requests that ended by time after a reservation name the person who came by (issue 119). They stay as they are.
 - Triggers refuse every UPDATE, DELETE and TRUNCATE of the records and keys. The application still connects as the owner of the tables, who could remove a trigger. Separate database roles come with the hosting (issue 60).
 - The daily keys are stored without the KEK until there is a place for secrets (issue 60). Sealing, anchors and key destruction belong to the public launch.
 - Searching and exporting is a command on the server, `pnpm audit:search`. It is recorded before the first line is read. Nobody proves a name to a command, so the record says `operator`, with the account that was named as a detail.

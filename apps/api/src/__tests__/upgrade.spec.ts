@@ -7,6 +7,10 @@ import { openDatabase } from '@dawa/database'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { ActingContext } from '@/app/audit/acting.js'
+import { servicesOf } from '@/cli/pharmacy-command.js'
+import { RequestReservations } from '@/modules/discovery/index.js'
+import { ChangeHoursHandler } from '@/modules/pharmacy/application/commands/change-hours.handler.js'
 import { HoursViews } from '@/modules/pharmacy/index.js'
 
 import { Patient, refusal, sampleData } from './people.js'
@@ -241,4 +245,79 @@ it('migration 0013 gives old requests a place and a reference, and knows what wa
     await rows(sql`SELECT id FROM discovery.response WHERE shown_at IS NOT NULL`),
   ).toHaveLength(5)
   await upgraded.close()
+})
+
+const recordsIn = async (database: Database, entity: string) =>
+  (
+    (await database.current.execute(sql`
+      SELECT * FROM audit.record WHERE entity_id = ${entity} ORDER BY seq`)) as unknown as {
+      rows: Record<string, unknown>[]
+    }
+  ).rows
+
+it('FR-AUD-002 migration 0015 leaves old records alone, and names who decides from now on', async () => {
+  const [administrator, pharmacy, request] = [id(1), id(11), id(21)]
+  const store = await createStore()
+  const old = await openOldVersion(store, 15)
+  await old.transaction(async () => {
+    const { current } = old
+    await current.execute(sql`
+      SELECT audit.act_as('operator', NULL, NULL, 'command', gen_random_uuid())`)
+    await current.execute(sql`
+      INSERT INTO identity.account (id, kind, name, is_demo)
+      VALUES (${administrator}, 'admin', 'Example', true)`)
+    await current.execute(sql`
+      INSERT INTO pharmacy.pharmacy (id, number, address_ckb, address_ar, address_en, phone,
+        licence_no, licence_authority, licence_expires_on, decided_by, hours_changed_by,
+        hours_changed_at)
+      VALUES (${pharmacy}, 9, 'x', 'x', 'x', '0', 'A-9', 'x', '2099-12-31',
+        ${administrator}, ${administrator}, now())`)
+    // The old version did not write down who did this.
+    for (const [state, reason] of [
+      ['VERIFIED', null],
+      ['SUSPENDED', 'OTHER'],
+    ]) {
+      await current.execute(sql`
+        UPDATE pharmacy.pharmacy SET state = ${state}, state_reason = ${reason},
+          decided_by = ${administrator} WHERE id = ${pharmacy}`)
+    }
+    // Its time is over, its reservation was cancelled, and nobody has looked at it since.
+    await current.execute(sql`SET LOCAL session_replication_role = replica`)
+    await current.execute(sql`
+      INSERT INTO discovery.request
+        (id, patient_id, param_version, state, submitted_at, expires_at, public_ref)
+      VALUES (${request}, ${PATIENT}, 1, 'OPEN', now() - interval '2 hours', now(), 'R-AAAAA')`)
+    await current.execute(sql`
+      INSERT INTO reservation.reservation
+        (id, request_id, patient_id, pharmacy_id, pickup_code, confirm_by, param_version, state,
+          ended_at)
+      VALUES (${id(51)}, ${request}, ${PATIENT}, ${pharmacy}, 'AAAAA3', now(), 1, 'CANCELLED_BY_PATIENT',
+        now())`)
+  })
+  const before = await recordsIn(old, pharmacy)
+  expect(before.at(-1)?.['after']).toEqual({ state: 'SUSPENDED', state_reason: 'OTHER' })
+  await old.close()
+
+  const upgraded = await startServer(store)
+  const { app, database } = upgraded
+  expect(await recordsIn(database, pharmacy)).toEqual(before)
+
+  await servicesOf(app).decide.execute('Example', 9, { to: 'reinstate' }, { store: true })
+  const hours = [{ opensAt: '09:00', closesAt: '21:00' }]
+  await app.get(ChangeHoursHandler).execute('Example', 9, { weekdays: [5], hours }, { store: true })
+  const added = (await recordsIn(database, pharmacy)).slice(before.length)
+  expect(added).toMatchObject([
+    { actor_type: 'operator', after: { state: 'VERIFIED', decided_by: administrator } },
+    { actor_type: 'operator', after: { hours_changed_by: administrator } },
+  ])
+
+  await app.get(ActingContext).asOperator(async () =>
+    database.transaction(async () => {
+      await app.get(RequestReservations).lock(request)
+    }),
+  )
+  expect(await recordsIn(database, request)).toMatchObject([
+    { actor_type: 'system', before: { state: 'OPEN' }, after: { state: 'CLOSED' } },
+  ])
+  await upgraded.stop()
 })
