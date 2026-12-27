@@ -116,12 +116,18 @@ jobs:
       - name: Known vulnerabilities, high and critical (NFR-SEC-08)
         run: pnpm audit --audit-level high
 
-  api:
-    name: API tests (PostgreSQL 18 and embedded)
+  # One after the other, both databases would run into the time limit.
+  api-parts:
+    name: API tests, ${{ matrix.database }}
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      # A fault on one database must not hide a fault on the other.
+      fail-fast: false
+      matrix:
+        database: [embedded, PostgreSQL 18]
     services:
       postgres:
         image: postgres:18-alpine
@@ -148,11 +154,31 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - name: On the embedded database
+        if: matrix.database == 'embedded'
         run: pnpm test:api
       - name: On PostgreSQL 18
+        if: matrix.database == 'PostgreSQL 18'
         env:
           TEST_DATABASE_URL: postgres://dawa:dawa@localhost:5432/dawa
         run: pnpm test:api
+
+  # The merge rules ask for this name. It passes only when both databases have passed.
+  api:
+    name: API tests (PostgreSQL 18 and embedded)
+    needs: [changes, api-parts]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Both databases have passed, or no code has changed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          PARTS: ${{ needs.api-parts.result }}
+        run: |
+          echo "changes: $CHANGES, code: $CODE, parts: $PARTS"
+          test "$PARTS" = success ||
+            { test "$CHANGES" = success && test "$CODE" = false && test "$PARTS" = skipped; }
 
   # One after the other, the tests would run into the time limit.
   browser-parts:
@@ -160,7 +186,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The tests need about 4. The rest is for a slow download of the browser.
+    timeout-minutes: 15
     strategy:
       # A fault in one part must not hide faults in the others.
       fail-fast: false
