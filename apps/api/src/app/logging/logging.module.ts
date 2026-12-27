@@ -7,23 +7,10 @@ import { ActingContext } from '@/app/audit/acting.js'
 import { Settings } from '@/app/config/settings.js'
 
 import { AccessLog } from './access-log.js'
-import { failureOf } from './failure.js'
-import { maskPhones } from './mask-phones.js'
+import { toLogLine } from './log-line.js'
 
 import type { Params } from 'nestjs-pino'
-
-/** Everything else is left out, so a new field has to be added here on purpose (ADR-0019). */
-const ALLOWED = new Set([
-  'actor',
-  'correlationId',
-  'durationMs',
-  'err',
-  'method',
-  'module',
-  'msg',
-  'route',
-  'status',
-])
+import type { LogFn, Logger } from 'pino'
 
 function optionsFor(settings: Settings, acting: ActingContext): Params {
   // New with each start: the log can say "the same person", but nobody can find out who.
@@ -39,15 +26,12 @@ function optionsFor(settings: Settings, acting: ActingContext): Params {
       const { correlationId, accountId } = acting.current() ?? {}
       return { correlationId, actor: accountId ? pseudonym(accountId) : undefined }
     },
-    formatters: {
-      level: (level: string) => ({ level }),
-      log: (line: Record<string, unknown>) =>
-        Object.fromEntries(Object.entries(line).filter(([name]) => ALLOWED.has(name))),
+    formatters: { level: (level: string) => ({ level }) },
+    hooks: {
+      logMethod(this: Logger, [line, text]: unknown[], write: LogFn) {
+        write.call(this, toLogLine(line, text))
+      },
     },
-    // The framework hands over whole errors.
-    serializers: { err: (error: unknown) => (error instanceof Error ? failureOf(error) : error) },
-    wrapSerializers: false,
-    hooks: { streamWrite: maskPhones },
   }
   return {
     pinoHttp: settings.logTo ? [options, settings.logTo] : options,

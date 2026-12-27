@@ -59,10 +59,10 @@ A test fails when a route has no `@Answers`, except live streams and the routes 
 
 ## What the log may hold
 
-The log is JSON, one line each. Every line has a correlation ID, which is also in the audit record and in the error answer, and the person only as a pseudonym that changes with each start of the server. `LOG_LEVEL=info` also writes a line for each answered request; production does this by itself.
+The server writes its log as JSON, one line each; the commands for the terminal and the greeting at the start are plain text. A line about a request has a correlation ID, which is also in the audit record and in the error answer, and the person only as a pseudonym that changes with each start of the server. `LOG_LEVEL=info` also writes a line for each answered request; production does this by itself.
 
 - Write `this.logger.error({ msg, err: failureOf(error) })`. The text of a query error repeats the values, and `failureOf` leaves them out.
-- A field that is not in the list of `app/logging/logging.module.ts` is dropped. **`msg` is not checked,** so never put a name, a medicine, a pharmacy, an ID or a code into it.
+- A field that is not in `app/logging/log-line.ts` is dropped. From `msg` it takes the values of a query, UUIDs and long numbers. **It cannot know a name, a medicine or a code,** so never put one into `msg`.
 
 ## Different from the reference projects on purpose
 

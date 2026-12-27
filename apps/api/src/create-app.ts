@@ -9,6 +9,7 @@ import { Logger } from 'nestjs-pino'
 import { AppModule } from '@/app/app.module.js'
 import { ActingContext } from '@/app/audit/acting.js'
 import { AccessLog } from '@/app/logging/access-log.js'
+import { startLogger } from '@/app/logging/start-log.js'
 
 import type { Settings } from '@/app/config/settings.js'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
@@ -30,7 +31,7 @@ export async function createApp(settings: Settings): Promise<NestFastifyApplicat
       // Only the proxies next to us are believed when they say who is asking.
       trustProxy: (_address, hop) => hop < settings.trustedProxies,
     }),
-    { bufferLogs: true, abortOnError: false, bodyParser: false },
+    { logger: startLogger, abortOnError: false, bodyParser: false },
   )
   app.useLogger(app.get(Logger))
   app.enableShutdownHooks()

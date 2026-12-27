@@ -1,3 +1,5 @@
+import { cleanText } from './clean-text.js'
+
 /** What the log says about an error. */
 export interface Failure {
   readonly type: string
@@ -22,7 +24,7 @@ export function failureOf(error: unknown): Failure {
   return {
     type: error.name,
     ...(code !== undefined && { code }),
-    ...(!isAboutValues && { message: error.message }),
+    ...(!isAboutValues && { message: cleanText(error.message) }),
     stack: (error.stack ?? '')
       .split('\n')
       .filter((line) => /^\s+at /u.test(line))

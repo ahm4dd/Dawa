@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { Logger } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -72,6 +73,25 @@ describe('logs', () => {
     })
     // The number that the person can tell us.
     expect(answer.instance).toBe(`urn:uuid:${String(failure?.['correlationId'])}`)
+  })
+
+  it('NFR-OBS-06 cleans what the framework and the packages write about an error', async () => {
+    written.length = 0
+    const failing = sql`SELECT ${`${patient.id} ${insulin.name}`}::uuid`
+    const [result] = await Promise.allSettled([server.database.current.execute(failing)])
+    const error = (result as PromiseRejectedResult).reason as Error
+    expect(error.message).toContain(insulin.name)
+    // An error in a live stream, a stop that fails, and saving the last activity of a session.
+    new Logger('RouterResponseController').error(error)
+    Logger.error(error.message, error.stack)
+    new Logger('SessionService').warn(`A session of user ${patient.id} failed: ${error.message}`)
+    await vi.waitFor(() => expect(written).toHaveLength(3))
+    for (const secret of [insulin.name, patient.id]) expect(written.join('')).not.toContain(secret)
+    expect(lines()).toMatchObject([
+      { module: 'RouterResponseController', err: { code: '22P02' } },
+      { level: 'error' },
+      { module: 'SessionService', msg: 'A session of user <id> failed: Failed query' },
+    ])
   })
 
   it('NFR-OBS-01 writes one line for each answer, and who only as a pseudonym', async () => {
