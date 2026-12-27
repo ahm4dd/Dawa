@@ -40,15 +40,15 @@ Planned (issues 58, 60): nothing of this section exists yet. The API connects as
 
 Every state-changing operation runs inside `Transactions.run()` (`packages/database/src/client.ts`) at `READ COMMITTED`, using `database.inTransaction` for locking and saving:
 
-1. Open transaction with `Transactions.run()`. `Database.transaction()` runs `onBegin` first (`sayWhoActs` sets `dawa.actor_*` for this transaction); `SET LOCAL lock_timeout = '5s'` there is the target of WS-1, and until then a transaction waits as long as the lock is held.
+1. Open transaction with `Transactions.run()`. `Database.transaction()` runs `onBegin` first (`sayWhoActs` sets `dawa.actor_*` for this transaction); `SET LOCAL lock_timeout = '5s'` there is the target of WS-1.
 2. Acquire locks strictly in **global lock order (`SAD §10.5`)**:
    ```text
    product -> patient -> request -> reservation -> offer -> listing -> pharmacy
    ```
-   When locking multiple rows in the same table, sort IDs ascending (`ORDER BY id` / `.toSorted()`) before `FOR UPDATE` / `FOR SHARE`. **Triggers lock too:** the `inv09_*` triggers take the product `FOR SHARE`, so a handler that writes a line of a request, answer or reservation locks its products first, as `SubmitRequestHandler` does with `lockOffered`. `ReserveHandler` and the two handlers for answers do not yet: they hold the request already. Put that in order before recalls are built: a recall changes products, and both together can deadlock.
+   When locking multiple rows in the same table, sort IDs ascending (`ORDER BY id` / `.toSorted()`) before `FOR UPDATE` / `FOR SHARE`. **Triggers lock too:** the `inv09_*` triggers take the product `FOR SHARE`, so a handler that writes a line of a request, answer or reservation locks its products first, as `SubmitRequestHandler` does with `lockOffered`. `ReserveHandler` and the two handlers for answers do not yet; together with a recall, which changes products, that can deadlock, so put it in order first.
 3. Re-read facts in a **second statement** after acquiring the row lock so commits completed while waiting are seen.
 4. Call aggregate methods (`request.close()`, `reservation.confirm(...)`, `pharmacy.decide(...)`).
-5. Save with a **guarded `UPDATE ... WHERE ... RETURNING`**. When loaded under lock, guard `WHERE state = from.state`; when loaded without a lock (e.g., `pharmacy`), guard ALL decision-bearing columns (`state`, `stateReason`, `licenceNo`, `licenceAuthority`, `licenceExpiresOn`) — never bare timestamps. Zero returned rows after a lock is a bug, because nobody else could change the row: throw an `Error` (→ `500`). Zero rows without a lock means that somebody was faster: `save` returns `false`, and the handler throws `wrong-state`, which undoes everything.
+5. Save with a **guarded `UPDATE ... WHERE ... RETURNING`**. When loaded under lock, guard `WHERE state = from.state`; when loaded without a lock (e.g., `pharmacy`), guard ALL decision-bearing columns (`state`, `stateReason`, `licenceNo`, `licenceAuthority`, `licenceExpiresOn`) — never bare timestamps. Zero returned rows after a lock is a bug, because nobody else could change the row: throw an `Error` (→ `500`). Zero rows without a lock means that somebody was faster: `save` returns `false`, and the handler throws `wrong-state`.
 
 ```ts
 const saved = await this.database.inTransaction
@@ -59,7 +59,7 @@ const saved = await this.database.inTransaction
 if (saved.length === 0) throw new Error('This reservation was changed without its lock')
 ```
 
-- **`database.inTransaction`, not `database.current`:** the first refuses to run without a transaction. Some older methods still use `current` and trust their caller: the insert of new answers, `register` and `setPause` of a pharmacy, `lockAccounts`, the staff of a pharmacy, `listAskable`, `lockActive`, the opening hours, `lockOffered`, and `lock` of the parameters. Call them only inside a transaction, and add none.
+- **`database.inTransaction`, not `database.current`:** the first refuses to run without a transaction. Some older methods still use `current` and trust their caller, among them everything that writes in `identity`, the insert of new answers, `register` and `setPause` of a pharmacy, its staff, `listAskable`, `lockActive`, the opening hours, `lockOffered`, and `lock` of the parameters. Call them only inside a transaction, and add none.
 - **Zero external I/O inside transactions:** `Database.transaction()` automatically retries up to 3 times on `40001` (`serialization_failure`) and `40P01` (`deadlock_detected`). Any HTTP/push call inside a transaction would repeat or deadlock.
 - On rollback, all DB writes MUST revert cleanly (verified by integration tests).
 
@@ -67,19 +67,19 @@ if (saved.length === 0) throw new Error('This reservation was changed without it
 
 - **SQL `now()`** decides whether deadlines have elapsed or a pharmacy is open (triggers and guarded `WHERE` clauses compare against `now()`).
 - **`Time.now()`** (`SELECT clock_timestamp()`) sets newly written timestamps and computed deadlines (`expires_at`, `confirm_by`, `paused_until`), because `now()` stays pinned at transaction start.
-- Services, handlers, guards, and repositories MUST NOT use Node's `new Date()` or `Date.now()` for domain timestamps or expiry checks. One exception: sessions and `RecentlyConfirmedGuard` compare with times that the sign-in package writes with the clock of the server, so both sides use that clock. `InvitationService` still sets the end of an invitation with `new Date()`; that is a debt (issue 105), not an example.
+- Services, handlers, guards, and repositories MUST NOT use Node's `new Date()` or `Date.now()` for domain timestamps or expiry checks. One exception: sessions and `RecentlyConfirmedGuard` compare with times that the sign-in package writes with the clock of the server, so both sides use that clock. `InvitationService` still sets the end of an invitation with `new Date()` (a debt, issue 105).
 - All database connections MUST run with `timezone = 'UTC'` (target WS-1; until then write `AT TIME ZONE` wherever an instant becomes a date), storing `timestamptz` in UTC while evaluating opening hours, night duty, and holidays in `Asia/Baghdad` (`pharmacy.is_open`, `pharmacy.open_times`).
 
 ## Audit Triggers & DB Constraint Mapping (`INV-14`, `ADR-0016`)
 
 - Core stateful tables fire `audit.record` triggers requiring `dawa.actor_type` (`SET LOCAL` in `apps/api/src/app/audit/audit-log.ts`). Missing actor context throws an error and aborts the transaction.
-- A rule that a person can run into in a race gets its `DomainError` code in `RULES` of `apps/api/src/app/errors/problem.ts` (Rule 02 lists the eight of today). Whether one of the others can be reached too is not known: whoever finds a way writes the test first.
+- A rule that a person can run into in a race gets its `DomainError` code in `RULES` of `apps/api/src/app/errors/problem.ts` (Rule 02 lists the eight of today, and what to do about the others).
 
 ## Migrations (`FF-05`, `ADR-0008`, `ADR-0023`)
 
 - Plain SQL in `packages/database/migrations/NNNN_<name>.sql` with a rationale comment, `timestamptz` only, no PostgreSQL `ENUM` types (use `text` + `CHECK` / transition tables), and from now on `SET LOCAL lock_timeout = '5s'` before a change of an existing table.
 - Drizzle runs all waiting migrations in **one** transaction, so `CREATE INDEX CONCURRENTLY` fails in a migration file. How a large live table gets an index is decided with hosting (issue 60).
-- MUST NOT edit a merged migration; use expand/contract steps and MUST NOT run `DISABLE TRIGGER` on live tables (`0013` did it once, before there were real data, and stays as it is).
+- MUST NOT edit a merged migration; use expand/contract steps and MUST NOT run `DISABLE TRIGGER` on live tables (`0013` did it once, before there were real data).
 - `when` in `packages/database/migrations/meta/_journal.json` MUST be strictly greater than the previous entry (Drizzle skips older timestamps silently).
 - Every new table requires human approval (`AGENTS.md`), its schema module, an `INV-14` audit trigger if stateful, PII `COMMENT ON COLUMN` metadata (`SAD §10.1`; no table has it yet, so begin with yours), and a deletion/retention policy (`INV-31`).
 - Every migration MUST pass on **both** embedded PGlite (`pnpm test:api`) and PostgreSQL 18 (`TEST_DATABASE_URL=... pnpm test:api`), including `apps/api/src/__tests__/upgrade.spec.ts`.

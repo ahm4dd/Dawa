@@ -207,7 +207,7 @@ Parts 1 to 4 are the audit as it was written. This part says which findings of P
 | Removing a person from one pharmacy withdraws the invitations they sent for another | **Yes** | `staff.service.ts` `remove`, `drizzle-account.repository.ts:101-113` | none; sign-in, so both authors |
 | `CloseRequestHandler` does not move `answer_until`, and the trigger for changed answers does not check it | **Yes, without an effect.** Tried: the database lets an answer be taken back too late, but the new one is refused, and the API answers 409. SAD §10.4 describes it differently | `0004_request_time_limits.sql`, `0013_several_medicines.sql:139-160` | none; SAD or code |
 | Errors of the pool are swallowed, a lost `LISTEN` ends the server | **Both on purpose,** with the reason beside them. What is missing is a line in the log | `client.ts` `connectToServer` | 61 |
-| Ten rules of the database answer 500 | **Yes.** Most cannot be reached, because the code refuses earlier. Which ones can is not known | `RULES` in `problem.filter.ts` | none |
+| Ten rules of the database answer 500 | **Yes.** Most cannot be reached, because the code refuses earlier. Which ones can is not known | `RULES` in `problem.ts` | none |
 | The key of a repeat depends on the order of the fields | **Yes, without an effect** for our web app, which sends the same text again | `repeats.ts` | none |
 | `$1` without a group in `domain-is-plain-typescript` | **No longer** (pull request 147) | `.dependency-cruiser.mjs` | — |
 | The audit search reads `identity.account`; `index.ts` exports from `interface/` | **Yes,** the second is known | `drizzle-audit-trail.ts:51` | 105 |
@@ -239,4 +239,4 @@ Parts 1 to 4 are the audit as it was written. This part says which findings of P
 ### Two statements of Part 1
 
 - **`P-11` over the lifetime of a request** is a proposal, not what the documents say: SRS F.3 and SAD §10.3 count what is shown at one time, and issue 92 asks the authors.
-- **`INV-07` against `FR-REQ-044`** (§1.5, B1) is a real contradiction in the SRS: a pharmacy may give its first answer while a request is `SATISFIED`, but may not change one. It needs the authors.
+- **`SATISFIED` and changed answers** (§1.5, B1) holds, but `INV-07` and `FR-REQ-044` do not contradict each other: one is about changing an answer, the other about giving one, and the code does both. The problem is `FR-REQ-043`: a change that is refused while the broadcast still looks open tells the pharmacy that the medicine was reserved elsewhere. It needs the authors.

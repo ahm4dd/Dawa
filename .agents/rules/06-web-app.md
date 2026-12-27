@@ -26,15 +26,15 @@ apps/web/src/
 
 ## API Client, Server State & Live Updates
 
-- **Single HTTP gateway:** All server calls MUST go through `apps/web/src/lib/api.ts` — `get()` for reads, `command()` for every route with `@Once()` (it sends the `Idempotency-Key` and uses the same UUID again when it retries), and `post()` for the few without it (signing in, joining, staff, invitations, pickup lookup), which MUST NOT be repeated automatically. Validate payloads with `packages/contracts/src/` Zod schemas.
-- **Scoped cache invalidation:** Invalidate only affected TanStack Query keys by topic/entity on SSE events or mutations — MUST NOT call blanket `client.invalidateQueries()` with no filter in new code. `apps/web/src/hooks/use-live.ts` still does, because news carry only a topic (target WS-1).
+- **Single HTTP gateway:** All server calls MUST go through `apps/web/src/lib/api.ts` — `get()` for reads, `command()` for every route with `@Once()` (it sends the `Idempotency-Key` and uses the same UUID again when it retries), and `post()` for the few without it (signing in, joining, keys and places of an account, staff, invitations, pickup lookup), which MUST NOT be repeated automatically. Validate payloads with `packages/contracts/src/` Zod schemas.
+- **Scoped cache invalidation:** Invalidate only affected TanStack Query keys by topic/entity on SSE events or mutations — MUST NOT call blanket `client.invalidateQueries()` with no filter in new code. Two places still do (target WS-1): `apps/web/src/hooks/use-live.ts` and `apps/web/src/components/time-left.tsx`.
 - **SSE resilience (`apps/web/src/lib/live-source.ts`, `apps/web/src/lib/live-worker.ts`):** Target WS-1: reconnection with bounded exponential backoff + jitter, a stop on terminal auth errors (`401`/`403`), and a `SharedWorker` `onerror` fallback. Today it tries every 2 s after an error answer; after a lost connection the browser reconnects by itself.
 - **Error boundaries & loading states:** Target WS-1: the app root and TanStack Router (`defaultErrorComponent`) in explicit error boundaries with localized recovery UI. Today an error in a page shows the English text of the router. Every page MUST render loading, empty, error-with-recovery, and offline/disconnected states.
 
 ## RBAC & Routing Safety
 
 - The server decides authorization. UI MUST hide unauthorized actions via `useMay('<capability>')` (`apps/web/src/features/pharmacy/lib/current-pharmacy.ts`; for the pharmacy that is open) and MUST NOT branch on raw `kind` or `role` strings to compute permissions. Two places do not follow this yet: `apps/web/src/components/people/team.tsx` asks for `admin`, and pausing does not ask for `pharmacy.pause`.
-- Every `AccountKind` (`patient`, `staff`, `admin`, `researcher`, including 0-pharmacy `staff`) MUST resolve to a valid route or safe fallback screen — never an empty page or a redirect loop on `/`. `homeOf` in `apps/web/src/lib/session.ts` has no page yet for a researcher or for staff without a pharmacy; nobody can be one today, so it has to be ready before issue 59.
+- Every `AccountKind` (`patient`, `staff`, `admin`, `researcher`, including 0-pharmacy `staff`) MUST resolve to a valid route or safe fallback screen — never an empty page or a redirect loop on `/`. `homeOf` in `apps/web/src/lib/session.ts` has no page yet for a researcher or for staff without a pharmacy; nobody can be one before issue 59.
 
 ## Trilingual RTL, Design & Accessibility (`NFR-LOC-*`, `NFR-ACC-*`, `FF-06`, `FF-07`)
 
@@ -48,5 +48,5 @@ apps/web/src/
 ## Browser Storage, Offline PWA & Web Push (`ADR-0013`, `NFR-REL-07`, `ADR-0020`)
 
 - **Zero PII in web storage:** `localStorage` may store UI preferences only (`language`, `appearance`, `sound`, `calm`), and `sessionStorage` the demo-actor selection in `DEMO=on` and the time of the last automatic reload (`apps/web/src/main.tsx`). MUST NOT persist patient profiles, requests, medicines, tokens, or auth state in `localStorage`/`sessionStorage`.
-- **Offline active reservation (`NFR-REL-07`):** Cache the patient's active reservation (pharmacy details, lines, pickup code/QR) solely in IndexedDB via the PWA Service Worker (planned, WS-4; `vite-plugin-pwa` / Workbox are new dependencies), cleared once ended.
+- **Offline active reservation (`NFR-REL-07`):** Cache the patient's active reservation (pharmacy details, lines, pickup code/QR) solely in IndexedDB via the PWA Service Worker (planned, WS-4; `vite-plugin-pwa` / Workbox are chosen in `ADR-0013`, not installed yet), cleared once ended.
 - **Web Push (`ADR-0020`, WS-4):** Subscribe staff/patient devices via Push API + Service Worker delivery-receipt pings; unauthenticated/lock-screen notifications MUST NOT name medicines (`FR-NOT-021`).

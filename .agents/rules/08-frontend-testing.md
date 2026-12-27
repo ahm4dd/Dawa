@@ -24,7 +24,7 @@
 
 ## Browser E2E Rules (`apps/web/e2e/`)
 
-- Every journey that a person goes through from start to end MUST run in all three languages (`ckb`, `ar`, `en`), as `apps/web/e2e/flow.spec.ts` does with `for (const language of languages)`. Every new screen, menu and question is checked for contrast in light **and** dark, as in `apps/web/e2e/comfort.spec.ts`. A test of one detail, such as a gesture, runs once. Target: one test of **runtime language switching** between LTR and RTL; none does it yet.
+- Every journey that a person goes through from start to end MUST run in all three languages (`ckb`, `ar`, `en`), as `apps/web/e2e/flow.spec.ts` does with `for (const language of languages)`. Every new screen, menu and question is checked for contrast in light **and** dark, as in `apps/web/e2e/comfort.spec.ts`. Target: one test of **runtime language switching** between LTR and RTL; none does it yet.
 - Verify responsive geometry, zero horizontal overflow, zero clipping/overlap (`expectToFit`), pixel-level WCAG luminance contrast (`expectContrast`), >= 44x44 px touch targets, 320/360 px viewports, 200% text zoom, and reduced-motion transitions (`apps/web/e2e/comfort.spec.ts`).
 - Playwright starts the built server with an embedded database (`apps/web/playwright.config.ts`), so run `pnpm build` first. Every test resets the one shared demo, so there is one worker.
 - WS-5 mandatory E2E additions: `@axe-core/playwright` WCAG 2.2 AA scans (a new dependency), WebKit and Firefox smoke runs, and airplane-mode offline active-reservation verification (`NFR-REL-07`).
