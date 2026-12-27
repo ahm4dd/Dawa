@@ -6,7 +6,7 @@ The folders, borders and states are in `docs/standards/architecture.md`, and `pn
 
 ## Look before you build
 
-`nestjs-boilerplate/` may lie in the main folder of the repository, and `scmp401-2026-team-sigma` beside that folder. Neither is part of this repository. Before you add a module or a layer, open the `order` module of the first and the `accounts` module of the second. MUST NOT copy code from them.
+`nestjs-boilerplate/` and `scmp401-2026-team-sigma/` may lie in the main folder of the repository or beside it. A worktree does not have them. Neither is part of this repository. Before you add a module or a layer, open the `order` module of the first and the `accounts` module of the second. MUST NOT copy code from them.
 
 | Practice | nestjs-boilerplate | scmp401 | Dawa |
 |---|---|---|---|
