@@ -1,4 +1,4 @@
-import { foundMedicines } from '@dawa/contracts'
+import { foundMedicines, medicineDetails } from '@dawa/contracts'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -9,7 +9,7 @@ import { startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
 import type { TestServer } from './server.js'
-import type { FoundMedicines, Medicine } from '@dawa/contracts'
+import type { FoundMedicines, Medicine, MedicineDetails } from '@dawa/contracts'
 
 let server: TestServer
 let insulin: Medicine
@@ -66,21 +66,28 @@ describe('FR-CAT-010 search', () => {
 
   it('finds every word, and says how many there are', async () => {
     const { total, medicines } = await search('amoxicillin clavulanic')
-    expect(total).toBeGreaterThan(3)
+    expect(total).toBe(medicines.length)
+    expect(medicines[0]?.lines).toBeGreaterThan(3)
     for (const { name } of medicines) expect(name).toMatch(/amoxicillin.*clavulanic/iu)
   })
 
-  it('shows a readable part of the list, and only one form when asked', async () => {
-    const all = await search('')
-    expect(all.total).toBeGreaterThan(3500)
+  it('shows a readable part of what fits, and only one form when asked', async () => {
+    const all = await search('sodium')
+    expect(all.total).toBeGreaterThan(50)
     expect(all.medicines).toHaveLength(50)
-    const syrups = await search('', 'syrup')
-    expect(new Set(syrups.medicines.map(({ form }) => form))).toEqual(new Set(['syrup']))
-    expect(syrups.total).toBeLessThan(all.total)
+    const injections = await search('sodium', 'injection')
+    expect(new Set(injections.medicines.flatMap(({ forms }) => forms))).toEqual(
+      new Set(['injection']),
+    )
+    expect(injections.total).toBeLessThan(all.total)
+  })
+
+  it('finds nothing before anything is typed', async () => {
+    expect(await search('')).toMatchObject({ total: 0, medicines: [], isControlled: false })
   })
 
   it('treats signs as text, and refuses what is too long or unknown', async () => {
-    expect((await search("%_'\\")).total).toBe((await search('')).total)
+    expect((await search("%_'\\")).total).toBe(0)
     for (const query of [`text=${'a'.repeat(81)}`, 'form=pen']) {
       const response = await fetch(`${server.url}/v1/medicines?${query}`, asAdministrator)
       expect(await refusal(response)).toEqual({ status: 400, code: 'request-invalid' })
@@ -137,7 +144,89 @@ describe('FR-CAT-010 names that people know', () => {
     } finally {
       await again()
     }
-    expect((await search('panadol')).total).toBeGreaterThan(5)
+    expect((await search('panadol')).total).toBeGreaterThan(2)
+  })
+})
+
+const page = async (id = ''): Promise<Response> =>
+  fetch(`${server.url}/v1/medicines/${id}`, asAdministrator)
+const details = async (id?: string): Promise<MedicineDetails> =>
+  medicineDetails.parse(await (await page(id)).json())
+/** The page of the first medicine that a search finds. */
+const detailsOf = async (text: string): Promise<MedicineDetails> =>
+  details((await search(text)).medicines[0]?.id)
+
+describe('FR-CAT-012 one row for each medicine and brand, and a page with its strengths', () => {
+  it('puts all strengths and forms of a medicine together', async () => {
+    const [first] = (await search('paracetamol')).medicines
+    expect(first).toMatchObject({ title: 'Paracetamol' })
+    expect(first?.lines).toBeGreaterThan(5)
+    expect(first?.forms).toEqual(expect.arrayContaining(['tablet', 'syrup', 'suppository']))
+  })
+
+  it('the page has every line of the medicine, also one with the strength in its name', async () => {
+    const { title, lines, arabic, areNamesChecked } = await detailsOf('omeprazole')
+    expect(title).toBe('Omeprazole')
+    const stored = await rows(sql`
+      SELECT id FROM catalogue.product
+      WHERE name ~* '^omeprazole( \\d+ ?mg)?$' AND status = 'active'`)
+    expect(lines.map(({ id }) => id)).toEqual(expect.arrayContaining(stored.map(({ id }) => id)))
+    expect(arabic.length).toBeGreaterThan(0)
+    expect(areNamesChecked).toBe(false)
+  })
+
+  it.each([
+    ['insulin degludec', /liraglutide/iu],
+    ['insulin glargine', /lixisenatide/iu],
+    ['rosuvastatin', /ezetimibe/iu],
+    ['haloperidol', /decanoate/iu],
+    ['paracetamol', /caffeine|codeine|ibuprofen/iu],
+  ])('H-01 the page of %s has no line with another substance', async (text, other) => {
+    const { lines } = await detailsOf(text)
+    expect(lines.length).toBeGreaterThan(0)
+    expect(lines.filter(({ name, strength }) => other.test(`${name} ${strength}`))).toEqual([])
+  })
+
+  it('gives each brand its own row, and says on the page which lines have it', async () => {
+    const { medicines } = await search('panadol')
+    const brands = medicines.map(({ brand }) => brand)
+    expect(brands[0]).toBe('Panadol')
+    expect(new Set(brands).size).toBeGreaterThan(2)
+    const { lines } = await details(medicines[0]?.id)
+    const ofBrand = lines.filter((line) => line.brands.includes('Panadol'))
+    expect(ofBrand.length).toBeGreaterThan(0)
+    expect(ofBrand.length).toBeLessThan(lines.length)
+  })
+
+  it('says which Arabic name was found', async () => {
+    const [first] = (await search('ميتفورمين')).medicines
+    expect(first?.knownAs).toMatch(/\p{Script=Arabic}/u)
+  })
+
+  it.each(['controlled = true', "status = 'recalled'", "status = 'hidden'"])(
+    'INV-09 has no page and no line for one with %s',
+    async (change) => {
+      const [found] = (await search('paracetamol')).medicines
+      const [gone, other] = (await details(found?.id)).lines
+      await rows(sql`
+        UPDATE catalogue.product SET ${sql.raw(change)} WHERE id = ${gone?.id}::uuid`)
+      try {
+        expect(await refusal(await page(gone?.id))).toEqual({
+          status: 404,
+          code: 'not-found',
+        })
+        expect((await details(other?.id)).lines.map(({ id }) => id)).not.toContain(gone?.id)
+      } finally {
+        await rows(sql`
+          UPDATE catalogue.product SET controlled = false, status = 'active'
+          WHERE id = ${gone?.id}::uuid`)
+      }
+    },
+  )
+
+  it('answers an unknown ID in the same way', async () => {
+    const response = await page('00000000-0000-4000-8000-000000000000')
+    expect(await refusal(response)).toEqual({ status: 404, code: 'not-found' })
   })
 })
 
@@ -245,8 +334,9 @@ describe('FR-CAT-004 import', () => {
     await rows(sql`UPDATE catalogue.product SET status = 'recalled' WHERE id = ${insulin.id}::uuid`)
     await rows(sql`
       INSERT INTO catalogue.product
-        (code, name, strength, route, official_form, form, source, controlled, status)
-      VALUES ('X', 'Not on the list', '1mg', 'Oral', 'Tablet', 'tablet', 'test', false, 'active')`)
+        (code, name, strength, route, official_form, form, source, controlled, status, family, title)
+      VALUES ('X', 'Not on the list', '1mg', 'Oral', 'Tablet', 'tablet', 'test', false, 'active',
+        '= x', 'X')`)
     const { added, changed, hidden } = await again()
     expect({ added, hidden }).toEqual({ added: 0, hidden: 1 })
     expect(changed).toBeGreaterThan(0)

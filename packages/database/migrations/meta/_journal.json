@@ -85,6 +85,13 @@
       "when": 1798488001000,
       "tag": "0011_known_names",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798488002000,
+      "tag": "0012_medicine_families",
+      "breakpoints": true
     }
   ]
 }

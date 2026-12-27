@@ -27,6 +27,10 @@ export const product = catalogue.table('product', {
     ],
   }).notNull(),
   source: text(),
+  /** The same for all lines that are one medicine to a patient. */
+  family: text().notNull(),
+  /** What that medicine is called on its page. */
+  title: text().notNull(),
   controlled: boolean().notNull(),
   status: text({ enum: ['active', 'hidden', 'recalled'] }).notNull(),
 })

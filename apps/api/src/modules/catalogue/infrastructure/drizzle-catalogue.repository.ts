@@ -1,16 +1,16 @@
 import { Database } from '@dawa/database'
 import { controlledName, product, productName } from '@dawa/database/catalogue'
 import { Injectable } from '@nestjs/common'
-import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 
 import { LONG } from '@/modules/catalogue/domain/search.js'
 
 import type {
   CatalogueMedicine,
-  CataloguePage,
   CatalogueRepository,
   Form,
   MedicineCard,
+  OtherName,
 } from '@/modules/catalogue/application/catalogue.repository.js'
 import type { SQL } from 'drizzle-orm'
 
@@ -20,9 +20,6 @@ import type { SQL } from 'drizzle-orm'
  */
 const leastSimilarity = (words: readonly string[]): string =>
   words.some(({ length }) => length === LONG) ? '0.2' : '0.3'
-
-type OtherNames = Pick<CatalogueMedicine, 'spellings' | 'brands'>
-const NO_NAMES: OtherNames = { spellings: [], brands: [] }
 
 /** INV-09: the triggers refuse what this would let through. */
 const offered = and(eq(product.status, 'active'), eq(product.controlled, false))
@@ -62,18 +59,6 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
     return rows.map(({ searchKey }) => searchKey)
   }
 
-  async beginning(most: number, form?: Form): Promise<CataloguePage> {
-    const which = and(offered, form && eq(product.form, form))
-    const database = this.database.current
-    const medicines = await database
-      .select(card)
-      .from(product)
-      .where(which)
-      .orderBy(...inOrder)
-      .limit(most)
-    return { total: await database.$count(product, which), medicines }
-  }
-
   async find(
     words: readonly string[],
     { form, isSimilarEnough }: { readonly form?: Form; readonly isSimilarEnough: boolean },
@@ -85,41 +70,54 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
           sql`SELECT set_config('pg_trgm.word_similarity_threshold', ${leastSimilarity(words)}, true)`,
         )
       }
-      const rows = await database
-        .select(card)
-        .from(product)
-        .where(
-          and(
-            offered,
-            form && eq(product.form, form),
-            ...words.map((word) => withWord(word, isSimilarEnough)),
-          ),
-        )
-        .orderBy(...inOrder)
-      const names = await this.#otherNames(rows.map(({ id }) => id))
-      return rows.map((row) => ({ ...row, ...(names.get(row.id) ?? NO_NAMES) }))
+      return this.#withNames(
+        and(
+          form && eq(product.form, form),
+          ...words.map((word) => withWord(word, isSimilarEnough)),
+        ),
+      )
     })
   }
 
-  async #otherNames(ids: readonly string[]): Promise<ReadonlyMap<string, OtherNames>> {
+  async family(medicineId: string): Promise<CatalogueMedicine[]> {
+    return this.#withNames(sql`${product.family} = (
+      SELECT p.family FROM ${product} p
+      WHERE p.id = ${medicineId}::uuid AND p.status = 'active' AND NOT p.controlled)`)
+  }
+
+  async #withNames(which: SQL | undefined): Promise<CatalogueMedicine[]> {
     const rows = await this.database.current
-      .select({ id: productName.productId, kind: productName.kind, name: productName.name })
+      .select({ ...card, family: product.family, title: product.title })
+      .from(product)
+      .where(and(offered, which))
+      .orderBy(...inOrder)
+    const names = Map.groupBy(
+      await this.otherNames(rows.map(({ id }) => id)),
+      ({ medicineId }) => medicineId,
+    )
+    const namesOf = (id: string, wanted: OtherName['kind']): string[] =>
+      (names.get(id) ?? []).filter(({ kind }) => kind === wanted).map(({ name }) => name)
+    return rows.map((row) => ({
+      ...row,
+      spellings: namesOf(row.id, 'spelling'),
+      brands: namesOf(row.id, 'brand'),
+    }))
+  }
+
+  async otherNames(medicineIds: readonly string[]): Promise<OtherName[]> {
+    const rows = await this.database.current
+      .select({
+        medicineId: productName.productId,
+        kind: productName.kind,
+        language: productName.language,
+        name: productName.name,
+        checked: productName.checked,
+      })
       .from(productName)
-      .where(
-        and(
-          ne(productName.kind, 'official'),
-          // One parameter, however many medicines fit.
-          sql`${productName.productId} = ANY (${`{${ids.join(',')}}`}::uuid[])`,
-        ),
-      )
+      // One parameter, however many medicines fit.
+      .where(sql`${productName.productId} = ANY (${`{${medicineIds.join(',')}}`}::uuid[])`)
       .orderBy(asc(productName.name))
-    const names = new Map<string, { spellings: string[]; brands: string[] }>()
-    for (const { id, kind, name } of rows) {
-      const own = names.get(id) ?? { spellings: [], brands: [] }
-      own[kind === 'brand' ? 'brands' : 'spellings'].push(name)
-      names.set(id, own)
-    }
-    return names
+    return rows.flatMap(({ kind, ...row }) => (kind === 'official' ? [] : [{ ...row, kind }]))
   }
 
   async cards(medicineIds: readonly string[]): Promise<ReadonlyMap<string, MedicineCard>> {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { controlledIn, rank, searchKey, simplify } from './search.js'
+import { firstAmount } from './amount.js'
+import { controlledIn, rank, rowsOf, searchKey, simplify } from './search.js'
 
 import type { Searchable } from './search.js'
 
@@ -10,6 +11,8 @@ const medicine = (
   ar: string[],
   brands: string[] = [],
 ): Searchable => ({
+  family: name.toLowerCase(),
+  title: name,
   name,
   strength: '500 mg',
   officialForm: 'Film-coated tablet',
@@ -138,6 +141,76 @@ it('INV-09 shows for a nearly controlled name only what begins with it', () => {
   expect(names('valumex', true)).toEqual([])
 })
 
+const line = (family: string, name: string, brands: string[] = []) => ({
+  ...medicine(name, [], ['باراسيتامول'], brands),
+  family,
+})
+
+describe('FR-CAT-012 rows', () => {
+  const LINES = [
+    line('paracetamol', 'Paracetamol', ['Panadol', 'Panadol Baby']),
+    line('caffeine + paracetamol', 'Paracetamol + caffeine', ['Panadol Extra']),
+    line('paracetamol', 'Paracetamol 1000 mg', ['Panadol']),
+  ]
+  const rows = (text: string) =>
+    rowsOf(rank(LINES, text).medicines).map(({ best, lines }) => [
+      best.brand ?? best.name,
+      lines.length,
+    ])
+
+  it('puts all lines of one medicine together', () => {
+    expect(rows('paracetamol')).toEqual([
+      ['Paracetamol', 2],
+      ['Paracetamol + caffeine', 1],
+    ])
+  })
+
+  it('gives each brand its own row', () => {
+    expect(rows('panadol')).toEqual([
+      ['Panadol', 2],
+      ['Panadol Baby', 1],
+      ['Panadol Extra', 1],
+    ])
+  })
+
+  it('does not repeat a medicine for its brands when only a form or strength is typed', () => {
+    expect(rows('tablet').map(([name]) => name)).not.toContain('Panadol')
+  })
+
+  it('says which Arabic or Kurdish name was found', () => {
+    expect(rank(LINES, 'باراسيتامول').medicines[0]?.knownAs).toBe('باراسيتامول')
+    expect(rank(LINES, 'paracetamol').medicines[0]?.knownAs).toBeUndefined()
+  })
+})
+
+it('H-01 puts the plain medicine before a mixture with the same official name', () => {
+  const plain = medicine('Rosuvastatin (as calcium)', [], [])
+  const mixture = {
+    ...plain,
+    family: 'ezetimibe + rosuvastatin',
+    title: 'Ezetimibe + rosuvastatin',
+    strength: '10mg + Ezetimibe 10mg',
+  }
+  expect(rank([mixture, plain], 'rosuvastatin').medicines).toEqual([plain, mixture])
+  expect(rank([mixture, plain], 'ezetimibe').medicines).toEqual([mixture])
+})
+
+it('finds a medicine whose official name is misspelled', () => {
+  const misspelled = { ...medicine('Insluin degludec', [], []), family: 'insulin degludec' }
+  expect(rank([misspelled], 'insulin degludec').areSimilar).toBe(false)
+})
+
+it('puts strengths in the order of their amount', () => {
+  const strengths = ['1 g', '500mg', '62.5mcg', 'without', '0.5mg']
+  expect(strengths.toSorted((a, b) => firstAmount(a) - firstAmount(b))).toEqual([
+    '62.5mcg',
+    '0.5mg',
+    '500mg',
+    '1 g',
+    'without',
+  ])
+})
+
 describe('FR-CAT-010 brands', () => {
   const list = [
     medicine('Paracetamol', [], [], ['Panadol', 'Panadol Baby', 'Calpol']),
@@ -152,6 +225,7 @@ describe('FR-CAT-010 brands', () => {
   it('puts the brand that was typed before its relatives, and says which one it was', () => {
     expect(search('panadol')).toEqual([
       'Panadol: Paracetamol',
+      'Panadol Baby: Paracetamol',
       'Panadol Extra: Paracetamol + Caffeine',
     ])
     expect(search('cozaar')[0]).toBe('Cozaar: Losartan')

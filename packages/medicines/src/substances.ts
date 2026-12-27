@@ -185,6 +185,13 @@ export function substancesOfLine(name: string, strength: string): Substances | u
   return isOnlyAmount ? substancesOf(name) : substancesOf(strength)
 }
 
+/** The words that name a substance, without salts, amounts and forms. */
+export const wordsOfSubstances = (text: string): string[] =>
+  wordsOf(plain(text)).filter(
+    (word) =>
+      !/\d/u.test(word) && ![NEUTRAL, SALTS, SIMPLE, AFTER_AMOUNT].some((each) => each.has(word)),
+  )
+
 /** The same for a register that lists each substance separately. */
 export const allSubstances = (names: readonly string[]): Substances | undefined =>
   together(names.map((name) => substancesOf(name)))

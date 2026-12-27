@@ -29,16 +29,19 @@ export interface CatalogueMedicine extends Searchable {
   readonly route: string
 }
 
-export interface CataloguePage {
-  readonly total: number
-  readonly medicines: readonly MedicineCard[]
+/** A name that is not in the official list. */
+export interface OtherName {
+  readonly medicineId: string
+  readonly kind: 'spelling' | 'brand'
+  readonly language: 'en' | 'ckb' | 'ar'
+  readonly name: string
+  /** Whether a pharmacist has confirmed it. */
+  readonly checked: boolean
 }
 
 export abstract class CatalogueRepository {
   /** The names of all controlled medicines, simplified as in the search. */
   abstract controlledNames(): Promise<string[]>
-  /** The first medicines in the order of their names, for a list before anything is typed. */
-  abstract beginning(most: number, form?: Form): Promise<CataloguePage>
   /**
    * Medicines that may fit, in the order of their names. Never a controlled one (INV-09). May
    * contain too many, so the caller ranks them. Names with a mistake only when asked: slower.
@@ -47,6 +50,10 @@ export abstract class CatalogueRepository {
     words: readonly string[],
     options: { readonly form?: Form; readonly isSimilarEnough: boolean },
   ): Promise<CatalogueMedicine[]>
+  /** All lines of the medicine to which this one belongs. Empty if nobody can ask for this one. */
+  abstract family(medicineId: string): Promise<CatalogueMedicine[]>
+  /** In the order of the alphabet. */
+  abstract otherNames(medicineIds: readonly string[]): Promise<OtherName[]>
   /** Also medicines that nobody can ask for any more: old requests still name them. */
   abstract cards(medicineIds: readonly string[]): Promise<ReadonlyMap<string, MedicineCard>>
   /** Whether patients may ask for it. */

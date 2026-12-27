@@ -22,11 +22,13 @@ const listed = (entries: readonly CatalogueEntry[], withUnchecked = false): SQL 
       official_form: entry.form,
       form: entry.kind,
       controlled: entry.controlled,
+      family: entry.family.key,
+      title: entry.family.title,
       names: namesOf(entry, withUnchecked),
     })),
   )}::jsonb) AS listed (
     code text, name text, strength text, route text, official_form text,
-    form text, controlled boolean, names jsonb
+    form text, controlled boolean, family text, title text, names jsonb
   )`
 
 interface StoredName {
@@ -44,7 +46,7 @@ function namesOf(entry: CatalogueEntry, withUnchecked: boolean): StoredName[] {
       name: entry.name,
       kind: 'official',
       checked: true,
-      search_key: searchKey({ ...entry, officialForm: entry.form }),
+      search_key: searchKey({ ...entry, officialForm: entry.form, family: entry.family.key }),
     },
     ...entry.names
       .filter(({ checked, name }) => (checked || withUnchecked) && name !== entry.name)
@@ -77,14 +79,16 @@ export class DrizzleOfficialList implements OfficialList {
     const { added = 0, changed = 0 } = await count(sql`
       WITH stored AS (
         INSERT INTO catalogue.product AS p
-          (${OFFICIAL_KEY}, form, controlled, source, status)
-        SELECT ${OFFICIAL_KEY}, form, controlled, ${source}, 'active' FROM ${listed(entries)}
+          (${OFFICIAL_KEY}, form, controlled, family, title, source, status)
+        SELECT ${OFFICIAL_KEY}, form, controlled, family, title, ${source}, 'active' FROM ${listed(entries)}
         ON CONFLICT (${OFFICIAL_KEY}) DO UPDATE
           SET form = excluded.form, controlled = excluded.controlled, source = excluded.source,
+              family = excluded.family, title = excluded.title,
               -- A recall is the decision of a person. A list does not end it.
               status = CASE WHEN p.status = 'recalled' THEN 'recalled' ELSE 'active' END
-          WHERE (p.form, p.controlled, p.source) IS DISTINCT FROM
-                (excluded.form, excluded.controlled, excluded.source) OR p.status = 'hidden'
+          WHERE (p.form, p.controlled, p.source, p.family, p.title) IS DISTINCT FROM
+                (excluded.form, excluded.controlled, excluded.source, excluded.family,
+                 excluded.title) OR p.status = 'hidden'
         RETURNING xmax = 0 AS is_new
       )
       SELECT count(*) FILTER (WHERE is_new)::int AS added,

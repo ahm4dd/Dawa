@@ -88,6 +88,10 @@ export function controlledIn(
 }
 
 export interface Searchable {
+  /** The substances in their usual spelling: the agency also writes "insluin". */
+  readonly family: string
+  /** What is inside, where the official name does not say it. */
+  readonly title: string
   readonly name: string
   readonly strength: string
   readonly officialForm: string
@@ -108,9 +112,10 @@ const allWords = (texts: readonly string[]): string[] => [
 
 /** The words that a search may find, for the index in the database. */
 export function searchKey(
-  medicine: Pick<Searchable, 'name' | 'strength' | 'officialForm'>,
+  medicine: Pick<Searchable, 'name' | 'strength' | 'officialForm' | 'family'>,
 ): string {
-  return allWords([medicine.name, medicine.strength, medicine.officialForm]).join(' ')
+  const { name, family, strength, officialForm } = medicine
+  return allWords([name, family, strength, officialForm]).join(' ')
 }
 
 /** From here on, a word fits only with a mistake. */
@@ -122,8 +127,8 @@ interface Fit {
   readonly isSimilar: boolean
   /** A typed word is only a part inside of another word: "valum" in durvalumab. */
   readonly isInside: boolean
-  /** The brand that was typed, if it was one. */
-  readonly brand?: string
+  /** A typed word is in the name, not only in the strength or the form. */
+  readonly isNamed: boolean
 }
 
 /** Undefined if a typed word does not fit. `names` are the ways to write one single name. */
@@ -136,6 +141,7 @@ function fitOf(
   let total = 0
   let isSimilar = false
   let isInside = false
+  let isNamed = false
   for (const word of typed) {
     const inName = distance(words, word) ?? Infinity
     // A name counts more than a form. A number belongs to a strength, wherever it is written.
@@ -143,38 +149,70 @@ function fitOf(
     const best = Math.min(inName, inOthers)
     if (best === Infinity) return undefined
     total += best
+    isNamed ||= inName !== Infinity
     isInside ||= inName === 1 && inOthers > 1
     isSimilar ||= inName >= WITH_MISTAKE && inOthers > WITH_MISTAKE
   }
   // Among equals: the whole name, then one that begins with all that was typed, then with its
-  // first word. Between those the medicine with fewer ingredients, and then the shorter name.
+  // first word. Then the shorter name.
   const starts = names.map((name) => simplify(name))
   const all = typed.join(' ')
   const begins = (text = ''): boolean => starts.some((name) => name.startsWith(text))
   const order = starts.includes(all) ? 0 : begins(all) ? 0.25 : begins(typed[0]) ? 0.5 : 0.75
   const [first = ''] = names
-  const mixture = Math.min(first.split('+').length - 1, 2) / 10
   const length = Math.min(wordsOf(first).length, 40) / 1000
-  return { total: total + order + mixture + length, isSimilar, isInside }
+  return { total: total + order + length, isSimilar, isInside, isNamed }
 }
 
 /**
- * The best name of the medicine for what was typed. All words must belong to the same name:
+ * Between equals, the medicine with fewer ingredients. The agency also gives a mixture the name of
+ * its first ingredient, and says the second one only in the strength (H-01).
+ */
+const mixtureOf = ({ title, strength }: Searchable): number =>
+  Math.min(Math.max(title.split('+').length, strength.split('+').length) - 1, 2) / 10
+
+/** How a medicine was found. */
+export interface FoundBy {
+  /** The brand that was typed, if it was one. */
+  readonly brand?: string
+  /** The Arabic or Kurdish name that was typed, if it was one. */
+  readonly knownAs?: string
+}
+
+/**
+ * Every name of the medicine that fits what was typed. All words must belong to the same name:
  * "Panadol Cold" is not Panadol only because another brand of paracetamol is called "Cold".
  */
-function bestFit(medicine: Searchable, typed: readonly string[]): Fit | undefined {
+function fitsOf(medicine: Searchable, typed: readonly string[]): (Fit & FoundBy)[] {
   const others = allWords([medicine.strength, medicine.officialForm])
-  const own = fitOf([medicine.name, ...medicine.spellings], others, typed)
+  const mixture = mixtureOf(medicine)
+  const latin = [medicine.title, medicine.name, medicine.family]
+  const own = fitOf([...latin, ...medicine.spellings], others, typed)
   const brands = medicine.brands.flatMap((brand) => {
     const fit = fitOf([brand], others, typed)
-    return fit ? [{ ...fit, brand }] : []
+    return fit?.isNamed ? [{ ...fit, total: fit.total + mixture, brand }] : []
   })
-  return [...(own ? [own] : []), ...brands].toSorted((a, b) => a.total - b.total)[0]
+  if (!own) return brands
+  const [knownAs] = fitOf(latin, others, typed)
+    ? []
+    : medicine.spellings
+        .flatMap((name) => {
+          const fit = fitOf([name], others, typed)
+          return fit ? [{ name, total: fit.total }] : []
+        })
+        .toSorted((a, b) => a.total - b.total)
+  return [
+    { ...own, total: own.total + mixture, ...(knownAs && { knownAs: knownAs.name }) },
+    ...brands,
+  ]
 }
 
 export interface Ranked<T> {
-  /** The best first, otherwise in the order they came in. */
-  readonly medicines: readonly (T & { readonly brand?: string })[]
+  /**
+   * The best first, otherwise in the order they came in. A medicine is there once for each brand
+   * that fits, because each is another box to the patient (FR-CAT-012).
+   */
+  readonly medicines: readonly (T & FoundBy)[]
   /** Nothing fits exactly, so these are only written in a similar way. */
   readonly areSimilar: boolean
 }
@@ -192,18 +230,34 @@ export function rank<T extends Searchable>(
   const typed = wordsOf(text)
   if (typed.length === 0) return { medicines, areSimilar: false }
   const fitting = medicines
-    .flatMap((medicine) => {
-      const fit = bestFit(medicine, typed)
-      return fit && !(mustBegin && (fit.isSimilar || fit.isInside)) ? [{ medicine, fit }] : []
-    })
+    .flatMap((medicine) => fitsOf(medicine, typed).map((fit) => ({ medicine, fit })))
+    .filter(({ fit }) => !(mustBegin && (fit.isSimilar || fit.isInside)))
     .toSorted((a, b) => a.fit.total - b.fit.total)
   const exact = fitting.filter(({ fit }) => !fit.isSimilar)
   const areSimilar = exact.length === 0 && fitting.length > 0
   return {
     areSimilar,
-    medicines: (areSimilar ? fitting : exact).map(({ medicine, fit: { brand } }) => ({
+    medicines: (areSimilar ? fitting : exact).map(({ medicine, fit: { brand, knownAs } }) => ({
       ...medicine,
       ...(brand !== undefined && { brand }),
+      ...(knownAs !== undefined && { knownAs }),
     })),
   }
+}
+
+/** One row of the results, with its best line in front. */
+export interface Row<T> {
+  readonly best: T
+  readonly lines: readonly T[]
+}
+
+/** Puts the lines of one medicine and one brand together, in the place of the best line. */
+export function rowsOf<T extends FoundBy & { readonly family: string }>(
+  found: readonly T[],
+): Row<T>[] {
+  const groups = Map.groupBy(found, ({ family, brand = '' }) => `${family}\t${brand}`)
+  return [...groups.values()].flatMap((lines) => {
+    const [best] = lines
+    return best ? [{ best, lines }] : []
+  })
 }

@@ -1,10 +1,12 @@
 import { controlledCheck } from './controlled.ts'
+import { families } from './family.ts'
 import { kindOf } from './kind.ts'
 import { linesByProduct, productOf, sumOf } from './leads-to.ts'
 import { isUsable } from './official-list.ts'
 import { productKey } from './product.ts'
 import { substancesOfLine } from './substances.ts'
 
+import type { Family } from './family.ts'
 import type { MedicineKind } from './kind.ts'
 import type { Brand, SubstanceName } from './names.ts'
 import type { OfficialMedicine } from './official-list.ts'
@@ -41,6 +43,7 @@ export interface Names {
 export interface CatalogueEntry extends OfficialMedicine {
   readonly kind: MedicineKind
   readonly controlled: boolean
+  readonly family: Family
   readonly names: readonly KnownName[]
 }
 
@@ -77,15 +80,16 @@ export function buildCatalogue(
 ): CatalogueEntry[] {
   const isControlled = controlledCheck(controlledNames)
   const namesOf = knownNames(official, names)
-  const entries = official
-    .filter((medicine) => isUsable(medicine))
-    .map((medicine) => ({
-      ...medicine,
-      strength: strengthOnly(medicine),
-      kind: kindOf(medicine),
-      controlled: isControlled(medicine),
-      names: namesOf(medicine),
-    }))
+  const usable = official.filter((medicine) => isUsable(medicine))
+  const familyOf = families(usable)
+  const entries = usable.map((medicine) => ({
+    ...medicine,
+    strength: strengthOnly(medicine),
+    kind: kindOf(medicine),
+    controlled: isControlled(medicine),
+    family: familyOf(medicine),
+    names: namesOf(medicine),
+  }))
   // The agency lists some medicines more than once, with other codes. The first one stays.
   const key = ({ name, strength, route, form }: CatalogueEntry): string =>
     [name, strength, route, form].join('\t').toLowerCase().replaceAll(' ', '')
