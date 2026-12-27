@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { problem } from '@dawa/contracts'
 import { firstValueFrom, take, toArray } from 'rxjs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -100,6 +101,21 @@ describe('platform', () => {
     expect(headers.get('content-security-policy')).toContain("default-src 'self'")
     expect(headers.get('x-content-type-options')).toBe('nosniff')
   })
+
+  it.each([
+    ['is not one', '/v1/%zz-private', 400],
+    ['has a part that is too long', `/v1/requests/private${'a'.repeat(200)}/close`, 414],
+  ])(
+    'answers an address that %s with a problem, and does not repeat it',
+    async (_n, path, status) => {
+      const response = await fetch(server.url + path, { method: 'POST' })
+      expect(response.status).toBe(status)
+      expect(response.headers.get('content-type')).toContain('application/problem+json')
+      const text = await response.text()
+      expect(text).not.toContain('private')
+      expect(problem.parse(JSON.parse(text))).toMatchObject({ status, code: 'request-invalid' })
+    },
+  )
 
   it('serves the files of a new build without a restart', async () => {
     const folder = await mkdtemp(join(tmpdir(), 'dawa-web-'))
