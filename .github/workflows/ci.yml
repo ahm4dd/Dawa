@@ -54,6 +54,11 @@ jobs:
       - name: Documents agree with each other
         run: python3 .github/scripts/check-docs.py
 
+      - name: Rules for AI tools are loaded and true
+        run: |
+          node --test .github/scripts/agents.test.mjs
+          node .github/scripts/agents.mjs check
+
   changes:
     name: Find changed parts
     runs-on: ubuntu-latest

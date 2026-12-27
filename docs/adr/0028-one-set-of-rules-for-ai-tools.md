@@ -1,0 +1,39 @@
+# ADR-0028: One set of rules for every AI tool, loaded and checked
+
+- **Status:** Proposed
+- **Date:** 2026-12-27
+- **Relates to:** NFR-MNT-04, NFR-ORG-04, NFR-ORG-12, SAD §17.2, ADR-0002, ADR-0022
+
+## Context and problem statement
+
+AI tools write much of the code. `AGENTS.md` had 50 lines and only linked to the guides, so a tool could start without having read them. Two things followed: the inside of the API modules drifted from the SAD (issue 105), and an old copy still said that all code is in `prototype/`. How do we make sure that every tool knows the rules, and that the rules stay true?
+
+## Decision drivers
+
+- The rules are there before the first line is written, not when somebody remembers them.
+- Two people cannot keep the same rule in two places.
+- A wrong rule is worse than none.
+- Whoever joins may use another tool.
+
+## Considered options
+
+1. `AGENTS.md` with links, as before.
+2. `.claude/rules/` with paths, as `nestjs-boilerplate` does. Only the rules for the files at hand are loaded, but only by Claude Code.
+3. `.agents/rules/`, loaded by all tools, and a second, longer version for people in `docs/standards/`, as `scmp401` does.
+4. **`.agents/rules/` for what has no guide, and the guides themselves for the rest, all loaded through one list.**
+
+## Decision outcome
+
+**Chosen: 4.** `AGENTS.md` holds the few rules that are never broken and one list. The list has the files of `.agents/rules/` and the three guides of `docs/standards/`. Claude Code and Gemini CLI follow the list, OpenCode has it in `opencode.json`. Codex cannot follow it and is told to open each file. `pnpm agents:sync` writes the list.
+
+### Consequences
+
+- Good: a person and a tool read the same guide, so the two cannot differ.
+- Good: `pnpm agents:check` fails in CI when a rule names a file, folder or command that does not exist. It would have caught the old line about `prototype/`.
+- Bad: all rules are loaded in every session, also those for other files, about 10,000 tokens. The check stops at 60,000 bytes.
+- Bad: a rule is only text. What a linter, a type, a border rule or a test can hold belongs there first.
+- Neutral: whether Gemini CLI, OpenCode and Codex really load the files was not tried here. It rests on the check that `scmp401` made of their documentation on 10 December 2026.
+
+## Confirmation
+
+`pnpm agents:check` in the job "Standards", and `.github/scripts/agents.test.mjs`, which proves that the check still finds each fault.
