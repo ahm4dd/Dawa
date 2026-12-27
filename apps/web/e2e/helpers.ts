@@ -1,8 +1,10 @@
 // The functions inside `page.evaluate` run in the browser, so they cannot use anything from outside.
 /* oxlint-disable unicorn/consistent-function-scoping */
+import { messagesIn } from '@dawa/i18n'
 import { expect, test as base } from '@playwright/test'
+import { IntlMessageFormat } from 'intl-messageformat'
 
-import type { Language } from '@dawa/i18n'
+import type { Language, MessageKey } from '@dawa/i18n'
 import type { Browser, BrowserContextOptions, FrameLocator, Locator, Page } from '@playwright/test'
 
 export const SCREENSHOTS = 'test-results/screens'
@@ -252,3 +254,9 @@ export async function expectContrast(page: Page): Promise<void> {
   )
   expect(faults, 'texts with too little contrast').toEqual([])
 }
+
+/** The texts of the app with their values filled in, as the app does it: also "1 pack, 2 packs". */
+export const textsIn =
+  (language: Language) =>
+  (key: MessageKey, values: Record<string, string | number> = {}): string =>
+    String(new IntlMessageFormat(messagesIn(language)[key], language).format(values))

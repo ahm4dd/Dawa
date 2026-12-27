@@ -1,11 +1,10 @@
 import { mkdir } from 'node:fs/promises'
 
-import { languages, messagesIn } from '@dawa/i18n'
+import { languages } from '@dawa/i18n'
 import { expect } from '@playwright/test'
 
-import { atRest, expectToFit, open, SCREENSHOTS, tab, pick, test } from './helpers'
+import { atRest, expectToFit, open, SCREENSHOTS, tab, pick, test, textsIn } from './helpers'
 
-import type { MessageKey } from '@dawa/i18n'
 import type { Page } from '@playwright/test'
 
 test.beforeAll(async () => mkdir(SCREENSHOTS, { recursive: true }))
@@ -17,9 +16,7 @@ for (const language of languages) {
   test(`one patient and two pharmacies finish without reloading: ${language}`, async ({
     browser,
   }) => {
-    const texts = messagesIn(language)
-    const text = (key: MessageKey, values: Record<string, number> = {}): string =>
-      texts[key].replaceAll(/\{(\w+)\}/gu, (_, name: string) => String(values[name]))
+    const text = textsIn(language)
     const shot = async (page: Page, name: string): Promise<void> => {
       await atRest(page)
       await expectToFit(page)

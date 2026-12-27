@@ -29,9 +29,9 @@ export const messages = {
     ar: '{minutes, plural, one {قبل دقيقة} two {قبل دقيقتين} few {قبل {minutes} دقائق} other {قبل {minutes} دقيقة}}',
   },
   'time.left': {
-    en: '{minutes} minutes left',
+    en: '{minutes, plural, one {# minute} other {# minutes}} left',
     ckb: '{minutes} خولەک ماوە',
-    ar: '{minutes, plural, two {بقيت دقيقتان} few {بقيت {minutes} دقائق} other {بقيت {minutes} دقيقة}}',
+    ar: '{minutes, plural, one {بقيت دقيقة واحدة} two {بقيت دقيقتان} few {بقيت {minutes} دقائق} other {بقيت {minutes} دقيقة}}',
   },
   'time.leftSoon': {
     en: 'Less than a minute left',
@@ -457,7 +457,7 @@ export const messages = {
   'list.change': { en: 'Change my list', ckb: 'لیستەکەم بگۆڕە', ar: 'عدّل قائمتي' },
   'list.remove': { en: 'Remove', ckb: 'لایببە', ar: 'إزالة' },
   'list.full': {
-    en: 'One request can have {most} medicines. For more, ask again after this one.',
+    en: 'One request can have {most, plural, one {# medicine} other {# medicines}}. For more, ask again after this one.',
     ckb: 'یەک داواکاری دەتوانێت {most} دەرمانی تێدا بێت. بۆ زیاتر، دوای ئەمە دووبارە بپرسە.',
     ar: 'أقصى عدد من الأدوية في الطلب الواحد هو {most}. لطلب المزيد، اسأل مرة أخرى بعد هذا الطلب.',
   },
@@ -539,7 +539,7 @@ export const messages = {
     ar: 'متوفر لديها، لكن لا يمكن حجزه هنا. اتصل بها أو اذهب إليها.',
   },
   'status.some': {
-    en: '{status} ({count} of {all} medicines)',
+    en: '{status} ({count} of {all, plural, one {# medicine} other {# medicines}})',
     ckb: '{status} ({count} لە {all} دەرمان)',
     ar: '{status} ({count} من {all} أدوية)',
   },
@@ -559,7 +559,7 @@ export const messages = {
     ar: 'ترى الصيدليات اسم الدواء فقط، ولا تعرف من يسأل.',
   },
   'patient.progress': {
-    en: '{asked} pharmacies asked, {answered} answered',
+    en: '{asked, plural, one {# pharmacy} other {# pharmacies}} asked, {answered} answered',
     ckb: 'پرسیار لە {asked} دەرمانخانە کرا، {answered} وەڵامیان دایەوە',
     ar: 'عدد الصيدليات التي سُئلت: {asked}، وعدد التي أجابت: {answered}',
   },
@@ -668,7 +668,7 @@ export const messages = {
     ar: 'أبقِ هذه الصفحة مفتوحة لتسمع عندما يتوفر في صيدلية.',
   },
   'event.asked': {
-    en: 'You asked {count} pharmacies',
+    en: 'You asked {count, plural, one {# pharmacy} other {# pharmacies}}',
     ckb: 'پرسیارت لە {count} دەرمانخانە کرد',
     ar: 'عدد الصيدليات التي سألتها: {count}',
   },
@@ -704,7 +704,7 @@ export const messages = {
     ar: 'استلمته من {pharmacy}',
   },
   'status.offers': {
-    en: '{count} pharmacies have it',
+    en: '{count, plural, one {# pharmacy has} other {# pharmacies have}} it',
     ckb: '{count} دەرمانخانە هەیانە',
     ar: 'عدد الصيدليات التي يتوفر فيها: {count}',
   },
@@ -958,7 +958,11 @@ export const messages = {
     ar: 'تستمر الحجوزات في الوصول أثناء الإيقاف.',
   },
   'pause.start': { en: 'Pause', ckb: 'ڕایبگرە', ar: 'إيقاف مؤقت' },
-  'pause.minutes': { en: '{minutes} minutes', ckb: '{minutes} خولەک', ar: '{minutes} دقيقة' },
+  'pause.minutes': {
+    en: '{minutes, plural, one {# minute} other {# minutes}}',
+    ckb: '{minutes} خولەک',
+    ar: '{minutes} دقيقة',
+  },
   'pause.open': { en: 'Until I resume', ckb: 'تا خۆم دەستی پێ دەکەمەوە', ar: 'حتى أستأنف' },
   'pause.until': {
     en: 'Paused until {time}, {minutes} min left',
