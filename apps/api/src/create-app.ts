@@ -8,19 +8,12 @@ import { Logger } from 'nestjs-pino'
 
 import { AppModule } from '@/app/app.module.js'
 import { ActingContext } from '@/app/audit/acting.js'
+import { headersOf } from '@/app/http/headers.js'
 import { AccessLog } from '@/app/logging/access-log.js'
 import { startLogger } from '@/app/logging/start-log.js'
 
 import type { Settings } from '@/app/config/settings.js'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
-
-/** Everything may come only from this server; the demo page shows the other pages in frames. */
-const SECURITY_HEADERS = {
-  'content-security-policy':
-    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
-  'x-content-type-options': 'nosniff',
-  'referrer-policy': 'no-referrer',
-}
 
 export async function createApp(settings: Settings): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -40,8 +33,9 @@ export async function createApp(settings: Settings): Promise<NestFastifyApplicat
   const server = app.getHttpAdapter().getInstance()
   // Fastify then reads only JSON, which no form of another site can send (ADR-0009).
   server.removeContentTypeParser('text/plain')
+  const headers = headersOf(settings)
   server.addHook('onRequest', async (_request, reply) => {
-    reply.headers(SECURITY_HEADERS)
+    reply.headers(headers)
   })
   const acting = app.get(ActingContext)
   const accessLog = app.get(AccessLog)

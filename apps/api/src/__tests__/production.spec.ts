@@ -49,7 +49,13 @@ async function send({ url, origin, cookie, body, headers = {} }: Sent) {
   })
   const [given = ''] = [answer.headers['set-cookie'] ?? []].flat().map((line) => line.split(';')[0])
   const cookies = [answer.headers['set-cookie'] ?? []].flat().map((line) => line.split(';')[0])
-  return { status: answer.statusCode, body: answer.json(), given, cookies: cookies.join('; ') }
+  return {
+    status: answer.statusCode,
+    headers: answer.headers,
+    body: answer.json(),
+    given,
+    cookies: cookies.join('; '),
+  }
 }
 
 async function guess(address: string): Promise<number> {
@@ -121,6 +127,20 @@ describe('ADR-0009 in production each group has its own address', () => {
       'SELECT count(*)::int AS n FROM pharmacy.pharmacy',
     )) as unknown as { rows: unknown[] }
     expect(rows).toEqual([{ n: 0 }])
+  })
+
+  it.each([
+    ['who is signed in', '/v1/session', 200],
+    ['a refusal', '/v1/requests', 401],
+    ['an address that does not exist', '/v1/nothing', 404],
+  ])('SAD §13.8 no browser or proxy keeps an answer: %s', async (_name, url, status) => {
+    const answer = await send({ url, origin: ORIGINS.patient })
+    expect(answer).toMatchObject({ status, headers: { 'cache-control': 'no-store' } })
+  })
+
+  it('SAD §13.8 no page can show the app in a frame', async () => {
+    const { headers } = await send({ url: '/v1/session', origin: ORIGINS.staff })
+    expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
   })
 
   it('counts attempts for each person behind the proxy, not for the proxy', async () => {
