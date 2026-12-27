@@ -4,7 +4,7 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Repeats } from '@/app/commands/repeats.js'
-import { RequestService } from '@/modules/discovery/index.js'
+import { SubmitRequestHandler } from '@/modules/discovery/application/commands/submit-request.handler.js'
 
 import { asking, Patient, refusal, sampleData } from './people.js'
 import { routesOf } from './routes.js'
@@ -170,7 +170,7 @@ describe('NFR-REL-03 a command that arrives twice', () => {
   })
 
   it('is done once also if the database has to begin again', async () => {
-    const requests = server.app.get(RequestService, { strict: false })
+    const submit = server.app.get(SubmitRequestHandler, { strict: false })
     const written = async (): Promise<number[]> => {
       const before = [await audits(), await keys()]
       const requestId = await new Patient(server).ask(medicine)
@@ -179,8 +179,8 @@ describe('NFR-REL-03 a command that arrives twice', () => {
     }
     const usual = await written()
     let tries = 0
-    const real = requests.ask.bind(requests)
-    const spy = vi.spyOn(requests, 'ask').mockImplementation(async (...asked) => {
+    const real = submit.execute.bind(submit)
+    const spy = vi.spyOn(submit, 'execute').mockImplementation(async (...asked) => {
       const id = await real(...asked)
       tries += 1
       // As if two people had waited for each other, after everything was written.

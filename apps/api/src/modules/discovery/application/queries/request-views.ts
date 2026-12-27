@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { CatalogueService } from '@/modules/catalogue/index.js'
-import { RequestRepository } from '@/modules/discovery/application/ports/request.repository.js'
+import { RequestReader } from '@/modules/discovery/application/ports/request-reader.js'
 import { bestOffers } from '@/modules/discovery/domain/offers.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { known } from '@/shared-kernel/known.js'
@@ -13,7 +13,7 @@ import type {
   BoardRow,
   LineRow,
   PatientRow,
-} from '@/modules/discovery/application/ports/request.repository.js'
+} from '@/modules/discovery/application/ports/request-reader.js'
 import type { KnownPharmacy, OpenCard } from '@/modules/pharmacy/index.js'
 
 type WithMedicine<Line extends LineRow> = Omit<Line, 'medicineId'> & {
@@ -51,7 +51,7 @@ const isNew = ({ shownAt }: AnswerRow): boolean => shownAt === null
 @Injectable()
 export class RequestViews {
   constructor(
-    private readonly requests: RequestRepository,
+    private readonly requests: RequestReader,
     private readonly catalogue: CatalogueService,
     private readonly directory: PharmacyDirectory,
     private readonly parameters: Parameters,

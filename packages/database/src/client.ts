@@ -70,6 +70,13 @@ export class Database {
     return this.#active.getStore() ?? this.#connection.root
   }
 
+  /** For what only makes sense with a lock or with the rest of a change. Refuses to run without. */
+  get inTransaction(): Executor {
+    const transaction = this.#active.getStore()
+    if (!transaction) throw new Error('This must run inside a transaction')
+    return transaction
+  }
+
   /**
    * Runs `work` in one transaction. A nested call joins the outer transaction. If the database says
    * that only the moment was wrong, everything is undone and `work` runs again (SAD §10.5), so it
@@ -79,10 +86,14 @@ export class Database {
     if (this.#active.getStore()) return work()
     for (let retry = 1; ; retry += 1) {
       try {
-        return await this.#connection.root.transaction(async (tx) => {
-          await this.#onBegin?.(tx)
-          return this.#active.run(tx, work)
-        })
+        return await this.#connection.root.transaction(
+          async (tx) => {
+            await this.#onBegin?.(tx)
+            return this.#active.run(tx, work)
+          },
+          // A query after a lock must see what was committed while it waited (SAD §10.5).
+          { isolationLevel: 'read committed' },
+        )
       } catch (error) {
         const code = badMoment(error)
         if (retry > RETRIES || !code) throw error

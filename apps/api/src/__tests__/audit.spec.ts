@@ -13,7 +13,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { ActingContext } from '@/app/audit/acting.js'
 import { AuditService } from '@/modules/audit/index.js'
-import { RequestService } from '@/modules/discovery/index.js'
+import { EndOverdueRequestsHandler } from '@/modules/discovery/application/commands/end-overdue-requests.handler.js'
+import { RequestReservations } from '@/modules/discovery/index.js'
 
 import { Authenticator } from './authenticator.js'
 import { Browser, firstAdministrator } from './browser.js'
@@ -166,14 +167,16 @@ describe('INV-14 every change leaves exactly one record', () => {
   })
 
   it('says that time has ended a request, also when a person came by', async () => {
-    const byClock = await whenOver(async () => server.app.get(RequestService).endOverdue())
+    const byClock = await whenOver(async () => server.app.get(EndOverdueRequestsHandler).execute())
     expect(byClock.map((entry) => short(entry))).toEqual(['system changed request OPEN EXPIRED'])
     // Looking at it in a command ends it as well, if the command itself goes through.
     const byPerson = await whenOver(async (requestId) =>
       server.app
         .get(ActingContext)
         .forRequest({ params: {}, user: await actor(patientId) }, async () =>
-          server.database.transaction(async () => server.app.get(RequestService).lock(requestId)),
+          server.database.transaction(async () =>
+            server.app.get(RequestReservations).lock(requestId),
+          ),
         ),
     )
     expect(byPerson.map((entry) => short(entry))).toEqual(['system changed request OPEN EXPIRED'])

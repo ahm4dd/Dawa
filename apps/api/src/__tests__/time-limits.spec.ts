@@ -2,7 +2,7 @@ import { request } from '@dawa/database/discovery'
 import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { RequestService } from '@/modules/discovery/index.js'
+import { EndOverdueRequestsHandler } from '@/modules/discovery/application/commands/end-overdue-requests.handler.js'
 
 import { memberOf, Patient, refusal, sampleData } from './people.js'
 import { openStream, resetDemo, startServer } from './server.js'
@@ -60,7 +60,7 @@ async function refused(statement: SQL): Promise<string> {
   return 'accepted'
 }
 
-const clock = async (): Promise<void> => server.app.get(RequestService).endOverdue()
+const clock = async (): Promise<void> => server.app.get(EndOverdueRequestsHandler).execute()
 
 const reserveLate = async (requestId: string, pharmacy: Pharmacy) =>
   refusal(patient.tryToReserve(requestId, pharmacy))

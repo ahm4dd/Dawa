@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.7 (draft for supervisor review) |
+| Version | 0.5.8 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -39,6 +39,7 @@
 | 0.5.5 | 2026-12-27 | A. E. Tariq | The server checks its answers always, and not only in tests (§11.1) |
 | 0.5.6 | 2026-12-27 | A. E. Tariq | §20.1 says what the logs do not have yet. No decision changes |
 | 0.5.7 | 2026-12-27 | A. E. Tariq | The OpenAPI document is made from the code (§11.1) |
+| 0.5.8 | 2026-12-27 | A. E. Tariq | §7.4 has the names of the code. §10.5: the application sets the isolation level itself. No decision changes |
 
 ### How to read this document
 
@@ -517,11 +518,11 @@ Folder layout per module:
 apps/api/src/modules/discovery/
 ├── index.ts                 # public facade: exported providers and types only
 ├── discovery.module.ts      # NestJS wiring
-├── domain/                  # pure: Request, RequestLine, Response, Broadcast, events, rules
+├── domain/                  # pure: Request with its states, rules for answers and offers, later events
 ├── application/
-│   ├── commands/            # SubmitRequest, ExpandRadius, RespondToLine, CloseRequest, …
+│   ├── commands/            # SubmitRequest, ExpandRadius, RespondToBroadcast, CloseRequest, …
 │   ├── queries/             # PatientRequestView, StaffBroadcastView, …
-│   └── ports/               # RequestRepository, EligibilityReader, JobEnqueuer, Clock
+│   └── ports/               # RequestRepository, AnswerRepository, RequestReader, …
 ├── infrastructure/          # repositories/ (Drizzle, SQL), adapters/
 └── interface/               # controllers/, mappers/, jobs/, Telegram callback routes
 ```
@@ -1121,7 +1122,7 @@ CREATE CONSTRAINT TRIGGER staff_membership_owner_exists
 
 | Concern | Rule |
 |---|---|
-| Isolation level | `READ COMMITTED` (PostgreSQL default) plus explicit row locks and constraints. `SERIALIZABLE` is available through a `withSerializableRetry()` helper for rare multi-row checks, but no R1 path needs it; this avoids pervasive retry logic. |
+| Isolation level | `READ COMMITTED`, set by the application for every transaction, plus explicit row locks and constraints. `SERIALIZABLE` is available through a `withSerializableRetry()` helper for rare multi-row checks, but no R1 path needs it; this avoids pervasive retry logic. |
 | Lock order | product → patient → request → reservation → offer → listing → pharmacy; several rows of one table in ID order. Any transaction that locks more than one of these follows the order. A handler that starts from a child row (for example a reservation timer that may reopen its request) first locks the parent request, then the child. A reservation is only locked by whoever holds its request, so it does not matter whether the pharmacy comes before or after the reservation: commands on one reservation take the pharmacy first, a suspension takes it last. |
 | Products | Every command that inserts a row naming a product (request line, alternative, reservation line, listing, wanted post) takes the product `FOR SHARE` as its **first** lock; the triggers of INV-09 and INV-19 then find it already held. A recall takes it `FOR NO KEY UPDATE`, so it waits for running commands and blocks new ones, without blocking foreign-key checks. |
 | Pharmacy suspension and deactivation | Commands that create something take the pharmacy row last, `FOR SHARE`. The suspension transaction locks the affected requests, reservations, offers and listings in order, then the pharmacy `FOR UPDATE`, and reads the affected rows again. If a new one appeared in between, it rolls back and retries. After it commits, no new one can be created. |
