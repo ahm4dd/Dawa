@@ -34,13 +34,13 @@ Changes to sign-in, audit or the research export are read by both authors **befo
 
 ## AI assistance
 
-AI tools may help with code and documents. The person who opens the pull request is responsible for every line. Commits carry no AI lines; the pull request says which tool was used, what it did and what a person has checked. CI rejects commits with AI credit lines. Commits before 26 December 2026 may still have them.
+AI tools may help with code and documents. They all get the same rules: [`AGENTS.md`](../../AGENTS.md), [`.agents/rules/`](../../.agents/README.md) and the guides in this folder ([ADR-0028](../adr/0028-one-set-of-rules-for-ai-tools.md)). After a change there, run `pnpm agents:sync`. The person who opens the pull request is responsible for every line. Commits carry no AI lines; the pull request says which tool was used, what it did and what a person has checked. CI rejects commits with AI credit lines. Commits before 26 December 2026 may still have them.
 
 ## Checks in CI
 
 | Check | What it proves |
 |---|---|
-| Standards | No secrets in the history; workflows are valid; the convention checker works; SRS, SAD and ADRs agree and every functional requirement has one stage |
+| Standards | No secrets in the history; workflows are valid; the convention checker works; the rules for AI tools are loaded and name only what exists; SRS, SAD and ADRs agree and every functional requirement has one stage |
 | Conventions | Branch, title, commits and issue link |
 | Code | Lint, format, types, dependency rules, unit tests, build, no known high or critical vulnerability |
 | API tests | The same tests on PostgreSQL 18 and on the embedded database |

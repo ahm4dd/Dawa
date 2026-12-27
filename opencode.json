@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    ".agents/rules/00-how-to-work.md",
+    ".agents/rules/01-structure-and-references.md",
+    ".agents/rules/02-web-api.md",
+    ".agents/rules/03-database.md",
+    ".agents/rules/04-privacy-and-safety.md",
+    ".agents/rules/05-tests.md",
+    ".agents/rules/06-web-app.md",
+    ".agents/rules/07-documents.md",
+    "docs/standards/architecture.md",
+    "docs/standards/contributing.md",
+    "docs/standards/design.md"
+  ]
+}

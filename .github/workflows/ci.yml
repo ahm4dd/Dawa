@@ -54,6 +54,17 @@ jobs:
       - name: Documents agree with each other
         run: python3 .github/scripts/check-docs.py
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          check-latest: true
+          package-manager-cache: false
+
+      - name: Rules for AI tools are loaded, and what they name exists
+        run: |
+          node --test .github/scripts/agents.test.mjs
+          node .github/scripts/agents.mjs check
+
   changes:
     name: Find changed parts
     runs-on: ubuntu-latest

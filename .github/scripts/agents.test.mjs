@@ -1,0 +1,77 @@
+// Proves that `agents.mjs check` still finds each fault. Run with `node --test`.
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+
+const ROOT = join(import.meta.dirname, '../..')
+const SCRIPT = join(import.meta.dirname, 'agents.mjs')
+
+/** A copy of everything that git knows and that a rule can name, without the content of packages. */
+function copy(t) {
+  const folder = mkdtempSync(join(tmpdir(), 'dawa-agents-'))
+  t.after(() => rmSync(folder, { recursive: true, force: true }))
+  const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  })
+  for (const file of files.split('\n').filter(Boolean)) {
+    cpSync(join(ROOT, file), join(folder, file), { force: true })
+  }
+  execFileSync('git', ['init', '-q'], { cwd: folder })
+  return folder
+}
+const check = (folder) => spawnSync(process.execPath, [SCRIPT, 'check', folder], { encoding: 'utf8' })
+
+const RULE = '.agents/rules/05-tests.md'
+const faults = {
+  'a file that does not exist': [
+    (folder) => appendFileSync(join(folder, RULE), '\nLook at `apps/api/src/nothing.ts`.\n'),
+    /names apps\/api\/src\/nothing\.ts/u,
+  ],
+  'a command that does not exist': [
+    (folder) => appendFileSync(join(folder, RULE), '\nRun `pnpm nothing`.\n'),
+    /names `pnpm nothing`/u,
+  ],
+  'a rule that is not loaded': [
+    (folder) =>
+      writeFileSync(join(folder, '.agents/rules/99-new.md'), '# Rule 99: New\n\n> **Applies to:** all\n'),
+    /AGENTS\.md is old/u,
+  ],
+  'a guide that is not loaded': [
+    (folder) => writeFileSync(join(folder, 'docs/standards/new.md'), '# New\n'),
+    /AGENTS\.md is old/u,
+  ],
+  'a rule without its first lines': [
+    (folder) => writeFileSync(join(folder, RULE), 'Tests are good.\n'),
+    /must begin with "# Rule 05: title"/u,
+  ],
+  'a rule for one tool only': [
+    (folder) => {
+      mkdirSync(join(folder, '.claude/rules'), { recursive: true })
+      writeFileSync(join(folder, '.claude/rules/api.md'), 'Only for one\n')
+    },
+    /seen by one tool only/u,
+  ],
+  'too many words': [
+    (folder) => appendFileSync(join(folder, RULE), 'word '.repeat(12_000)),
+    /All rules together have/u,
+  ],
+}
+
+test('the rules of this repository are fine', (t) => {
+  const { status, stderr } = check(copy(t))
+  assert.equal(status, 0, stderr)
+})
+
+for (const [name, [breakIt, message]] of Object.entries(faults)) {
+  test(`finds ${name}`, (t) => {
+    const folder = copy(t)
+    breakIt(folder)
+    const { status, stderr } = check(folder)
+    assert.equal(status, 1)
+    assert.match(stderr, message)
+  })
+}
