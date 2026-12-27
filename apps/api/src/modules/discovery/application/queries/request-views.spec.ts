@@ -5,8 +5,8 @@ import { RequestViews } from './request-views.js'
 import type { CatalogueService } from '@/modules/catalogue/index.js'
 import type {
   AnswerRow,
-  RequestRepository,
-} from '@/modules/discovery/application/ports/request.repository.js'
+  RequestReader,
+} from '@/modules/discovery/application/ports/request-reader.js'
 import type { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import type { Parameters } from '@/shared-kernel/parameters.js'
 
@@ -50,7 +50,7 @@ async function seen(answers: AnswerRow[], { inactive = [], gone = [], closed }: 
         noted.push(...all)
         return new Set(all.filter((id) => !gone.includes(id)))
       },
-    } as unknown as RequestRepository,
+    } as unknown as RequestReader,
     { cards: async () => new Map([['m', { id: 'm' }]]) } as unknown as CatalogueService,
     {
       cards: async () =>

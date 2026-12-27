@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { CatalogueService } from '@/modules/catalogue/index.js'
-import { RequestService } from '@/modules/discovery/index.js'
+import { RequestReservations } from '@/modules/discovery/index.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { ReservationRepository } from '@/modules/reservation/application/ports/reservation.repository.js'
 import { known } from '@/shared-kernel/known.js'
@@ -36,7 +36,7 @@ export class ReservationViews {
     private readonly reservations: ReservationRepository,
     private readonly catalogue: CatalogueService,
     private readonly directory: PharmacyDirectory,
-    private readonly requests: RequestService,
+    private readonly requests: RequestReservations,
   ) {}
 
   async listForPatient(patientId: string): Promise<PatientReservationView[]> {

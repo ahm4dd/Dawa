@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto'
 
 import { Injectable } from '@nestjs/common'
 
-import { RequestService } from '@/modules/discovery/index.js'
+import { RequestReservations } from '@/modules/discovery/index.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { ReservationRepository } from '@/modules/reservation/application/ports/reservation.repository.js'
 import { ReservationViews } from '@/modules/reservation/application/queries/reservation-views.js'
@@ -33,7 +33,7 @@ export class ReservationService implements OpenReservations {
   constructor(
     private readonly reservations: ReservationRepository,
     private readonly views: ReservationViews,
-    private readonly requests: RequestService,
+    private readonly requests: RequestReservations,
     private readonly directory: PharmacyDirectory,
     private readonly transactions: Transactions,
     private readonly live: LiveNews,

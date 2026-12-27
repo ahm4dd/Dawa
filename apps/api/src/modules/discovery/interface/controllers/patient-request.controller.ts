@@ -4,8 +4,9 @@ import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 import { Allow, PatientId } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
 import { Answers, ID } from '@/app/http/shapes.js'
+import { CloseRequestHandler } from '@/modules/discovery/application/commands/close-request.handler.js'
+import { SubmitRequestHandler } from '@/modules/discovery/application/commands/submit-request.handler.js'
 import { RequestViews } from '@/modules/discovery/application/queries/request-views.js'
-import { RequestService } from '@/modules/discovery/application/request.service.js'
 import { toPharmacyDetails } from '@/modules/pharmacy/index.js'
 
 import type { AskBody, Created, Done, PatientRequest } from '@dawa/contracts'
@@ -14,7 +15,8 @@ import type { AskBody, Created, Done, PatientRequest } from '@dawa/contracts'
 @Allow('requests.manage')
 export class PatientRequestController {
   constructor(
-    private readonly requests: RequestService,
+    private readonly submit: SubmitRequestHandler,
+    private readonly closeRequest: CloseRequestHandler,
     private readonly views: RequestViews,
   ) {}
 
@@ -25,7 +27,7 @@ export class PatientRequestController {
     @PatientId() patientId: string,
     @Body({ schema: askBody }) body: AskBody,
   ): Promise<Created> {
-    return { id: await this.requests.ask(patientId, body.lines) }
+    return { id: await this.submit.execute(patientId, body.lines) }
   }
 
   @Get()
@@ -63,7 +65,7 @@ export class PatientRequestController {
     @PatientId() patientId: string,
     @Param('requestId', ID) requestId: string,
   ): Promise<Done> {
-    await this.requests.close(patientId, requestId)
+    await this.closeRequest.execute(patientId, requestId)
     return { done: true }
   }
 }

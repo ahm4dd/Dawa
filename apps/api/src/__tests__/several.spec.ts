@@ -3,7 +3,7 @@ import { request, response } from '@dawa/database/discovery'
 import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { RequestService } from '@/modules/discovery/index.js'
+import { EndOverdueRequestsHandler } from '@/modules/discovery/application/commands/end-overdue-requests.handler.js'
 import { ReservationService } from '@/modules/reservation/application/reservation.service.js'
 
 import { asking, Patient, refusal, sampleData } from './people.js'
@@ -56,7 +56,7 @@ async function endTime(requestId: string): Promise<void> {
   await server.database.current.execute(sql`
     UPDATE discovery.broadcast SET answer_until = now() WHERE request_id = ${requestId}`)
 }
-const clock = async (): Promise<void> => server.app.get(RequestService).endOverdue()
+const clock = async (): Promise<void> => server.app.get(EndOverdueRequestsHandler).execute()
 
 async function codeOf(reservationId: string): Promise<string> {
   const found = (await patient.reservations()).find(({ id }) => id === reservationId)

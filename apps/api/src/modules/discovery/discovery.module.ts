@@ -3,9 +3,18 @@ import { Module } from '@nestjs/common'
 import { CatalogueModule } from '@/modules/catalogue/index.js'
 import { PharmacyModule } from '@/modules/pharmacy/index.js'
 
+import { ChangeResponseHandler } from './application/commands/change-response.handler.js'
+import { CloseRequestHandler } from './application/commands/close-request.handler.js'
+import { EndOverdueRequestsHandler } from './application/commands/end-overdue-requests.handler.js'
+import { RespondToBroadcastHandler } from './application/commands/respond-to-broadcast.handler.js'
+import { SubmitRequestHandler } from './application/commands/submit-request.handler.js'
+import { AnswerRepository } from './application/ports/answer.repository.js'
+import { RequestReader } from './application/ports/request-reader.js'
 import { RequestRepository } from './application/ports/request.repository.js'
 import { RequestViews } from './application/queries/request-views.js'
-import { RequestService } from './application/request.service.js'
+import { RequestReservations } from './application/request-reservations.js'
+import { DrizzleAnswerRepository } from './infrastructure/repositories/drizzle-answer.repository.js'
+import { DrizzleRequestReader } from './infrastructure/repositories/drizzle-request-reader.js'
 import { DrizzleRequestRepository } from './infrastructure/repositories/drizzle-request.repository.js'
 import { PatientRequestController } from './interface/controllers/patient-request.controller.js'
 import { PharmacyBoardController } from './interface/controllers/pharmacy-board.controller.js'
@@ -15,11 +24,18 @@ import { RequestClock } from './interface/jobs/request-clock.js'
   imports: [CatalogueModule, PharmacyModule],
   controllers: [PatientRequestController, PharmacyBoardController],
   providers: [
-    RequestService,
+    SubmitRequestHandler,
+    CloseRequestHandler,
+    RespondToBroadcastHandler,
+    ChangeResponseHandler,
+    EndOverdueRequestsHandler,
+    RequestReservations,
     RequestViews,
     RequestClock,
     { provide: RequestRepository, useClass: DrizzleRequestRepository },
+    { provide: AnswerRepository, useClass: DrizzleAnswerRepository },
+    { provide: RequestReader, useClass: DrizzleRequestReader },
   ],
-  exports: [RequestService],
+  exports: [RequestReservations],
 })
 export class DiscoveryModule {}

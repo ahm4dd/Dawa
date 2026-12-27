@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { explain, readCommand, runCommand } from '@/cli/pharmacy-command.js'
 import { DemoData } from '@/modules/demo/application/ports/demo-data.js'
-import { RequestService } from '@/modules/discovery/index.js'
+import { EndOverdueRequestsHandler } from '@/modules/discovery/application/commands/end-overdue-requests.handler.js'
 import { HoursService, LicenceService, PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { LicenceClock } from '@/modules/pharmacy/interface/jobs/licence-clock.js'
 
@@ -287,7 +287,7 @@ describe('FR-ADM-004 FR-PHA-010 a suspension', () => {
       SET reopened = 3, submitted_at = submitted_at - make_interval(mins => ${minutes}),
           expires_at = expires_at - make_interval(mins => ${minutes})
       WHERE id = ${requestId}`)
-    await server.app.get(RequestService).endOverdue()
+    await server.app.get(EndOverdueRequestsHandler).execute()
     await decide(one.number, suspend)
     expect(await patient.requests()).toMatchObject([expected])
     expect(await patient.ended()).toMatchObject([{ state: 'stopped' }])

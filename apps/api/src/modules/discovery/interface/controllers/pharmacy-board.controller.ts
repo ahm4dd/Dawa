@@ -4,10 +4,11 @@ import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 import { ActingMember, Allow } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
 import { Answers, ID } from '@/app/http/shapes.js'
+import { ChangeResponseHandler } from '@/modules/discovery/application/commands/change-response.handler.js'
+import { RespondToBroadcastHandler } from '@/modules/discovery/application/commands/respond-to-broadcast.handler.js'
 import { RequestViews } from '@/modules/discovery/application/queries/request-views.js'
-import { RequestService } from '@/modules/discovery/application/request.service.js'
 
-import type { GivenAnswer } from '@/modules/discovery/application/ports/request.repository.js'
+import type { GivenAnswer } from '@/modules/discovery/application/ports/answer.repository.js'
 import type { Member } from '@/shared-kernel/actor.js'
 import type { AnswerBody, Done, LineAnswer, PharmacyRequest } from '@dawa/contracts'
 
@@ -23,7 +24,8 @@ const toGiven = ({ lineId, answer }: LineAnswer): GivenAnswer => ({
 @Allow('pharmacy.serve')
 export class PharmacyBoardController {
   constructor(
-    private readonly requests: RequestService,
+    private readonly respond: RespondToBroadcastHandler,
+    private readonly changeResponse: ChangeResponseHandler,
     private readonly views: RequestViews,
   ) {}
 
@@ -50,7 +52,7 @@ export class PharmacyBoardController {
     @Param('broadcastId', ID) broadcastId: string,
     @Body({ schema: answerBody }) body: AnswerBody,
   ): Promise<Done> {
-    await this.requests.answer(member, broadcastId, body.answers.map(toGiven))
+    await this.respond.execute(member, broadcastId, body.answers.map(toGiven))
     return { done: true }
   }
 
@@ -64,7 +66,7 @@ export class PharmacyBoardController {
     @Param('broadcastId', ID) broadcastId: string,
     @Body({ schema: changeBody }) body: LineAnswer,
   ): Promise<Done> {
-    await this.requests.changeAnswer(member, broadcastId, toGiven(body))
+    await this.changeResponse.execute(member, broadcastId, toGiven(body))
     return { done: true }
   }
 }
