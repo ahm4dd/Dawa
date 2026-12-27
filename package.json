@@ -20,6 +20,7 @@
     "deps": "turbo run deps",
     "test": "turbo run test",
     "test:api": "pnpm --filter @dawa/api test:api",
+    "test:coverage": "pnpm --filter @dawa/api test:coverage",
     "agents:sync": "node .github/scripts/agents.mjs sync",
     "agents:check": "node .github/scripts/agents.mjs check",
     "issue:check": "node .github/scripts/issue.mjs check",
