@@ -85,7 +85,7 @@ export class DrizzleRequestRepository implements RequestRepository {
     if (!known) throw new Error('A locked request is gone')
     const loaded = new Request(stored, known)
     loaded.endIfOver()
-    // On its own, so that the audit record has it, whatever happens to the request after this.
+    // On its own, so that the audit record has both steps if the command changes it once more.
     await this.save(loaded)
     return loaded
   }

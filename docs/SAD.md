@@ -518,7 +518,7 @@ Folder layout per module:
 apps/api/src/modules/discovery/
 ├── index.ts                 # public facade: exported providers and types only
 ├── discovery.module.ts      # NestJS wiring
-├── domain/                  # pure: Request, RequestLine, Response, Broadcast, events, rules
+├── domain/                  # pure: Request with its states, rules for answers and offers, later events
 ├── application/
 │   ├── commands/            # SubmitRequest, ExpandRadius, RespondToBroadcast, CloseRequest, …
 │   ├── queries/             # PatientRequestView, StaffBroadcastView, …

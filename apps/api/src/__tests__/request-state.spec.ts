@@ -44,8 +44,11 @@ async function trying(work: () => Promise<void>): Promise<void> {
 const query = async (statement: ReturnType<typeof sql>): Promise<Record<string, unknown>[]> =>
   ((await server.database.current.execute(statement)) as { rows: Record<string, unknown>[] }).rows
 
+let added = 0
 async function addRequest(state: string, left: string, history: readonly string[]) {
-  const reference = `R-${Array.from({ length: 5 }, () => 'ABCDEFGHJK'[Math.floor(Math.random() * 10)]).join('')}`
+  added += 1
+  // Digits as letters: a reference has no 0 and no 1.
+  const reference = `R-${[...String(added).padStart(5, '0')].map((digit) => 'ABCDEFGHJK'[Number(digit)]).join('')}`
   const [request] = await query(sql`
     INSERT INTO discovery.request
       (public_ref, patient_id, state, submitted_at, expires_at, param_version)

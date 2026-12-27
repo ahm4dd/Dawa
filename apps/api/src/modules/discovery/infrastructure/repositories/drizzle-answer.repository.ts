@@ -105,7 +105,7 @@ export class DrizzleAnswerRepository implements AnswerRepository {
     member: Member,
     answers: readonly GivenAnswer[],
   ): Promise<void> {
-    const db = this.database.current
+    const db = this.database.inTransaction
     const which = and(
       inArray(
         response.requestLineId,

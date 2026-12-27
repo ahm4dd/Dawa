@@ -90,8 +90,8 @@ export class Database {
           async (tx) => {
             await this.#onBegin?.(tx)
             return this.#active.run(tx, work)
-            // A query after a lock must see what was committed while it waited (SAD §10.5).
           },
+          // A query after a lock must see what was committed while it waited (SAD §10.5).
           { isolationLevel: 'read committed' },
         )
       } catch (error) {

@@ -27,6 +27,8 @@ apps/api/src/
         └── jobs/            what a clock starts
 ```
 
+A folder exists only when it has a file. A module without states, such as the catalogue, needs no aggregates.
+
 What another module needs inside its own transaction stands in one facade directly in `application/`, for example `RequestReservations`. A facade remembers nothing and never hands out an aggregate.
 
 ## States
@@ -35,16 +37,16 @@ Something with states, such as a request, is an aggregate: a class in `domain/` 
 
 ```ts
 const request = await this.requests.load(requestId, patientId) // locks it
+if (!request) throw new DomainError('not-found', 'This patient has no such request')
 request.close() // decides, or throws a DomainError
 await this.requests.save(request) // writes what has changed
 ```
 
 - `load` locks first and then reads the facts in a second statement, which sees what others did before the lock.
+- `load` also ends a request whose time is over, and stores that at once. So nobody acts on one that only looks open because the clock has not come round yet.
 - After a change of its reservations, load it again: its facts are old.
-- The time and everything that belongs to others come in as facts from the database. An aggregate never asks for them, and never compares a deadline itself.
+- The time and everything that belongs to others come in as facts from the database. An aggregate never asks for them, and never decides itself whether a time is over.
 - `save` writes only if the stored state is still the loaded one. The triggers check it once more.
-
-A folder exists only when it has a file. A module without states, such as the catalogue, needs no aggregates.
 
 ## Who may import what
 
