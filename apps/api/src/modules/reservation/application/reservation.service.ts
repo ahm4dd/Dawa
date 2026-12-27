@@ -5,8 +5,8 @@ import { Injectable } from '@nestjs/common'
 import { LiveService } from '@/app/live/live.service.js'
 import { RequestService } from '@/modules/discovery/index.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
-import { ReservationViews } from '@/modules/reservation/application/reservation-views.js'
-import { ReservationRepository } from '@/modules/reservation/application/reservation.repository.js'
+import { ReservationRepository } from '@/modules/reservation/application/ports/reservation.repository.js'
+import { ReservationViews } from '@/modules/reservation/application/queries/reservation-views.js'
 import { createPickupCode, readPickupCode } from '@/modules/reservation/domain/pickup-code.js'
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
@@ -14,12 +14,12 @@ import { Parameters } from '@/shared-kernel/parameters.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type { OpenReservations } from '@/modules/pharmacy/index.js'
-import type { PharmacyReservationView } from '@/modules/reservation/application/reservation-views.js'
 import type {
   DeclineReason,
   NewReservation,
   Owner,
-} from '@/modules/reservation/application/reservation.repository.js'
+} from '@/modules/reservation/application/ports/reservation.repository.js'
+import type { PharmacyReservationView } from '@/modules/reservation/application/queries/reservation-views.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
 const CODE_ATTEMPTS = 5

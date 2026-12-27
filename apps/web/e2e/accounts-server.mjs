@@ -11,7 +11,7 @@ const DATA_DIR = await mkdtemp(join(tmpdir(), 'dawa-accounts-'))
 const env = { ...process.env, DATA_DIR }
 const { stdout } = await promisify(execFile)(
   process.execPath,
-  ['../api/dist/invite-administrator.js', 'Shilan'],
+  ['../api/dist/cli/invite-administrator.js', 'Shilan'],
   { env },
 )
 await writeFile('.first-invitation', /https?:\S+/u.exec(stdout)?.[0] ?? '')

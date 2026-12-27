@@ -5,9 +5,9 @@ import { isForChildren } from '@/modules/catalogue/domain/brand.js'
 import { controlledIn, rank, rowsOf, wordsOf } from '@/modules/catalogue/domain/search.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 
-import { CatalogueRepository } from './catalogue.repository.js'
+import { CatalogueRepository } from './ports/catalogue.repository.js'
 
-import type { Form, MedicineCard, OtherName } from './catalogue.repository.js'
+import type { Form, MedicineCard, OtherName } from './ports/catalogue.repository.js'
 import type { FoundBy } from '@/modules/catalogue/domain/search.js'
 
 /** More than anybody reads on a phone. */

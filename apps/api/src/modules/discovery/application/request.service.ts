@@ -5,7 +5,7 @@ import { Injectable } from '@nestjs/common'
 import { ActingContext } from '@/app/audit/acting.js'
 import { LiveService } from '@/app/live/live.service.js'
 import { CatalogueService } from '@/modules/catalogue/index.js'
-import { RequestRepository } from '@/modules/discovery/application/request.repository.js'
+import { RequestRepository } from '@/modules/discovery/application/ports/request.repository.js'
 import {
   assertAcceptsAnswers,
   assertAnswerCanChange,
@@ -24,7 +24,7 @@ import type {
   GivenAnswer,
   NewRequest,
   Offer,
-} from '@/modules/discovery/application/request.repository.js'
+} from '@/modules/discovery/application/ports/request.repository.js'
 import type { RequestState, WantedMedicine } from '@/modules/discovery/domain/request.js'
 import type { Member } from '@/shared-kernel/actor.js'
 

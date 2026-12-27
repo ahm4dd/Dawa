@@ -4,9 +4,9 @@ import { auditRecord } from '@dawa/database/audit'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { DemoData } from '@/modules/demo/application/demo-data.js'
+import { readCommand, runCommand } from '@/cli/pharmacy-command.js'
+import { DemoData } from '@/modules/demo/application/ports/demo-data.js'
 import { HoursService, LicenceService, PharmacyDirectory } from '@/modules/pharmacy/index.js'
-import { readCommand, runCommand } from '@/pharmacy-command.js'
 
 import { asking, Patient, refusal, sampleData } from './people.js'
 import { bySystem, openStream, resetDemo, startServer } from './server.js'

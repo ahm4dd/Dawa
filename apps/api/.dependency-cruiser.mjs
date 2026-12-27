@@ -72,6 +72,30 @@ export default {
       },
     },
     {
+      name: 'application-knows-no-adapter',
+      severity: 'error',
+      comment: 'It names what it needs in ports/, and the module file says who does it (SAD §7.4).',
+      from: { path: '^src/modules/[^/]+/application/' },
+      to: { path: '^src/modules/[^/]+/(infrastructure|interface)/' },
+    },
+    {
+      name: 'adapters-do-not-know-each-other',
+      severity: 'error',
+      comment: 'What comes in and what goes out meet only in the application (SAD §7.4).',
+      from: { path: '^src/modules/[^/]+/(infrastructure|interface)/' },
+      to: {
+        path: '^src/modules/[^/]+/(infrastructure|interface)/',
+        pathNot: '^src/modules/[^/]+/$1/',
+      },
+    },
+    {
+      name: 'nobody-needs-the-terminal',
+      severity: 'error',
+      comment: 'Commands for the terminal use the modules, never the other way round.',
+      from: { path: '^src/', pathNot: ['^src/cli/', '\\.spec\\.ts$', '^src/__tests__/'] },
+      to: { path: '^src/cli/' },
+    },
+    {
       name: 'database-only-in-infrastructure',
       severity: 'error',
       comment: 'Other layers use a repository, so rules can be read without SQL.',

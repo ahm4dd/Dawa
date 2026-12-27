@@ -4,9 +4,9 @@ import { parameter, parameterSet } from '@dawa/database/administration'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
+import { explain, readCommand, runCommand } from '@/cli/parameter-command.js'
 import { ParameterService } from '@/modules/administration/index.js'
 import { PeopleService } from '@/modules/identity/index.js'
-import { explain, readCommand, runCommand } from '@/parameter-command.js'
 import { PARAMETER_IDS, Parameters } from '@/shared-kernel/parameters.js'
 
 import { asking, Patient, refusal, sampleData } from './people.js'

@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common'
 import { Settings } from '@/app/config/settings.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
-import { OfficialList } from './official-list.js'
+import { OfficialList } from './ports/official-list.js'
 
 import type { OnApplicationBootstrap } from '@nestjs/common'
 
