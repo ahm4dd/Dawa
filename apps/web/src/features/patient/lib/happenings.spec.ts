@@ -125,6 +125,34 @@ describe('happeningsOf', () => {
     ])
   })
 
+  it('FR-RSP-013 a new number or medicine is a change, and nothing that was taken back', () => {
+    const changed = {
+      ...request,
+      offers: [offer(1, 3, 'a')],
+      earlierOffers: [earlier(1, 1, 'a', 2), earlier(1, 2, 'a', 3)],
+    }
+    expect(story({ request: changed, reservations: [], ended: [] })).toEqual([
+      'asked',
+      'offer 1',
+      'changed 1',
+      'changed 1',
+    ])
+    // Changed, and then taken back, while others have not answered yet.
+    const over = {
+      ...changed,
+      offers: [],
+      earlierOffers: [...changed.earlierOffers, earlier(1, 3, 'a', 4)],
+      progress: { asked: 3, answered: 1 },
+    }
+    expect(story({ request: over, reservations: [], ended: [] })).toEqual([
+      'asked',
+      'offer 1',
+      'changed 1',
+      'changed 1',
+      'withdrawn 1',
+    ])
+  })
+
   it('FR-RSP-009 INV-11 never names a pharmacy that does not have the medicine', () => {
     const nobody = { ...request, offers: [] }
     expect(story({ request: nobody, reservations: [], ended: [] })).toEqual(['asked', 'none'])

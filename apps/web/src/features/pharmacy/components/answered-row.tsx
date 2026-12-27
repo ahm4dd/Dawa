@@ -8,6 +8,7 @@ import { useChangeAnswer } from '@/features/pharmacy/hooks/use-pharmacy'
 import { useTexts } from '@/lib/i18n'
 
 import { ChooseMedicine } from './choose-medicine'
+import { ChoosePacks } from './choose-packs'
 import { useTakesPart } from './participation'
 
 import type { Answer, LineAnswer, PharmacyRequest } from '@dawa/contracts'
@@ -18,6 +19,8 @@ const LISTED = [
   { value: 'available', text: 'staff.available' },
   { value: 'unavailable', text: 'staff.unavailable' },
 ] as const satisfies readonly { value: Answer; text: MessageKey }[]
+
+const SOME = { value: 'partial', text: 'staff.some' } as const
 
 /** For a typed name, "we have it" means that a pharmacist says which medicine it is (FR-RSP-014). */
 const TYPED = [
@@ -67,7 +70,9 @@ function AnsweredLine({ line, askedAt, isFixed, onChange }: AnsweredLineProps): 
   const [isChoosing, setIsChoosing] = useState(false)
   const { id: lineId, medicine, packs, answer, offered } = line
   const isMeant = answer === 'alternative' && offered !== null
-  const choices = medicine ? LISTED : TYPED
+  const isSome = answer === 'partial' && offered !== null
+  const choices = medicine ? (packs > 1 ? [LISTED[0], SOME, LISTED[1]] : LISTED) : TYPED
+  const Chooser = medicine ? ChoosePacks : ChooseMedicine
   return (
     <LineName line={line}>
       <span className="soft">
@@ -78,29 +83,34 @@ function AnsweredLine({ line, askedAt, isFixed, onChange }: AnsweredLineProps): 
           <bdi>{nameOf(offered, t)}</bdi> · {t('packs.count', { packs: offered.packs })}
         </span>
       ) : null}
-      <span className="verdict" data-good={answer === 'available' || answer === 'alternative'}>
+      {isSome ? (
+        <span className="chosen">{t('packs.of', { packs: offered.packs, all: packs })}</span>
+      ) : null}
+      <span className="verdict" data-good={answer === 'available' || isMeant || isSome}>
         <ChoiceMenu<Answer>
           label={`${t('staff.changeAnswer')}, ${shownOf(line, t).name}`}
           value={answer ?? 'unavailable'}
           disabled={isFixed}
           choices={choices.map(({ value, text }) => ({ value, label: t(text) }))}
           onChoose={(next) =>
-            next === 'alternative' ? setIsChoosing(true) : onChange({ lineId, answer: next })
+            next === 'alternative' || next === 'partial'
+              ? setIsChoosing(true)
+              : onChange({ lineId, answer: next })
           }
         />
       </span>
-      {isMeant ? (
+      {isMeant || isSome ? (
         <button
           type="button"
           className="text-button"
           disabled={isFixed}
           onClick={() => setIsChoosing(true)}
         >
-          {t('staff.other')}
+          {t(isSome ? 'staff.changePacks' : 'staff.other')}
         </button>
       ) : null}
-      {medicine ? null : (
-        <ChooseMedicine
+      {medicine && packs === 1 ? null : (
+        <Chooser
           line={line}
           opened={isChoosing}
           onClose={() => setIsChoosing(false)}

@@ -6,6 +6,7 @@ import type { MessageKey } from '@dawa/i18n'
 export const HAPPENING_TEXTS = {
   asked: 'event.asked',
   offer: 'event.offer',
+  changed: 'event.changed',
   withdrawn: 'event.withdrawn',
   none: 'patient.none',
   reserved: 'event.reserved',
@@ -51,18 +52,33 @@ export function happeningsOf(activity: Activity): Happening[] {
     ),
     ...request.earlierOffers,
   ]
+  /** A new answer takes the place of the one before at the same moment. */
+  const isReplaced = (one: (typeof request.earlierOffers)[number]): boolean =>
+    seen.some(
+      ({ pharmacy, lineId, answeredAt }) =>
+        pharmacy.id === one.pharmacy.id && lineId === one.lineId && answeredAt === one.withdrawnAt,
+    )
+  const replaced = request.earlierOffers.filter((one) => isReplaced(one))
   for (const { pharmacy, lineId, answeredAt } of seen) {
-    const key = `${request.id} offer ${pharmacy.number} ${answeredAt}`
-    add({ key, kind: 'offer', at: answeredAt, pharmacy: pharmacy.number }, [lineId])
+    const isChange = replaced.some(
+      (one) =>
+        one.pharmacy.id === pharmacy.id && one.lineId === lineId && one.withdrawnAt === answeredAt,
+    )
+    const kind = isChange ? 'changed' : 'offer'
+    const key = `${request.id} ${kind} ${pharmacy.number} ${answeredAt}`
+    add({ key, kind, at: answeredAt, pharmacy: pharmacy.number }, [lineId])
   }
-  for (const { pharmacy, lineId, answeredAt, withdrawnAt } of request.earlierOffers) {
+  for (const one of request.earlierOffers) {
+    // FR-RSP-013: only if the pharmacy does not have it any more.
+    if (replaced.includes(one)) continue
+    const { pharmacy, lineId, answeredAt, withdrawnAt } = one
     // Refusing a reservation takes back the offer too, and that is told below.
     const isRefusal = ended.some(
-      (one) =>
-        one.state === 'declined' &&
-        one.pharmacy.id === pharmacy.id &&
-        one.lineIds.includes(lineId) &&
-        one.endedAt >= answeredAt,
+      (end) =>
+        end.state === 'declined' &&
+        end.pharmacy.id === pharmacy.id &&
+        end.lineIds.includes(lineId) &&
+        end.endedAt >= answeredAt,
     )
     if (isRefusal || withdrawnAt === null) continue
     const key = `${request.id} withdrawn ${pharmacy.number} ${withdrawnAt}`
@@ -101,7 +117,7 @@ export function happeningsOf(activity: Activity): Happening[] {
 export function topicOf({ kind, pharmacy, lineIds }: Happening, { request }: Activity): string {
   const isAboutAll = lineIds.length === request.lines.length
   if (request.lines.length === 1) return request.id
-  if (kind === 'offer' || kind === 'withdrawn') return `${request.id} offers`
+  if (kind === 'offer' || kind === 'changed' || kind === 'withdrawn') return `${request.id} offers`
   if (kind === 'none' || kind === 'ended') return `${request.id} ${isAboutAll ? 'offers' : 'rest'}`
   return `${request.id} at ${pharmacy}`
 }

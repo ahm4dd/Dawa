@@ -69,6 +69,8 @@ export class DrizzleAnswerRepository implements AnswerRepository {
       const line = asked.get(answer.lineId)
       if (answer.status === 'ALTERNATIVE')
         return { productId: answer.medicineId, quantity: answer.packs }
+      if (answer.status === 'PARTIAL')
+        return { productId: line?.medicineId, quantity: answer.packs }
       return answer.status === 'AVAILABLE'
         ? { productId: line?.medicineId, quantity: line?.packs }
         : {}
@@ -151,7 +153,7 @@ export class DrizzleAnswerRepository implements AnswerRepository {
         // The check of the database makes sure that a positive answer names one.
         productId: sql<string>`${response.productId}`,
         quantity: sql<number>`${response.quantity}`,
-        isAlternative: eq(response.status, 'ALTERNATIVE').mapWith(Boolean),
+        mustAccept: inArray(response.status, ['PARTIAL', 'ALTERNATIVE']).mapWith(Boolean),
       })
       .from(response)
       .where(
@@ -159,7 +161,7 @@ export class DrizzleAnswerRepository implements AnswerRepository {
           eq(response.requestId, requestId),
           eq(response.pharmacyId, pharmacyId),
           inArray(response.requestLineId, [...lineIds]),
-          inArray(response.status, ['AVAILABLE', 'ALTERNATIVE']),
+          inArray(response.status, ['AVAILABLE', 'PARTIAL', 'ALTERNATIVE']),
           isNotNull(response.shownAt),
           current,
         ),

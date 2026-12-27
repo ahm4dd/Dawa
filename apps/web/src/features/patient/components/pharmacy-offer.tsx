@@ -10,35 +10,21 @@ import { OpeningState } from '@/components/opening'
 import { PharmacyFacts } from '@/components/pharmacy-facts'
 import { Quantity } from '@/components/quantity'
 import { Sheet } from '@/components/sheet'
+import {
+  changedBy,
+  chosenOf,
+  hasNews,
+  isFewer,
+  isMeant,
+  toRead,
+} from '@/features/patient/lib/offered'
 import { useNow } from '@/hooks/use-now'
 import { useTexts } from '@/lib/i18n'
 import { openingAt } from '@/lib/opening'
 
-import type { PatientRequest, PharmacyDetails, RequestLine, ReserveInput } from '@dawa/contracts'
+import type { OfferedLine } from '@/features/patient/lib/offered'
+import type { PharmacyDetails } from '@dawa/contracts'
 import type { ReactNode } from 'react'
-
-type Offered = PatientRequest['offers'][number]['lines'][number]
-
-export interface OfferedLine extends RequestLine, Pick<Offered, 'answer' | 'offered'> {
-  /** Reserved already, here or elsewhere, so it cannot be chosen (FR-RSP-026). */
-  readonly isReserved: boolean
-}
-
-/** A pharmacist says which medicine a typed name means, and the patient has to agree (FR-RES-003). */
-const isMeant = ({ answer, offered }: OfferedLine): boolean =>
-  answer === 'alternative' && offered !== null
-
-/** The medicines that the patient accepts for typed names, exactly as this page has shown them. */
-export const acceptedIn = (lines: readonly OfferedLine[]): ReserveInput['accepted'] =>
-  lines.flatMap(({ id, answer, offered }) =>
-    answer === 'alternative' && offered
-      ? [{ lineId: id, medicineId: offered.medicine.id, packs: offered.packs }]
-      : [],
-  )
-
-/** If the pharmacist chooses something else meanwhile, it is a new question to the patient. */
-const choiceKey = ({ id, offered }: OfferedLine): string =>
-  [id, offered?.medicine.id, offered?.packs].join(' ')
 
 interface PharmacyOfferProps {
   readonly pharmacy: PharmacyDetails
@@ -53,8 +39,8 @@ interface PharmacyOfferProps {
 
 /**
  * A pharmacy that has a medicine (FR-RSP-021). The button takes everything that is still free, and
- * the name opens the details, where the patient can choose. For a typed name, the button opens them
- * too, so that nobody reserves a medicine without having read which one it is.
+ * the name opens the details, where the patient can choose. If something is not what was asked for,
+ * the button opens them too: nobody reserves without having read which medicine and how many packs.
  */
 export function PharmacyOffer(offer: PharmacyOfferProps): ReactNode {
   const { pharmacy, lines, asked, busy = false, onReserve } = offer
@@ -65,8 +51,9 @@ export function PharmacyOffer(offer: PharmacyOfferProps): ReactNode {
   const canReserve = isOpenNow && onReserve !== undefined
   const name = t('pharmacy.name', { number: pharmacy.number })
   const free = lines.filter(({ isReserved, answer }) => !isReserved && answer !== 'unlisted')
-  const mustLook = free.some((line) => isMeant(line))
-  const button = t(mustLook ? 'offer.look' : 'patient.reserve')
+  const hasMeant = free.some((line) => isMeant(line))
+  const mustLook = hasMeant || free.some((line) => isFewer(line))
+  const button = t(hasMeant ? 'offer.look' : mustLook ? 'offer.see' : 'patient.reserve')
   const [only] = lines
   return (
     <div className="row offer enter" data-several={asked > 1 || mustLook}>
@@ -92,6 +79,11 @@ export function PharmacyOffer(offer: PharmacyOfferProps): ReactNode {
             <strong>
               <bdi>{nameOf(only.offered, t)}</bdi>
             </strong>
+          </span>
+        ) : null}
+        {asked === 1 && only?.answer === 'partial' && only.offered ? (
+          <span className="offer__has">
+            <strong>{t('packs.of', { packs: only.offered.packs, all: only.packs })}</strong>
           </span>
         ) : null}
         {free.length === 0 && lines.some(({ answer }) => answer === 'unlisted') ? (
@@ -141,23 +133,20 @@ function Details({
   onReserve,
 }: DetailsProps): ReactNode {
   const { t } = useTexts()
-  // What the patient has changed. A medicine of the list is taken unless somebody takes it out,
-  // also if the list changes. What a pharmacist has chosen is taken only if somebody ticks it.
+  // What the patient has done with the ticks.
   const [changed, setChanged] = useState<readonly string[]>([])
-  const chosen =
-    asked > 1 ? free.filter((line) => isMeant(line) === changed.includes(choiceKey(line))) : free
+  const chosen = chosenOf(free, changed, asked)
   const hasMeant = free.some((line) => isMeant(line))
-  // With one medicine there is no tick that a change could take away. So a change takes the button
-  // away, and nobody accepts under their finger what they have not read (FR-RES-003).
   const [only] = free
-  const offered = asked === 1 && only && isMeant(only) ? choiceKey(only) : ''
-  const [read, setRead] = useState(offered)
-  const hasChanged = offered !== '' && offered !== read
+  // What nobody has to tick could change under the finger of the patient. So a change takes the
+  // button away until it is read (FR-RES-003).
+  const [read, setRead] = useState<readonly string[]>(() => toRead(free, asked))
+  const hasChanged = hasNews(free, read, asked)
   // The button to reserve comes where the other one was. The second half of a double tap must not
   // hit it.
   const [isTooSoon, setIsTooSoon] = useState(false)
   const haveRead = (): void => {
-    setRead(offered)
+    setRead(toRead(free, asked))
     setIsTooSoon(true)
     setTimeout(() => setIsTooSoon(false), 600)
   }
@@ -167,13 +156,7 @@ function Details({
         <Checkbox.Group
           label={t('offer.choose')}
           value={chosen.map(({ id }) => id)}
-          onChange={(next) =>
-            setChanged(
-              free
-                .filter((line) => isMeant(line) === next.includes(line.id))
-                .map((line) => choiceKey(line)),
-            )
-          }
+          onChange={(next) => setChanged(changedBy(free, next))}
         >
           <div className="rows offered">
             {lines.map((line) => (
@@ -182,9 +165,10 @@ function Details({
           </div>
         </Checkbox.Group>
       ) : (
-        lines.map((line) => <Meant key={line.id} line={line} />)
+        lines.map((line) => <Different key={line.id} line={line} />)
       )}
       {hasMeant ? <p className="soft">{t('offer.check')}</p> : null}
+      {free.some((line) => isFewer(line)) ? <p className="soft">{t('offer.fewer')}</p> : null}
       <div role="status">
         {hasChanged ? <Notice kind="problem">{t('error.offerChanged')}</Notice> : null}
       </div>
@@ -204,17 +188,32 @@ function Details({
         >
           {asked > 1
             ? t('offer.reserveSome', { count: chosen.length })
-            : t(hasMeant ? 'offer.accept' : 'patient.reserve')}
+            : hasMeant
+              ? t('offer.accept')
+              : only && isFewer(only)
+                ? t('offer.reservePacks', { packs: only.offered?.packs ?? 0 })
+                : t('patient.reserve')}
         </Button>
       ) : null}
     </div>
   )
 }
 
-/** For one typed name: the words of the patient, and below them the medicine of the pharmacist. */
-function Meant({ line }: { readonly line: OfferedLine }): ReactNode {
+/**
+ * What is not as the patient asked, for one medicine. For a typed name: the words of the patient, and
+ * below them the medicine of the pharmacist. For a listed one: how many packs there are.
+ */
+function Different({ line }: { readonly line: OfferedLine }): ReactNode {
   const { t } = useTexts()
-  if (line.medicine) return null
+  if (line.medicine) {
+    return isFewer(line) ? (
+      <div className="card card--line">
+        <MedicineName medicine={line.medicine}>
+          <strong>{t('packs.of', { packs: line.offered?.packs ?? 0, all: line.packs })}</strong>
+        </MedicineName>
+      </div>
+    ) : null
+  }
   const wrote = (
     <p>
       <span className="soft">{t('offer.typed')}</span> <bdi>{nameOf(line, t)}</bdi>
@@ -268,7 +267,9 @@ function OfferedRow({ line, canReserve }: OfferedRowProps): ReactNode {
             ? t('offer.reserved')
             : isUnlisted
               ? t('offer.unlisted')
-              : t('packs.count', { packs: offered?.packs ?? packs })}
+              : isFewer(line)
+                ? t('packs.of', { packs: offered?.packs ?? 0, all: packs })
+                : t('packs.count', { packs: offered?.packs ?? packs })}
           {shown ? (
             <>
               {' · '}

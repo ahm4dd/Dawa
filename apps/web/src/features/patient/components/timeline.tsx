@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
 const SIGNS = {
   asked: 'requests',
   offer: 'check',
+  changed: 'check',
   withdrawn: 'close',
   none: 'minus',
   reserved: 'reserved',

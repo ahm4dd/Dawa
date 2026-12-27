@@ -50,7 +50,7 @@ export const response = discovery.table('response', {
   requestLineId: uuid().notNull(),
   pharmacyId: uuid().notNull(),
   status: text({
-    enum: ['AVAILABLE', 'ALTERNATIVE', 'UNLISTED', 'UNAVAILABLE', 'NOT_ASKABLE'],
+    enum: ['AVAILABLE', 'PARTIAL', 'ALTERNATIVE', 'UNLISTED', 'UNAVAILABLE', 'NOT_ASKABLE'],
   }).notNull(),
   /** What the pharmacy has, and how much of it. Only for a positive answer (BR-01). */
   productId: uuid(),

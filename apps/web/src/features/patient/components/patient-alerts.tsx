@@ -18,6 +18,7 @@ import type { ReactNode } from 'react'
 /** What the pharmacies did. The patient knows what the patient did (FR-NOT-020). */
 const TUNES: Partial<Record<Happening['kind'], Tune>> = {
   offer: 'good',
+  changed: 'good',
   withdrawn: 'problem',
   ready: 'reserved',
   collected: 'good',
@@ -51,7 +52,7 @@ export function PatientAlerts(): ReactNode {
       const { request } = about
       const medicines = medicinesOf(about, lineIds, t)
       const tune = TUNES[kind]
-      const isOffer = kind === 'offer' || kind === 'withdrawn'
+      const isOffer = kind === 'offer' || kind === 'changed' || kind === 'withdrawn'
       // Other offers do not matter for what is reserved already (FR-REQ-044).
       if (!tune || (isOffer && !lineIds.some((id) => isFree(about, id)))) continue
       const to = `/patient/activity/${request.id}`

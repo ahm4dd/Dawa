@@ -13,14 +13,14 @@ import type { Offer } from '@/modules/discovery/application/ports/answer.reposit
 import type { Request } from '@/modules/discovery/domain/aggregates/request.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
-/** What a patient has read and accepted of a line that a pharmacist has chosen for (FR-RES-003). */
+/** What a patient has read and accepted, where it is not what was asked for (FR-RES-003). */
 export interface Accepted {
   readonly lineId: string
   readonly medicineId: string
   readonly packs: number
 }
 
-export type TakenOffer = Omit<Offer, 'isAlternative'>
+export type TakenOffer = Omit<Offer, 'mustAccept'>
 
 /**
  * What the reservation module needs of a request, inside its own transaction. This facade remembers
@@ -70,16 +70,18 @@ export class RequestReservations {
     if (!(await this.directory.isOpen(pharmacyId))) {
       throw new DomainError('pharmacy-closed', 'This pharmacy is closed now')
     }
-    return offers.map(({ isAlternative, ...offer }) => {
-      // Exactly this medicine and this number: the pharmacy may have changed it a moment ago.
-      const isAccepted = accepted.some(
-        ({ lineId, medicineId, packs }) =>
-          lineId === offer.requestLineId &&
-          medicineId === offer.productId &&
-          packs === offer.quantity,
+    return offers.map(({ mustAccept, ...offer }) => {
+      // Exactly this medicine and this number: the pharmacy may have changed it a moment ago. That
+      // counts also if it now has all that was asked for: the patient has read another number.
+      const read = accepted.filter(({ lineId }) => lineId === offer.requestLineId)
+      const isAsRead = read.every(
+        ({ medicineId, packs }) => medicineId === offer.productId && packs === offer.quantity,
       )
-      if (isAlternative && !isAccepted) {
-        throw new DomainError('offer-changed', 'The patient has not accepted this medicine')
+      if (!isAsRead || (mustAccept && read.length === 0)) {
+        throw new DomainError(
+          'offer-changed',
+          'The patient has not accepted this medicine and number',
+        )
       }
       return offer
     })

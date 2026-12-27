@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.14 (draft for supervisor review) |
+| Version | 0.5.15 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.6.4 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.6.5 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -46,6 +46,7 @@
 | 0.5.12 | 2026-12-27 | A. E. Tariq | The server sends the code of an error, and the web app has the texts (§9, §11.1, §16.1, ADR-0014). A. E. Tariq confirmed this for both authors |
 | 0.5.13 | 2026-12-27 | A. E. Tariq | §17.3 says how much of the code the tests reach, and what CI asks for. No decision changes |
 | 0.5.14 | 2026-12-27 | A. E. Tariq | Typed medicine names are built (ADR-0026): what the database checks (§10.3), what is still missing (§20.1) |
+| 0.5.15 | 2026-12-27 | A. E. Tariq | A pharmacy can answer with only some of the packs (§10.3, INV-05). No decision changes |
 
 ### How to read this document
 
@@ -101,7 +102,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.6.4 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.6.5 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -1016,7 +1017,7 @@ SRS §7.1 requires the design to name the mechanism for each invariant. The *pri
 | INV-02 one broadcast per (request, pharmacy) | `UNIQUE (request_id, pharmacy_id)`; inserts use `ON CONFLICT DO NOTHING` ⚡ | Expansion query excludes existing broadcasts |
 | INV-03 no patient identity to staff | **By construction**: staff-facing query handlers select from views that contain no patient columns; staff DTO schemas are `zod.strict()`. **Remaining risk:** a typed medicine name (ADR-0026) is the patient's own text; numbers, links and handles are refused, but a person's name cannot be recognised with certainty | Contract tests assert forbidden field names never appear; property test renders random requests and scans output for phone-number patterns |
 | INV-04 one holding reservation per line | Partial unique index on `reservation_line(request_line_id) WHERE holds_line`; `holds_line` maintained by trigger from the reservation's state ⚡ | Request row `FOR UPDATE` serialises reservation attempts per request |
-| INV-05 one current response; reserved qty ≤ response qty | Partial unique index on `response(request_line_id, pharmacy_id) WHERE superseded_at IS NULL` ⚡; trigger on `reservation_line` insert compares quantity with the referenced current response | Command validation |
+| INV-05 one current response; reserved qty ≤ response qty | Partial unique index on `response(request_line_id, pharmacy_id) WHERE superseded_at IS NULL` ⚡; trigger on `reservation_line` insert compares quantity with the referenced current response; trigger on `response` insert allows `PARTIAL` only with fewer packs than asked for | Command validation |
 | INV-06 deadlines fixed at creation | Deadlines stored as columns at creation with `param_version`; a hold begins at confirmation and takes the values of that moment, while a reopening extends the request and takes the values the request began with; no code path recomputes them (`expires_at` is extended only by FR-REQ-032, FR-REQ-045 and FR-RES-013, which use snapshotted steps) | Unit tests change parameters mid-life and assert unchanged deadlines |
 | INV-07 amend only while open and unreserved | Guarded `UPDATE … WHERE request.state = 'OPEN' AND broadcast.answer_until > now() AND NOT EXISTS (holding reservation_line at this pharmacy)`; amend takes the request row `FOR SHARE`, which conflicts with reservation's `FOR UPDATE` ⚡ | Command validation |
 | INV-08 terminal states final | `BEFORE UPDATE OF state` trigger checks `kernel.allowed_transition(entity, from, to)`; terminal states have no outgoing rows | Domain state machines in `domain/` |
@@ -2441,7 +2442,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.6.4, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.6.5, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.

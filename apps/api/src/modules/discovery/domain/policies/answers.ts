@@ -3,21 +3,29 @@ import { DomainError } from '@/shared-kernel/domain-error.js'
 import type { RequestState } from '@/modules/discovery/domain/aggregates/request.js'
 
 /**
+ * For a medicine of the list, `PARTIAL` is "we have it, but fewer packs than you asked for".
  * For a typed name: `ALTERNATIVE` is the medicine of the list that the pharmacist takes it for,
  * `UNLISTED` is "we have it, but it is not in the list", and `NOT_ASKABLE` "cannot be asked for here".
  */
-export type AnswerStatus = 'AVAILABLE' | 'ALTERNATIVE' | 'UNLISTED' | 'UNAVAILABLE' | 'NOT_ASKABLE'
+export type AnswerStatus =
+  | 'AVAILABLE'
+  | 'PARTIAL'
+  | 'ALTERNATIVE'
+  | 'UNLISTED'
+  | 'UNAVAILABLE'
+  | 'NOT_ASKABLE'
 
 /** What a pharmacy says about one medicine of a request. */
 export type LineAnswer =
-  | { readonly status: Exclude<AnswerStatus, 'ALTERNATIVE'> }
+  | { readonly status: Exclude<AnswerStatus, 'PARTIAL' | 'ALTERNATIVE'> }
+  | { readonly status: 'PARTIAL'; readonly packs: number }
   | { readonly status: 'ALTERNATIVE'; readonly medicineId: string; readonly packs: number }
 
 /** BR-01: something can be reserved with it. */
 export const isPositive = (status: AnswerStatus): boolean =>
-  status === 'AVAILABLE' || status === 'ALTERNATIVE'
+  status === 'AVAILABLE' || status === 'PARTIAL' || status === 'ALTERNATIVE'
 
-export type GoodNews = 'AVAILABLE' | 'ALTERNATIVE' | 'UNLISTED'
+export type GoodNews = 'AVAILABLE' | 'PARTIAL' | 'ALTERNATIVE' | 'UNLISTED'
 
 /** The patient hears of it, and it names the pharmacy (FR-RSP-009, FR-RSP-014). */
 export const isGoodNews = (status: AnswerStatus): status is GoodNews =>
@@ -58,14 +66,27 @@ interface AskedLine {
   readonly packs: number
 }
 
+function fits({ medicineId, packs }: AskedLine, answer: LineAnswer): boolean {
+  const isTyped = medicineId === null
+  switch (answer.status) {
+    case 'UNAVAILABLE':
+      return true
+    case 'AVAILABLE':
+      return !isTyped
+    case 'PARTIAL':
+      return !isTyped && answer.packs < packs
+    case 'ALTERNATIVE':
+      return isTyped && answer.packs <= packs
+    case 'UNLISTED':
+    case 'NOT_ASKABLE':
+      return isTyped
+  }
+}
+
 /** FR-RSP-002, FR-RSP-014: which answers fit a medicine of the list, and which a typed name. */
 export function assertAnswerFits(asked: AskedLine, answer: LineAnswer): void {
-  const isTyped = asked.medicineId === null
-  const fits =
-    answer.status === 'UNAVAILABLE' ||
-    ((answer.status === 'AVAILABLE' ? !isTyped : isTyped) &&
-      (answer.status !== 'ALTERNATIVE' || answer.packs <= asked.packs))
-  if (!fits) throw new DomainError('request-invalid', 'This answer does not fit the medicine')
+  if (!fits(asked, answer))
+    throw new DomainError('request-invalid', 'This answer does not fit the medicine')
 }
 
 /**

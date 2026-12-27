@@ -25,8 +25,11 @@ export interface CurrentAnswer {
 export interface Offer {
   readonly requestLineId: string
   readonly responseId: string
-  /** The patient must accept what it is (FR-RES-003). */
-  readonly isAlternative: boolean
+  /**
+   * It is not what the patient asked for: fewer packs, or a medicine that a pharmacist has chosen.
+   * The patient must have read and accepted that (FR-RES-003).
+   */
+  readonly mustAccept: boolean
   readonly productId: string
   readonly quantity: number
 }

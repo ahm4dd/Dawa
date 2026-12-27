@@ -10,6 +10,7 @@ import type { Answer, LineAnswer, PatientRequest, PharmacyRequest } from '@dawa/
 
 const ANSWERS = {
   AVAILABLE: 'available',
+  PARTIAL: 'partial',
   ALTERNATIVE: 'alternative',
   UNLISTED: 'unlisted',
   UNAVAILABLE: 'unavailable',
@@ -21,11 +22,12 @@ const STATUS = {
   'unlisted': 'UNLISTED',
   'unavailable': 'UNAVAILABLE',
   'not-askable': 'NOT_ASKABLE',
-} as const satisfies Record<Exclude<Answer, 'alternative'>, AnswerStatus>
+} as const satisfies Record<Exclude<Answer, 'partial' | 'alternative'>, AnswerStatus>
 
 /** The answers that a patient sees one by one. The others are only counted (FR-RSP-009). */
 const GOOD_NEWS = {
   AVAILABLE: 'available',
+  PARTIAL: 'partial',
   ALTERNATIVE: 'alternative',
   UNLISTED: 'unlisted',
 } as const satisfies Record<GoodNews, Answer>
@@ -78,7 +80,9 @@ export const toPharmacyRequest = ({
 /** Converts a validated contract answer into the domain/application answer shape. */
 export function toGivenAnswer(given: LineAnswer): GivenAnswer {
   const { lineId } = given
-  if (given.answer !== 'alternative') return { lineId, status: STATUS[given.answer] }
-  const { medicineId, packs } = given
-  return { lineId, status: 'ALTERNATIVE', medicineId, packs }
+  if (given.answer === 'partial') return { lineId, status: 'PARTIAL', packs: given.packs }
+  if (given.answer === 'alternative') {
+    return { lineId, status: 'ALTERNATIVE', medicineId: given.medicineId, packs: given.packs }
+  }
+  return { lineId, status: STATUS[given.answer] }
 }

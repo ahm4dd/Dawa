@@ -135,6 +135,11 @@ export const messages = {
     ckb: '{packs} پاکەت',
     ar: '{packs, plural, one {علبة واحدة} two {علبتان} few {{packs} علب} other {{packs} علبة}}',
   },
+  'packs.of': {
+    en: '{packs} of {all, plural, one {# pack} other {{all} packs}}',
+    ckb: '{packs} لە {all} پاکەت',
+    ar: '{packs} من أصل {all, plural, one {علبة واحدة} two {علبتين} few {{all} علب} other {{all} علبة}}',
+  },
   'pharmacy.name': {
     en: 'Demo Pharmacy {number}',
     ckb: 'دەرمانخانەی نموونەیی {number}',
@@ -508,6 +513,21 @@ export const messages = {
     ckb: 'وەڵامە نوێیەکەم خوێندەوە',
     ar: 'قرأت الإجابة الجديدة',
   },
+  'offer.see': {
+    en: 'See the offer',
+    ckb: 'پێشنیارەکە ببینە',
+    ar: 'اطّلع على العرض',
+  },
+  'offer.fewer': {
+    en: 'This pharmacy has fewer packs than you asked for. You can ask again for the rest.',
+    ckb: 'ئەم دەرمانخانەیە پاکەتی کەمتری هەیە لەوەی داوات کردووە. دەتوانیت بۆ ئەوانی تر دووبارە بپرسیتەوە.',
+    ar: 'لدى هذه الصيدلية علب أقل مما طلبت. يمكنك أن تسأل عن الباقي مرة أخرى.',
+  },
+  'offer.reservePacks': {
+    en: 'Reserve {packs, plural, one {# pack} other {{packs} packs}}',
+    ckb: '{packs} پاکەتم بۆ دابنێ',
+    ar: 'احجز {packs, plural, one {علبة واحدة} two {علبتين} few {{packs} علب} other {{packs} علبة}}',
+  },
   'offer.accept': {
     en: 'Yes, reserve this medicine',
     ckb: 'بەڵێ، ئەم دەرمانەم بۆ دابنێ',
@@ -653,6 +673,11 @@ export const messages = {
     ar: 'عدد الصيدليات التي سألتها: {count}',
   },
   'event.offer': { en: '{pharmacy} has it', ckb: '{pharmacy} هەیەتی', ar: 'متوفر في {pharmacy}' },
+  'event.changed': {
+    en: '{pharmacy} has changed its answer',
+    ckb: '{pharmacy} وەڵامەکەی گۆڕی',
+    ar: 'غيّرت {pharmacy} إجابتها',
+  },
   'event.withdrawn': {
     en: '{pharmacy} no longer has it',
     ckb: '{pharmacy} چیتر نییەتی',
@@ -738,6 +763,26 @@ export const messages = {
   'staff.unavailable': { en: 'Not available', ckb: 'نییە', ar: 'غير متوفر' },
   'staff.allAvailable': { en: 'All available', ckb: 'هەمووی هەیە', ar: 'كلها متوفرة' },
   'staff.noneAvailable': { en: 'None available', ckb: 'هیچیان نییە', ar: 'لا شيء متوفر' },
+  'staff.some': {
+    en: 'Only some packs',
+    ckb: 'تەنها چەند پاکەتێک',
+    ar: 'بعض العلب فقط',
+  },
+  'staff.someHow': {
+    en: 'The patient sees the number and decides.',
+    ckb: 'نەخۆشەکە ژمارەکە دەبینێت و بڕیار دەدات.',
+    ar: 'يرى المريض العدد ويقرر.',
+  },
+  'staff.answerSome': {
+    en: 'Answer with {packs, plural, one {# pack} other {{packs} packs}}',
+    ckb: 'بە {packs} پاکەت وەڵام بدەوە',
+    ar: 'أجب بـ{packs, plural, one {علبة واحدة} two {علبتين} few {{packs} علب} other {{packs} علبة}}',
+  },
+  'staff.changePacks': {
+    en: 'Change the number',
+    ckb: 'ژمارەکە بگۆڕە',
+    ar: 'غيّر العدد',
+  },
   'staff.choose': {
     en: 'Choose the medicine',
     ckb: 'دەرمانەکە هەڵبژێرە',
