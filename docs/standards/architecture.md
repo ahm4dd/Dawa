@@ -44,6 +44,19 @@ Two exceptions: the demo fills and empties the tables of all modules, and a modu
 
 `pnpm deps` checks this in CI. Every rule has a file in `apps/api/dependency-fixtures/` that breaks it, so a rule that stops working is seen.
 
+## What comes in and what goes out
+
+```ts
+@Post(':requestId/close')
+@Answers(done)
+async close(@PatientId() patientId: string, @Param('requestId', ID) requestId: string): Promise<Done>
+```
+
+- **Input:** `@Body({ schema })`, `@Query({ schema })` and `@Param('id', ID)`, with a shape of `packages/contracts`. The pipe of NestJS checks it before the controller runs.
+- **Answer:** `@Answers(shape)` on every route. The server checks the answer before it sends it.
+
+A test fails when a route has no `@Answers`.
+
 ## Different from the reference projects on purpose
 
 - **No event bus in memory.** After a crash the event would be lost (SAD §7.5).
@@ -60,6 +73,7 @@ Two exceptions: the demo fills and empties the tables of all modules, and a modu
 - rules are functions in `domain/`, not yet aggregates;
 - `application/` still imports from `app/`: live updates, the audit log, the acting person, the settings and what the terminal commands need;
 - `identity` and `audit` still have flat folders, because both authors read changes there first (NFR-ORG-12), and so does the sign-in of the demo;
+- the routes of `identity` and for the staff of a pharmacy still use `app/http/input.ts`, and their answers are checked only in tests, for the same reason;
 - an `index.ts` can export something from `interface/`, and `application/` of another module could import it without CI seeing it.
 
 New code follows the target.

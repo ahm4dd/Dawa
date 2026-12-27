@@ -1,9 +1,9 @@
-import { askBody } from '@dawa/contracts'
-import { Controller, Get, HttpCode, Post } from '@nestjs/common'
+import { askBody, created, done, patientRequestList } from '@dawa/contracts'
+import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 
 import { Allow, PatientId } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
-import { IdParam, JsonBody } from '@/app/http/input.js'
+import { Answers, ID } from '@/app/http/shapes.js'
 import { RequestViews } from '@/modules/discovery/application/queries/request-views.js'
 import { RequestService } from '@/modules/discovery/application/request.service.js'
 import { toPharmacyDetails } from '@/modules/pharmacy/index.js'
@@ -19,12 +19,17 @@ export class PatientRequestController {
   ) {}
 
   @Post()
+  @Answers(created)
   @Once()
-  async ask(@PatientId() patientId: string, @JsonBody(askBody) body: AskBody): Promise<Created> {
+  async ask(
+    @PatientId() patientId: string,
+    @Body({ schema: askBody }) body: AskBody,
+  ): Promise<Created> {
     return { id: await this.requests.ask(patientId, body.lines) }
   }
 
   @Get()
+  @Answers(patientRequestList)
   async list(@PatientId() patientId: string): Promise<PatientRequest[]> {
     const views = await this.views.listForPatient(patientId)
     return views.map((view) => ({
@@ -51,11 +56,12 @@ export class PatientRequestController {
   }
 
   @Post(':requestId/close')
+  @Answers(done)
   @HttpCode(200)
   @Once()
   async close(
     @PatientId() patientId: string,
-    @IdParam('requestId') requestId: string,
+    @Param('requestId', ID) requestId: string,
   ): Promise<Done> {
     await this.requests.close(patientId, requestId)
     return { done: true }

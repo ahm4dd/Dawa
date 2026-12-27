@@ -1,9 +1,15 @@
-import { reserveBody } from '@dawa/contracts'
-import { Controller, Get, HttpCode, Post } from '@nestjs/common'
+import {
+  created,
+  done,
+  patientEndedReservationList,
+  patientReservationList,
+  reserveBody,
+} from '@dawa/contracts'
+import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 
 import { Allow, PatientId } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
-import { IdParam, JsonBody } from '@/app/http/input.js'
+import { Answers, ID } from '@/app/http/shapes.js'
 import { toPharmacyDetails } from '@/modules/pharmacy/index.js'
 import { ReservationViews } from '@/modules/reservation/application/queries/reservation-views.js'
 import { ReservationService } from '@/modules/reservation/application/reservation.service.js'
@@ -32,16 +38,18 @@ export class PatientReservationController {
   ) {}
 
   @Post()
+  @Answers(created)
   @Once()
   async reserve(
     @PatientId() patientId: string,
-    @JsonBody(reserveBody) body: ReserveBody,
+    @Body({ schema: reserveBody }) body: ReserveBody,
   ): Promise<Created> {
     const { requestId, pharmacyId, lineIds } = body
     return { id: await this.reservations.reserve(patientId, requestId, pharmacyId, lineIds) }
   }
 
   @Get()
+  @Answers(patientReservationList)
   async list(@PatientId() patientId: string): Promise<PatientReservation[]> {
     const views = await this.views.listForPatient(patientId)
     return views.map((view) => ({
@@ -58,6 +66,7 @@ export class PatientReservationController {
   }
 
   @Get('ended')
+  @Answers(patientEndedReservationList)
   async listEnded(@PatientId() patientId: string): Promise<PatientEndedReservation[]> {
     const views = await this.views.listEndedForPatient(patientId)
     return views.map((view) => ({
@@ -73,11 +82,12 @@ export class PatientReservationController {
   }
 
   @Post(':reservationId/cancel')
+  @Answers(done)
   @HttpCode(200)
   @Once()
   async cancel(
     @PatientId() patientId: string,
-    @IdParam('reservationId') reservationId: string,
+    @Param('reservationId', ID) reservationId: string,
   ): Promise<Done> {
     await this.reservations.cancel(patientId, reservationId)
     return { done: true }

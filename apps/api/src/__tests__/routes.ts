@@ -4,6 +4,7 @@ import { ModulesContainer } from '@nestjs/core'
 
 import { CAPABILITY } from '@/app/access/allow.js'
 import { ONCE } from '@/app/commands/once.js'
+import { ANSWER } from '@/app/http/shapes.js'
 
 import type { TestServer } from './server.js'
 import type { Capability } from '@dawa/contracts'
@@ -15,6 +16,8 @@ export interface Route {
   readonly capability: Capability | undefined
   /** A repeat does nothing twice. */
   readonly isOnce: boolean
+  /** Its answer is checked before it is sent. */
+  readonly isChecked: boolean
 }
 
 const read = (key: string, target: object): unknown => Reflect.getMetadata(key, target)
@@ -43,6 +46,7 @@ export function routesOf({ app }: TestServer): Route[] {
               | Capability
               | undefined,
             isOnce: read(ONCE, handler) === true,
+            isChecked: read(ANSWER, handler) !== undefined,
           },
         ]
       })

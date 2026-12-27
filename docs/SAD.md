@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.4 (draft for supervisor review) |
+| Version | 0.5.5 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -36,6 +36,7 @@
 | 0.5.2 | 2026-12-27 | A. E. Tariq | Results in groups of the same content (`product.family`, ADR-0027): §10.6, §11.1 |
 | 0.5.3 | 2026-12-27 | A. E. Tariq | Several medicines in one request: place of a line, reference, and when an offer was first shown (§10.2, §10.3); a request follows from its reservations (§9.5) |
 | 0.5.4 | 2026-12-27 | A. E. Tariq | Folders of a module and of the repository as they are, policies in one place, and why the pharmacy may be locked before a reservation (§7.4, §10.5, §17.1). No decision changes |
+| 0.5.5 | 2026-12-27 | A. E. Tariq | The server checks its answers always, and not only in tests (§11.1) |
 
 ### How to read this document
 
@@ -1192,7 +1193,7 @@ Research exports (FR-RSH-010…014) are written by a worker job into a **separat
 |---|---|
 | Style | REST over HTTPS, JSON (UTF-8), resource-oriented with explicit command sub-resources for state transitions (`POST /requests/{id}/submit`, `/expand`, `/close`) so that each transition is one auditable operation |
 | Versioning | Path prefix `/v1`; additive changes only within a version; breaking changes create `/v2` with a deprecation window (needed once R2 apps are in app stores) |
-| Contract | zod schemas in `packages/contracts` → OpenAPI 3.1 document generated in CI and published as an artefact; the server validates every request and (in tests) every response against the same schemas (NFR-MNT-05) |
+| Contract | zod schemas in `packages/contracts` → OpenAPI 3.1 document generated in CI and published as an artefact; the server validates every request and every response against the same schemas (NFR-MNT-05). An answer with a field that the contract does not know becomes a 500 and is not sent (INV-03). The routes for sign-in, accounts and staff follow, after both authors have read the change; until then only the tests check their answers |
 | Errors | RFC 9457 `application/problem+json` with stable `type` URIs (e.g. `…/problems/quota-exceeded`), localised `title` chosen by `Accept-Language`, `instance` = correlation ID, and typed extension fields (`retryAfter`, `limit`) — matching NFR-USE-04's "what went wrong and what you can do" |
 | Idempotency | `Idempotency-Key` required on non-idempotent `POST` (§10.5), except where the answer holds a secret or belongs to signing in (§20.1) |
 | Concurrency | `ETag` / `If-Match` on editable resources |
