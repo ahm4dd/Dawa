@@ -90,6 +90,17 @@ describe('platform', () => {
     expect(headers.get('content-security-policy')).toContain("frame-ancestors 'self'")
   })
 
+  it('SAD §13.8 a live stream has the security headers too', async () => {
+    const abort = new AbortController()
+    const { headers } = await fetch(`${server.url}/v1/demo/streams?as=pharmacy:1`, {
+      signal: abort.signal,
+    })
+    abort.abort()
+    expect(headers.get('cache-control')).toContain('no-store')
+    expect(headers.get('content-security-policy')).toContain("default-src 'self'")
+    expect(headers.get('x-content-type-options')).toBe('nosniff')
+  })
+
   it('serves the files of a new build without a restart', async () => {
     const folder = await mkdtemp(join(tmpdir(), 'dawa-web-'))
     await mkdir(join(folder, 'assets'))

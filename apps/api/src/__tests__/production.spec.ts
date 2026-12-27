@@ -14,6 +14,8 @@ const ORIGINS = {
   staff: 'https://staff.dawa.example',
   admin: 'https://admin.dawa.example',
 }
+const FOREIGN = { 'origin': 'https://evil.example', 'sec-fetch-site': 'cross-site' }
+const LONG = 'a'.repeat(200)
 let server: TestServer
 beforeAll(async () => {
   server = await startServer(undefined, undefined, {
@@ -130,12 +132,28 @@ describe('ADR-0009 in production each group has its own address', () => {
   })
 
   it.each([
-    ['who is signed in', '/v1/session', 200],
-    ['a refusal', '/v1/requests', 401],
-    ['an address that does not exist', '/v1/nothing', 404],
-  ])('SAD §13.8 no browser or proxy keeps an answer: %s', async (_name, url, status) => {
-    const answer = await send({ url, origin: ORIGINS.patient })
-    expect(answer).toMatchObject({ status, headers: { 'cache-control': 'no-store' } })
+    ['who is signed in', { url: '/v1/session' }, 200],
+    ['a refusal', { url: '/v1/requests' }, 401],
+    ['an address that does not exist', { url: '/v1/nothing' }, 404],
+    ['another site', { url: '/v1/session/end', body: {}, headers: FOREIGN }, 403],
+    ['an address that is not one', { url: '/v1/%zz' }, 400],
+    [
+      'a part of the address that is too long',
+      { url: `/v1/requests/${LONG}/close`, body: {} },
+      414,
+    ],
+  ])('SAD §13.8 the answer has the security headers: %s', async (_name, sent, status) => {
+    const answer = await send({ origin: ORIGINS.patient, ...sent })
+    expect(answer).toMatchObject({
+      status,
+      headers: {
+        // No browser or proxy keeps it.
+        'cache-control': 'no-store',
+        'content-security-policy': expect.stringContaining("default-src 'self'"),
+        'x-content-type-options': 'nosniff',
+        'referrer-policy': 'no-referrer',
+      },
+    })
   })
 
   it('SAD §13.8 no page can show the app in a frame', async () => {
