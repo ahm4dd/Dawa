@@ -39,6 +39,8 @@ export class AppModule {
         AuditLogModule,
         DatabaseModule,
         // Global guards run in this order: how often, who, and then what they may do.
+        // The limits come first because their guard stands directly in a module of this list.
+        // Those of the sign-in and the rights stand one level deeper, and run later.
         LimitsModule,
         IdentityModule,
         AccessModule,

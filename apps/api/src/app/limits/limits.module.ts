@@ -13,7 +13,7 @@ const REQUESTS_PER_MINUTE = 600
 export const FewTries = (): MethodDecorator & ClassDecorator =>
   Throttle({ default: { limit: 100, ttl: minutes(15) } })
 
-/** Import it first: a refused sign-in must count too. */
+/** Its guard runs before the sign-in, because a refused sign-in must count too. */
 @Module({
   imports: [
     ThrottlerModule.forRootAsync({
