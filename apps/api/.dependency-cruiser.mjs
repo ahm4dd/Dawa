@@ -86,6 +86,13 @@ export default {
       to: { path: '^src/modules/[^/]+/(infrastructure|interface)/' },
     },
     {
+      name: 'shared-kernel-stands-alone',
+      severity: 'error',
+      comment: 'Or it could hand something of app/ on to the use cases.',
+      from: { path: '^src/shared-kernel/', pathNot: NOT_TESTS },
+      to: { pathNot: '^src/shared-kernel/' },
+    },
+    {
       name: 'application-knows-no-platform',
       severity: 'error',
       comment:

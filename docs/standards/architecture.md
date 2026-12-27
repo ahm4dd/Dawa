@@ -37,7 +37,8 @@ A folder exists only when it has a file. A module without states, such as the ca
 | `application/` | `domain/`, its `ports/`, `index.ts` of other modules, `shared-kernel/` | `infrastructure/`, `interface/`, `app/`, tables, contracts |
 | `infrastructure/` | `application/`, `domain/`, its own tables, `app/`, `index.ts` of other modules, `shared-kernel/` | `interface/`, tables of others, contracts |
 | `interface/` | `application/`, `domain/`, contracts, `app/`, `index.ts` of other modules, `shared-kernel/` | `infrastructure/`, tables |
-| `app/`, `shared-kernel/` | each other | modules, except `app.module.ts`, which puts them together |
+| `app/` | `shared-kernel/`, contracts, the database package | modules, except `app.module.ts`, which puts them together |
+| `shared-kernel/` | itself | everything else |
 | `cli/` | `index.ts` of modules, `app/`, `shared-kernel/` | the inside of a module |
 
 Two exceptions: the demo fills and empties the tables of all modules, and a module file (`<name>.module.ts`) sees every layer of its module.
