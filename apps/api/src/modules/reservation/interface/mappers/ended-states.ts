@@ -1,6 +1,8 @@
 /** How the web API names the ways a reservation ends without collection. */
 const FOR_BOTH = {
   DECLINED: 'declined',
+  LAPSED: 'lapsed',
+  EXPIRED: 'expired',
   CALLED_OFF: 'called-off',
   STOPPED: 'stopped',
   NOT_DISPENSED: 'refused',

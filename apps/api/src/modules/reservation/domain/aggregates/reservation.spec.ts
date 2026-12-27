@@ -13,12 +13,18 @@ const STATES: readonly ReservationState[] = [
   'CONFIRMED',
   'COLLECTED',
   'DECLINED',
+  'LAPSED',
+  'EXPIRED',
   'NOT_DISPENSED',
   'CANCELLED_BY_PATIENT',
   'CANCELLED_BY_PHARMACY',
 ]
 
-const load = (state: ReservationState): Reservation =>
+const DEADLINE = new Date('2027-01-10T11:58:00Z')
+const inTime = { at: NOW, endsAt: new Date('2027-01-10T12:05:00Z'), isOver: false }
+const tooLate = { at: NOW, endsAt: DEADLINE, isOver: true }
+
+const load = (state: ReservationState, facts = inTime): Reservation =>
   new Reservation(
     {
       id: 'reservation',
@@ -29,7 +35,7 @@ const load = (state: ReservationState): Reservation =>
       pickupCode: CODE,
       lineIds: ['line'],
     },
-    { at: NOW },
+    facts,
   )
 
 /** The states in which it works. In all others it must refuse with this reason, and change nothing. */
@@ -45,7 +51,8 @@ const worksFrom = (act: (reservation: Reservation) => unknown, reason: string) =
       return false
     }
   })
-const confirm = (one: Reservation): void => one.confirm('staff', { minutes: 120, paramVersion: 7 })
+const confirm = (one: Reservation): void =>
+  one.confirm('staff', { minutes: 120, reminderMinutes: 20, paramVersion: 7 })
 const decline = (one: Reservation): void => one.decline('staff', 'OUT_OF_STOCK')
 const refuse = (one: Reservation): void => one.refuse('staff', CODE, 'PRESCRIPTION')
 const callOff = (one: Reservation): void => one.callOff('staff', 'OUT_OF_STOCK')
@@ -60,6 +67,7 @@ describe('reservation', () => {
       confirmedBy: 'staff',
       confirmedAt: NOW,
       expiresAt: new Date('2027-01-10T14:00:00Z'),
+      remindAt: new Date('2027-01-10T13:40:00Z'),
       paramVersion: 7,
     })
   })
@@ -146,9 +154,54 @@ describe('reservation', () => {
     }
   })
 
+  describe('NFR-PERF-06 after its time', () => {
+    it.each([
+      ['setting aside', confirm, 'PENDING_CONFIRMATION'],
+      ['declining', decline, 'PENDING_CONFIRMATION'],
+      [
+        'cancelling before it is set aside',
+        (one: Reservation) => one.cancel(),
+        'PENDING_CONFIRMATION',
+      ],
+      ['collecting', (one: Reservation) => one.collect('staff', CODE), 'CONFIRMED'],
+      ['refusing', refuse, 'CONFIRMED'],
+      ['taking nothing', (one: Reservation) => one.leave('staff', CODE), 'CONFIRMED'],
+      ['calling off', callOff, 'CONFIRMED'],
+      ['cancelling', (one: Reservation) => one.cancel(), 'CONFIRMED'],
+    ] as const)('%s is too late', (_, act, state) => {
+      const reservation = load(state, tooLate)
+      expect(() => act(reservation)).toThrow(DomainError)
+      expect(reservation.changes).toBeUndefined()
+    })
+
+    it.each([
+      ['FR-RES-010', 'PENDING_CONFIRMATION', 'LAPSED', true],
+      ['FR-RES-015', 'CONFIRMED', 'EXPIRED', false],
+    ] as const)('%s it ends at its own time: %s to %s', (_, from, to, isFailure) => {
+      const reservation = load(from, tooLate)
+      expect(reservation.endIfOver()).toBe(true)
+      expect(reservation.changes).toEqual({ from, to: { state: to, endedAt: DEADLINE } })
+      expect(reservation.endedAt).toEqual(DEADLINE)
+      expect(reservation.isFailureOfPharmacy).toBe(isFailure)
+      expect(reservation.endIfOver()).toBe(false)
+      // Also when the pharmacy stops before the clock has come round.
+      const stopped = load(from, tooLate)
+      expect(stopped.stop()).toBe(true)
+      expect(stopped.state).toBe(to)
+    })
+
+    it('does not end before that, or twice', () => {
+      for (const state of STATES) {
+        expect(load(state).endIfOver()).toBe(false)
+        const isOpen = state === 'PENDING_CONFIRMATION' || state === 'CONFIRMED'
+        expect(load(state, tooLate).endIfOver()).toBe(isOpen)
+      }
+    })
+  })
+
   it('counts changes from what was stored last', () => {
     const reservation = load('PENDING_CONFIRMATION')
-    reservation.confirm('staff', { minutes: 120, paramVersion: 7 })
+    confirm(reservation)
     reservation.markStored()
     expect(reservation.changes).toBeUndefined()
     reservation.collect('staff', CODE)

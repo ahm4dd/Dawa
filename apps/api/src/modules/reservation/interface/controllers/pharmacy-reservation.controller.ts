@@ -61,11 +61,12 @@ export class PharmacyReservationController {
   @Answers(pharmacyReservationList)
   async list(@Param('pharmacyId', ID) pharmacyId: string): Promise<PharmacyReservation[]> {
     const views = await this.views.listForPharmacy(pharmacyId)
-    return views.map(({ id, medicines, state, reservedAt }) => ({
+    return views.map(({ id, medicines, state, reservedAt, endsAt }) => ({
       id,
       medicines: [...medicines],
       state: state === 'CONFIRMED' ? 'confirmed' : 'pending',
       reservedAt: reservedAt.toISOString(),
+      endsAt: endsAt?.toISOString() ?? null,
     }))
   }
 

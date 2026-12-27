@@ -15,6 +15,8 @@ export const reservation = reservationSchema.table('reservation', {
       'CONFIRMED',
       'COLLECTED',
       'DECLINED',
+      'LAPSED',
+      'EXPIRED',
       'NOT_DISPENSED',
       'CANCELLED_BY_PATIENT',
       'CANCELLED_BY_PHARMACY',
@@ -27,6 +29,8 @@ export const reservation = reservationSchema.table('reservation', {
   confirmBy: time().notNull(),
   confirmedAt: time(),
   expiresAt: time(),
+  /** Fixed together with `expiresAt`. */
+  remindAt: time(),
   collectedAt: time(),
   /** When it ended without collection. */
   endedAt: time(),

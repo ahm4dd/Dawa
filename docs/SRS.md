@@ -7,9 +7,9 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.6.6 (draft for supervisor review) |
+| Version | 0.6.7 (draft for supervisor review) |
 | Status | Draft |
-| Date | 2026-12-27 |
+| Date | 2026-12-28 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
 | Standards followed | I. Sommerville, *Software Engineering* (10th ed.), Ch. 4 — SRS structure; ISO/IEC/IEEE 29148:2018 — SRS content and requirement quality; ISO/IEC 25010 — quality model for non-functional requirements |
@@ -40,6 +40,7 @@
 | 0.6.4 | 2026-12-27 | A. E. Tariq | Typed names are built (FR-REQ-017, FR-RSP-014, FR-RES-003, CR-36). No requirement changes; F.3 updated |
 | 0.6.5 | 2026-12-27 | A. E. Tariq | A pharmacy can answer with only some of the packs (`PARTIAL`, FR-RSP-002). No requirement changes; F.3 updated |
 | 0.6.6 | 2026-12-27 | A. E. Tariq | A pharmacy can cancel what it has set aside, and record that it was not handed over (FR-RES-020, FR-RES-022, FR-RES-023). No requirement changes; F.3 updated |
+| 0.6.7 | 2026-12-28 | A. E. Tariq | Reservations end on time, and the patient is reminded (FR-RES-010, 011, 014, 015, FR-REQ-041, 042, 045). No requirement changes; F.3 updated |
 
 ### Approval
 
@@ -2085,18 +2086,20 @@ The prototype reduces these further:
 | FR-CAT-010 | Brands and Arabic and Kurdish names from public registers for about 2,300 medicines (ADR-0027). Many well-known brands and most Kurdish names are still missing. A pharmacist must confirm each name; until then it exists only where the pharmacies are invented too. All medicines are found by the names of the national master list |
 | FR-CAT-012 | Results are grouped by brand or by content; the page of a medicine shows every strength, form and route. No packs, because the source has none. Lines with the same content form a group only so that they are easier to find: this is not the group of equal medicines of FR-CAT-002, which a pharmacist must confirm |
 | FR-PHA-020…023 | In the demo, whoever has the pharmacy's page open can pause it. With real sign-in only its staff. No bot command |
-| FR-RES-006, FR-RES-008 | The deadlines of reservations are stored; nothing happens when they pass. Requests do end on time (FR-REQ-012, FR-REQ-042, FR-REQ-045) |
+| FR-RES-010, FR-RES-014, FR-RES-015 | Notice and sound on an open page only; no push. The reminder comes while the app is open; whoever opens it later sees the time that is left |
+| FR-RES-016 | An expired reservation is stored as such, but not counted yet, because there is no no-show record (issue 51) |
+| FR-REQ-045 | The `P-63` minutes count from the moment when the hold failed. If the server was away for longer than that, the request is closed instead of opened again |
 | FR-REQ-024 | If every pharmacy is closed or paused, the request is refused with a message that does not say why, and nothing is stored |
 | FR-REQ-040 | Close only, and only while a medicine is not reserved; what is reserved stays reserved, and the patient can cancel each reservation. Every pharmacy that was asked sees the same "closed" mark, as FR-REQ-043 asks |
-| FR-REQ-041 | The request opens again when one of its reservations is declined or cancelled before `expires_at`. After that it opens again only for one that the pharmacy declined or cancelled (FR-REQ-045) |
+| FR-REQ-041 | The request opens again when one of its reservations ends without collection before `expires_at`. After that it opens again only for one that the pharmacy declined, cancelled or did not set aside in time (FR-REQ-045) |
 | FR-RSP-004 | No distance and no note |
 | FR-RSP-022, FR-RSP-024 | No distance. If more than `P-11` pharmacies answer, the order can hide the only one with a certain medicine, or an open one behind closed ones. `P-11` counts the pharmacies shown at one time: when a better offer takes the place of a shown one, the history of the request still names the older pharmacy, so that over time a patient can see more than `P-11` (INV-11). Issue 92 decides both |
 | FR-RES-001 | A pharmacy sets all medicines of a reservation aside, or refuses all of them |
 | FR-RSP-013, FR-RES-009, FR-RES-017, FR-RES-020 | Notice and sound on an open page only; no push. A reservation that a pharmacy cancels is stored with its reason and not counted as broken, because there are no metrics of a pharmacy yet |
 | FR-NOT-016 | Notice and sound on an open page, repeated every `P-67` minutes until the reservation is set aside or refused. A browser allows sound only after the page was touched once; until then the page says that it is silent |
-| FR-NOT-020 | Notice and sound on an open page only, for a positive answer, an answer that is taken back, set aside, refused, collected, when no pharmacy has the medicine, and when the time of the request is over. A new notice about a request replaces the older one instead of waiting `P-46` seconds. No expiry reminders. A pharmacy without the medicine is counted and never named (FR-RSP-009) |
+| FR-NOT-020 | Notice and sound on an open page only, for a positive answer, an answer that is taken back, set aside, refused, collected, when no pharmacy has the medicine, and when the time of the request is over. A new notice about a request replaces the older one instead of waiting `P-46` seconds. The time to collect is announced `P-44` minutes before its end. A pharmacy without the medicine is counted and never named (FR-RSP-009) |
 | FR-RSP-021 | Invented address, and a phone number that nobody can dial. The opening hours of the coming week with holidays and night duty. No distance, map link or prescription status |
-| FR-RES-011 | Status, pharmacy details and code; no countdown and no QR code of the pickup code |
+| FR-RES-011 | Status, pharmacy details, code and the time that is left; no QR code of the pickup code |
 | FR-RES-019 | The full reserved quantity is collected |
 
 ### F.4 Quality requirements in the pilot

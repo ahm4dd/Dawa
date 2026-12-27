@@ -24,7 +24,7 @@ export default defineConfig({
   projects: [
     {
       name: 'demo',
-      testIgnore: /(accounts|licences)\.spec\.ts/u,
+      testIgnore: /(accounts|licences|deadlines)\.spec\.ts/u,
       use: { baseURL: running ?? at(DEMO_PORT) },
     },
     // With real sign-in, which exists only over HTTPS and on localhost.
@@ -32,7 +32,11 @@ export default defineConfig({
       ? []
       : [
           { name: 'accounts', testMatch: 'accounts.spec.ts', use: { baseURL: at(ACCOUNTS_PORT) } },
-          { name: 'licences', testMatch: 'licences.spec.ts', use: { baseURL: at(LICENCES_PORT) } },
+          {
+            name: 'licences',
+            testMatch: /(licences|deadlines)\.spec\.ts/u,
+            use: { baseURL: at(LICENCES_PORT) },
+          },
         ]),
   ],
   ...(running

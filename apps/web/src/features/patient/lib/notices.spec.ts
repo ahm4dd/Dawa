@@ -67,11 +67,16 @@ const held: Activity = {
       pickupCode: 'ABC234',
       reservedAt: minutesAgo(9),
       setAsideAt: minutesAgo(8),
+      endsAt: null,
+      remindAt: null,
       collectedAt: null,
     },
   ],
   ended: [failedAt(1, 'a')],
 }
+
+/** One medicine, which waits at pharmacy 2. All news about it have the same key. */
+const single: Activity = { ...held, request: { ...request, lines: [line('b')] }, ended: [] }
 
 const to = pageOf(waiting)
 const warning = (number: number) =>
@@ -106,6 +111,8 @@ describe('FR-ADM-004 FR-RES-020 the bar is away only while the notice says the s
       progress,
       false,
     ],
+    ['ready, for the only medicine', { ...ready(2), key: 'r' }, single, progress, true],
+    ['an offer, while the only medicine waits', { ...offer, key: 'r' }, single, progress, false],
   ])('%s', (_, notice, activity, says, expected) => {
     expect(saysSame(notice, activity, says(activity))).toBe(expected)
   })

@@ -20,6 +20,7 @@ export const DEFAULT_PARAMETERS: ParameterSet = {
   packs: 10,
   licenceWarningDays: 14,
   periodsPerDay: 3,
+  reminderMinutes: 20,
   afterFailedHoldMinutes: 20,
   reopenings: 3,
   ringAgainMinutes: 2,

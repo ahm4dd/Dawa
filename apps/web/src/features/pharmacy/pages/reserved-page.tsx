@@ -11,6 +11,7 @@ import { ParticipationNotice } from '@/features/pharmacy/components/participatio
 import { ReservationCard } from '@/features/pharmacy/components/reservation-card'
 import { useEnded, useReservations } from '@/features/pharmacy/hooks/use-pharmacy'
 import { useCurrentPharmacy } from '@/features/pharmacy/lib/current-pharmacy'
+import { time } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
 
 import type { ReactNode } from 'react'
@@ -19,6 +20,8 @@ const ENDED_TEXTS = {
   'collected': 'staff.handedOver',
   'cancelled': 'staff.cancelled',
   'declined': 'staff.declined',
+  'lapsed': 'staff.lapsed',
+  'expired': 'staff.expired',
   'called-off': 'staff.calledOff',
   'refused': 'staff.refused',
   'not-taken': 'staff.tookNothing',
@@ -57,9 +60,10 @@ export function ReservedPage(): ReactNode {
       {ready.length > 0 ? (
         <Section title={t('staff.ready')}>
           <div className="rows">
-            {ready.map(({ id: reservationId, medicines, reservedAt }) => (
+            {ready.map(({ id: reservationId, medicines, reservedAt, endsAt }) => (
               <article key={reservationId} className="row enter">
                 <MedicineList medicines={medicines} at={reservedAt}>
+                  {endsAt ? <strong>{t('staff.keepUntil', { time: time(endsAt) })}</strong> : null}
                   <CallOff pharmacyId={id} reservationId={reservationId} />
                 </MedicineList>
               </article>

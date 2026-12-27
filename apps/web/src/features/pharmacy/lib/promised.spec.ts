@@ -19,6 +19,7 @@ const reservation = (
   id: 'r',
   state,
   reservedAt: '2027-01-10T12:00:00.000Z',
+  endsAt: null,
   medicines: packs.map(([id, count]) => ({ medicine: medicine(id), packs: count })),
 })
 

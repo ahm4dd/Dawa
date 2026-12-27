@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
-import { useNow } from '@/hooks/use-now'
+import { EVERY_MS, useNow } from '@/hooks/use-now'
 import { time } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
 
@@ -13,8 +13,10 @@ const MINUTE_MS = 60_000
 export function TimeLeft({ until }: { readonly until: string }): ReactNode {
   const { t } = useTexts()
   const client = useQueryClient()
-  const minutes = Math.ceil((Date.parse(until) - useNow().getTime()) / MINUTE_MS)
-  const isOver = minutes <= 0
+  const left = Date.parse(until) - useNow().getTime()
+  const isOver = left <= 0
+  // Rather a moment too few than "121 minutes" of two hours, because the time here is a bit old.
+  const minutes = Math.ceil((left - EVERY_MS) / MINUTE_MS)
   useEffect(() => {
     if (isOver) void client.invalidateQueries()
   }, [isOver, client])

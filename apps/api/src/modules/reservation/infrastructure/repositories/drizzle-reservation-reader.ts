@@ -1,11 +1,12 @@
 import { Database } from '@dawa/database'
 import { reservation, reservationLine } from '@dawa/database/reservation'
 import { Injectable } from '@nestjs/common'
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm'
 
 import type {
   ActiveRow,
   Ending,
+  OverdueRow,
   OverRow,
   PatientEndedRow,
   PatientRow,
@@ -17,6 +18,8 @@ const ACTIVE = ['PENDING_CONFIRMATION', 'CONFIRMED'] as const
 const LIVE = [...ACTIVE, 'COLLECTED'] as const
 const ENDED = [
   'DECLINED',
+  'LAPSED',
+  'EXPIRED',
   'NOT_DISPENSED',
   'CANCELLED_BY_PATIENT',
   'CANCELLED_BY_PHARMACY',
@@ -39,6 +42,9 @@ const overAt = sql<Date>`coalesce(${reservation.endedAt}, ${reservation.collecte
   reservation.endedAt,
 )
 
+/** Null for a collected one. */
+const endsAt = sql<Date | null>`reservation.ends_at("reservation")`.mapWith(reservation.expiresAt)
+
 @Injectable()
 export class DrizzleReservationReader implements ReservationReader {
   constructor(private readonly database: Database) {}
@@ -53,6 +59,8 @@ export class DrizzleReservationReader implements ReservationReader {
         state: stateIn(LIVE),
         pickupCode: reservation.pickupCode,
         reservedAt: reservation.createdAt,
+        endsAt,
+        remindAt: reservation.remindAt,
         setAsideAt: reservation.confirmedAt,
         collectedAt: reservation.collectedAt,
       })
@@ -128,12 +136,35 @@ export class DrizzleReservationReader implements ReservationReader {
     }))
   }
 
+  async listOverdue(): Promise<OverdueRow[]> {
+    return this.database.current
+      .select({
+        id: reservation.id,
+        requestId: reservation.requestId,
+        pharmacyId: reservation.pharmacyId,
+      })
+      .from(reservation)
+      .where(
+        // Written out, so that both small indexes can be used.
+        or(
+          and(
+            eq(reservation.state, 'PENDING_CONFIRMATION'),
+            sql`${reservation.confirmBy} <= now()`,
+          ),
+          and(eq(reservation.state, 'CONFIRMED'), sql`${reservation.expiresAt} <= now()`),
+        ),
+      )
+      .orderBy(asc(endsAt))
+      .limit(200)
+  }
+
   async findByCode(pharmacyId: string, code: string): Promise<ActiveRow | undefined> {
     const [row] = await this.#activeWhere(
       and(
         eq(reservation.pharmacyId, pharmacyId),
         eq(reservation.pickupCode, code),
         eq(reservation.state, 'CONFIRMED'),
+        sql`${reservation.expiresAt} > now()`,
       ),
     )
     return row
@@ -142,7 +173,12 @@ export class DrizzleReservationReader implements ReservationReader {
   // Never select the patient or the pickup code here (INV-03).
   async #activeWhere(condition: SQL | undefined): Promise<ActiveRow[]> {
     const rows = await this.database.current
-      .select({ id: reservation.id, state: stateIn(ACTIVE), reservedAt: reservation.createdAt })
+      .select({
+        id: reservation.id,
+        state: stateIn(ACTIVE),
+        reservedAt: reservation.createdAt,
+        endsAt,
+      })
       .from(reservation)
       .where(and(inArray(reservation.state, ACTIVE), condition))
       .orderBy(asc(reservation.createdAt))

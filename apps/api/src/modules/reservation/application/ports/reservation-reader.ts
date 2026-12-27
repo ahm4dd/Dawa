@@ -3,6 +3,10 @@ export type LiveState = 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'COLLECTED'
 /** How it ended without collection, and at the pharmacy who ended it. */
 export type Ending =
   | 'DECLINED'
+  /** Nobody at the pharmacy set it aside in time. */
+  | 'LAPSED'
+  /** The patient did not come in time. */
+  | 'EXPIRED'
   /** The patient, from the app. */
   | 'CANCELLED'
   /** The patient, at the counter. */
@@ -32,6 +36,8 @@ export interface PatientRow {
   readonly state: LiveState
   readonly pickupCode: string
   readonly reservedAt: Date
+  readonly endsAt: Date | null
+  readonly remindAt: Date | null
   readonly setAsideAt: Date | null
   readonly collectedAt: Date | null
 }
@@ -41,6 +47,7 @@ export interface ActiveRow {
   readonly medicines: readonly HeldMedicine[]
   readonly state: 'PENDING_CONFIRMATION' | 'CONFIRMED'
   readonly reservedAt: Date
+  readonly endsAt: Date | null
 }
 
 export interface PatientEndedRow {
@@ -61,11 +68,20 @@ export interface OverRow {
   readonly endedAt: Date
 }
 
+/** One whose time is over, and nobody has written that down yet. */
+export interface OverdueRow {
+  readonly id: string
+  readonly requestId: string
+  readonly pharmacyId: string
+}
+
 /** What people see of reservations. Nothing for a pharmacy has the patient, request or code (INV-03). */
 export abstract class ReservationReader {
   abstract listForPatient(requestIds: readonly string[]): Promise<PatientRow[]>
   abstract listEndedForPatient(requestIds: readonly string[]): Promise<PatientEndedRow[]>
   abstract listActiveForPharmacy(pharmacyId: string): Promise<ActiveRow[]>
   abstract listEndedForPharmacy(pharmacyId: string): Promise<OverRow[]>
+  /** The longest overdue first. */
+  abstract listOverdue(): Promise<OverdueRow[]>
   abstract findByCode(pharmacyId: string, code: string): Promise<ActiveRow | undefined>
 }

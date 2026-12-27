@@ -23,6 +23,8 @@ const SIGNS = {
   'called-off': 'close',
   'refused': 'close',
   'declined': 'warning',
+  'lapsed': 'warning',
+  'expired': 'activity',
   'cancelled': 'close',
   'stopped': 'warning',
   'closed': 'close',

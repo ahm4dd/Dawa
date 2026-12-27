@@ -50,6 +50,8 @@ export const RULES = {
   'FR-REQ-003': 'medicine-twice',
   'FR-REQ-017': 'name-not-a-medicine',
   'FR-RSP-025': 'pharmacy-closed',
+  // Too late, found out only by the database.
+  'NFR-PERF-06': 'wrong-state',
   'P-68': 'too-many-typed-names',
 } as const
 

@@ -43,6 +43,13 @@ export const patientReservation = z.strictObject({
   /** Only while the reservation is confirmed (INV-15). */
   pickupCode: z.string().nullable(),
   reservedAt: z.iso.datetime(),
+  /**
+   * When it ends by itself: first the time to set it aside (FR-RES-010), then the time to collect it
+   * (FR-RES-015). Null once it is collected.
+   */
+  endsAt: z.iso.datetime().nullable(),
+  /** When the patient is reminded of that. Only once it is set aside (FR-RES-014). */
+  remindAt: z.iso.datetime().nullable(),
   setAsideAt: z.iso.datetime().nullable(),
   collectedAt: z.iso.datetime().nullable(),
 })
@@ -50,11 +57,20 @@ export const patientReservationList = z.array(patientReservation)
 export type PatientReservation = z.infer<typeof patientReservation>
 
 /**
- * `called-off`: the pharmacy had set it aside and cannot keep it (FR-RES-020). `refused`: the
+ * `lapsed`: the pharmacy did not react in time (FR-RES-010). `expired`: the patient did not come in
+ * time (FR-RES-015). `called-off`: the pharmacy had set it aside and cannot keep it (FR-RES-020). `refused`: the
  * pharmacist did not hand it over (DR-17). `stopped`: the pharmacy does not take part any more, so
  * nobody must go there (FR-ADM-004).
  */
-const endedState = z.enum(['declined', 'called-off', 'refused', 'cancelled', 'stopped'])
+const endedState = z.enum([
+  'declined',
+  'lapsed',
+  'expired',
+  'called-off',
+  'refused',
+  'cancelled',
+  'stopped',
+])
 
 /** Its medicines are free again. Nobody says here why the pharmacist did not hand it over. */
 export const patientEndedReservation = z.strictObject({
@@ -76,6 +92,8 @@ export const pharmacyReservation = z.strictObject({
   medicines: reservedMedicines,
   state: z.enum(['pending', 'confirmed']),
   reservedAt: z.iso.datetime(),
+  /** When it ends by itself, as for the patient. */
+  endsAt: z.iso.datetime().nullable(),
 })
 export const pharmacyReservationList = z.array(pharmacyReservation)
 export type PharmacyReservation = z.infer<typeof pharmacyReservation>

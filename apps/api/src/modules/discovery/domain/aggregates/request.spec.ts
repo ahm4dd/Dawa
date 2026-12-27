@@ -158,6 +158,15 @@ describe('request', () => {
       }
     })
 
+    it('counts from when it happened, and gives nothing if that was long ago', () => {
+      const noticed = load('HOLDING', { ...failed, isOver: true })
+      noticed.openAgain(15, 3, inMinutes(-4))
+      expect(noticed.changes?.to).toEqual({ state: 'OPEN', expiresAt: inMinutes(11), reopened: 1 })
+      const late = load('HOLDING', { ...failed, isOver: true })
+      late.openAgain(15, 3, inMinutes(-15))
+      expect(late.changes?.to).toEqual({ state: 'CLOSED' })
+    })
+
     it('stops at the limit', () => {
       const request = load('HOLDING', { ...failed, isOver: true }, { reopened: 3 })
       request.openAgain(15, 3)

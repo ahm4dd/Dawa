@@ -13,6 +13,7 @@ import type { KnownPharmacy, OpenCard } from '@/modules/pharmacy/index.js'
 import type {
   ActiveRow,
   HeldMedicine,
+  OverdueRow,
   OverRow,
   PatientEndedRow,
   PatientRow,
@@ -80,6 +81,11 @@ export class ReservationViews {
     return onShelf(
       await this.#withMedicines(await this.reservations.listEndedForPharmacy(pharmacyId)),
     )
+  }
+
+  /** For the clock: whose time is over. */
+  async listOverdue(): Promise<OverdueRow[]> {
+    return this.reservations.listOverdue()
   }
 
   /** Finds the reservation that belongs to a code. The same answer for every kind of wrong code. */

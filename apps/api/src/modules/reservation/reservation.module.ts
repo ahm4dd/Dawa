@@ -10,6 +10,7 @@ import { CollectReservationHandler } from './application/commands/collect-reserv
 import { ConfirmReservationHandler } from './application/commands/confirm-reservation.handler.js'
 import { Counter } from './application/commands/counter.js'
 import { DeclineReservationHandler } from './application/commands/decline-reservation.handler.js'
+import { EndOverdueReservationHandler } from './application/commands/end-overdue-reservation.handler.js'
 import { FailedHold } from './application/commands/failed-hold.js'
 import { LeaveReservationHandler } from './application/commands/leave-reservation.handler.js'
 import { RefuseReservationHandler } from './application/commands/refuse-reservation.handler.js'
@@ -23,6 +24,7 @@ import { DrizzleReservationReader } from './infrastructure/repositories/drizzle-
 import { DrizzleReservationRepository } from './infrastructure/repositories/drizzle-reservation.repository.js'
 import { PatientReservationController } from './interface/controllers/patient-reservation.controller.js'
 import { PharmacyReservationController } from './interface/controllers/pharmacy-reservation.controller.js'
+import { ReservationClock } from './interface/jobs/reservation-clock.js'
 
 /**
  * Global only because the pharmacy module needs `OpenReservations` and must not import this module:
@@ -42,7 +44,9 @@ import { PharmacyReservationController } from './interface/controllers/pharmacy-
     RefuseReservationHandler,
     LeaveReservationHandler,
     Counter,
+    EndOverdueReservationHandler,
     FailedHold,
+    ReservationClock,
     ReservationLock,
     PharmacyReservations,
     ReservationViews,

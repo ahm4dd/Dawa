@@ -144,14 +144,16 @@ export class Request {
 
   /**
    * The pharmacy has failed the patient, so there is more time to choose another one (FR-REQ-045),
-   * but not more than `most` times.
+   * but not more than `most` times. It counts from `since`: if that was noticed much later, for example
+   * after a night without a server, nobody waits for it any more.
    */
-  openAgain(minutes: number, most: number): void {
+  openAgain(minutes: number, most: number, since = this.#facts.at): void {
     const { expiresAt, reopened } = this.#now
-    const until = minutesAfter(this.#facts.at, minutes)
+    const until = minutesAfter(since, minutes)
+    const isTooLate = reaches(this.#facts.at, until)
     const isShort = this.state === 'HOLDING' || (this.#hasTime() && !reaches(expiresAt, until))
     // Whoever has that much time anyway has not used up one of the times.
-    if (!isShort || reopened >= most) {
+    if (isTooLate || !isShort || reopened >= most) {
       this.settle()
       return
     }
