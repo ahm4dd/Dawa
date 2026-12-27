@@ -45,9 +45,16 @@ describe('the whole flow', () => {
   it('goes from asking to collecting', async () => {
     const requestId = await patient.ask(insulin, 2)
     expect(await patient.requests()).toMatchObject([
-      { id: requestId, packs: 2, progress: { asked: 3, answered: 0 }, offers: [] },
+      {
+        id: requestId,
+        lines: [{ medicine: insulin, packs: 2 }],
+        progress: { asked: 3, answered: 0 },
+        offers: [],
+      },
     ])
-    expect(await one.board()).toMatchObject([{ medicine: insulin, packs: 2, answer: null }])
+    expect(await one.board()).toMatchObject([
+      { lines: [{ medicine: insulin, packs: 2, answer: null }] },
+    ])
 
     await one.answer('available')
     await two.answer('unavailable')
@@ -59,7 +66,9 @@ describe('the whole flow', () => {
     expect(await patient.reservations()).toMatchObject([
       { requestId, state: 'pending', pickupCode: null },
     ])
-    expect(await one.reservations()).toMatchObject([{ id, packs: 2, state: 'pending' }])
+    expect(await one.reservations()).toMatchObject([
+      { id, medicines: [{ packs: 2 }], state: 'pending' },
+    ])
 
     await one.setAside(id)
     const [confirmed] = await patient.reservations()
@@ -67,7 +76,10 @@ describe('the whole flow', () => {
     const code = confirmed?.pickupCode ?? ''
     expect(code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/u)
 
-    expect(await one.lookUp(code.toLowerCase())).toMatchObject({ reservationId: id, packs: 2 })
+    expect(await one.lookUp(code.toLowerCase())).toMatchObject({
+      reservationId: id,
+      medicines: [{ medicine: insulin, packs: 2 }],
+    })
     await one.collect(id, code)
     expect(await patient.reservations()).toMatchObject([{ state: 'collected', pickupCode: null }])
     expect(await one.reservations()).toEqual([])
@@ -120,7 +132,7 @@ describe('privacy', () => {
     await patient.reserve(requestId, one)
     expect(await two.board()).toEqual(before)
     await two.answer('available')
-    expect(await two.board()).toMatchObject([{ answer: 'available' }])
+    expect(await two.board()).toMatchObject([{ lines: [{ answer: 'available' }] }])
   })
 
   it('INV-11 shows answers only to the patient who asked', async () => {
@@ -129,7 +141,7 @@ describe('privacy', () => {
     const stranger = new Patient(server)
     expect(await stranger.requests()).toEqual([])
     expect(await stranger.reservations()).toEqual([])
-    const attempt = stranger.send('/v1/reservations', { requestId, pharmacyId: one.id })
+    const attempt = stranger.tryToReserve(requestId, one)
     expect(await refusal(attempt)).toEqual({ status: 404, code: 'not-found' })
   })
 })
@@ -140,25 +152,24 @@ describe('refusals', () => {
     await one.answer('available')
     await two.answer('available')
     await patient.reserve(requestId, one)
-    const second = patient.send('/v1/reservations', { requestId, pharmacyId: two.id })
+    const second = patient.tryToReserve(requestId, two)
     expect(await refusal(second)).toEqual({ status: 409, code: 'already-reserved' })
   })
 
   it('INV-05 a second answer from the same pharmacy is refused', async () => {
     await patient.ask(insulin)
     await one.answer('available')
-    const [entry] = await one.board()
-    const again = one.send(`${one.path}/broadcasts/${entry?.id}/responses`, {
-      answer: 'unavailable',
+    expect(await refusal(one.tryToAnswer('unavailable'))).toEqual({
+      status: 409,
+      code: 'already-answered',
     })
-    expect(await refusal(again)).toEqual({ status: 409, code: 'already-answered' })
   })
 
   it('INV-27 a pharmacy that has not offered the medicine cannot be reserved', async () => {
     const requestId = await patient.ask(insulin)
     await two.answer('unavailable')
     for (const pharmacy of [two, three]) {
-      const attempt = patient.send('/v1/reservations', { requestId, pharmacyId: pharmacy.id })
+      const attempt = patient.tryToReserve(requestId, pharmacy)
       expect(await refusal(attempt)).toEqual({ status: 409, code: 'not-offered' })
     }
     expect(await patient.requests()).toMatchObject([{ id: requestId }])
@@ -193,11 +204,23 @@ describe('refusals', () => {
   })
 
   it.each([
-    ['FR-REQ-004 free text', { medicineId: 'aspirin', packs: 1 }],
-    ['INV-23 no packs', { medicineId: '00000000-0000-4000-8000-000000000000', packs: 0 }],
-    ['P-23 too many packs', { medicineId: '00000000-0000-4000-8000-000000000000', packs: 51 }],
-    ['half a pack', { medicineId: '00000000-0000-4000-8000-000000000000', packs: 1.5 }],
-    ['unknown fields', { medicineId: '00000000-0000-4000-8000-000000000000', packs: 1, name: 'x' }],
+    ['FR-REQ-004 free text', { lines: [{ medicineId: 'aspirin', packs: 1 }] }],
+    [
+      'INV-23 no packs',
+      { lines: [{ medicineId: '00000000-0000-4000-8000-000000000000', packs: 0 }] },
+    ],
+    [
+      'P-23 too many packs',
+      { lines: [{ medicineId: '00000000-0000-4000-8000-000000000000', packs: 51 }] },
+    ],
+    [
+      'half a pack',
+      { lines: [{ medicineId: '00000000-0000-4000-8000-000000000000', packs: 1.5 }] },
+    ],
+    [
+      'unknown fields',
+      { lines: [{ medicineId: '00000000-0000-4000-8000-000000000000', packs: 1, name: 'x' }] },
+    ],
   ])('%s is refused', async (_name, body) => {
     expect(await refusal(patient.send('/v1/requests', body))).toEqual({
       status: 400,
@@ -208,7 +231,7 @@ describe('refusals', () => {
   it('needs a patient, a known medicine and valid JSON', async () => {
     const nobody = await fetch(`${server.url}/v1/requests`)
     expect(await refusal(nobody)).toEqual({ status: 401, code: 'signed-out' })
-    const unknown = { medicineId: '00000000-0000-4000-8000-000000000000', packs: 1 }
+    const unknown = { lines: [{ medicineId: '00000000-0000-4000-8000-000000000000', packs: 1 }] }
     expect(await refusal(patient.send('/v1/requests', unknown))).toEqual({
       status: 404,
       code: 'not-found',

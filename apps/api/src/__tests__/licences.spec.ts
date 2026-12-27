@@ -8,7 +8,7 @@ import { LicenceClock } from '@/modules/pharmacy/application/licence-clock.js'
 import { HoursService, LicenceService, PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { explain, readCommand, runCommand } from '@/pharmacy-command.js'
 
-import { memberOf, Patient, refusal, sampleData } from './people.js'
+import { asking, memberOf, Patient, refusal, sampleData } from './people.js'
 import { bySystem, openStream, resetDemo, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
@@ -104,7 +104,7 @@ const command = async (...args: string[]): Promise<string> =>
   )
 
 const reserveAt = async (requestId: string, pharmacy: Pharmacy) =>
-  patient.send('/v1/reservations', { requestId, pharmacyId: pharmacy.id })
+  patient.tryToReserve(requestId, pharmacy)
 
 const minutesLeft = async (): Promise<number> => {
   const [own] = await patient.requests()
@@ -145,21 +145,19 @@ describe('INV-21 when the licence has ended, even if no clock runs', () => {
     expect(await patient.requests()).toMatchObject([{ progress: { asked: 2 } }])
     expect(await one.board()).toEqual([])
     for (const pharmacy of pharmacies) await licenceEnds(pharmacy, -1)
-    const response = patient.send('/v1/requests', { medicineId: medicine.id, packs: 1 })
+    const response = patient.send('/v1/requests', asking(medicine))
     expect(await refusal(response)).toEqual({ status: 409, code: 'no-pharmacy-available' })
   })
 
   it('cannot answer or change its answer, and its offer is not shown', async () => {
     const requestId = await patient.ask(medicine)
-    const [entry] = await one.board()
     await licenceEnds(one, -1)
-    const path = `${one.path}/broadcasts/${entry?.id}/responses`
-    expect(await refusal(one.send(path, { answer: 'available' }))).toEqual(NOT_ACTIVE)
+    expect(await refusal(one.tryToAnswer('available'))).toEqual(NOT_ACTIVE)
     await licenceEnds(one, 5)
     await one.answer('available')
     await two.answer('available')
     await licenceEnds(one, -1)
-    expect(await refusal(one.send(`${path}/change`, { answer: 'unavailable' }))).toEqual(NOT_ACTIVE)
+    expect(await refusal(one.tryToChange('unavailable'))).toEqual(NOT_ACTIVE)
     expect(await patient.requests()).toMatchObject([{ offers: [{ pharmacy: { id: two.id } }] }])
     expect(await refusal(reserveAt(requestId, one))).toEqual(NOT_OFFERED)
     expect((await reserveAt(requestId, two)).status).toBe(201)
@@ -191,7 +189,7 @@ describe('FR-PHA-009 the clock', () => {
     const [requestId, otherRequest] = [await patient.ask(medicine), await other.ask(medicine)]
     for (const pharmacy of [one, two]) {
       for (const { id } of await pharmacy.board()) {
-        await pharmacy.send(`${pharmacy.path}/broadcasts/${id}/responses`, { answer: 'available' })
+        await pharmacy.tryToAnswer('available', id)
       }
     }
     await patient.reserve(requestId, one)
@@ -457,19 +455,18 @@ describe('INV-01 INV-21 INV-28 if the application forgets to look', () => {
   it('the database refuses, and the answer is the same', async () => {
     const requestId = await patient.ask(medicine)
     await two.answer('available')
-    const [entry] = await one.board()
+    const path = await one.answerPath()
+    const body = await one.answerBody('available')
     const directory = server.app.get(PharmacyDirectory)
     const known = await directory.listAskable(new Date())
     await licenceEnds(one, -1)
     await licenceEnds(two, -1)
     vi.spyOn(directory, 'lockActive').mockResolvedValue(true)
     vi.spyOn(directory, 'listAskable').mockResolvedValue(known)
-    const answer = one.send(`${one.path}/broadcasts/${entry?.id}/responses`, {
-      answer: 'available',
-    })
+    const answer = one.send(path, body)
     expect(await refusal(answer)).toEqual(NOT_ACTIVE)
     expect(await refusal(reserveAt(requestId, two))).toEqual(NOT_OFFERED)
-    const ask = patient.send('/v1/requests', { medicineId: medicine.id, packs: 1 })
+    const ask = patient.send('/v1/requests', asking(medicine))
     expect(await refusal(ask)).toEqual({ status: 409, code: 'no-pharmacy-available' })
   })
 })

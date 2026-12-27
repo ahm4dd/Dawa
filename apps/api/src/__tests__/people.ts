@@ -19,7 +19,17 @@ import {
 import { sql } from 'drizzle-orm'
 
 import type { TestServer } from './server.js'
-import type { Answer, DeclineBody, Medicine, PauseBody, ZodType } from '@dawa/contracts'
+import type {
+  Answer,
+  AnswerBody,
+  AskBody,
+  DeclineBody,
+  LineAnswer,
+  Medicine,
+  PauseBody,
+  ReserveBody,
+  ZodType,
+} from '@dawa/contracts'
 import type { SQL } from 'drizzle-orm'
 
 /** What came back: every answer is checked against the contract, as SAD §11.1 asks. */
@@ -71,13 +81,49 @@ export class Patient extends Caller {
     this.id = id
   }
 
-  ask = async (medicine: Medicine, packs = 1): Promise<string> =>
-    (await this.post('/v1/requests', { medicineId: medicine.id, packs }, created)).id
+  /** One request for one or several medicines. */
+  ask = async (wanted: Medicine | readonly Medicine[], packs = 1): Promise<string> =>
+    (await this.post('/v1/requests', asking(wanted, packs), created)).id
 
   requests = async () => this.get('/v1/requests', patientRequestList)
 
-  reserve = async (requestId: string, pharmacy: Pharmacy): Promise<string> =>
-    (await this.post('/v1/reservations', { requestId, pharmacyId: pharmacy.id }, created)).id
+  /**
+   * Looks at the offers first, because only what was shown can be reserved. Without places it takes
+   * all that the pharmacy offers, or asks for everything if it offers nothing.
+   */
+  reserveBody = async (
+    requestId: string,
+    pharmacy: Pharmacy,
+    places?: readonly number[],
+  ): Promise<ReserveBody> => {
+    const request = (await this.requests()).find(({ id }) => id === requestId)
+    const all = request?.lines.map(({ id }) => id) ?? [randomUUID()]
+    const offered = request?.offers
+      .find((offer) => offer.pharmacy.id === pharmacy.id)
+      ?.lines.map(({ id }) => id)
+    const lineIds = places ? places.map((place) => all[place] ?? '') : (offered ?? all)
+    return { requestId, pharmacyId: pharmacy.id, lineIds }
+  }
+
+  tryToReserve = async (
+    requestId: string,
+    pharmacy: Pharmacy,
+    places?: readonly number[],
+  ): Promise<Response> =>
+    this.send('/v1/reservations', await this.reserveBody(requestId, pharmacy, places))
+
+  reserve = async (
+    requestId: string,
+    pharmacy: Pharmacy,
+    places?: readonly number[],
+  ): Promise<string> =>
+    (
+      await this.post(
+        '/v1/reservations',
+        await this.reserveBody(requestId, pharmacy, places),
+        created,
+      )
+    ).id
 
   close = async (requestId: string): Promise<void> => {
     await this.post(`/v1/requests/${requestId}/close`, {}, done)
@@ -108,20 +154,54 @@ export class Pharmacy extends Caller {
   ended = async () => this.get(`${this.path}/reservations/ended`, pharmacyEndedReservationList)
   profile = async () => this.get(`${this.path}/profile`, pharmacyProfile)
 
-  /** Answers the newest request. */
-  answer = async (answer: Answer): Promise<void> => {
-    const [newest] = await this.board()
-    await this.post(`${this.path}/broadcasts/${newest?.id}/responses`, { answer }, done)
+  /** One answer for every medicine of a request, or one for each. Without an ID, of the newest. */
+  answerBody = async (
+    answer: Answer | readonly Answer[],
+    broadcastId?: string,
+  ): Promise<AnswerBody> => {
+    const board = await this.board()
+    const asked = broadcastId ? board.find(({ id }) => id === broadcastId) : board[0]
+    const answers = asked?.lines.map(({ id }, place) => ({
+      lineId: id,
+      answer: typeof answer === 'string' ? answer : (answer[place] ?? 'unavailable'),
+    }))
+    return { answers: answers ?? [] }
   }
+
+  answerPath = async (): Promise<string> => {
+    const [newest] = await this.board()
+    return `${this.path}/broadcasts/${newest?.id}/responses`
+  }
+
+  tryToAnswer = async (
+    answer: Answer | readonly Answer[],
+    broadcastId?: string,
+  ): Promise<Response> => {
+    const path = broadcastId
+      ? `${this.path}/broadcasts/${broadcastId}/responses`
+      : await this.answerPath()
+    return this.send(path, await this.answerBody(answer, broadcastId))
+  }
+
+  /** Answers the newest request. */
+  answer = async (answer: Answer | readonly Answer[]): Promise<void> => {
+    await this.post(await this.answerPath(), await this.answerBody(answer), done)
+  }
+
+  /** The answer for one medicine of the newest request. */
+  changeBody = async (answer: Answer, place = 0): Promise<LineAnswer> => {
+    const [newest] = await this.board()
+    return { lineId: newest?.lines[place]?.id ?? '', answer }
+  }
+
+  changePath = async (): Promise<string> => `${await this.answerPath()}/change`
+
+  tryToChange = async (answer: Answer, place = 0): Promise<Response> =>
+    this.send(await this.changePath(), await this.changeBody(answer, place))
 
   /** Changes the answer to the newest request. */
-  change = async (answer: Answer): Promise<void> => {
-    await this.post(await this.changePath(), { answer }, done)
-  }
-
-  changePath = async (): Promise<string> => {
-    const [newest] = await this.board()
-    return `${this.path}/broadcasts/${newest?.id}/responses/change`
+  change = async (answer: Answer, place = 0): Promise<void> => {
+    await this.post(await this.changePath(), await this.changeBody(answer, place), done)
   }
 
   pause = async (minutes: PauseBody['minutes']): Promise<void> => {
@@ -146,6 +226,10 @@ export class Pharmacy extends Caller {
     await this.post(`${this.path}/reservations/${reservationId}/collect`, { code }, done)
   }
 }
+
+export const asking = (wanted: Medicine | readonly Medicine[], packs = 1): AskBody => ({
+  lines: [wanted].flat().map(({ id }) => ({ medicineId: id, packs })),
+})
 
 /** Whoever may read everything that has no owner. */
 export const asAdministrator = { headers: { 'x-demo-as': 'admin' } }

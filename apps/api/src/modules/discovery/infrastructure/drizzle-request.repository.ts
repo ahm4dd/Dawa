@@ -1,14 +1,14 @@
 import { Database } from '@dawa/database'
 import { broadcast, request, requestLine, response } from '@dawa/database/discovery'
 import { Injectable } from '@nestjs/common'
-import { and, asc, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
-
-import { DomainError } from '@/shared-kernel/domain-error.js'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm'
 
 import type {
-  AskedLine,
+  AskedRequest,
   BoardRow,
   EndedRequest,
+  GivenAnswer,
+  LineRow,
   NewRequest,
   Offer,
   PatientRow,
@@ -21,32 +21,48 @@ import type { SQL } from 'drizzle-orm'
 const current = isNull(response.supersededAt)
 /** The state at this moment, also if the clock has not come round yet. */
 const stateNow = sql<RequestState>`discovery.state_now("request")`
+/** After a change of its reservations. Only for a request that is locked. */
+const settledState = sql<RequestState>`discovery.settled_state("request")`
 const inTime = sql<boolean>`${broadcast.answerUntil} > now()`
 const WITH_TIME = ['OPEN', 'SATISFIED'] as const
 const NOT_OVER = [...WITH_TIME, 'HOLDING'] as const
+/** As many as the patient's app shows. */
+const RECENT = 20
+/** As many as the counter of a pharmacy shows. */
+const ON_THE_BOARD = 50
+
+const byId = (one: string, two: string): number => (one < two ? -1 : 1)
 
 @Injectable()
 export class DrizzleRequestRepository implements RequestRepository {
   constructor(private readonly database: Database) {}
 
-  async open(input: NewRequest): Promise<string> {
+  async open({ wanted, pharmacyIds, ...input }: NewRequest): Promise<string | undefined> {
     const db = this.database.current
     const [row] = await db
       .insert(request)
-      .values({ patientId: input.patientId, paramVersion: input.paramVersion })
+      .values({
+        patientId: input.patientId,
+        publicRef: input.publicRef,
+        paramVersion: input.paramVersion,
+      })
+      .onConflictDoNothing()
       .returning({ id: request.id })
-    if (!row) throw new Error('The request was not stored')
+    if (!row) return undefined
     const requestId = row.id
-    await db
-      .insert(requestLine)
-      .values({ requestId, productId: input.medicineId, quantity: input.packs })
-    await db.insert(broadcast).values(
-      input.pharmacyIds.map((pharmacyId) => ({
+    await db.insert(requestLine).values(
+      wanted.map(({ medicineId, packs }, index) => ({
         requestId,
-        pharmacyId,
-        answerUntil: input.expiresAt,
+        position: index + 1,
+        productId: medicineId,
+        quantity: packs,
       })),
     )
+    await db
+      .insert(broadcast)
+      .values(
+        pharmacyIds.map((pharmacyId) => ({ requestId, pharmacyId, answerUntil: input.expiresAt })),
+      )
     await db
       .update(request)
       .set({ state: 'OPEN', submittedAt: input.submittedAt, expiresAt: input.expiresAt })
@@ -54,14 +70,22 @@ export class DrizzleRequestRepository implements RequestRepository {
     return requestId
   }
 
+  async recentOf(patientId: string): Promise<string[]> {
+    const rows = await this.database.current
+      .select({ id: request.id })
+      .from(request)
+      .where(eq(request.patientId, patientId))
+      .orderBy(desc(request.createdAt))
+      .limit(RECENT)
+    return rows.map(({ id }) => id)
+  }
+
   async listForPatient(patientId: string): Promise<PatientRow[]> {
     const db = this.database.current
     const rows = await db
       .select({
         id: request.id,
-        paramVersion: request.paramVersion,
-        medicineId: requestLine.productId,
-        packs: requestLine.quantity,
+        publicRef: request.publicRef,
         askedAt: request.createdAt,
         // Every request in the list was sent, so it has a time.
         expiresAt: sql<Date>`${request.expiresAt}`.mapWith(request.expiresAt),
@@ -69,14 +93,14 @@ export class DrizzleRequestRepository implements RequestRepository {
         ended: sql<boolean>`${stateNow} IN ('CLOSED', 'EXPIRED') AND NOT ${request.closedByPatient}`,
       })
       .from(request)
-      .innerJoin(requestLine, eq(requestLine.requestId, request.id))
       .where(eq(request.patientId, patientId))
       .orderBy(desc(request.createdAt))
-      .limit(20)
+      .limit(RECENT)
     const ids = rows.map(({ id }) => id)
     if (ids.length === 0) return []
 
-    const [sent, answers] = await Promise.all([
+    const [lines, sent, answers] = await Promise.all([
+      this.#linesOf(ids),
       db
         .select({
           requestId: broadcast.requestId,
@@ -87,11 +111,14 @@ export class DrizzleRequestRepository implements RequestRepository {
         .where(inArray(broadcast.requestId, ids)),
       db
         .select({
+          id: response.id,
           requestId: response.requestId,
+          lineId: response.requestLineId,
           pharmacyId: response.pharmacyId,
           status: response.status,
           answeredAt: response.createdAt,
           withdrawnAt: response.supersededAt,
+          shownAt: response.shownAt,
         })
         .from(response)
         .where(inArray(response.requestId, ids))
@@ -102,6 +129,7 @@ export class DrizzleRequestRepository implements RequestRepository {
       const last = Math.max(...own.map(({ answerUntil }) => answerUntil.getTime()))
       return {
         ...row,
+        lines: lines.get(row.id) ?? [],
         askedPharmacies: own.map(({ pharmacyId }) => pharmacyId),
         answersUntil: own.length > 0 ? new Date(last) : row.expiresAt,
         answers: answers.filter(({ requestId }) => requestId === row.id),
@@ -109,45 +137,93 @@ export class DrizzleRequestRepository implements RequestRepository {
     })
   }
 
-  // Never select the patient, the request ID or the request state here (INV-03, FR-REQ-043).
-  // It says "closed" when the time to answer is over or the patient has closed it, which is only
-  // possible while nothing is reserved. So it gives nothing away.
-  async listForPharmacy(pharmacyId: string): Promise<BoardRow[]> {
-    return this.database.current
+  async #linesOf(requestIds: readonly string[]): Promise<ReadonlyMap<string, LineRow[]>> {
+    const rows = await this.database.current
       .select({
-        id: broadcast.id,
+        requestId: requestLine.requestId,
+        id: requestLine.id,
         medicineId: requestLine.productId,
         packs: requestLine.quantity,
+      })
+      .from(requestLine)
+      .where(inArray(requestLine.requestId, [...requestIds]))
+      .orderBy(asc(requestLine.position))
+    // Without the ID of the request: a pharmacy sees these lines too (INV-03).
+    const lines = new Map<string, LineRow[]>()
+    for (const { requestId, ...line } of rows) {
+      lines.set(requestId, [...(lines.get(requestId) ?? []), line])
+    }
+    return lines
+  }
+
+  async markShown(answerIds: readonly string[]): Promise<ReadonlySet<string>> {
+    if (answerIds.length === 0) return new Set()
+    const db = this.database.current
+    // In the order of their IDs, as everybody who locks several answers.
+    const standing = db
+      .select({ id: response.id })
+      .from(response)
+      .where(and(inArray(response.id, [...answerIds]), current))
+      .orderBy(asc(response.id))
+      .for('update')
+    const rows = await db
+      .update(response)
+      .set({ shownAt: sql`now()` })
+      .where(and(inArray(response.id, standing), isNull(response.shownAt), current))
+      .returning({ id: response.id })
+    return new Set(rows.map(({ id }) => id))
+  }
+
+  // Never return the patient, the request ID or the request state here (INV-03, FR-REQ-043).
+  // It says "closed" when the time to answer is over or the patient has closed it. Both can happen
+  // with and without a reservation, so it gives nothing away.
+  async listForPharmacy(pharmacyId: string): Promise<BoardRow[]> {
+    const db = this.database.current
+    const rows = await db
+      .select({
+        id: broadcast.id,
+        // Only to find its medicines. It is taken out below.
+        requestId: broadcast.requestId,
+        publicRef: request.publicRef,
         askedAt: broadcast.createdAt,
-        answer: response.status,
         answerUntil: broadcast.answerUntil,
         closed: sql<boolean>`NOT ${inTime} OR ${request.closedByPatient}`,
       })
       .from(broadcast)
       .innerJoin(request, eq(request.id, broadcast.requestId))
-      .innerJoin(requestLine, eq(requestLine.requestId, broadcast.requestId))
-      .leftJoin(
-        response,
-        and(
-          eq(response.requestLineId, requestLine.id),
-          eq(response.pharmacyId, broadcast.pharmacyId),
-          current,
-        ),
-      )
       .where(eq(broadcast.pharmacyId, pharmacyId))
       .orderBy(desc(broadcast.createdAt))
-      .limit(50)
+      .limit(ON_THE_BOARD)
+    const ids = rows.map(({ requestId }) => requestId)
+    if (ids.length === 0) return []
+    const [lines, answers] = await Promise.all([
+      this.#linesOf(ids),
+      db
+        .select({ lineId: response.requestLineId, status: response.status })
+        .from(response)
+        .where(and(inArray(response.requestId, ids), eq(response.pharmacyId, pharmacyId), current)),
+    ])
+    const given = new Map(answers.map(({ lineId, status }) => [lineId, status]))
+    return rows.map(({ requestId, ...row }) => ({
+      ...row,
+      lines: (lines.get(requestId) ?? []).map((line) => ({
+        id: line.id,
+        medicineId: line.medicineId,
+        packs: line.packs,
+        answer: given.get(line.id) ?? null,
+      })),
+    }))
   }
 
-  async findAsked(broadcastId: string, pharmacyId: string): Promise<AskedLine | undefined> {
+  async findAsked(broadcastId: string, pharmacyId: string): Promise<AskedRequest | undefined> {
     const [row] = await this.#asked(eq(broadcast.id, broadcastId), pharmacyId).for('share')
-    return row
+    return row && this.#withLines(row)
   }
 
   async lockAsked(
     asked: { broadcastId: string } | { requestId: string },
     pharmacyId: string,
-  ): Promise<AskedLine | undefined> {
+  ): Promise<AskedRequest | undefined> {
     const which =
       'broadcastId' in asked
         ? eq(broadcast.id, asked.broadcastId)
@@ -156,68 +232,91 @@ export class DrizzleRequestRepository implements RequestRepository {
     // Locks the request alone: also locking the joined rows would break the lock order. Only
     // the state can have changed since the first query.
     const state = row && (await this.lockState(row.requestId))
-    return state && { ...row, state }
+    return state && this.#withLines({ ...row, state })
   }
 
   #asked(which: SQL, pharmacyId: string) {
     return this.database.current
-      .select({
-        requestId: request.id,
-        patientId: request.patientId,
-        state: stateNow,
-        inTime,
-        lineId: requestLine.id,
-        packs: requestLine.quantity,
-      })
+      .select({ requestId: request.id, patientId: request.patientId, state: stateNow, inTime })
       .from(broadcast)
       .innerJoin(request, eq(request.id, broadcast.requestId))
-      .innerJoin(requestLine, eq(requestLine.requestId, request.id))
       .where(and(which, eq(broadcast.pharmacyId, pharmacyId)))
   }
 
-  async addAnswer(
-    line: AskedLine,
-    { pharmacyId, accountId }: Member,
-    status: AnswerStatus,
-  ): Promise<boolean> {
-    const added = await this.database.current
-      .insert(response)
-      .values({
-        requestId: line.requestId,
-        requestLineId: line.lineId,
-        pharmacyId,
-        status,
-        quantity: status === 'AVAILABLE' ? line.packs : null,
-        answeredBy: accountId,
-      })
-      .onConflictDoNothing()
-      .returning({ id: response.id })
-    return added.length > 0
+  async #withLines(row: Omit<AskedRequest, 'lines'>): Promise<AskedRequest> {
+    const lines = await this.#linesOf([row.requestId])
+    return { ...row, lines: lines.get(row.requestId) ?? [] }
   }
 
-  async currentAnswer(line: AskedLine, pharmacyId: string): Promise<AnswerStatus | undefined> {
+  async addAnswers(
+    { requestId, lines }: AskedRequest,
+    { pharmacyId, accountId }: Member,
+    answers: readonly GivenAnswer[],
+  ): Promise<boolean> {
+    const packs = new Map(lines.map((line) => [line.id, line.packs]))
+    const added = await this.database.current
+      .insert(response)
+      .values(
+        answers
+          // Two members of staff who answer at once must meet at the same medicine first.
+          .toSorted((one, two) => byId(one.lineId, two.lineId))
+          .map(({ lineId, status }) => ({
+            requestId,
+            requestLineId: lineId,
+            pharmacyId,
+            status,
+            quantity: status === 'AVAILABLE' ? packs.get(lineId) : null,
+            answeredBy: accountId,
+          })),
+      )
+      .onConflictDoNothing()
+      .returning({ id: response.id })
+    return added.length === answers.length
+  }
+
+  async currentAnswer(lineId: string, pharmacyId: string): Promise<AnswerStatus | undefined> {
     const [row] = await this.database.current
       .select({ status: response.status })
       .from(response)
-      .where(
-        and(eq(response.requestLineId, line.lineId), eq(response.pharmacyId, pharmacyId), current),
-      )
+      .where(and(eq(response.requestLineId, lineId), eq(response.pharmacyId, pharmacyId), current))
     return row?.status
   }
 
-  async replaceAnswer(line: AskedLine, member: Member, status: AnswerStatus): Promise<void> {
-    await this.database.current
+  async isHeldAt(lineId: string, pharmacyId: string): Promise<boolean> {
+    const [row] = await this.database.current
+      .select({ isHeld: sql<boolean>`discovery.is_held_at(${requestLine.id}, ${pharmacyId})` })
+      .from(requestLine)
+      .where(eq(requestLine.id, lineId))
+    return row?.isHeld === true
+  }
+
+  async replaceAnswers(
+    asked: AskedRequest,
+    member: Member,
+    answers: readonly GivenAnswer[],
+  ): Promise<void> {
+    const db = this.database.current
+    const which = and(
+      inArray(
+        response.requestLineId,
+        answers.map(({ lineId }) => lineId),
+      ),
+      eq(response.pharmacyId, member.pharmacyId),
+      current,
+    )
+    // The patient may just be shown them, and that locks them in the same order.
+    await db
+      .select({ id: response.id })
+      .from(response)
+      .where(which)
+      .orderBy(asc(response.id))
+      .for('update')
+    await db
       .update(response)
       .set({ supersededAt: sql`now()` })
-      .where(
-        and(
-          eq(response.requestLineId, line.lineId),
-          eq(response.pharmacyId, member.pharmacyId),
-          current,
-        ),
-      )
-    if (!(await this.addAnswer(line, member, status))) {
-      throw new Error('The answer was not replaced')
+      .where(which)
+    if (!(await this.addAnswers(asked, member, answers))) {
+      throw new Error('The answers were not replaced')
     }
   }
 
@@ -283,8 +382,12 @@ export class DrizzleRequestRepository implements RequestRepository {
     }))
   }
 
-  async offersOf(requestId: string, pharmacyId: string): Promise<Offer[]> {
-    const rows = await this.database.current
+  async offersOf(
+    requestId: string,
+    pharmacyId: string,
+    lineIds: readonly string[],
+  ): Promise<Offer[]> {
+    return this.database.current
       .select({
         requestLineId: response.requestLineId,
         responseId: response.id,
@@ -297,38 +400,37 @@ export class DrizzleRequestRepository implements RequestRepository {
         and(
           eq(response.requestId, requestId),
           eq(response.pharmacyId, pharmacyId),
+          inArray(response.requestLineId, [...lineIds]),
           eq(response.status, 'AVAILABLE'),
+          isNotNull(response.shownAt),
           current,
         ),
       )
-    return rows
+      .orderBy(asc(requestLine.productId))
   }
 
-  async markSatisfied(requestId: string): Promise<void> {
-    if (!(await this.#move(requestId, 'OPEN', 'SATISFIED'))) {
-      throw new DomainError('already-reserved', 'This request already has a reservation')
-    }
-  }
-
-  async release(requestId: string): Promise<void> {
-    if (await this.#move(requestId, 'SATISFIED', 'OPEN')) return
-    if (!(await this.#move(requestId, 'HOLDING', 'CLOSED'))) {
-      throw new Error('A request with a reservation was neither SATISFIED nor HOLDING')
-    }
+  async settle(requestId: string): Promise<void> {
+    await this.database.current
+      .update(request)
+      .set({ state: settledState })
+      .where(eq(request.id, requestId))
   }
 
   async reopen(requestId: string, until: Date, most: number): Promise<boolean> {
+    const end = sql`${until.toISOString()}::timestamptz`
     const changed = await this.database.current
       .update(request)
       .set({
         state: 'OPEN',
-        expiresAt: sql`greatest(${request.expiresAt}, ${until.toISOString()}::timestamptz)`,
+        expiresAt: sql`greatest(${request.expiresAt}, ${end})`,
         reopened: sql`${request.reopened} + 1`,
       })
       .where(
         and(
           eq(request.id, requestId),
-          inArray(request.state, ['SATISFIED', 'HOLDING']),
+          inArray(request.state, NOT_OVER),
+          // Whoever has that much time anyway has not used up one of the times.
+          or(eq(request.state, 'HOLDING'), lt(request.expiresAt, end)),
           lt(request.reopened, most),
         ),
       )
@@ -345,28 +447,11 @@ export class DrizzleRequestRepository implements RequestRepository {
     return row.paramVersion
   }
 
-  async finish(requestId: string): Promise<void> {
-    await this.#move(requestId, 'HOLDING', 'CLOSED')
-  }
-
   async markClosed(requestId: string): Promise<void> {
-    if (!(await this.#move(requestId, 'OPEN', 'CLOSED', { closedByPatient: true }))) {
-      throw new DomainError('wrong-state', 'The request is not open')
-    }
-  }
-
-  async #move(
-    requestId: string,
-    from: RequestState,
-    to: RequestState,
-    more: { closedByPatient?: true } = {},
-  ): Promise<boolean> {
-    const changed = await this.database.current
+    await this.database.current
       .update(request)
-      .set({ state: to, ...more })
-      .where(and(eq(request.id, requestId), eq(request.state, from)))
-      .returning({ id: request.id })
-    return changed.length > 0
+      .set({ state: 'CLOSED', closedByPatient: true })
+      .where(eq(request.id, requestId))
   }
 
   async askedPharmacies(requestId: string): Promise<string[]> {

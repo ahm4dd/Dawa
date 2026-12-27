@@ -2009,7 +2009,7 @@ Buyer: verified pharmacy · {district} · tier {tier}
 
 **What the pilot switches on.** The pilot uses the reduced forms of F.3 and F.4, even if more is built. What collects more personal data or changes the study (location, phone codes, uploads, trading) needs the agreement of both authors, and the privacy assessment and the ethics approval must cover it. Its requirements then count for gate G1-06. Administration screens only replace the scripts, so they are used as soon as they are ready.
 
-**Typed names wait for one agreement.** FR-REQ-017 and FR-RSP-014 are in the list below on the decision of A. E. Tariq (CR-36). They are built once L. B. Taha has agreed as well.
+**Typed names.** Both authors agree to FR-REQ-017 and FR-RSP-014 (CR-36), as A. E. Tariq reports.
 
 **If time runs out,** features are cut in this order: trading between pharmacies, the map, sign-in with phone codes. What the pilot needs must work after every step.
 

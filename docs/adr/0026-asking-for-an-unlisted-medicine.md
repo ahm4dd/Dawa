@@ -23,7 +23,7 @@ A patient could choose only from the list. That was a privacy and safety rule: f
 
 ## Decision outcome
 
-**Chosen: option 3.** A. E. Tariq decided this on 2026-12-26 (CR-36). L. B. Taha has not confirmed it yet, and it is not built before that.
+**Chosen: option 3.** A. E. Tariq decided this on 2026-12-26 (CR-36). L. B. Taha agrees, as A. E. Tariq reported on 2026-12-27.
 
 - A request line names exactly one of three things: a product, a group of equal products, or a typed name. The database checks that.
 - Name, strength and form are separate fields with short limits. Before sending, the app says not to write anything personal.

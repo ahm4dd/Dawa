@@ -4,30 +4,32 @@ import { DomainError } from '@/shared-kernel/domain-error.js'
 export type RequestState = 'DRAFT' | 'OPEN' | 'SATISFIED' | 'HOLDING' | 'CLOSED' | 'EXPIRED'
 export type AnswerStatus = 'AVAILABLE' | 'UNAVAILABLE'
 
-interface PositiveAnswer {
-  readonly withdrawnAt: Date | null
+export interface WantedMedicine {
+  readonly medicineId: string
+  readonly packs: number
 }
 
-/**
- * The answers taken back that the patient had seen. An answer is seen as soon as fewer than
- * `visible` (P-11) older ones stand before it, and they can only become fewer. So the last
- * moment decides. The others say that somebody had the medicine whom the patient never saw (INV-11).
- *
- * A pharmacy that was suspended still counts here, although its offer is hidden. So in rare cases
- * the patient is not told about an answer that was taken back, but never about one too many.
- */
-export function seenAndWithdrawn<Answer extends PositiveAnswer>(
-  oldestFirst: readonly Answer[],
-  visible: number,
-): (Answer & { readonly withdrawnAt: Date })[] {
-  return oldestFirst.flatMap((answer, index) => {
-    const { withdrawnAt } = answer
-    if (!withdrawnAt) return []
-    const before = oldestFirst
-      .slice(0, index)
-      .filter((older) => !older.withdrawnAt || older.withdrawnAt >= withdrawnAt)
-    return before.length < visible ? [{ ...answer, withdrawnAt }] : []
-  })
+interface Limits {
+  /** P-05. */
+  readonly lines: number
+  /** P-23. */
+  readonly packs: number
+}
+
+/** FR-REQ-001, 002, 003: what one request may contain. */
+export function assertCanBeAsked(wanted: readonly WantedMedicine[], limits: Limits): void {
+  if (wanted.length === 0) {
+    throw new DomainError('request-invalid', 'A request needs at least one medicine')
+  }
+  if (wanted.length > limits.lines) {
+    throw new DomainError('too-many-medicines', `At most ${limits.lines} medicines`)
+  }
+  if (wanted.some(({ packs }) => packs > limits.packs)) {
+    throw new DomainError('too-many-packs', `At most ${limits.packs} packs`)
+  }
+  if (new Set(wanted.map(({ medicineId }) => medicineId)).size < wanted.length) {
+    throw new DomainError('medicine-twice', 'The same medicine is in the request twice')
+  }
 }
 
 /** `inTime` is false once the time to answer is over, also if the patient got more time. */
@@ -44,18 +46,41 @@ export function assertAcceptsAnswers({ state, inTime }: Asked): void {
 }
 
 /**
- * INV-07. A reservation at this pharmacy also makes the request SATISFIED, because a request
- * has one medicine. The message is the same for every reason, so that it does not name one.
+ * One command answers for every medicine of the request. So nobody sees half of an answer, and two
+ * members of staff cannot mix theirs.
  */
-export function assertAnswerCanChange({ state, inTime }: Asked): void {
-  if (!inTime || state !== 'OPEN')
+export function assertAnswersAll(
+  lineIds: readonly string[],
+  answered: readonly { readonly lineId: string }[],
+): void {
+  const given = new Set(answered.map(({ lineId }) => lineId))
+  const isComplete =
+    answered.length === lineIds.length && lineIds.every((lineId) => given.has(lineId))
+  if (!isComplete) {
+    throw new DomainError('request-invalid', 'Every medicine of the request needs one answer')
+  }
+}
+
+/**
+ * INV-07. `isHeldHere`: this pharmacy has promised the medicine to the patient. The reason is the
+ * same for every case, because it must not say that another pharmacy has a reservation (FR-REQ-043).
+ */
+export function assertAnswerCanChange({
+  state,
+  inTime,
+  isHeldHere,
+}: Asked & { readonly isHeldHere: boolean }): void {
+  if (!inTime || state !== 'OPEN' || isHeldHere)
     throw new DomainError('wrong-state', 'This answer cannot change now')
 }
 
-/** Reserving (FR-REQ-044) and closing (FR-REQ-040, reduced) both need a request without a holder. */
-export function assertNothingReserved(state: RequestState): void {
+/**
+ * Reserving (FR-REQ-044) and closing (FR-REQ-040, reduced) need a request with a medicine that
+ * nobody holds yet.
+ */
+export function assertHasFreeMedicine(state: RequestState): void {
   if (state === 'SATISFIED' || state === 'HOLDING') {
-    throw new DomainError('already-reserved', 'This request already has a reservation')
+    throw new DomainError('already-reserved', 'Every medicine of this request is reserved')
   }
   if (state !== 'OPEN') throw new DomainError('wrong-state', 'The request is not open')
 }

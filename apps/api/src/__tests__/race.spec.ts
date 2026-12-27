@@ -10,6 +10,7 @@ import type { TestServer } from './server.js'
 import type { Medicine } from '@dawa/contracts'
 
 let server: TestServer
+let medicines: Medicine[]
 let medicine: Medicine
 let pharmacies: Pharmacy[]
 let pharmacy: Pharmacy
@@ -18,7 +19,7 @@ beforeAll(async () => {
   server = await startServer()
   const sample = await sampleData(server)
   medicine = sample.medicines[0] as Medicine
-  ;({ pharmacies } = sample)
+  ;({ medicines, pharmacies } = sample)
   ;[pharmacy] = sample.pharmacies
 })
 afterAll(async () => server.stop())
@@ -74,26 +75,95 @@ describe('at the same moment', () => {
     const requestId = await patient.ask(medicine)
     for (const every of pharmacies) await every.answer('available')
 
+    const bodies = await Promise.all(
+      pharmacies.map(async (every) => patient.reserveBody(requestId, every)),
+    )
     const result = await atOnce(50, async (index) =>
-      patient.send('/v1/reservations', {
-        requestId,
-        pharmacyId: pharmacies[index % pharmacies.length]?.id,
-      }),
+      patient.send('/v1/reservations', bodies[index % bodies.length]),
     )
     expect(result).toEqual({ accepted: 1, reasons: new Set(['already-reserved']) })
     expect(await patient.reservations()).toHaveLength(1)
   })
 
+  it('INV-04 of 50 simultaneous choices that overlap no medicine is reserved twice', async () => {
+    const patient = new Patient(server)
+    const requestId = await patient.ask(medicines.slice(0, 3))
+    for (const every of pharmacies) await every.answer('available')
+    // Every two of these choices have a medicine in common, so only one of them can win.
+    const choices = [
+      [0, 1],
+      [1, 2],
+      [0, 2],
+      [0, 1, 2],
+    ]
+    const bodies = await Promise.all(
+      pharmacies.flatMap((every) =>
+        choices.map(async (places) => patient.reserveBody(requestId, every, places)),
+      ),
+    )
+    const send = async (index: number) =>
+      patient.send('/v1/reservations', bodies[index % bodies.length])
+    const result = await atOnce(50, send)
+    expect(result).toEqual({ accepted: 1, reasons: new Set(['already-reserved']) })
+    expect(await patient.reservations()).toHaveLength(1)
+
+    // Each medicine alone: all three are reserved, each of them once.
+    const second = await patient.ask(medicines.slice(0, 3))
+    for (const every of pharmacies) await every.answer('available')
+    const single = await Promise.all(
+      [0, 1, 2].map(async (place) => patient.reserveBody(second, pharmacy, [place])),
+    )
+    const each = await atOnce(30, async (index) =>
+      patient.send('/v1/reservations', single[index % single.length]),
+    )
+    expect(each).toEqual({ accepted: 3, reasons: new Set(['already-reserved']) })
+    const held = (await patient.reservations()).filter((own) => own.requestId === second)
+    expect(new Set(held.flatMap(({ lineIds }) => lineIds)).size).toBe(3)
+  })
+
   it('INV-05 of 20 simultaneous answers from one pharmacy exactly one counts', async () => {
     const patient = new Patient(server)
     await patient.ask(medicine)
-    const [entry] = await pharmacy.board()
-    const result = await atOnce(20, async (index) =>
-      pharmacy.send(`${pharmacy.path}/broadcasts/${entry?.id}/responses`, {
-        answer: index % 2 ? 'available' : 'unavailable',
-      }),
-    )
+    const path = await pharmacy.answerPath()
+    const bodies = [
+      await pharmacy.answerBody('available'),
+      await pharmacy.answerBody('unavailable'),
+    ]
+    const result = await atOnce(20, async (index) => pharmacy.send(path, bodies[index % 2]))
     expect(result).toEqual({ accepted: 1, reasons: new Set(['already-answered']) })
+  })
+
+  it('INV-05 two people who answer for several medicines never mix their answers', async () => {
+    const patient = new Patient(server)
+    await patient.ask(medicines.slice(0, 3))
+    const path = await pharmacy.answerPath()
+    const { answers: yes } = await pharmacy.answerBody('available')
+    const { answers: no } = await pharmacy.answerBody('unavailable')
+    // In opposite orders, or they could wait for each other for ever.
+    const bodies = [{ answers: yes }, { answers: no.toReversed() }]
+    const result = await atOnce(20, async (index) => pharmacy.send(path, bodies[index % 2]))
+    expect(result).toEqual({ accepted: 1, reasons: new Set(['already-answered']) })
+    const [entry] = await pharmacy.board()
+    expect(new Set(entry?.lines.map(({ answer }) => answer)).size).toBe(1)
+  })
+
+  it('INV-11 SAD 10.5 looking at offers while they change never blocks anybody', async () => {
+    const patient = new Patient(server)
+    await patient.ask(medicines.slice(0, 3))
+    for (const every of pharmacies) await every.answer('available')
+    const path = await pharmacy.changePath()
+    const bodies = await Promise.all(
+      [0, 1, 2].flatMap((place) => [
+        pharmacy.changeBody('unavailable', place),
+        pharmacy.changeBody('available', place),
+      ]),
+    )
+    const result = await atOnce(40, async (index) =>
+      index % 2
+        ? fetch(`${server.url}/v1/requests`, { headers: { 'x-demo-as': `patient:${patient.id}` } })
+        : pharmacy.send(path, bodies[(index / 2) % bodies.length]),
+    )
+    expect(result).toEqual({ accepted: 40, reasons: new Set() })
   })
 
   it('INV-15 of 20 simultaneous collections exactly one succeeds', async () => {
@@ -129,7 +199,7 @@ describe('at the same moment', () => {
       expect(await patient.reservations()).toMatchObject(cancelled ? [] : [{ state: 'collected' }])
       expect(await patient.ended()).toHaveLength(cancelled ? 1 : 0)
       // The medicine is free again, or gone for good (INV-04).
-      const again = await patient.send('/v1/reservations', { requestId, pharmacyId: pharmacy.id })
+      const again = await patient.tryToReserve(requestId, pharmacy)
       expect(again.status).toBe(cancelled ? 201 : 409)
     },
   )
@@ -173,10 +243,11 @@ describe('at the same moment', () => {
       const requestId = await patient.ask(medicine)
       await pharmacy.answer('available')
       const changePath = await pharmacy.changePath()
+      const change = await pharmacy.changeBody('unavailable')
+      const body = await patient.reserveBody(requestId, pharmacy)
       const [winner, reason] = await oneWinner(round, {
-        change: async () => pharmacy.send(changePath, { answer: 'unavailable' }),
-        reserve: async () =>
-          patient.send('/v1/reservations', { requestId, pharmacyId: pharmacy.id }),
+        change: async () => pharmacy.send(changePath, change),
+        reserve: async () => patient.send('/v1/reservations', body),
       })
       expect(reason).toBe(winner === 'change' ? 'not-offered' : 'wrong-state')
       expect(await patient.reservations()).toHaveLength(winner === 'change' ? 0 : 1)
@@ -190,10 +261,10 @@ describe('at the same moment', () => {
       const patient = new Patient(server)
       const requestId = await patient.ask(medicine)
       await pharmacy.answer('available')
+      const body = await patient.reserveBody(requestId, pharmacy)
       const [winner, reason] = await oneWinner(round, {
         close: async () => patient.send(`/v1/requests/${requestId}/close`),
-        reserve: async () =>
-          patient.send('/v1/reservations', { requestId, pharmacyId: pharmacy.id }),
+        reserve: async () => patient.send('/v1/reservations', body),
       })
       expect(reason).toBe(winner === 'close' ? 'wrong-state' : 'already-reserved')
       expect(await patient.requests()).toMatchObject([{ closed: winner === 'close' }])
@@ -205,9 +276,11 @@ describe('at the same moment', () => {
     await patient.ask(medicine)
     await pharmacy.answer('available')
     const path = await pharmacy.changePath()
-    const result = await atOnce(20, async (index) =>
-      pharmacy.send(path, { answer: index % 2 ? 'available' : 'unavailable' }),
-    )
+    const bodies = [
+      await pharmacy.changeBody('available'),
+      await pharmacy.changeBody('unavailable'),
+    ]
+    const result = await atOnce(20, async (index) => pharmacy.send(path, bodies[index % 2]))
     expect(result).toEqual({ accepted: 20, reasons: new Set() })
     expect(await patient.requests()).toMatchObject([{ progress: { answered: 1 } }])
   })

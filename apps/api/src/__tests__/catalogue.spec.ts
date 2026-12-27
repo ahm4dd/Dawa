@@ -302,7 +302,9 @@ describe('INV-09 controlled and recalled medicines', () => {
       sql`SELECT id FROM catalogue.product WHERE name = 'Tramadol' AND controlled LIMIT 1`,
     )
     const patient = new Patient(server)
-    const response = await patient.send('/v1/requests', { medicineId: tramadol?.['id'], packs: 1 })
+    const response = await patient.send('/v1/requests', {
+      lines: [{ medicineId: tramadol?.['id'], packs: 1 }],
+    })
     expect(await refusal(response)).toEqual({ status: 404, code: 'not-found' })
   })
 
@@ -318,19 +320,16 @@ describe('INV-09 controlled and recalled medicines', () => {
       )
       try {
         const line = sql`
-          WITH r AS (INSERT INTO discovery.request (patient_id, param_version) VALUES (${patient.id}, 1) RETURNING id)
-          INSERT INTO discovery.request_line (request_id, product_id, quantity)
-          SELECT id, ${insulin.id}::uuid, 1 FROM r`
+          WITH r AS (INSERT INTO discovery.request (patient_id, param_version, public_ref) VALUES (${patient.id}, 1, 'R-AAAAA') RETURNING id)
+          INSERT INTO discovery.request_line (request_id, position, product_id, quantity)
+          SELECT id, 1, ${insulin.id}::uuid, 1 FROM r`
         expect(await refused(line)).toContain('INV-09')
         const answer = sql`
           INSERT INTO discovery.response (request_id, request_line_id, pharmacy_id, status, quantity)
           SELECT request_id, id, ${one.id}::uuid, 'AVAILABLE', 1
           FROM discovery.request_line WHERE request_id = ${waiting}`
         expect(await refused(answer)).toContain('INV-09')
-        const reservation = await patient.send('/v1/reservations', {
-          requestId: offered,
-          pharmacyId: one.id,
-        })
+        const reservation = await patient.tryToReserve(offered, one)
         expect(await refusal(reservation)).toEqual({ status: 409, code: 'not-offered' })
       } finally {
         await rows(sql`

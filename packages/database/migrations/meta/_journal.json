@@ -92,6 +92,13 @@
       "when": 1798488002000,
       "tag": "0012_medicine_families",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798488003000,
+      "tag": "0013_several_medicines",
+      "breakpoints": true
     }
   ]
 }

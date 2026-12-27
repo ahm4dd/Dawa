@@ -22,9 +22,16 @@ export interface Hold {
   readonly paramVersion: number
 }
 
+/** One medicine of a reservation. */
+export interface HeldMedicine {
+  readonly medicineId: string
+  readonly packs: number
+}
+
 export interface PatientRow {
   readonly id: string
   readonly requestId: string
+  readonly lineIds: readonly string[]
   readonly pharmacyId: string
   readonly state: LiveState
   readonly pickupCode: string
@@ -35,8 +42,7 @@ export interface PatientRow {
 
 export interface ActiveRow {
   readonly id: string
-  readonly medicineId: string
-  readonly packs: number
+  readonly medicines: readonly HeldMedicine[]
   readonly state: 'PENDING_CONFIRMATION' | 'CONFIRMED'
   readonly reservedAt: Date
 }
@@ -44,6 +50,7 @@ export interface ActiveRow {
 export interface PatientEndedRow {
   readonly id: string
   readonly requestId: string
+  readonly lineIds: readonly string[]
   readonly pharmacyId: string
   readonly state: EndedState
   readonly reservedAt: Date
@@ -53,8 +60,7 @@ export interface PatientEndedRow {
 
 export interface OverRow {
   readonly id: string
-  readonly medicineId: string
-  readonly packs: number
+  readonly medicines: readonly HeldMedicine[]
   readonly state: EndedState | 'COLLECTED'
   readonly endedAt: Date
 }
@@ -66,9 +72,13 @@ export abstract class ReservationRepository {
   /** Undefined if the pickup code is already in use at this pharmacy (INV-15). */
   abstract create(reservation: NewReservation): Promise<string | undefined>
   abstract addLines(reservationId: string, requestId: string, offers: Offer[]): Promise<void>
-  abstract listForPatient(patientId: string): Promise<PatientRow[]>
+  /** Whether one of them waits for the patient or has been collected (INV-04). */
+  abstract isAnyHeld(requestLineIds: readonly string[]): Promise<boolean>
+  /** Which medicines of the request it is about. */
+  abstract linesOf(reservationId: string): Promise<string[]>
+  abstract listForPatient(requestIds: readonly string[]): Promise<PatientRow[]>
   abstract listActiveForPharmacy(pharmacyId: string): Promise<ActiveRow[]>
-  abstract listEndedForPatient(patientId: string): Promise<PatientEndedRow[]>
+  abstract listEndedForPatient(requestIds: readonly string[]): Promise<PatientEndedRow[]>
   abstract listEndedForPharmacy(pharmacyId: string): Promise<OverRow[]>
   abstract requestOf(reservationId: string, owner: Owner): Promise<string | undefined>
   abstract findByCode(pharmacyId: string, code: string): Promise<ActiveRow | undefined>

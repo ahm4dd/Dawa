@@ -56,6 +56,7 @@ export function readCommand(args: readonly string[]): Input {
 const NAMES: Readonly<Record<string, string>> = {
   'P-03': 'how long a request is open',
   'P-04': 'how long a pharmacy keeps a medicine',
+  'P-05': 'medicines in one request',
   'P-11': 'answers that a patient sees',
   'P-22': 'time to set a medicine aside',
   'P-23': 'packs per medicine',

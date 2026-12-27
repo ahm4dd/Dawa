@@ -50,7 +50,8 @@ async function prepare(kind: 'reserve' | 'confirm' | 'collect' | 'cancel') {
   const requestId = await patient.ask(medicine)
   await one.answer('available')
   if (kind === 'reserve') {
-    return async () => patient.send('/v1/reservations', { requestId, pharmacyId: one.id })
+    const body = await patient.reserveBody(requestId, one)
+    return async () => patient.send('/v1/reservations', body)
   }
   const id = await patient.reserve(requestId, one)
   if (kind === 'cancel') return async () => patient.send(`/v1/reservations/${id}/cancel`)
@@ -117,12 +118,13 @@ describe('INV-21 NFR-REL-05 a pharmacy leaves while everybody is busy', () => {
       const [newest] = await one.board()
       asked.push(newest?.id)
     }
+    const body = await Promise.all(asked.map(async (id) => one.answerBody('available', id)))
     const suspend = { to: 'suspend', reason: 'OTHER' } as const
     const [, , ...responses] = await Promise.all([
       decide(one.number, suspend),
       decide(two.number, suspend),
-      ...asked.map(async (id) =>
-        one.send(`${one.path}/broadcasts/${id}/responses`, { answer: 'available' }),
+      ...asked.map(async (id, index) =>
+        one.send(`${one.path}/broadcasts/${id}/responses`, body[index]),
       ),
     ])
     const refusals = await Promise.all(responses.filter(({ ok }) => !ok).map(refusal))

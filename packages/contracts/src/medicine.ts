@@ -59,6 +59,8 @@ export const foundMedicines = z.object({
   isControlled: z.boolean(),
   /** How many packs a patient can ask for (`P-23`). */
   mostPacks: z.int().positive(),
+  /** How many medicines fit into one request (`P-05`). */
+  mostLines: z.int().positive(),
 })
 
 /** Everything the list knows about one medicine, with all its strengths and forms. */

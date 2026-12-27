@@ -63,7 +63,7 @@ async function refused(statement: SQL): Promise<string> {
 const clock = async (): Promise<void> => server.app.get(RequestService).endOverdue()
 
 const reserveLate = async (requestId: string, pharmacy: Pharmacy) =>
-  refusal(patient.send('/v1/reservations', { requestId, pharmacyId: pharmacy.id }))
+  refusal(patient.tryToReserve(requestId, pharmacy))
 
 const minutesLeft = async (): Promise<number> => {
   const [own] = await patient.requests()
@@ -87,16 +87,13 @@ describe('a request ends after 60 minutes', () => {
     expect(await stateOf(requestId)).toBe('OPEN')
 
     expect(await patient.requests()).toMatchObject([{ ended: true, closed: false }])
-    expect(await one.board()).toMatchObject([{ answer: 'available', closed: true }])
-    expect(await two.board()).toMatchObject([{ answer: null, closed: true }])
+    expect(await one.board()).toMatchObject([{ lines: [{ answer: 'available' }], closed: true }])
+    expect(await two.board()).toMatchObject([{ lines: [{ answer: null }], closed: true }])
 
     const late = { status: 409, code: 'wrong-state' }
     expect(await reserveLate(requestId, one)).toEqual(late)
-    const [asked] = await two.board()
-    const answers = `${two.path}/broadcasts/${asked?.id}/responses`
-    expect(await refusal(two.send(answers, { answer: 'available' }))).toEqual(late)
-    const change = await one.changePath()
-    expect(await refusal(one.send(change, { answer: 'unavailable' }))).toEqual(late)
+    expect(await refusal(two.tryToAnswer('available'))).toEqual(late)
+    expect(await refusal(one.tryToChange('unavailable'))).toEqual(late)
     expect(await refusal(patient.send(`/v1/requests/${requestId}/close`))).toEqual(late)
   })
 
@@ -164,8 +161,7 @@ describe('a reservation outlives its request', () => {
       { ended: false, offers: [{ pharmacy: { id: two.id } }] },
     ])
     // The time to answer does not start again.
-    const change = await two.changePath()
-    expect(await refusal(two.send(change, { answer: 'unavailable' }))).toMatchObject({
+    expect(await refusal(two.tryToChange('unavailable'))).toMatchObject({
       code: 'wrong-state',
     })
     await patient.reserve(requestId, two)
@@ -204,10 +200,10 @@ it('NFR-PERF-06 reserving in the last moment and the end never both win', async 
   for (let round = 0; round < 12; round += 1) {
     const requestId = await patient.ask(medicine)
     await one.answer('available')
+    const body = await patient.reserveBody(requestId, one)
     await server.database.current.execute(sql`
       UPDATE discovery.request SET expires_at = now() + make_interval(secs => ${round * 0.002})
       WHERE id = ${requestId}`)
-    const body = { requestId, pharmacyId: one.id }
     const [reserved] = await Promise.all([patient.send('/v1/reservations', body), clock()])
     await clock()
     const [found] = await patient.reservations()

@@ -21,7 +21,7 @@ export class PatientRequestController {
   @Post()
   @Once()
   async ask(@PatientId() patientId: string, @JsonBody(askBody) body: AskBody): Promise<Created> {
-    return { id: await this.requests.ask(patientId, body.medicineId, body.packs) }
+    return { id: await this.requests.ask(patientId, body.lines) }
   }
 
   @Get()
@@ -29,18 +29,19 @@ export class PatientRequestController {
     const views = await this.views.listForPatient(patientId)
     return views.map((view) => ({
       id: view.id,
-      medicine: view.medicine,
-      packs: view.packs,
+      reference: view.publicRef,
+      lines: [...view.lines],
       askedAt: view.askedAt.toISOString(),
       progress: { asked: view.asked, answered: view.answered },
-      offers: view.offers.map(({ pharmacy, answeredAt }) => ({
+      offers: view.offers.map(({ pharmacy, lines }) => ({
         pharmacy: toPharmacyDetails(pharmacy),
-        answeredAt: answeredAt.toISOString(),
+        lines: lines.map(({ id, answeredAt }) => ({ id, answeredAt: answeredAt.toISOString() })),
       })),
-      withdrawn: view.withdrawn.map(({ pharmacy, answeredAt, withdrawnAt }) => ({
+      earlierOffers: view.earlierOffers.map(({ pharmacy, lineId, answeredAt, withdrawnAt }) => ({
         pharmacy,
+        lineId,
         answeredAt: answeredAt.toISOString(),
-        withdrawnAt: withdrawnAt.toISOString(),
+        withdrawnAt: withdrawnAt?.toISOString() ?? null,
       })),
       answersUntil: view.answersUntil.toISOString(),
       expiresAt: view.expiresAt.toISOString(),
