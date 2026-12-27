@@ -114,8 +114,30 @@ const joined = (text: string): string => text.replaceAll(/(\d)\s+(?=[a-z])/giu, 
 /** What was typed, as single words. */
 export const wordsOf = (text: string): string[] => simplify(joined(text)).split(' ').filter(Boolean)
 
-const allWords = (texts: readonly string[]): string[] => [
-  ...new Set(texts.flatMap((text) => wordsOf(text))),
+interface SplitName {
+  readonly simple: string
+  readonly words: readonly string[]
+}
+
+/** More than all names of the list. Only a limit in case the list grows. */
+const MOST_SPLIT = 100_000
+const split = new Map<string, SplitName>()
+
+/**
+ * Each search looks at the same names, and one letter finds thousands of them (NFR-PERF-03). Only
+ * for names of the list: what a person typed must not stay in the memory of the server.
+ */
+function splitName(name: string): SplitName {
+  const known = split.get(name)
+  if (known) return known
+  const found = { simple: simplify(name), words: wordsOf(name) }
+  if (split.size >= MOST_SPLIT) split.clear()
+  split.set(name, found)
+  return found
+}
+
+const allWords = (names: readonly string[]): string[] => [
+  ...new Set(names.flatMap((name) => splitName(name).words)),
 ]
 
 /** The words that a search may find, for the index in the database. */
@@ -163,12 +185,12 @@ function fitOf(
   }
   // Among equals: the whole name, then one that begins with all that was typed, then with its
   // first word. Then the shorter name.
-  const starts = names.map((name) => simplify(name))
+  const starts = names.map((name) => splitName(name).simple)
   const all = typed.join(' ')
   const begins = (text = ''): boolean => starts.some((name) => name.startsWith(text))
   const order = starts.includes(all) ? 0 : begins(all) ? 0.25 : begins(typed[0]) ? 0.5 : 0.75
   const [first = ''] = names
-  const length = Math.min(wordsOf(first).length, 40) / 1000
+  const length = Math.min(splitName(first).words.length, 40) / 1000
   return { total: total + order + length, isSimilar, isInside, isNamed }
 }
 
