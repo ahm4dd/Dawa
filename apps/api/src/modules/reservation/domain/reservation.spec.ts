@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest'
+
+import { DomainError } from '@/shared-kernel/domain-error.js'
+
+import { Reservation } from './reservation.js'
+
+import type { ReservationState } from './reservation.js'
+
+const NOW = new Date('2027-01-10T12:00:00Z')
+const CODE = 'ABCDEF'
+const STATES: readonly ReservationState[] = [
+  'PENDING_CONFIRMATION',
+  'CONFIRMED',
+  'COLLECTED',
+  'DECLINED',
+  'CANCELLED_BY_PATIENT',
+  'CANCELLED_BY_PHARMACY',
+]
+
+const load = (state: ReservationState): Reservation =>
+  new Reservation(
+    {
+      id: 'reservation',
+      requestId: 'request',
+      patientId: 'patient',
+      pharmacyId: 'pharmacy',
+      state,
+      pickupCode: CODE,
+      lineIds: ['line'],
+    },
+    { at: NOW },
+  )
+
+/** The states in which it works. In all others it must refuse with this reason, and change nothing. */
+const worksFrom = (act: (reservation: Reservation) => unknown, reason: string) =>
+  STATES.filter((state) => {
+    const reservation = load(state)
+    try {
+      act(reservation)
+      return true
+    } catch (error) {
+      const isRight = error instanceof DomainError && error.message.includes(reason)
+      if (!isRight || reservation.changes) throw error
+      return false
+    }
+  })
+const confirm = (one: Reservation): void => one.confirm('staff', { minutes: 120, paramVersion: 7 })
+const decline = (one: Reservation): void => one.decline('staff', 'OUT_OF_STOCK')
+
+describe('reservation', () => {
+  it('FR-RES-008 is put aside once, for the time in force now', () => {
+    expect(worksFrom(confirm, 'is not waiting')).toEqual(['PENDING_CONFIRMATION'])
+    const reservation = load('PENDING_CONFIRMATION')
+    confirm(reservation)
+    expect(reservation.changes?.to).toEqual({
+      state: 'CONFIRMED',
+      confirmedBy: 'staff',
+      confirmedAt: NOW,
+      expiresAt: new Date('2027-01-10T14:00:00Z'),
+      paramVersion: 7,
+    })
+  })
+
+  it('FR-RES-007 is declined only while it waits, with a reason', () => {
+    expect(worksFrom(decline, 'is not waiting')).toEqual(['PENDING_CONFIRMATION'])
+    const reservation = load('PENDING_CONFIRMATION')
+    decline(reservation)
+    expect(reservation.changes?.to).toEqual({
+      state: 'DECLINED',
+      declinedBy: 'staff',
+      declineReason: 'OUT_OF_STOCK',
+      endedAt: NOW,
+    })
+  })
+
+  it('INV-15 is collected once, and only with its code', () => {
+    expect(worksFrom((one) => one.collect('staff', CODE), 'cannot be used here')).toEqual([
+      'CONFIRMED',
+    ])
+    const reservation = load('CONFIRMED')
+    expect(() => reservation.collect('staff', 'ABCDEG')).toThrow('This code cannot be used here')
+    reservation.collect('staff', CODE)
+    expect(reservation.changes?.to).toEqual({
+      state: 'COLLECTED',
+      collectedBy: 'staff',
+      collectedAt: NOW,
+    })
+    expect(() => reservation.collect('staff', CODE)).toThrow('This code cannot be used here')
+  })
+
+  it('FR-RES-017 the patient cancels it until it has ended', () => {
+    expect(worksFrom((one) => one.cancel(), 'has already ended')).toEqual([
+      'PENDING_CONFIRMATION',
+      'CONFIRMED',
+    ])
+  })
+
+  it('INV-21 stops with its pharmacy, unless it has ended before', () => {
+    for (const state of STATES) {
+      const reservation = load(state)
+      const isOpen = state === 'PENDING_CONFIRMATION' || state === 'CONFIRMED'
+      expect(reservation.stop()).toBe(isOpen)
+      expect(reservation.state).toBe(isOpen ? 'CANCELLED_BY_PHARMACY' : state)
+    }
+  })
+
+  it('counts changes from what was stored last', () => {
+    const reservation = load('PENDING_CONFIRMATION')
+    reservation.confirm('staff', { minutes: 120, paramVersion: 7 })
+    reservation.markStored()
+    expect(reservation.changes).toBeUndefined()
+    reservation.collect('staff', CODE)
+    expect(reservation.changes).toMatchObject({ from: 'CONFIRMED', to: { state: 'COLLECTED' } })
+  })
+
+  it('INV-03 its code cannot be read from outside', () => {
+    const reservation = load('CONFIRMED')
+    expect(JSON.stringify(reservation)).not.toContain(CODE)
+    expect(Object.values(reservation)).not.toContain(CODE)
+  })
+})

@@ -4,7 +4,7 @@ import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { EndOverdueRequestsHandler } from '@/modules/discovery/application/commands/end-overdue-requests.handler.js'
-import { ReservationService } from '@/modules/reservation/application/reservation.service.js'
+import { PharmacyReservations } from '@/modules/reservation/application/pharmacy-reservations.js'
 
 import { asking, Patient, refusal, sampleData } from './people.js'
 import { bySystem, resetDemo, startServer } from './server.js'
@@ -354,7 +354,7 @@ describe('when one of several reservations fails', () => {
     await endTime(requestId)
     await clock()
     await bySystem(server, async () =>
-      server.database.transaction(async () => server.app.get(ReservationService).endAt(one.id)),
+      server.database.transaction(async () => server.app.get(PharmacyReservations).endAt(one.id)),
     )
     expect(await rowOf(requestId)).toEqual({ state: 'OPEN', reopened: 1 })
     expect(await patient.ended()).toHaveLength(3)
