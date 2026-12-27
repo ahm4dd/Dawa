@@ -342,11 +342,10 @@ const refused = async (statement: ReturnType<typeof sql>): Promise<string> => {
   }
   return 'accepted'
 }
+const move = (requestId: string, state: string) =>
+  refused(sql`UPDATE discovery.request SET state = ${state} WHERE id = ${requestId}`)
 
 describe('what the database refuses by itself', () => {
-  const move = (requestId: string, state: string) =>
-    refused(sql`UPDATE discovery.request SET state = ${state} WHERE id = ${requestId}`)
-
   it('FR-REQ-041 "satisfied" while a medicine is free, and "open" when none is', async () => {
     const requestId = await patient.ask(wanted.slice(0, 2))
     await one.answer(YES)
