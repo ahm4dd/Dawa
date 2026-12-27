@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.2 (draft for supervisor review) |
+| Version | 0.5.3 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -34,6 +34,7 @@
 | 0.5.0 | 2026-12-27 | A. E. Tariq | The complete application is built before the pilot, trading last and switched off (§20.1…20.3, R-16); CR-35. Typed medicine names (ADR-0026, §10.3, §13.8, §14.1); CR-36. Parameters are read, not cached (§10.7) |
 | 0.5.1 | 2026-12-27 | A. E. Tariq | Search by brands and other names (ADR-0027): §10.3, §10.6, §20.1 |
 | 0.5.2 | 2026-12-27 | A. E. Tariq | Results in groups of the same content (`product.family`, ADR-0027): §10.6, §11.1 |
+| 0.5.3 | 2026-12-27 | A. E. Tariq | Several medicines in one request: place of a line, reference, and when an offer was first shown (§10.2, §10.3); a request follows from its reservations (§9.5) |
 
 ### How to read this document
 
@@ -836,10 +837,12 @@ Three layers make deadlines exact: (1) guarded commands make late actions imposs
 **A hold that fails after the request's time is up (FR-REQ-042, FR-REQ-045).** The hold (`P-04`) usually outlasts the request (`P-03`), so `request.expire` moves a request with an active reservation to `HOLDING` rather than to a final state. Answers stop at `broadcast.answer_until`, which was set from the original `expires_at`. When a decline, lapse or pharmacy cancellation ends that reservation, the same transaction locks the request, then the reservation, and:
 
 1. ends the reservation and releases its lines;
-2. if `reopen_count` < `P-66`, sets `state = 'OPEN'`, `expires_at = greatest(expires_at, now() + P-63)`, `reopen_count = reopen_count + 1`, and enqueues a new `request.expire`; otherwise closes the request;
+2. gives more time only if that makes a difference: if `expires_at < now() + P-63` and `reopen_count` < `P-66`, sets `state = 'OPEN'`, `expires_at = now() + P-63`, `reopen_count = reopen_count + 1`, and enqueues a new `request.expire`. A request with enough time left opens again without using one up. If nothing more is allowed, the request closes, or stays `HOLDING` while another of its reservations is active;
 3. notifies the patient with the remaining positive responses.
 
 The same steps extend a request that is still `OPEN` or `SATISFIED` when the hold fails. In both cases `answer_until` of existing broadcasts stays as it was, so pharmacies learn nothing from a reopening or extension. A radius expansion moves `answer_until` of broadcasts that are still open, creates new ones, and never shortens `expires_at`. An older `request.expire` job finds `expires_at` in the future and does nothing.
+
+**Several medicines (FR-REQ-041).** One request can have several reservations. After each change to one of them, in the same transaction and with the request locked, its state follows from what is left: `OPEN` while a medicine is free, `SATISFIED` when every one is reserved or collected. A pharmacy that stops ends all its reservations of a request in one step, so that this uses up at most one reopening.
 
 ### 9.6 Pickup verification (UC-23)
 
@@ -930,6 +933,7 @@ erDiagram
         uuid request_id FK "UNIQUE (id, request_id)"
         uuid product_id FK "nullable"
         uuid equivalence_group_id FK "nullable"
+        int position "UNIQUE (request_id, position)"
         text typed_name "nullable, with typed_strength and typed_form"
         timestamptz typed_deleted_at "nullable"
         int quantity "CHECK >= 1"
@@ -953,6 +957,7 @@ erDiagram
         uuid staff_id FK
         text channel
         timestamptz superseded_at "NULL = current"
+        timestamptz shown_at "first shown to the patient"
     }
     RESERVATION {
         uuid id PK
@@ -1007,7 +1012,7 @@ SRS §7.1 requires the design to name the mechanism for each invariant. The *pri
 | INV-08 terminal states final | `BEFORE UPDATE OF state` trigger checks `kernel.allowed_transition(entity, from, to)`; terminal states have no outgoing rows | Domain state machines in `domain/` |
 | INV-09 no controlled products | `BEFORE INSERT` triggers on `request_line`, `response` (alternative, or the product chosen for a typed name), `reservation_line`, `listing`, `wanted_post` call `catalogue.assert_product_allowed()` which reads the product `FOR SHARE` and refuses an empty one. `CHECK`: a request line has exactly one of product, group or typed name (or the mark that its text was deleted). A trigger compares a typed name with the blocked names in three scripts (ADR-0026) | Catalogue search never returns controlled products to patients, and answers their names and brands (`catalogue.controlled_name`), anywhere in the text and in three scripts, with "cannot be asked for here"; staff can answer "cannot be asked for here" |
 | INV-10 listing shelf life | `CHECK (expiry_date - created_local_date BETWEEN min_shelf_days AND max_shelf_days)` using snapshotted bounds; daily job + guarded update move listings to `EXPIRED` below `P-14` | Marketplace queries filter on `auto_expire_on > today` |
-| INV-11 no stock or holder-set exposure | **By construction**: no endpoint, view or export joins product → set of pharmacies except the patient's own request view (capped at `P-11` in SQL) and research exports | dependency-cruiser rule forbids Redistribution/Catalogue facades from exposing response data; ZAP + manual authorisation test (NFR-SEC-15) |
+| INV-11 no stock or holder-set exposure | `response.shown_at` says which offers the patient has seen. A trigger lets only those be reserved, and only of those does the patient hear that they were taken back. `P-11` holds at one time, not over the whole life of a request (issue 92). **By construction**: no endpoint, view or export joins product → set of pharmacies except the patient's own request view (capped at `P-11` in SQL) and research exports | dependency-cruiser rule forbids Redistribution/Catalogue facades from exposing response data; ZAP + manual authorisation test (NFR-SEC-15) |
 | INV-12 listing quantities balance | `CHECK (listed_qty = available_qty + committed_qty + transferred_qty)` and non-negativity checks; all changes are single guarded `UPDATE`s ⚡. Every decrease of `committed_qty` adds the same amount to `available_qty` or `transferred_qty`, whatever the listing's state | Offer state machine; new offers require `state = 'ACTIVE'`, so stock on an ended listing cannot be offered |
 | INV-13 B2B anonymity until acceptance | Counterpart details are read only through a query that joins on `offer.state IN ('ACCEPTED','COMPLETED',…)`; listing/offer DTOs carry no identity fields; notes pass the contact-data filter | Contract tests; photo re-encoding strips EXIF (FR-B2B-011) |
 | INV-14 exactly one audit record per transition | `AFTER INSERT OR UPDATE OF state` trigger on each core table writes the audit row in the same transaction; it raises if the transaction has not set the actor context (`SET LOCAL dawa.actor_*`) | Test counts audit rows per transition; ADR-0016 |
@@ -2299,7 +2304,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 
 ### 21.6 Change requests to the SRS
 
-These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1, CR-29 in SRS v0.4.2, CR-30 in SRS v0.4.3 CR-31 in SRS v0.4.4, CR-32 in SRS v0.5.0, CR-33 in SRS v0.5.1 and CR-34 in SRS v0.5.2 (all 2026-12-26), CR-35 and CR-36 in SRS v0.6.0 (2026-12-27). CR-25, CR-27 and CR-30…CR-32 choose the features of the first version, which the supervisor has left to the authors. Both authors agreed on CR-30, CR-31 and CR-32 on 2026-12-26; for CR-34 and CR-35, A. E. Tariq reports that L. B. Taha agrees. CR-36 waits for L. B. Taha and is not built before. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
+These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1, CR-29 in SRS v0.4.2, CR-30 in SRS v0.4.3 CR-31 in SRS v0.4.4, CR-32 in SRS v0.5.0, CR-33 in SRS v0.5.1 and CR-34 in SRS v0.5.2 (all 2026-12-26), CR-35 and CR-36 in SRS v0.6.0 (2026-12-27). CR-25, CR-27 and CR-30…CR-32 choose the features of the first version, which the supervisor has left to the authors. Both authors agreed on CR-30, CR-31 and CR-32 on 2026-12-26; for CR-34, CR-35 and CR-36, A. E. Tariq reports that L. B. Taha agrees. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
 
 | ID | SRS item | Proposed change | Reason |
 |---|---|---|---|
@@ -2338,7 +2343,7 @@ These proposals keep the SRS and the architecture consistent. **Status:** CR-01�
 | CR-33 | SRS TBD-09, F.3 (FR-REQ-002, FR-CAT-010) | The source of the catalogue is the national master list of the Kurdistan Medicines Control Agency; controlled medicines are blocked by the UK list and two national code groups until a pharmacist confirms the national list | Medicines written by hand had no source. The authors asked on 2026-12-26 for an official list that stays up to date (ADR-0024) |
 | CR-34 | SRS §5.13, F.1, F.2, F.3 (FR-ACC-013, FR-ACC-019, FR-ACC-025, FR-PHA-030, FR-PHA-032) | The pilot has five roles instead of three: Patient, Assistant, Pharmacist, Owner and Administrator. Owners invite and remove their own staff and replace lost devices on a screen; administrators can do the same for every pharmacy | Issues 41 and 42, and the request of 2026-12-26 for role-based access. The matrix of §5.13 is the same one that the public launch needs, so nothing is built twice. A. E. Tariq reports that L. B. Taha agrees |
 | CR-35 | SRS Appendix F (F.1, F.2), SAD §20 | The complete application is built now: pilot, public launch, and eight features from "later" (FR-ACC-007, FR-ADM-025, FR-CAT-020…022, FR-REQ-013, 014, FR-RES-013). Trading (FR-B2B, FR-ADM-041, 043) is built last and stays switched off (D-11). Reliability tiers (FR-PHA-042) come with trading, which needs them. Telegram, barcode search and device limits stay "later" | Both authors agreed on 2026-12-26, as A. E. Tariq reports. The limits existed so that two people could finish a small pilot in time; the authors chose them and can change them. The launch gates stay: they decide when real people use the system, not what is built |
-| CR-36 | SRS FR-REQ-002, 004, 017 (new), FR-RSP-014 (new), INV-09, INV-25, DR-04, DR-13, NFR-SAF-03, UC-10, H-11 (new), §9.2, §9.4, `P-68`…`P-70` (new), and FR-REQ-003, 010, 015, FR-ABU-003, 004, FR-CAT-021, FR-RES-003, FR-RSP-002, BR-01, INV-03 adjusted; SAD §10.3, §10.8, §13.8, §14.1 | A patient can ask for a medicine that is not in the list by typing its name. It can be reserved only after the pharmacist has chosen a listed product for it and the patient has accepted that (ADR-0026) | The national list has almost no brand names, so a real search often ends with nothing. A. E. Tariq decided it on 2026-12-26. L. B. Taha has not confirmed it yet |
+| CR-36 | SRS FR-REQ-002, 004, 017 (new), FR-RSP-014 (new), INV-09, INV-25, DR-04, DR-13, NFR-SAF-03, UC-10, H-11 (new), §9.2, §9.4, `P-68`…`P-70` (new), and FR-REQ-003, 010, 015, FR-ABU-003, 004, FR-CAT-021, FR-RES-003, FR-RSP-002, BR-01, INV-03 adjusted; SAD §10.3, §10.8, §13.8, §14.1 | A patient can ask for a medicine that is not in the list by typing its name. It can be reserved only after the pharmacist has chosen a listed product for it and the patient has accepted that (ADR-0026) | The national list has almost no brand names, so a real search often ends with nothing. A. E. Tariq decided it on 2026-12-26. L. B. Taha agrees, as A. E. Tariq reported on 2026-12-27 |
 
 ### 21.7 Review record
 

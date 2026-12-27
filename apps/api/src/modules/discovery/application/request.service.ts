@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto'
+
 import { Injectable } from '@nestjs/common'
 
 import { ActingContext } from '@/app/audit/acting.js'
@@ -7,17 +9,27 @@ import { RequestRepository } from '@/modules/discovery/application/request.repos
 import {
   assertAcceptsAnswers,
   assertAnswerCanChange,
-  assertNothingReserved,
+  assertAnswersAll,
+  assertCanBeAsked,
+  assertHasFreeMedicine,
 } from '@/modules/discovery/domain/request.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
+import { createReadableCode } from '@/shared-kernel/readable-code.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
-import type { Offer } from '@/modules/discovery/application/request.repository.js'
-import type { AnswerStatus, RequestState } from '@/modules/discovery/domain/request.js'
+import type {
+  GivenAnswer,
+  NewRequest,
+  Offer,
+} from '@/modules/discovery/application/request.repository.js'
+import type { RequestState, WantedMedicine } from '@/modules/discovery/domain/request.js'
 import type { Member } from '@/shared-kernel/actor.js'
+
+const REFERENCE_LENGTH = 5
+const REFERENCE_ATTEMPTS = 5
 
 @Injectable()
 export class RequestService {
@@ -31,14 +43,12 @@ export class RequestService {
     private readonly parameters: Parameters,
   ) {}
 
-  /** The patient asks every pharmacy that takes part, is open and is not paused for one medicine. */
-  async ask(patientId: string, medicineId: string, packs: number): Promise<string> {
+  /** The patient asks every pharmacy that takes part, is open and is not paused. */
+  async ask(patientId: string, wanted: readonly WantedMedicine[]): Promise<string> {
     return this.transactions.run(async () => {
       const limits = await this.parameters.current()
-      if (packs > limits.packs) {
-        throw new DomainError('too-many-packs', `At most ${limits.packs} packs`)
-      }
-      if (!(await this.catalogue.isOffered(medicineId))) {
+      assertCanBeAsked(wanted, limits)
+      if (!(await this.catalogue.lockOffered(wanted.map(({ medicineId }) => medicineId)))) {
         throw new DomainError('not-found', 'This medicine is not in the list')
       }
       const submittedAt = new Date()
@@ -46,10 +56,9 @@ export class RequestService {
       if (pharmacies.length === 0) {
         throw new DomainError('no-pharmacy-available', 'No pharmacy can be asked at the moment')
       }
-      const id = await this.requests.open({
+      const id = await this.#openWithFreeReference({
         patientId,
-        medicineId,
-        packs,
+        wanted,
         pharmacyIds: pharmacies.map((pharmacy) => pharmacy.id),
         submittedAt,
         expiresAt: minutesAfter(submittedAt, limits.requestOpenMinutes),
@@ -63,10 +72,13 @@ export class RequestService {
     })
   }
 
-  /** The patient does not need it any more. Only while nothing is reserved (FR-REQ-040, reduced). */
+  /**
+   * The patient does not need the rest any more. What is reserved stays reserved, and nothing opens
+   * the request again. Only while a medicine is free (FR-REQ-040, reduced).
+   */
   async close(patientId: string, requestId: string): Promise<void> {
     await this.transactions.run(async () => {
-      assertNothingReserved(await this.#lockOwn(requestId, patientId))
+      assertHasFreeMedicine(await this.#lockOwn(requestId, patientId))
       await this.requests.markClosed(requestId)
       const asked = await this.requests.askedPharmacies(requestId)
       await this.live.publish([
@@ -90,50 +102,75 @@ export class RequestService {
     )
   }
 
-  /** The pharmacy says whether it has the medicine. */
-  async answer(member: Member, broadcastId: string, status: AnswerStatus): Promise<void> {
+  /** The pharmacy says which of the medicines it has. */
+  async answer(
+    member: Member,
+    broadcastId: string,
+    answers: readonly GivenAnswer[],
+  ): Promise<void> {
     const { pharmacyId } = member
     await this.transactions.run(async () => {
-      const line = await this.requests.findAsked(broadcastId, pharmacyId)
-      if (!line) throw new DomainError('not-found', 'This pharmacy was not asked')
-      assertAcceptsAnswers(line)
+      const asked = await this.requests.findAsked(broadcastId, pharmacyId)
+      if (!asked) throw new DomainError('not-found', 'This pharmacy was not asked')
+      assertAcceptsAnswers(asked)
+      assertAnswersAll(
+        asked.lines.map(({ id }) => id),
+        answers,
+      )
       await this.#lockActive(pharmacyId)
-      if (!(await this.requests.addAnswer(line, member, status))) {
+      if (!(await this.requests.addAnswers(asked, member, answers))) {
         throw new DomainError('already-answered', 'This pharmacy has already answered')
       }
-      await this.live.publish([`patient:${line.patientId}`, `pharmacy:${pharmacyId}`])
+      await this.live.publish([`patient:${asked.patientId}`, `pharmacy:${pharmacyId}`])
     })
   }
 
-  /** The pharmacy corrects its answer (FR-RSP-011). */
-  async changeAnswer(member: Member, broadcastId: string, status: AnswerStatus): Promise<void> {
+  /** The pharmacy corrects its answer for one medicine (FR-RSP-011). */
+  async changeAnswer(member: Member, broadcastId: string, answer: GivenAnswer): Promise<void> {
     const { pharmacyId } = member
+    const { lineId, status } = answer
     await this.transactions.run(async () => {
-      const line = await this.requests.lockAsked({ broadcastId }, pharmacyId)
-      if (!line) throw new DomainError('not-found', 'This pharmacy was not asked')
-      assertAnswerCanChange(line)
-      const current = await this.requests.currentAnswer(line, pharmacyId)
+      const asked = await this.requests.lockAsked({ broadcastId }, pharmacyId)
+      if (!asked?.lines.some(({ id }) => id === lineId)) {
+        throw new DomainError('not-found', 'This pharmacy was not asked')
+      }
+      const isHeldHere = await this.requests.isHeldAt(lineId, pharmacyId)
+      assertAnswerCanChange({ ...asked, isHeldHere })
+      const current = await this.requests.currentAnswer(lineId, pharmacyId)
       if (!current) throw new DomainError('wrong-state', 'This pharmacy has not answered yet')
       // A second tap on the same button is not a change.
       if (current === status) return
       await this.#lockActive(pharmacyId)
-      await this.requests.replaceAnswer(line, member, status)
-      await this.live.publish([`patient:${line.patientId}`, `pharmacy:${pharmacyId}`])
+      await this.requests.replaceAnswers(asked, member, [answer])
+      await this.live.publish([`patient:${asked.patientId}`, `pharmacy:${pharmacyId}`])
     })
   }
 
-  /** For the reservation module, inside its transaction: what may this patient reserve here? */
-  async takeOffers(requestId: string, patientId: string, pharmacyId: string): Promise<Offer[]> {
-    assertNothingReserved(await this.#lockOwn(requestId, patientId))
-    const offers = await this.requests.offersOf(requestId, pharmacyId)
-    // The patient learns only that nothing is offered there, not why.
-    if (offers.length === 0 || !(await this.directory.lockActive(pharmacyId))) {
-      throw new DomainError('not-offered', 'This pharmacy has not offered the medicine')
+  /** The requests that a patient sees, for modules that add something to them. */
+  async recentOf(patientId: string): Promise<string[]> {
+    return this.requests.recentOf(patientId)
+  }
+
+  /**
+   * For the reservation module, inside its transaction: what may this patient reserve here? It has
+   * to check by itself that nobody holds these medicines, and to call `settle` in the end.
+   */
+  async takeOffers(
+    requestId: string,
+    patientId: string,
+    pharmacyId: string,
+    lineIds: readonly string[],
+  ): Promise<Offer[]> {
+    assertHasFreeMedicine(await this.#lockOwn(requestId, patientId))
+    const offers = await this.requests.offersOf(requestId, pharmacyId, lineIds)
+    // The patient learns only that nothing is offered there, not why. That comes before the opening
+    // hours, or "closed" would tell of a pharmacy that has it and was never shown (INV-11).
+    if (offers.length < new Set(lineIds).size || !(await this.directory.lockActive(pharmacyId))) {
+      throw new DomainError('not-offered', 'This pharmacy has not offered these medicines')
     }
     if (!(await this.directory.isOpen(pharmacyId))) {
       throw new DomainError('pharmacy-closed', 'This pharmacy is closed now')
     }
-    await this.requests.markSatisfied(requestId)
     return offers
   }
 
@@ -142,27 +179,29 @@ export class RequestService {
     await this.requests.lockState(requestId)
   }
 
-  /** For the reservation module: the patient gave it back (FR-REQ-041). */
-  async release(requestId: string): Promise<void> {
-    await this.requests.release(requestId)
-  }
-
-  /** For the reservation module: the patient has the medicine. */
-  async finish(requestId: string): Promise<void> {
-    await this.requests.finish(requestId)
+  /**
+   * For the reservation module: something was reserved, given back or collected. The state of the
+   * request follows from that (FR-REQ-041, FR-REQ-042).
+   */
+  async settle(requestId: string): Promise<void> {
+    await this.requests.settle(requestId)
   }
 
   /**
-   * For the reservation module: the pharmacy failed, so it does not offer the medicine any more
+   * For the reservation module: the pharmacy failed, so it does not offer these medicines any more
    * (FR-RES-009) and the patient gets time to choose another one (FR-REQ-045).
    */
-  async holdFailed(requestId: string, member: Member): Promise<void> {
+  async holdFailed(requestId: string, member: Member, lineIds: readonly string[]): Promise<void> {
     await this.openAgain(requestId)
-    const line = await this.requests.lockAsked({ requestId }, member.pharmacyId)
-    if (!line) throw new Error('A pharmacy without a broadcast had a reservation')
+    const asked = await this.requests.lockAsked({ requestId }, member.pharmacyId)
+    if (!asked) throw new Error('A pharmacy without a broadcast had a reservation')
     // Over: nobody can choose any more, and the answers stay as they were.
-    if (line.state !== 'OPEN') return
-    await this.requests.replaceAnswer(line, member, 'UNAVAILABLE')
+    if (asked.state !== 'OPEN') return
+    await this.requests.replaceAnswers(
+      asked,
+      member,
+      lineIds.map((lineId) => ({ lineId, status: 'UNAVAILABLE' })),
+    )
   }
 
   /** For the reservation module: not the patient's fault, so there is more time (FR-REQ-045). */
@@ -173,7 +212,7 @@ export class RequestService {
     )
     const until = minutesAfter(new Date(), afterFailedHoldMinutes)
     if (!(await this.requests.reopen(requestId, until, reopenings))) {
-      await this.requests.release(requestId)
+      await this.requests.settle(requestId)
     }
   }
 
@@ -181,6 +220,15 @@ export class RequestService {
   async tellWhoAsks(pharmacyId: string): Promise<void> {
     const patients = await this.requests.patientsAskingAt(pharmacyId)
     await this.live.publish(patients.map((patientId) => `patient:${patientId}` as const))
+  }
+
+  async #openWithFreeReference(input: Omit<NewRequest, 'publicRef'>): Promise<string> {
+    for (let attempt = 0; attempt < REFERENCE_ATTEMPTS; attempt += 1) {
+      const publicRef = `R-${createReadableCode(REFERENCE_LENGTH, randomInt)}`
+      const id = await this.requests.open({ ...input, publicRef })
+      if (id) return id
+    }
+    throw new Error('No free reference found')
   }
 
   async #lockActive(pharmacyId: string): Promise<void> {

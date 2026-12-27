@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { Repeats } from '@/app/commands/repeats.js'
 import { RequestService } from '@/modules/discovery/index.js'
 
-import { Patient, refusal, sampleData } from './people.js'
+import { asking, Patient, refusal, sampleData } from './people.js'
 import { routesOf } from './routes.js'
 import { resetDemo, startServer } from './server.js'
 
@@ -44,29 +44,34 @@ const twice = async (caller: Patient | Pharmacy, path: string, body: object = {}
 }
 
 /** Everything that changes something, in an order in which each can happen. */
-type Step = [name: string, who: 'patient' | 'pharmacy', path: () => string, body: () => object]
+type Step = [
+  name: string,
+  who: 'patient' | 'pharmacy',
+  path: () => string,
+  body: () => object | Promise<object>,
+]
 const ids = { request: '', reservation: '', code: '' }
 const board = async () => (await one.board())[0]?.id ?? ''
 let broadcast = ''
 const STEPS: Step[] = [
-  ['ask', 'patient', () => '/v1/requests', () => ({ medicineId: medicine.id, packs: 1 })],
+  ['ask', 'patient', () => '/v1/requests', () => asking(medicine)],
   [
     'answer',
     'pharmacy',
     () => `${one.path}/broadcasts/${broadcast}/responses`,
-    () => ({ answer: 'unavailable' }),
+    async () => one.answerBody('unavailable'),
   ],
   [
     'change',
     'pharmacy',
     () => `${one.path}/broadcasts/${broadcast}/responses/change`,
-    () => ({ answer: 'available' }),
+    async () => one.changeBody('available'),
   ],
   [
     'reserve',
     'patient',
     () => '/v1/reservations',
-    () => ({ requestId: ids.request, pharmacyId: one.id }),
+    async () => patient.reserveBody(ids.request, one),
   ],
   [
     'set aside',
@@ -93,11 +98,12 @@ const learn = async (): Promise<void> => {
 
 describe('NFR-REL-03 a command that arrives twice', () => {
   it.each(['one after the other', 'at the same moment'])('is done once: %s', async (when) => {
-    for (const [name, who, path, body] of STEPS) {
+    for (const [name, who, path, bodyOf] of STEPS) {
+      const body = await bodyOf()
       const key = randomUUID()
       const caller = who === 'patient' ? patient : one
       const send = async () => {
-        const response = await caller.send(path(), body(), key)
+        const response = await caller.send(path(), body, key)
         return { status: response.status, answer: await response.json() }
       }
       const before = await audits()
@@ -107,7 +113,7 @@ describe('NFR-REL-03 a command that arrives twice', () => {
           : [await send(), await send()]
       expect([name, first.status < 300, second]).toEqual([name, true, first])
       const after = await audits()
-      expect(await caller.send(path(), body(), key)).toMatchObject({ status: first.status })
+      expect(await caller.send(path(), body, key)).toMatchObject({ status: first.status })
       expect([name, await audits()]).toEqual([name, after])
       expect(await patient.requests()).toHaveLength(1)
       expect(after).toBeGreaterThanOrEqual(before)
@@ -127,9 +133,9 @@ describe('NFR-REL-03 a command that arrives twice', () => {
 
   it('means the same command, of the same person', async () => {
     const key = randomUUID()
-    const body = { medicineId: medicine.id, packs: 1 }
+    const body = asking(medicine)
     await patient.send('/v1/requests', body, key)
-    expect(await refusal(patient.send('/v1/requests', { ...body, packs: 2 }, key))).toEqual({
+    expect(await refusal(patient.send('/v1/requests', asking(medicine, 2), key))).toEqual({
       status: 422,
       code: 'key-used',
     })
@@ -144,16 +150,17 @@ describe('NFR-REL-03 a command that arrives twice', () => {
     const requestId = await patient.ask(medicine)
     const key = randomUUID()
     const before = await keys()
-    const reserve = async () =>
-      patient.send('/v1/reservations', { requestId, pharmacyId: one.id }, key)
+    const body = await patient.reserveBody(requestId, one)
+    const reserve = async () => patient.send('/v1/reservations', body, key)
     expect(await refusal(reserve())).toEqual({ status: 409, code: 'not-offered' })
     expect(await keys()).toBe(before)
     await one.answer('available')
+    await patient.requests()
     expect((await reserve()).status).toBe(201)
   })
 
   it('needs a key', async () => {
-    const body = { medicineId: medicine.id, packs: 1 }
+    const body = asking(medicine)
     for (const key of ['', 'again']) {
       expect(await refusal(patient.send('/v1/requests', body, key))).toEqual({
         status: 400,

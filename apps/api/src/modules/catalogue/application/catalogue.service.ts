@@ -105,7 +105,8 @@ export class CatalogueService {
     return this.catalogue.cards(medicineIds)
   }
 
-  async isOffered(medicineId: string): Promise<boolean> {
-    return this.catalogue.isOffered(medicineId)
+  /** Whether all of these are on offer. If so, that cannot change before the transaction ends. */
+  async lockOffered(medicineIds: readonly string[]): Promise<boolean> {
+    return (await this.catalogue.lockOffered(medicineIds)) === medicineIds.length
   }
 }

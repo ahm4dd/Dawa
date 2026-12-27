@@ -9,7 +9,7 @@ import { PeopleService } from '@/modules/identity/index.js'
 import { explain, readCommand, runCommand } from '@/parameter-command.js'
 import { PARAMETER_IDS, Parameters } from '@/shared-kernel/parameters.js'
 
-import { Patient, refusal, sampleData } from './people.js'
+import { asking, Patient, refusal, sampleData } from './people.js'
 import { resetDemo, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
@@ -264,6 +264,13 @@ describe('FR-ADM-022 a change', () => {
   })
 })
 
+/** So late that a failed hold has to give more time. With enough time left, it uses up nothing. */
+async function reserveLate(patient: Patient, requestId: string, pharmacy: Pharmacy) {
+  await server.database.current.execute(sql`
+    UPDATE discovery.request SET expires_at = now() + interval '1 minute' WHERE id = ${requestId}`)
+  return patient.reserve(requestId, pharmacy)
+}
+
 describe('INV-06 QS-16 FR-ADM-021 a change while something runs', () => {
   it('leaves the deadlines that exist, and is used for what begins later', async () => {
     const confirmed = await reserve()
@@ -284,11 +291,11 @@ describe('INV-06 QS-16 FR-ADM-021 a change while something runs', () => {
     const old = await patient.ask(medicine)
     await one.answer('available')
     await set('P-66', 0)
-    await one.decline(await patient.reserve(old, one), 'other')
+    await one.decline(await reserveLate(patient, old, one), 'other')
     expect(await reopened(old)).toBe(1)
     const later = await patient.ask(medicine)
     await one.answer('available')
-    await one.decline(await patient.reserve(later, one), 'other')
+    await one.decline(await reserveLate(patient, later, one), 'other')
     expect(await reopened(later)).toBe(0)
   })
 
@@ -300,7 +307,7 @@ describe('INV-06 QS-16 FR-ADM-021 a change while something runs', () => {
       // One pharmacy after the other offers it again.
       const pharmacy = time % 2 === 0 ? two : one
       await (time <= 2 ? pharmacy.answer('available') : pharmacy.change('available'))
-      await pharmacy.decline(await patient.reserve(requestId, pharmacy), 'other')
+      await pharmacy.decline(await reserveLate(patient, requestId, pharmacy), 'other')
     }
     const [request] = await rows<{ reopened: number }>(
       sql`SELECT reopened FROM discovery.request WHERE id = ${requestId}`,
@@ -315,7 +322,7 @@ describe('FR-ADM-021 a live limit counts at once', () => {
     const search = async () =>
       JSON.parse(await patient.read('/v1/medicines?text=insulin')) as { mostPacks: number }
     expect(await search()).toMatchObject({ mostPacks: 10 })
-    const body = { medicineId: medicine.id, packs: 11 }
+    const body = asking(medicine, 11)
     expect(await refusal(patient.send('/v1/requests', body))).toEqual({
       status: 400,
       code: 'too-many-packs',
@@ -326,7 +333,7 @@ describe('FR-ADM-021 a live limit counts at once', () => {
     await one.answer('available')
     // Whoever asked for more before keeps it.
     await set('P-23', 2)
-    expect(await patient.requests()).toMatchObject([{ packs: 50 }])
+    expect(await patient.requests()).toMatchObject([{ lines: [{ packs: 50 }] }])
   })
 
   it('P-11 how many answers, P-34 and P-67 what a pharmacy is told', async () => {

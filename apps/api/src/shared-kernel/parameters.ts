@@ -5,6 +5,7 @@
 export const PARAMETER_IDS = {
   requestOpenMinutes: 'P-03',
   holdMinutes: 'P-04',
+  lines: 'P-05',
   visibleAnswers: 'P-11',
   confirmMinutes: 'P-22',
   packs: 'P-23',

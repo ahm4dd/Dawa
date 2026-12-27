@@ -7,6 +7,7 @@ import { play } from '@/lib/sound'
 
 import { Icon } from './icon'
 import { Lens } from './lens'
+import { ShortNames } from './medicine-list'
 import { MedicinePicture } from './medicine-picture'
 
 import type { Tune } from '@/lib/sound'
@@ -28,7 +29,7 @@ export interface Alert {
   readonly key: string
   readonly tune: Tune
   readonly title: string
-  readonly medicine: Medicine
+  readonly medicines: readonly Medicine[]
   /** The page that says more. */
   readonly to: string
   /** Pages that show the news by themselves, wherever one has scrolled to. */
@@ -170,6 +171,7 @@ function OneAlert({
 }: OneAlertProps): ReactNode {
   const { t } = useTexts()
   const isLeaving = !isStaying(alert)
+  const [first] = alert.medicines
   const style: CSSProperties & Record<`--${string}`, number> = {
     '--place': place,
     '--edge-at': Math.min(place, EDGES),
@@ -196,10 +198,10 @@ function OneAlert({
           scrollToTop()
         }}
       >
-        <MedicinePicture medicine={alert.medicine} size={44} />
+        {first ? <MedicinePicture medicine={first} size={44} /> : null}
         <span className="alert__text">
           <strong>{alert.title}</strong>
-          <bdi>{alert.medicine.name}</bdi>
+          <ShortNames medicines={alert.medicines} />
         </span>
       </Link>
       {others > 0 ? (

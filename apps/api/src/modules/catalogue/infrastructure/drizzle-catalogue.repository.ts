@@ -130,11 +130,13 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
     return new Map(rows.map((row) => [row.id, row]))
   }
 
-  async isOffered(medicineId: string): Promise<boolean> {
+  async lockOffered(medicineIds: readonly string[]): Promise<number> {
     const rows = await this.database.current
       .select({ id: product.id })
       .from(product)
-      .where(and(offered, eq(product.id, medicineId)))
-    return rows.length > 0
+      .where(and(offered, inArray(product.id, [...medicineIds])))
+      .orderBy(asc(product.id))
+      .for('share')
+    return rows.length
   }
 }

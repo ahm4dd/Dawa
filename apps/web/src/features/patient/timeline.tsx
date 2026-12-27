@@ -1,11 +1,13 @@
 import { Icon } from '@/components/icon'
+import { Names } from '@/components/medicine-list'
 import { Section } from '@/components/section'
 import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
 
 import { HAPPENING_TEXTS, happeningsOf } from './happenings'
 
-import type { Activity, Happening } from './happenings'
+import type { Happening } from './happenings'
+import type { Activity } from './request-state'
 import type { IconName } from '@/components/icon'
 import type { ReactNode } from 'react'
 
@@ -24,22 +26,30 @@ const SIGNS = {
   ended: 'activity',
 } as const satisfies Record<Happening['kind'], IconName>
 
+/** These are about the request and not about a medicine. */
+const ABOUT_ALL = new Set<Happening['kind']>(['asked', 'closed', 'ended'])
+
 /** What happened, when, and at which pharmacy. The newest stands at the end. */
 export function Timeline({ activity }: { readonly activity: Activity }): ReactNode {
   const { t } = useTexts()
+  const { lines, progress } = activity.request
+  const namesOf = (lineIds: readonly string[]) =>
+    lines.filter(({ id }) => lineIds.includes(id)).map(({ medicine }) => medicine.name)
   return (
     <Section title={t('patient.history')}>
       <ol className="card timeline">
-        {happeningsOf(activity).map(({ key, kind, at, pharmacy = 0 }) => (
+        {happeningsOf(activity).map(({ key, kind, at, pharmacy = 0, lineIds }) => (
           <li key={key} className="enter" data-kind={kind}>
             <span className="timeline__sign">
               <Icon name={SIGNS[kind]} size={16} />
             </span>
             <span className="timeline__text">
               {t(HAPPENING_TEXTS[kind], {
-                count: activity.request.progress.asked,
+                count: progress.asked,
                 pharmacy: t('pharmacy.name', { number: pharmacy }),
               })}
+              {/* "It" is clear as long as there is only one medicine. */}
+              {lines.length > 1 && !ABOUT_ALL.has(kind) ? <Names names={namesOf(lineIds)} /> : null}
             </span>
             {at ? (
               <span className="soft">

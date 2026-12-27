@@ -6,6 +6,7 @@ import { Link } from '@tanstack/react-router'
 import { ChoiceMenu } from '@/components/choice-menu'
 import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
+import { ShortNames } from '@/components/medicine-list'
 import { MedicinePicture } from '@/components/medicine-picture'
 import { Notice } from '@/components/notice'
 import { Page } from '@/components/page'
@@ -15,6 +16,7 @@ import { useTexts } from '@/lib/i18n'
 import { Finder } from './finder'
 import { useFinding } from './finding'
 import { useMedicines } from './use-patient'
+import { useWanted } from './wanted'
 
 import type { FoundMedicine, FoundMedicines } from '@dawa/contracts'
 import type { MessageKey } from '@dawa/i18n'
@@ -50,12 +52,34 @@ export function FindPage(): ReactNode {
           change({ text: next, ...(next.trim() === '' && { form: 'all' }) })
         }
       />
+      <OwnList />
       <ErrorNotice error={error} />
       {isEmpty ? <BeforeTyping /> : null}
       {!isEmpty && !found && !error ? <Loader aria-label={t('app.loading')} /> : null}
       <Results found={found} isOld={isOld} />
     </Page>
   )
+}
+
+/** The way back to the medicines that were chosen for the same question. */
+function OwnList(): ReactNode {
+  const { t } = useTexts()
+  const { list } = useWanted()
+  const [first] = list
+  return first ? (
+    <div className="rows">
+      <Link to="/patient/list" className="row">
+        <MedicinePicture medicine={first.medicine} size={44} />
+        <span className="named__text">
+          <strong>{t('list.title')}</strong>
+          <span className="soft">
+            <ShortNames medicines={list.map(({ medicine }) => medicine)} />
+          </span>
+        </span>
+        <Icon name="next" size={20} />
+      </Link>
+    </div>
+  ) : null
 }
 
 function BeforeTyping(): ReactNode {

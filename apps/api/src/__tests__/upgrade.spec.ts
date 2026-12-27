@@ -108,8 +108,8 @@ describe('migrations on a database that is already in use', () => {
     expect(await patient.requests()).toMatchObject(
       [20, 21, 22].map((request) => ({
         id: id(request),
-        medicine: { id: id(1), name: 'Insulin glargine' },
-        packs: 2,
+        reference: expect.stringMatching(/^R-[A-HJKMNP-Z2-9]{5}$/u),
+        lines: [{ medicine: { id: id(1), name: 'Insulin glargine' }, packs: 2 }],
         progress: { asked: 3, answered: 1 },
         offers: [{ pharmacy: { id: id(11) } }],
         closed: false,
@@ -128,7 +128,9 @@ describe('migrations on a database that is already in use', () => {
 
   it('offers only medicines with a source, and keeps the old ones for old requests', async () => {
     expect(medicines.map((medicine) => medicine.id)).not.toContain(id(1))
-    const response = await patient.send('/v1/requests', { medicineId: id(1), packs: 1 })
+    const response = await patient.send('/v1/requests', {
+      lines: [{ medicineId: id(1), packs: 1 }],
+    })
     expect(await refusal(response)).toEqual({ status: 404, code: 'not-found' })
   })
 
@@ -190,4 +192,53 @@ it('migration 0008 keeps the hours of a pharmacy for every weekday, and opens th
   expect(await weekOf(9)).toEqual(everyDay('09:00', '21:00'))
   expect(await weekOf(1)).toEqual(everyDay('00:00', '00:00'))
   await upgraded.stop()
+})
+
+it('migration 0013 gives old requests a place and a reference, and knows what was shown', async () => {
+  const store = await createStore()
+  const old = await openOldVersion(store, 13)
+  await old.transaction(async () => {
+    const { current } = old
+    // Without the triggers, which would ask who does this and whether it is in time.
+    await current.execute(sql`SET LOCAL session_replication_role = replica`)
+    for (const last of [21, 22]) {
+      await current.execute(sql`
+        INSERT INTO discovery.request (id, patient_id, param_version, state, submitted_at, expires_at)
+        VALUES (${id(last)}, ${PATIENT}, 1, 'OPEN', now(), now() + interval '1 hour')`)
+      await current.execute(sql`
+        INSERT INTO discovery.request_line (id, request_id, product_id, quantity)
+        VALUES (${id(last + 10)}, ${id(last)}, ${id(1)}, 1)`)
+    }
+    // Pharmacies 1 to 7 have it and 8 does not. Pharmacy 2 has taken it back.
+    for (const number of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      await current.execute(sql`
+        INSERT INTO discovery.response
+          (id, request_id, request_line_id, pharmacy_id, status, quantity, created_at, superseded_at)
+        VALUES (${id(40 + number)}, ${id(21)}, ${id(31)}, ${id(number)},
+          ${number === 8 ? 'UNAVAILABLE' : 'AVAILABLE'}, ${number === 8 ? null : 1},
+          now() + make_interval(secs => ${number}),
+          ${number === 2 ? sql`now() + interval '1 minute'` : null})`)
+    }
+  })
+  await old.close()
+
+  const upgraded = await openDatabase({ ...store })
+  const rows = async <T>(query: ReturnType<typeof sql>): Promise<T[]> =>
+    ((await upgraded.current.execute(query)) as unknown as { rows: T[] }).rows
+  const references = await rows<{ public_ref: string }>(
+    sql`SELECT public_ref FROM discovery.request`,
+  )
+  expect(new Set(references.map(({ public_ref: reference }) => reference)).size).toBe(2)
+  expect(await rows(sql`SELECT DISTINCT position FROM discovery.request_line`)).toEqual([
+    { position: 1 },
+  ])
+  // The five oldest were shown until now, and so was the one that was taken back.
+  expect(
+    await rows(sql`
+      SELECT id FROM discovery.response WHERE shown_at = created_at ORDER BY created_at`),
+  ).toEqual([41, 42, 43, 44, 45].map((last) => ({ id: id(last) })))
+  expect(
+    await rows(sql`SELECT id FROM discovery.response WHERE shown_at IS NOT NULL`),
+  ).toHaveLength(5)
+  await upgraded.close()
 })

@@ -1,4 +1,4 @@
-import { boolean, integer, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, integer, pgSchema, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 export const discovery = pgSchema('discovery')
 
@@ -6,6 +6,8 @@ const time = () => timestamp({ withTimezone: true })
 
 export const request = discovery.table('request', {
   id: uuid().primaryKey().defaultRandom(),
+  /** What people can say on the phone (FR-REQ-011). No command accepts it. */
+  publicRef: text().notNull(),
   patientId: uuid().notNull(),
   state: text({ enum: ['DRAFT', 'OPEN', 'SATISFIED', 'HOLDING', 'CLOSED', 'EXPIRED'] })
     .notNull()
@@ -22,6 +24,8 @@ export const request = discovery.table('request', {
 export const requestLine = discovery.table('request_line', {
   id: uuid().primaryKey().defaultRandom(),
   requestId: uuid().notNull(),
+  /** From 1, in the order of the patient. */
+  position: smallint().notNull(),
   productId: uuid().notNull(),
   quantity: integer().notNull(),
 })
@@ -45,4 +49,6 @@ export const response = discovery.table('response', {
   answeredBy: uuid(),
   createdAt: time().notNull().defaultNow(),
   supersededAt: time(),
+  /** When the patient was first shown this offer. */
+  shownAt: time(),
 })

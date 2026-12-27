@@ -15,31 +15,35 @@ interface AnsweredRowProps {
   readonly request: PharmacyRequest
 }
 
-/** An answer that was given. The menu shows it and can correct it (FR-RSP-011). */
+/** The answers that were given. Each menu shows one and can correct it (FR-RSP-011). */
 export function AnsweredRow({ pharmacyId, request }: AnsweredRowProps): ReactNode {
   const { t } = useTexts()
-  const { id, medicine, packs, askedAt, answer } = request
+  const { id, lines, askedAt } = request
   const change = useChangeAnswer(pharmacyId, id)
   const takesPart = useTakesPart(pharmacyId)
   return (
     <article className="row answered enter">
-      <MedicineName medicine={medicine}>
-        <span className="soft">
-          {t('packs.count', { packs })} · <When at={askedAt} />
-        </span>
-        <span className="verdict" data-good={answer === 'available'}>
-          <ChoiceMenu
-            label={`${t('staff.changeAnswer')}, ${medicine.name}`}
-            value={answer ?? 'unavailable'}
-            disabled={change.isPending || !takesPart}
-            choices={[
-              { value: 'available', label: t('staff.available') },
-              { value: 'unavailable', label: t('staff.unavailable') },
-            ]}
-            onChoose={(next) => change.mutate(next)}
-          />
-        </span>
-      </MedicineName>
+      <div className="together">
+        {lines.map(({ id: lineId, medicine, packs, answer }) => (
+          <MedicineName key={lineId} medicine={medicine}>
+            <span className="soft">
+              {t('packs.count', { packs })} · <When at={askedAt} />
+            </span>
+            <span className="verdict" data-good={answer === 'available'}>
+              <ChoiceMenu
+                label={`${t('staff.changeAnswer')}, ${medicine.name}`}
+                value={answer ?? 'unavailable'}
+                disabled={change.isPending || !takesPart}
+                choices={[
+                  { value: 'available', label: t('staff.available') },
+                  { value: 'unavailable', label: t('staff.unavailable') },
+                ]}
+                onChoose={(next) => change.mutate({ lineId, answer: next })}
+              />
+            </span>
+          </MedicineName>
+        ))}
+      </div>
       <ErrorNotice error={change.error} refused="error.answer" />
     </article>
   )

@@ -7,22 +7,62 @@ import type {
   PatientRequest,
   PatientReservation,
   PharmacyRef,
+  RequestLine,
 } from '@dawa/contracts'
 
-export type Step = 'waiting' | 'choose' | 'none' | 'closed' | 'ended' | PatientReservation['state']
+/** One request with everything that belongs to it. */
+export interface Activity {
+  readonly request: PatientRequest
+  /** Each holds some of the medicines, and no medicine is in two of them (INV-04). */
+  readonly reservations: readonly PatientReservation[]
+  /** Reservations that ended without collection, newest first. */
+  readonly ended: readonly PatientEndedReservation[]
+}
 
-/** Where a request stands, for the patient. */
-export function stepOf(
-  { progress, offers, closed, ended, answersUntil }: PatientRequest,
-  reservation: PatientReservation | undefined,
-): Step {
-  if (reservation) return reservation.state
+export type Step = 'waiting' | 'choose' | 'none' | 'closed' | 'ended' | PatientReservation['state']
+type Offer = PatientRequest['offers'][number]
+
+const holderOf = ({ reservations }: Activity, lineId: string): PatientReservation | undefined =>
+  reservations.find(({ lineIds }) => lineIds.includes(lineId))
+
+export const isFree = (activity: Activity, lineId: string): boolean =>
+  holderOf(activity, lineId) === undefined
+
+/** Where one medicine of a request stands, for the patient. */
+export function lineStep(activity: Activity, lineId: string): Step {
+  const { progress, offers, closed, ended, answersUntil, expiresAt } = activity.request
+  const now = serverNow().getTime()
+  const holder = holderOf(activity, lineId)
+  if (holder) return holder.state
   if (closed) return 'closed'
-  if (ended) return 'ended'
-  if (offers.length > 0) return 'choose'
+  // While another medicine is still held, the request itself has not ended (FR-REQ-042).
+  if (ended || Date.parse(expiresAt) <= now) return 'ended'
+  if (offers.some(({ lines }) => lines.some(({ id }) => id === lineId))) return 'choose'
   // After a failed hold the patient has more time, but the pharmacies do not (FR-REQ-045).
-  const isAnswerable = Date.parse(answersUntil) > serverNow().getTime()
+  const isAnswerable = Date.parse(answersUntil) > now
   return isAnswerable && progress.answered < progress.asked ? 'waiting' : 'none'
+}
+
+/** In the order of the medicines. */
+export const stepsOf = (activity: Activity): Step[] =>
+  activity.request.lines.map(({ id }) => lineStep(activity, id))
+
+/** What matters most to the patient comes first: a code that waits, and then a choice. */
+const BY_WEIGHT = [
+  'confirmed',
+  'choose',
+  'pending',
+  'waiting',
+  'collected',
+  'none',
+  'closed',
+  'ended',
+] as const satisfies readonly Step[]
+
+/** Where the whole request stands. */
+export function stepOf(activity: Activity): Step {
+  const steps = new Set(stepsOf(activity))
+  return BY_WEIGHT.find((step) => steps.has(step)) ?? 'none'
 }
 
 /** Nobody can answer or reserve any more. */
@@ -32,23 +72,25 @@ export const isOver = (step: Step): step is 'closed' | 'ended' =>
 export const isRunning = (step: Step): boolean =>
   step !== 'none' && !isOver(step) && step !== 'collected'
 
-/** Somebody has the medicine, but nobody can go there now (FR-RSP-025). */
-export const areAllClosed = ({ offers }: PatientRequest, now: Date): boolean =>
+/** The pharmacies that have something which is not reserved yet, with only these medicines. */
+export const openOffers = (activity: Activity): Offer[] =>
+  activity.request.offers
+    .map(({ pharmacy, lines }) => ({
+      pharmacy,
+      lines: lines.filter(({ id }) => isFree(activity, id)),
+    }))
+    .filter(({ lines }) => lines.length > 0)
+
+/** Somebody has a medicine, but nobody can go there now (FR-RSP-025). */
+export const areAllClosed = (offers: readonly Offer[], now: Date): boolean =>
   offers.length > 0 && offers.every(({ pharmacy }) => !openingAt(pharmacy.openings, now).isOpen)
 
 /** Whether one of them opens while the request still runs. After that there is nothing to wait for. */
-export const opensInTime = ({ offers, expiresAt }: PatientRequest, now: Date): boolean =>
+export const opensInTime = (offers: readonly Offer[], expiresAt: string, now: Date): boolean =>
   offers.some(({ pharmacy }) => {
     const { changesAt } = openingAt(pharmacy.openings, now)
     return changesAt !== null && Date.parse(changesAt) < Date.parse(expiresAt)
   })
-
-interface Standing {
-  readonly request: PatientRequest
-  readonly reservation: PatientReservation | undefined
-  /** Newest first. */
-  readonly ended: readonly PatientEndedReservation[]
-}
 
 /**
  * A licence ends at midnight, and the patient may open the app only the next morning or evening.
@@ -56,37 +98,52 @@ interface Standing {
  */
 const WARNED_MS = 24 * 60 * 60_000
 
+/** The last failed reservation of this medicine, if nobody holds it now. */
+export const lastEnded = (
+  activity: Activity,
+  lineId: string,
+): PatientEndedReservation | undefined =>
+  isFree(activity, lineId)
+    ? activity.ended.find(({ lineIds }) => lineIds.includes(lineId))
+    : undefined
+
 /**
- * The pharmacy where the patient must not go: it had the reservation and has stopped (FR-ADM-004).
- * More important than everything else about the request, also after the request is over.
+ * The pharmacies where the patient must not go: they had a reservation and have stopped
+ * (FR-ADM-004). More important than everything else about the request, also after it is over.
  */
-export function stoppedAt({ request, reservation, ended }: Standing): PharmacyRef | undefined {
-  const [last] = ended
-  if (reservation || last?.state !== 'stopped') return undefined
-  const isBack = request.offers.some(({ pharmacy }) => pharmacy.id === last.pharmacy.id)
-  const isLongAgo = serverNow().getTime() - Date.parse(last.endedAt) > WARNED_MS
-  return isBack || isLongAgo ? undefined : last.pharmacy
+export function stoppedAt(activity: Activity): PharmacyRef[] {
+  const stopped = new Map<string, PharmacyRef>()
+  for (const { id } of activity.request.lines) {
+    const last = lastEnded(activity, id)
+    if (last?.state !== 'stopped') continue
+    const isBack = activity.request.offers.some(({ pharmacy }) => pharmacy.id === last.pharmacy.id)
+    const isLongAgo = serverNow().getTime() - Date.parse(last.endedAt) > WARNED_MS
+    if (!isBack && !isLongAgo) stopped.set(last.pharmacy.id, last.pharmacy)
+  }
+  return [...stopped.values()]
 }
 
-/** The same in one line, with the name of the pharmacy where one matters. */
-export function statusOf(standing: Standing, now: Date, t: Texts['t']): string {
-  const { request, reservation } = standing
-  const stopped = stoppedAt(standing)
-  if (stopped) {
-    return t('patient.stopped', { pharmacy: t('pharmacy.name', { number: stopped.number }) })
-  }
-  const [first] = request.offers
-  const named = reservation?.pharmacy ?? first?.pharmacy
+/** What these medicines, which all stand at the same step, wait for. */
+export function describeStep(
+  activity: Activity,
+  step: Step,
+  lines: readonly RequestLine[],
+  now: Date,
+  t: Texts['t'],
+): string {
+  const ids = new Set(lines.map(({ id }) => id))
+  const offers = openOffers(activity).filter((offer) => offer.lines.some(({ id }) => ids.has(id)))
+  const holder = activity.reservations.find((each) => each.lineIds.some((id) => ids.has(id)))
+  const named = holder?.pharmacy ?? offers[0]?.pharmacy
   const pharmacy = t('pharmacy.name', { number: named?.number ?? 0 })
-  const step = stepOf(request, reservation)
   switch (step) {
     case 'waiting':
-      return t('patient.answers', request.progress)
+      return t('patient.answers', activity.request.progress)
     case 'choose':
-      if (areAllClosed(request, now)) return t('status.allClosed')
-      return request.offers.length === 1
+      if (areAllClosed(offers, now)) return t('status.allClosed')
+      return offers.length === 1
         ? t('event.offer', { pharmacy })
-        : t('status.offers', { count: request.offers.length })
+        : t('status.offers', { count: offers.length })
     case 'pending':
       return t('status.pending', { pharmacy })
     case 'confirmed':
@@ -100,4 +157,36 @@ export function statusOf(standing: Standing, now: Date, t: Texts['t']): string {
     case 'ended':
       return t('patient.ended')
   }
+}
+
+/** The request in one line, and the code of the pharmacy that this line names. */
+export interface Status {
+  readonly text: string
+  readonly step: Step | 'stopped'
+  readonly code: string | null
+}
+
+/** Where not to go comes before everything else. */
+export function statusOf(activity: Activity, now: Date, t: Texts['t']): Status {
+  const [stopped] = stoppedAt(activity)
+  if (!stopped) return progressOf(activity, now, t)
+  const pharmacy = t('pharmacy.name', { number: stopped.number })
+  return { text: t('patient.stopped', { pharmacy }), step: 'stopped', code: null }
+}
+
+/** How far it is, with the name of the pharmacy where one matters. */
+export function progressOf(activity: Activity, now: Date, t: Texts['t']): Status {
+  const { lines } = activity.request
+  const step = stepOf(activity)
+  const there = lines.filter(({ id }) => lineStep(activity, id) === step)
+  // Two reservations stand at two pharmacies, and the text names only one.
+  const holder = there[0] && holderOf(activity, there[0].id)
+  const meant = holder ? there.filter(({ id }) => holder.lineIds.includes(id)) : there
+  const status = describeStep(activity, step, meant, now, t)
+  // Says so when it is not true for all medicines.
+  const text =
+    meant.length < lines.length
+      ? t('status.some', { status, count: meant.length, all: lines.length })
+      : status
+  return { text, step, code: holder?.pickupCode ?? null }
 }

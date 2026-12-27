@@ -2,6 +2,8 @@
 export const ERRORS = {
   'request-invalid': 400,
   'too-many-packs': 400,
+  'too-many-medicines': 400,
+  'medicine-twice': 400,
   'wrong-hours': 400,
   'signed-out': 401,
   'passkey-refused': 401,

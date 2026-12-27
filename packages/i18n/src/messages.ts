@@ -377,6 +377,67 @@ export const messages = {
   'patient.fewer': { en: 'Fewer packs', ckb: 'پاکەتی کەمتر', ar: 'علب أقل' },
   'patient.more': { en: 'More packs', ckb: 'پاکەتی زیاتر', ar: 'علب أكثر' },
   'patient.ask': { en: 'Ask pharmacies', ckb: 'لە دەرمانخانەکان بپرسە', ar: 'اسأل الصيدليات' },
+  'list.title': { en: 'My list', ckb: 'لیستەکەم', ar: 'قائمتي' },
+  'list.how': {
+    en: 'Pharmacies are asked for all of these at once.',
+    ckb: 'لە یەک کاتدا پرسیاری هەموو ئەمانە لە دەرمانخانەکان دەکرێت.',
+    ar: 'تُسأل الصيدليات عن كل هذه الأدوية معًا.',
+  },
+  'list.another': {
+    en: 'Add another medicine',
+    ckb: 'دەرمانێکی تر زیاد بکە',
+    ar: 'أضف دواءً آخر',
+  },
+  'list.add': { en: 'Add to my list', ckb: 'زیادی بکە بۆ لیستەکەم', ar: 'أضفه إلى قائمتي' },
+  'list.change': { en: 'Change my list', ckb: 'لیستەکەم بگۆڕە', ar: 'عدّل قائمتي' },
+  'list.remove': { en: 'Remove', ckb: 'لایببە', ar: 'إزالة' },
+  'list.full': {
+    en: 'One request can have {most} medicines. For more, ask again after this one.',
+    ckb: 'یەک داواکاری دەتوانێت {most} دەرمانی تێدا بێت. بۆ زیاتر، دوای ئەمە دووبارە بپرسە.',
+    ar: 'أقصى عدد من الأدوية في الطلب الواحد هو {most}. لطلب المزيد، اسأل مرة أخرى بعد هذا الطلب.',
+  },
+  'medicines.more': {
+    en: 'and {count} more',
+    ckb: 'و {count}ی تر',
+    ar: '{count, plural, one {ودواء آخر} two {ودواءان آخران} few {و{count} أدوية أخرى} other {و{count} دواءً آخر}}',
+  },
+  'request.reference': { en: 'Request', ckb: 'داواکاری', ar: 'الطلب' },
+  'offer.title': {
+    en: 'What pharmacies have',
+    ckb: 'ئەوەی دەرمانخانەکان هەیانە',
+    ar: 'المتوفر في الصيدليات',
+  },
+  'offer.has': {
+    en: 'Has {count} of {all}',
+    ckb: '{count} لە {all}ی هەیە',
+    ar: 'المتوفر: {count} من {all}',
+  },
+  'offer.choose': {
+    en: 'What do you want to reserve here?',
+    ckb: 'دەتەوێت چی لێرە بۆت دابنرێت؟',
+    ar: 'ما الذي تريد حجزه هنا؟',
+  },
+  'offer.reserved': { en: 'Already reserved', ckb: 'پێشتر دانراوە', ar: 'محجوز مسبقًا' },
+  'offer.reserveSome': {
+    en: 'Reserve {count, plural, one {# medicine} other {{count} medicines}}',
+    ckb: '{count} دەرمانم بۆ دابنێ',
+    ar: 'احجز {count, plural, one {دواءً واحدًا} two {دواءين} few {{count} أدوية} other {{count} دواءً}}',
+  },
+  'status.some': {
+    en: '{status} ({count} of {all} medicines)',
+    ckb: '{status} ({count} لە {all} دەرمان)',
+    ar: '{status} ({count} من {all} أدوية)',
+  },
+  'legend.some': {
+    en: '{count} can help',
+    ckb: '{count} دەتوانن یارمەتی بدەن',
+    ar: 'يمكنها المساعدة: {count}',
+  },
+  'patient.closeKeeps': {
+    en: 'What you have reserved stays reserved.',
+    ckb: 'ئەوەی بۆت دانراوە هەر بە دانراوی دەمێنێتەوە.',
+    ar: 'وما حجزته يبقى محجوزًا.',
+  },
   'patient.private': {
     en: 'Pharmacies see the medicine, not who is asking.',
     ckb: 'دەرمانخانەکان تەنها دەرمانەکە دەبینن، نازانن کێ دەپرسێت.',
@@ -580,6 +641,13 @@ export const messages = {
   'staff.closedOnes': { en: 'Closed', ckb: 'داخراوەکان', ar: 'المغلقة' },
   'staff.available': { en: 'Available', ckb: 'هەیە', ar: 'متوفر' },
   'staff.unavailable': { en: 'Not available', ckb: 'نییە', ar: 'غير متوفر' },
+  'staff.allAvailable': { en: 'All available', ckb: 'هەمووی هەیە', ar: 'كلها متوفرة' },
+  'staff.noneAvailable': { en: 'None available', ckb: 'هیچیان نییە', ar: 'لا شيء متوفر' },
+  'staff.send': {
+    en: 'Send answers ({count} of {all})',
+    ckb: 'ناردنی وەڵامەکان ({count} لە {all})',
+    ar: 'أرسل الإجابات ({count} من {all})',
+  },
   'staff.reservations': { en: 'Reserved', ckb: 'دانراوەکان', ar: 'الحجوزات' },
   'staff.noReservations': {
     en: 'Nothing is reserved. When a patient reserves a medicine, it appears here.',
@@ -1230,6 +1298,11 @@ export const messages = {
     en: 'You cannot ask for that many packs. Choose fewer.',
     ckb: 'ناتوانیت داوای ئەو ژمارەیە پاکەت بکەیت. کەمتر هەڵبژێرە.',
     ar: 'لا يمكنك طلب هذا العدد من العلب. اختر عدداً أقل.',
+  },
+  'error.tooManyMedicines': {
+    en: 'You cannot ask for that many medicines at once. Remove one.',
+    ckb: 'ناتوانیت بە یەکجار داوای ئەو ژمارەیە دەرمان بکەیت. یەکێکیان لاببە.',
+    ar: 'لا يمكنك طلب هذا العدد من الأدوية دفعة واحدة. أزل واحدًا منها.',
   },
   'error.offline': {
     en: 'No connection. Check the network and try again.',

@@ -38,7 +38,8 @@ export class PatientReservationController {
     @PatientId() patientId: string,
     @JsonBody(reserveBody) body: ReserveBody,
   ): Promise<Created> {
-    return { id: await this.reservations.reserve(patientId, body.requestId, body.pharmacyId) }
+    const { requestId, pharmacyId, lineIds } = body
+    return { id: await this.reservations.reserve(patientId, requestId, pharmacyId, lineIds) }
   }
 
   @Get()
@@ -47,6 +48,7 @@ export class PatientReservationController {
     return views.map((view) => ({
       id: view.id,
       requestId: view.requestId,
+      lineIds: [...view.lineIds],
       pharmacy: toPharmacyDetails(view.pharmacy),
       state: STATES[view.state],
       pickupCode: view.state === 'CONFIRMED' ? view.pickupCode : null,
@@ -62,6 +64,7 @@ export class PatientReservationController {
     return views.map((view) => ({
       id: view.id,
       requestId: view.requestId,
+      lineIds: [...view.lineIds],
       pharmacy: view.pharmacy,
       state: ENDED_STATES[view.state],
       reservedAt: view.reservedAt.toISOString(),

@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { Patient, refusal, sampleData } from './people.js'
+import { asking, Patient, refusal, sampleData } from './people.js'
 import { bySystem, openStream, resetDemo, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
@@ -72,7 +72,7 @@ describe('the patient cancels a reservation', () => {
     ])
     expect(await one.reservations()).toEqual([])
     expect(await one.ended()).toMatchObject([
-      { id, medicine: insulin, packs: 2, state: 'cancelled' },
+      { id, medicines: [{ medicine: insulin, packs: 2 }], state: 'cancelled' },
     ])
     expect(await patient.reserve(requestId, two)).not.toBe(id)
     expect(await patient.reservations()).toMatchObject([{ requestId, state: 'pending' }])
@@ -147,12 +147,10 @@ describe('the patient closes a request', () => {
       expect(await pharmacy.board()).toMatchObject([{ closed: true }])
     }
 
-    const [entry] = await two.board()
-    const late = two.send(`${two.path}/broadcasts/${entry?.id}/responses`, { answer: 'available' })
-    expect(await refusal(late)).toEqual(WRONG_STATE)
-    const change = one.send(await one.changePath(), { answer: 'unavailable' })
+    expect(await refusal(two.tryToAnswer('available'))).toEqual(WRONG_STATE)
+    const change = one.tryToChange('unavailable')
     expect(await refusal(change)).toEqual(WRONG_STATE)
-    const reserve = patient.send('/v1/reservations', { requestId, pharmacyId: one.id })
+    const reserve = patient.tryToReserve(requestId, one)
     expect(await refusal(reserve)).toEqual(WRONG_STATE)
     expect(await refusal(patient.send(`/v1/requests/${requestId}/close`))).toEqual(WRONG_STATE)
   })
@@ -180,7 +178,7 @@ describe('the patient closes a request', () => {
   it('FR-REQ-043 no pharmacy can tell a reservation elsewhere from a waiting request', async () => {
     const { id } = await reserved()
     const waiting = await three.board()
-    expect(waiting).toMatchObject([{ answer: null, closed: false }])
+    expect(waiting).toMatchObject([{ lines: [{ answer: null }], closed: false }])
     await one.setAside(id)
     expect(await three.board()).toEqual(waiting)
     await patient.cancel(id)
@@ -202,10 +200,10 @@ describe('the pharmacy cannot hold it', () => {
       expect(await patient.requests()).toMatchObject([
         { progress: { answered: 2 }, offers: [{ pharmacy: { id: two.id } }], closed: false },
       ])
-      expect(await one.board()).toMatchObject([{ answer: 'unavailable' }])
+      expect(await one.board()).toMatchObject([{ lines: [{ answer: 'unavailable' }] }])
       expect(await one.ended()).toMatchObject([{ id, state: 'declined' }])
 
-      const again = patient.send('/v1/reservations', { requestId, pharmacyId: one.id })
+      const again = patient.tryToReserve(requestId, one)
       expect(await refusal(again)).toEqual({ status: 409, code: 'not-offered' })
       await patient.reserve(requestId, two)
     },
@@ -236,7 +234,7 @@ describe('the pharmacy changes its answer', () => {
     ])
     await one.change('unavailable')
     expect(await patient.requests()).toMatchObject([{ progress: { answered: 1 }, offers: [] }])
-    const reserve = patient.send('/v1/reservations', { requestId, pharmacyId: one.id })
+    const reserve = patient.tryToReserve(requestId, one)
     expect(await refusal(reserve)).toEqual({ status: 409, code: 'not-offered' })
   })
 
@@ -257,19 +255,18 @@ describe('the pharmacy changes its answer', () => {
 
   it('INV-07 not while the medicine is reserved here, but again after that', async () => {
     const { id } = await reserved()
-    const path = await one.changePath()
-    expect(await refusal(one.send(path, { answer: 'unavailable' }))).toEqual(WRONG_STATE)
+    expect(await refusal(one.tryToChange('unavailable'))).toEqual(WRONG_STATE)
     await one.setAside(id)
-    expect(await refusal(one.send(path, { answer: 'unavailable' }))).toEqual(WRONG_STATE)
+    expect(await refusal(one.tryToChange('unavailable'))).toEqual(WRONG_STATE)
     await patient.cancel(id)
     await one.change('unavailable')
-    expect(await one.board()).toMatchObject([{ answer: 'unavailable' }])
+    expect(await one.board()).toMatchObject([{ lines: [{ answer: 'unavailable' }] }])
   })
 
   it('INV-07 not while the request is satisfied, without saying why', async () => {
     await reserved()
-    const elsewhere = await two.send(await two.changePath(), { answer: 'unavailable' })
-    const here = await one.send(await one.changePath(), { answer: 'unavailable' })
+    const elsewhere = await two.tryToChange('unavailable')
+    const here = await one.tryToChange('unavailable')
     const { instance: _a, ...first } = (await elsewhere.json()) as Record<string, unknown>
     const { instance: _b, ...second } = (await here.json()) as Record<string, unknown>
     expect(first).toEqual(second)
@@ -279,9 +276,9 @@ describe('the pharmacy changes its answer', () => {
   it('FR-RSP-010 only if it was asked and has answered', async () => {
     await patient.ask(insulin)
     const path = await one.changePath()
-    expect(await refusal(one.send(path, { answer: 'available' }))).toEqual(WRONG_STATE)
+    expect(await refusal(one.tryToChange('available'))).toEqual(WRONG_STATE)
     const foreign = path.replace(one.id, two.id)
-    expect(await refusal(two.send(foreign, { answer: 'available' }))).toEqual(NOT_FOUND)
+    expect(await refusal(two.send(foreign, await one.changeBody('available')))).toEqual(NOT_FOUND)
   })
 })
 
@@ -346,7 +343,7 @@ describe('the pharmacy pauses', () => {
 
   it('FR-REQ-024 if all are paused, the request is refused and nothing is stored', async () => {
     for (const pharmacy of [one, two, three]) await pharmacy.pause(30)
-    const attempt = await patient.send('/v1/requests', { medicineId: insulin.id, packs: 1 })
+    const attempt = await patient.send('/v1/requests', asking(insulin))
     const body = await attempt.text()
     expect(JSON.parse(body)).toMatchObject({ status: 409, code: 'no-pharmacy-available' })
     expect(body).not.toMatch(/pause/iu)
@@ -375,8 +372,8 @@ describe('what happened, and when', () => {
     const [collected] = await patient.reservations()
     const steps = [
       request?.askedAt,
-      request?.offers[0]?.answeredAt,
-      request?.offers[1]?.answeredAt,
+      request?.offers[0]?.lines[0]?.answeredAt,
+      request?.offers[1]?.lines[0]?.answeredAt,
       collected?.reservedAt,
       collected?.setAsideAt,
       collected?.collectedAt,
@@ -401,13 +398,15 @@ describe('an offer that is taken back', () => {
   it('FR-RSP-013 the patient keeps the times, and a first "no" stays without a name', async () => {
     await patient.ask(insulin)
     await one.answer('available')
+    await patient.requests()
     await one.change('unavailable')
     await two.answer('unavailable')
     const [request] = await patient.requests()
     expect(request).toMatchObject({ progress: { answered: 2 }, offers: [] })
-    expect(request?.withdrawn).toEqual([
+    expect(request?.earlierOffers).toEqual([
       {
         pharmacy: { id: one.id, number: 1 },
+        lineId: request?.lines[0]?.id,
         answeredAt: expect.any(String),
         withdrawnAt: expect.any(String),
       },
@@ -424,7 +423,8 @@ describe('details of a pharmacy', () => {
     const { id, number, address, openings, phone } = await one.profile()
     // Nothing else about the pharmacy, such as its licence.
     const details = { id, number, address, openings, phone }
-    expect(request?.offers).toEqual([{ pharmacy: details, answeredAt: expect.any(String) }])
+    const lines = [{ id: request?.lines[0]?.id, answeredAt: expect.any(String) }]
+    expect(request?.offers).toEqual([{ pharmacy: details, lines }])
     expect(details).toMatchObject({
       number: 1,
       openings: [{ from: null, until: null }],
@@ -461,8 +461,8 @@ describe('privacy', () => {
     const second = await patient.reserve(requestId, two)
     const actions = [
       await two.send(`${two.path}/reservations/${second}/decline`, { reason: 'other' }),
-      await one.send(await one.changePath(), { answer: 'unavailable' }),
-      await one.send(await one.changePath(), { answer: 'available' }),
+      await one.tryToChange('unavailable'),
+      await one.tryToChange('available'),
       await one.send(`${one.path}/pause`, { minutes: 15 }),
       await one.send(`${one.path}/resume`),
     ]

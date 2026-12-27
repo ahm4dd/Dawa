@@ -2,12 +2,11 @@ import { Loader } from '@mantine/core'
 
 import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
-import { MedicineName } from '@/components/medicine-name'
+import { MedicineList } from '@/components/medicine-list'
 import { Page } from '@/components/page'
 import { RollingNumber } from '@/components/rolling-number'
 import { Section } from '@/components/section'
 import { SilenceNotice } from '@/components/sound-switch'
-import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
 
 import { AnsweredRow } from './answered-row'
@@ -16,7 +15,7 @@ import { useCurrentPharmacy } from './current-pharmacy'
 import { ParticipationNotice, useTakesPart } from './participation'
 import { PauseNotice } from './pause'
 import { RequestCard } from './request-card'
-import { isToAnswer, useBoard } from './use-pharmacy'
+import { isAnswered, isToAnswer, useBoard } from './use-pharmacy'
 
 import type { ReactNode } from 'react'
 
@@ -26,7 +25,7 @@ export function RequestsPage(): ReactNode {
   const requests = useBoard(id)
   const takesPart = useTakesPart(id)
   const open = requests.data?.filter(isToAnswer) ?? []
-  const answered = requests.data?.filter(({ answer, closed: over }) => answer && !over) ?? []
+  const answered = requests.data?.filter((each) => isAnswered(each) && !each.closed) ?? []
   const closed = requests.data?.filter(({ closed: over }) => over) ?? []
   return (
     <Page title={t('staff.requests')}>
@@ -65,14 +64,11 @@ export function RequestsPage(): ReactNode {
       {closed.length > 0 ? (
         <Section title={t('staff.closedOnes')}>
           <div className="rows">
-            {closed.map(({ id: requestId, medicine, packs, askedAt }) => (
+            {closed.map(({ id: requestId, lines, askedAt }) => (
               <article key={requestId} className="row enter">
-                <MedicineName medicine={medicine}>
-                  <span className="soft">
-                    {t('packs.count', { packs })} · <When at={askedAt} />
-                  </span>
+                <MedicineList medicines={lines} at={askedAt}>
                   <span className="verdict">{t('staff.closed')}</span>
-                </MedicineName>
+                </MedicineList>
               </article>
             ))}
           </div>

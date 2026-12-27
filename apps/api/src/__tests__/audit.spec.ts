@@ -5,6 +5,7 @@ import {
   issuedInvitation,
   passkeyOptions,
   pharmacyList,
+  patientRequestList,
   pharmacyRequestList,
 } from '@dawa/contracts'
 import { sql } from 'drizzle-orm'
@@ -88,15 +89,22 @@ async function medicine(): Promise<Medicine> {
   return first
 }
 async function ask(): Promise<string> {
-  const body = { medicineId: (await medicine()).id, packs: 1 }
+  const body = { lines: [{ medicineId: (await medicine()).id, packs: 1 }] }
   return (await patient.post('/v1/requests', created, body)).id
 }
 async function answer(): Promise<void> {
   const [newest] = await owner.get(`${base()}/broadcasts`, pharmacyRequestList)
-  await owner.post(`${base()}/broadcasts/${newest?.id}/responses`, done, { answer: 'available' })
+  const answers = newest?.lines.map(({ id }) => ({ lineId: id, answer: 'available' }))
+  await owner.post(`${base()}/broadcasts/${newest?.id}/responses`, done, { answers })
+}
+/** Looks at the offers first, because only what was shown can be reserved. */
+async function reserveBody(requestId: string): Promise<object> {
+  const own = await patient.get('/v1/requests', patientRequestList)
+  const lines = own.find(({ id }) => id === requestId)?.lines ?? []
+  return { requestId, pharmacyId, lineIds: lines.map(({ id }) => id) }
 }
 const reserve = async (requestId: string): Promise<string> =>
-  (await patient.post('/v1/reservations', created, { requestId, pharmacyId })).id
+  (await patient.post('/v1/reservations', created, await reserveBody(requestId))).id
 
 /** What happens when somebody comes to a request whose time has just ended. */
 const whenOver = async (work: (requestId: string) => Promise<unknown>): Promise<Entry[]> => {
@@ -122,8 +130,8 @@ describe('INV-14 every change leaves exactly one record', () => {
     expect(entries.map((entry) => short(entry))).toEqual([
       'patient created request DRAFT',
       'patient changed request DRAFT OPEN',
-      'patient changed request OPEN SATISFIED',
       'patient created reservation PENDING_CONFIRMATION',
+      'patient changed request OPEN SATISFIED',
       'staff changed reservation PENDING_CONFIRMATION CONFIRMED',
       'staff changed reservation CONFIRMED COLLECTED',
     ])
@@ -234,7 +242,9 @@ describe('INV-14 every change leaves exactly one record', () => {
     await answer()
     await reserve(requestId)
     const entries = await added(async () => {
-      expect((await patient.send('/v1/reservations', { requestId, pharmacyId })).status).toBe(409)
+      expect((await patient.send('/v1/reservations', await reserveBody(requestId))).status).toBe(
+        409,
+      )
       expect((await patient.send(`/v1/requests/${requestId}/close`)).status).toBe(409)
       const same = sql`UPDATE pharmacy.pharmacy SET phone = phone`
       await bySystem(server, async () => server.database.current.execute(same))
@@ -244,7 +254,8 @@ describe('INV-14 every change leaves exactly one record', () => {
 
   it('the database refuses a change if nobody says who makes it', async () => {
     const statements = [
-      sql`INSERT INTO discovery.request (patient_id, param_version) VALUES (${patientId}, 1)`,
+      sql`INSERT INTO discovery.request (patient_id, param_version, public_ref)
+        VALUES (${patientId}, 1, 'R-AAAAA')`,
       sql`UPDATE pharmacy.pharmacy SET phone = 'new'`,
       sql`INSERT INTO identity.account (kind, name) VALUES ('admin', 'Nobody')`,
       sql`DELETE FROM identity.passkey WHERE account_id = ${patientId}`,

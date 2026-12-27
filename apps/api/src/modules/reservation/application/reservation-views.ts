@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { CatalogueService } from '@/modules/catalogue/index.js'
+import { RequestService } from '@/modules/discovery/index.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { ReservationRepository } from '@/modules/reservation/application/reservation.repository.js'
 import { known } from '@/shared-kernel/known.js'
@@ -9,15 +10,18 @@ import type { MedicineCard } from '@/modules/catalogue/index.js'
 import type { KnownPharmacy, OpenCard } from '@/modules/pharmacy/index.js'
 import type {
   ActiveRow,
+  HeldMedicine,
   OverRow,
   PatientEndedRow,
   PatientRow,
 } from '@/modules/reservation/application/reservation.repository.js'
 
-type WithMedicine<Row> = Omit<Row, 'medicineId'> & { readonly medicine: MedicineCard }
+type WithMedicines<Row> = Omit<Row, 'medicines'> & {
+  readonly medicines: readonly { readonly medicine: MedicineCard; readonly packs: number }[]
+}
 
-export type PharmacyReservationView = WithMedicine<ActiveRow>
-export type PharmacyEndedView = WithMedicine<OverRow>
+export type PharmacyReservationView = WithMedicines<ActiveRow>
+export type PharmacyEndedView = WithMedicines<OverRow>
 export interface PatientReservationView extends Omit<PatientRow, 'pharmacyId'> {
   readonly pharmacy: OpenCard
 }
@@ -32,10 +36,11 @@ export class ReservationViews {
     private readonly reservations: ReservationRepository,
     private readonly catalogue: CatalogueService,
     private readonly directory: PharmacyDirectory,
+    private readonly requests: RequestService,
   ) {}
 
   async listForPatient(patientId: string): Promise<PatientReservationView[]> {
-    const rows = await this.reservations.listForPatient(patientId)
+    const rows = await this.reservations.listForPatient(await this.requests.recentOf(patientId))
     const pharmacies = await this.directory.cards(rows.map(({ pharmacyId }) => pharmacyId))
     return rows.map(({ pharmacyId, ...row }) => ({
       ...row,
@@ -44,7 +49,9 @@ export class ReservationViews {
   }
 
   async listEndedForPatient(patientId: string): Promise<PatientEndedView[]> {
-    const rows = await this.reservations.listEndedForPatient(patientId)
+    const rows = await this.reservations.listEndedForPatient(
+      await this.requests.recentOf(patientId),
+    )
     const pharmacies = await this.directory.cards(rows.map(({ pharmacyId }) => pharmacyId))
     return rows.map(({ pharmacyId, ...row }) => {
       const { id, number } = known(pharmacies, pharmacyId)
@@ -60,13 +67,18 @@ export class ReservationViews {
     return this.withMedicines(await this.reservations.listEndedForPharmacy(pharmacyId))
   }
 
-  async withMedicines<Row extends { readonly medicineId: string }>(
+  async withMedicines<Row extends { readonly medicines: readonly HeldMedicine[] }>(
     rows: readonly Row[],
-  ): Promise<WithMedicine<Row>[]> {
-    const medicines = await this.catalogue.cards(rows.map(({ medicineId }) => medicineId))
-    return rows.map(({ medicineId, ...row }) => ({
+  ): Promise<WithMedicines<Row>[]> {
+    const cards = await this.catalogue.cards(
+      rows.flatMap(({ medicines }) => medicines.map(({ medicineId }) => medicineId)),
+    )
+    return rows.map((row) => ({
       ...row,
-      medicine: known(medicines, medicineId),
+      medicines: row.medicines
+        .map(({ medicineId, packs }) => ({ medicine: known(cards, medicineId), packs }))
+        // As on a shelf. The order of the patient does not matter to the pharmacy.
+        .toSorted((one, two) => one.medicine.name.localeCompare(two.medicine.name, 'en')),
     }))
   }
 }

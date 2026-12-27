@@ -36,10 +36,9 @@ export class PharmacyReservationController {
   @Get('reservations')
   async list(@IdParam('pharmacyId') pharmacyId: string): Promise<PharmacyReservation[]> {
     const views = await this.views.listForPharmacy(pharmacyId)
-    return views.map(({ id, medicine, packs, state, reservedAt }) => ({
+    return views.map(({ id, medicines, state, reservedAt }) => ({
       id,
-      medicine,
-      packs,
+      medicines: [...medicines],
       state: state === 'CONFIRMED' ? 'confirmed' : 'pending',
       reservedAt: reservedAt.toISOString(),
     }))
@@ -48,10 +47,9 @@ export class PharmacyReservationController {
   @Get('reservations/ended')
   async listEnded(@IdParam('pharmacyId') pharmacyId: string): Promise<PharmacyEndedReservation[]> {
     const views = await this.views.listEndedForPharmacy(pharmacyId)
-    return views.map(({ id, medicine, packs, state, endedAt }) => ({
+    return views.map(({ id, medicines, state, endedAt }) => ({
       id,
-      medicine,
-      packs,
+      medicines: [...medicines],
       state: state === 'COLLECTED' ? 'collected' : ENDED_STATES[state],
       endedAt: endedAt.toISOString(),
     }))
@@ -87,8 +85,8 @@ export class PharmacyReservationController {
     @IdParam('pharmacyId') pharmacyId: string,
     @JsonBody(pickupBody) body: PickupBody,
   ): Promise<Pickup> {
-    const { id, medicine, packs } = await this.reservations.lookUp(pharmacyId, body.code)
-    return { reservationId: id, medicine, packs }
+    const { id, medicines } = await this.reservations.lookUp(pharmacyId, body.code)
+    return { reservationId: id, medicines: [...medicines] }
   }
 
   @Post('reservations/:reservationId/collect')

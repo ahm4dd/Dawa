@@ -8,7 +8,7 @@ import { DemoData } from '@/modules/demo/application/demo-data.js'
 import { HoursService, LicenceService, PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { readCommand, runCommand } from '@/pharmacy-command.js'
 
-import { Patient, refusal, sampleData } from './people.js'
+import { asking, Patient, refusal, sampleData } from './people.js'
 import { bySystem, openStream, resetDemo, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
@@ -60,9 +60,9 @@ const command = async (...args: string[]): Promise<string> => {
   return (await runCommand(services, readCommand(args))).join('\n')
 }
 
-const askAll = async () => patient.send('/v1/requests', { medicineId: medicine.id, packs: 1 })
+const askAll = async () => patient.send('/v1/requests', asking(medicine))
 const reserveAt = async (requestId: string, pharmacy: Pharmacy) =>
-  patient.send('/v1/reservations', { requestId, pharmacyId: pharmacy.id })
+  patient.tryToReserve(requestId, pharmacy)
 
 /** `weekday|day|kind from-until`: 1 is Monday. 2027-03-19 is a Friday. */
 const fill = async (...rows: string[]): Promise<void> =>
@@ -237,6 +237,17 @@ describe('FR-RSP-025 the offer of a pharmacy that has closed', () => {
     expect((await reserveAt(requestId, one)).status).toBe(201)
   })
 
+  it('INV-11 a closed pharmacy that was never shown does not say that it has it', async () => {
+    const requestId = await patient.ask(medicine)
+    const body = await patient.reserveBody(requestId, one)
+    await one.answer('available')
+    await change(one, CLOSED)
+    expect(await refusal(patient.send('/v1/reservations', body))).toEqual({
+      status: 409,
+      code: 'not-offered',
+    })
+  })
+
   it('the database refuses it even if the application forgets', async () => {
     const requestId = await patient.ask(medicine)
     await one.answer('available')
@@ -406,7 +417,7 @@ describe.runIf(process.env['TEST_DATABASE_URL'])('closing while others ask and r
   it('waits for whoever is asking, and whoever comes later sees that it is closed', async () => {
     const order: string[] = []
     const { promise: isAsked, resolve: finish } = Promise.withResolvers<undefined>()
-    const asking = server.database.transaction(async () => {
+    const question = server.database.transaction(async () => {
       await server.app.get(PharmacyDirectory).listAskable(new Date())
       await isAsked
       order.push('asked')
@@ -416,7 +427,7 @@ describe.runIf(process.env['TEST_DATABASE_URL'])('closing while others ask and r
     await setTimeout(200)
     expect(order).toEqual([])
     finish(undefined)
-    await Promise.all([asking, closing])
+    await Promise.all([question, closing])
     expect(order).toEqual(['asked', 'closed'])
   })
 

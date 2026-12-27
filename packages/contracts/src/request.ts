@@ -5,27 +5,53 @@ import { z } from './zod.ts'
 /** The end of the range of `P-23`. The server knows the limit in force. */
 export const packs = z.int().min(1).max(50)
 
-/** The prototype asks for one medicine at a time (SRS Appendix F.1). */
-export const askBody = z.strictObject({ medicineId: z.uuid(), packs })
+/** The end of the range of `P-05`. The server knows the limit in force. */
+const MOST_LINES = 10
+
+/** One request for several medicines (FR-REQ-001). */
+export const askBody = z.strictObject({
+  lines: z
+    .array(z.strictObject({ medicineId: z.uuid(), packs }))
+    .min(1)
+    .max(MOST_LINES),
+})
 export type AskBody = z.infer<typeof askBody>
 
 export const created = z.strictObject({ id: z.uuid() })
 export type Created = z.infer<typeof created>
 
+/** What people can say on the phone, such as `R-7KQ2M` (FR-REQ-011). */
+const reference = z.string()
+
+/** One medicine of a request, in the order of the patient. */
+export const requestLine = z.strictObject({ id: z.uuid(), medicine, packs })
+export type RequestLine = z.infer<typeof requestLine>
+
+export const lineIds = z.array(z.uuid()).min(1).max(MOST_LINES)
+
 /** What the patient sees. Only positive answers name a pharmacy. */
 export const patientRequest = z.strictObject({
   id: z.uuid(),
-  medicine,
-  packs,
+  reference,
+  lines: z.array(requestLine),
   askedAt: z.iso.datetime(),
   progress: z.strictObject({ asked: z.int(), answered: z.int() }),
-  offers: z.array(z.strictObject({ pharmacy: pharmacyDetails, answeredAt: z.iso.datetime() })),
-  /** Offers that a pharmacy took back. The patient has already seen them (FR-RSP-013). */
-  withdrawn: z.array(
+  /** The best first, and at most `P-11` pharmacies (FR-RSP-022, FR-RSP-024). */
+  offers: z.array(
+    z.strictObject({
+      pharmacy: pharmacyDetails,
+      /** The medicines that it has. */
+      lines: z.array(z.strictObject({ id: z.uuid(), answeredAt: z.iso.datetime() })).min(1),
+    }),
+  ),
+  /** What the patient has seen before and cannot choose now. */
+  earlierOffers: z.array(
     z.strictObject({
       pharmacy: pharmacyRef,
+      lineId: z.uuid(),
       answeredAt: z.iso.datetime(),
-      withdrawnAt: z.iso.datetime(),
+      /** The pharmacy took it back (FR-RSP-013). Null if better offers have taken its place. */
+      withdrawnAt: z.iso.datetime().nullable(),
     }),
   ),
   /** Pharmacies can answer until then. */
@@ -42,16 +68,21 @@ export type PatientRequest = z.infer<typeof patientRequest>
 
 export const answer = z.enum(['available', 'unavailable'])
 export type Answer = z.infer<typeof answer>
-export const answerBody = z.strictObject({ answer })
+const lineAnswer = z.strictObject({ lineId: z.uuid(), answer })
+export type LineAnswer = z.infer<typeof lineAnswer>
+/** For the whole request at once: one answer for each of its medicines. */
+export const answerBody = z.strictObject({ answers: z.array(lineAnswer).min(1).max(MOST_LINES) })
 export type AnswerBody = z.infer<typeof answerBody>
+/** Corrects the answer for one medicine (FR-RSP-011). */
+export const changeBody = lineAnswer
 
 /** What a pharmacy sees. INV-03: strict, so nothing about the patient can be added by accident. */
 export const pharmacyRequest = z.strictObject({
   id: z.uuid(),
-  medicine,
-  packs,
+  reference,
+  /** All of them have an answer, or none. */
+  lines: z.array(requestLine.extend({ answer: answer.nullable() })),
   askedAt: z.iso.datetime(),
-  answer: answer.nullable(),
   answerUntil: z.iso.datetime(),
   /** The same for every pharmacy that was asked. Says nothing about reservations (FR-REQ-043). */
   closed: z.boolean(),

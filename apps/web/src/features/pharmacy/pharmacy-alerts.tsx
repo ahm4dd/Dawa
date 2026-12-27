@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent } from 'react'
 
 import { AlertStack, useAlerts } from '@/components/alerts'
 import { Lens } from '@/components/lens'
+import { ShortNames } from '@/components/medicine-list'
 import { MedicinePicture } from '@/components/medicine-picture'
 import { Stays } from '@/components/stays'
 import { useTexts } from '@/lib/i18n'
@@ -14,14 +15,18 @@ import { useTakesPart } from './participation'
 import { isToAnswer, useBoard, useEnded, useProfile, useReservations } from './use-pharmacy'
 
 import type { Alert } from '@/components/alerts'
-import type { Medicine } from '@dawa/contracts'
+import type { ReservedMedicine as Held } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
-type News = Pick<Alert, 'medicine'> & { readonly key: string }
+type News = Pick<Alert, 'key' | 'medicines'>
 
 const newsOf = (
-  items: readonly { readonly id: string; readonly medicine: Medicine }[] | undefined,
-): News[] | undefined => items?.map(({ id, medicine }) => ({ key: id, medicine }))
+  items: readonly { readonly id: string; readonly medicines: readonly Held[] }[] | undefined,
+): News[] | undefined =>
+  items?.map(({ id, medicines }) => ({
+    key: id,
+    medicines: medicines.map((each) => each.medicine),
+  }))
 
 export function PharmacyAlerts(): ReactNode {
   const { t } = useTexts()
@@ -44,7 +49,8 @@ export function PharmacyAlerts(): ReactNode {
       })),
     )
 
-  useNews(newsOf(toAnswer), (news) => {
+  const questions = toAnswer?.map(({ id: key, lines }) => ({ id: key, medicines: lines }))
+  useNews(newsOf(questions), (news) => {
     const to = `/pharmacy/${number}/requests`
     tell(news.map((each) => ({ ...each, tune: 'request', title: t('news.request'), to })))
   })
@@ -58,6 +64,8 @@ export function PharmacyAlerts(): ReactNode {
 
   const oldest = toSetAside?.at(-1)
   const isWaiting = oldest !== undefined
+  const waitingMedicines = oldest?.medicines.map(({ medicine }) => medicine) ?? []
+  const [first] = waitingMedicines
   const againMinutes = useProfile(id).data?.ringAgainMinutes
   const ringAgain = useEffectEvent(() => ring(newsOf(toSetAside) ?? []))
   // It rings until somebody sets it aside or refuses it (FR-NOT-016).
@@ -78,10 +86,10 @@ export function PharmacyAlerts(): ReactNode {
         {oldest && !pathname.startsWith(reserved) ? (
           <Link to={reserved} className="glass running" data-ready="true">
             <Lens />
-            <MedicinePicture medicine={oldest.medicine} size={38} />
+            {first ? <MedicinePicture medicine={first} size={38} /> : null}
             <span className="running__text">
               <strong>{t('staff.waitingToSetAside', { count: toSetAside?.length ?? 0 })}</strong>
-              <bdi>{oldest.medicine.name}</bdi>
+              <ShortNames medicines={waitingMedicines} />
             </span>
           </Link>
         ) : null}

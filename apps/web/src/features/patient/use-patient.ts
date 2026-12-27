@@ -11,8 +11,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { command, get } from '@/lib/api'
 
-import type { Activity } from './happenings'
-import type { AskBody, MedicineForm, ReserveBody } from '@dawa/contracts'
+import type { Activity } from './request-state'
+import type { AskBody, FoundMedicines, MedicineForm, ReserveBody } from '@dawa/contracts'
 
 /** The last results stay until the next ones are there, so the list does not flicker. */
 export const useMedicines = (text: string, form: MedicineForm | 'all') =>
@@ -32,11 +32,12 @@ export const useMedicine = (id: string) =>
     queryFn: async ({ signal }) => get(`/v1/medicines/${id}`, medicineDetails, signal),
   })
 
-/** How many packs one can ask for. The page with the search has fetched this list already. */
-export const useMostPacks = (): number => useMedicines('', 'all').data?.mostPacks ?? 1
+/** How much one can ask for. The page with the search has fetched this already. */
+export const useLimits = (): Pick<FoundMedicines, 'mostPacks' | 'mostLines'> =>
+  useMedicines('', 'all').data ?? { mostPacks: 1, mostLines: 1 }
 
 /**
- * Newest first. Each request comes with its reservation, and with those that ended without
+ * Newest first. Each request comes with its reservations, and with those that ended without
  * collection, so that no page shows one without the other.
  */
 export const useOwnActivity = () =>
@@ -50,7 +51,7 @@ export const useOwnActivity = () =>
       ])
       return requests.map((request): Activity => ({
         request,
-        reservation: reservations.find(({ requestId }) => requestId === request.id),
+        reservations: reservations.filter(({ requestId }) => requestId === request.id),
         ended: ended.filter(({ requestId }) => requestId === request.id),
       }))
     },

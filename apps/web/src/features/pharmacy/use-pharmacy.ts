@@ -10,13 +10,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { command, get, post } from '@/lib/api'
 
-import type { Answer, DeclineBody, PauseBody, PharmacyRequest } from '@dawa/contracts'
+import type { DeclineBody, LineAnswer, PauseBody, PharmacyRequest } from '@dawa/contracts'
 
 const base = (pharmacyId: string): string => `/v1/pharmacies/${pharmacyId}`
 
+/** One command answers for all medicines, so the first one says it for the others. */
+export const isAnswered = ({ lines }: PharmacyRequest): boolean =>
+  (lines[0]?.answer ?? null) !== null
+
 /** Closed requests need no answer any more. */
-export const isToAnswer = ({ answer, closed }: PharmacyRequest): boolean =>
-  answer === null && !closed
+export const isToAnswer = (request: PharmacyRequest): boolean =>
+  !isAnswered(request) && !request.closed
 
 export const useBoard = (pharmacyId: string) =>
   useQuery({
@@ -50,15 +54,15 @@ const useRefresh = (pharmacyId: string) => {
 
 export const useAnswer = (pharmacyId: string, requestId: string) =>
   useMutation({
-    mutationFn: async (answer: Answer) =>
-      command(`${base(pharmacyId)}/broadcasts/${requestId}/responses`, done, { answer }),
+    mutationFn: async (answers: LineAnswer[]) =>
+      command(`${base(pharmacyId)}/broadcasts/${requestId}/responses`, done, { answers }),
     onSettled: useRefresh(pharmacyId),
   })
 
 export const useChangeAnswer = (pharmacyId: string, requestId: string) =>
   useMutation({
-    mutationFn: async (answer: Answer) =>
-      command(`${base(pharmacyId)}/broadcasts/${requestId}/responses/change`, done, { answer }),
+    mutationFn: async (answer: LineAnswer) =>
+      command(`${base(pharmacyId)}/broadcasts/${requestId}/responses/change`, done, answer),
     onSettled: useRefresh(pharmacyId),
   })
 

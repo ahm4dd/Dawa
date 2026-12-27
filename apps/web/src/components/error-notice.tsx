@@ -23,6 +23,7 @@ const TEXTS: Record<string, MessageKey> = {
   'too-many-tries': 'error.tooMany',
   'code-unknown': 'error.code',
   'too-many-packs': 'error.tooManyPacks',
+  'too-many-medicines': 'error.tooManyMedicines',
   'already-answered': 'error.changed',
   'already-reserved': 'error.changed',
   'not-offered': 'error.changed',

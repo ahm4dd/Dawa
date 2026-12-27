@@ -40,10 +40,19 @@ export class ReservationService implements OpenReservations {
     private readonly parameters: Parameters,
   ) {}
 
-  /** The patient reserves what one pharmacy has offered. */
-  async reserve(patientId: string, requestId: string, pharmacyId: string): Promise<string> {
+  /** The patient reserves some or all of what one pharmacy has offered (FR-RES-001). */
+  async reserve(
+    patientId: string,
+    requestId: string,
+    pharmacyId: string,
+    lineIds: readonly string[],
+  ): Promise<string> {
     return this.transactions.run(async () => {
-      const offers = await this.requests.takeOffers(requestId, patientId, pharmacyId)
+      const offers = await this.requests.takeOffers(requestId, patientId, pharmacyId, lineIds)
+      // After the lock of the request, so nobody can reserve one of them in between.
+      if (await this.reservations.isAnyHeld(lineIds)) {
+        throw new DomainError('already-reserved', 'One of these medicines is already reserved')
+      }
       const { confirmMinutes, version } = await this.parameters.current()
       const id = await this.#createWithFreeCode({
         requestId,
@@ -53,6 +62,7 @@ export class ReservationService implements OpenReservations {
         paramVersion: version,
       })
       await this.reservations.addLines(id, requestId, offers)
+      await this.requests.settle(requestId)
       await this.#tell(patientId, pharmacyId)
       return id
     })
@@ -65,7 +75,7 @@ export class ReservationService implements OpenReservations {
       if (!requestId) throw new DomainError('not-found', 'This patient has no such reservation')
       const pharmacyId = await this.reservations.cancel(patientId, reservationId, new Date())
       if (!pharmacyId) throw new DomainError('wrong-state', 'This reservation has already ended')
-      await this.requests.release(requestId)
+      await this.requests.settle(requestId)
       await this.#tell(patientId, pharmacyId)
     })
   }
@@ -78,7 +88,8 @@ export class ReservationService implements OpenReservations {
       const patientId =
         requestId && (await this.reservations.decline(member, reservationId, reason, new Date()))
       if (!patientId) throw new DomainError('wrong-state', 'This reservation is not waiting')
-      await this.requests.holdFailed(requestId, member)
+      const lineIds = await this.reservations.linesOf(reservationId)
+      await this.requests.holdFailed(requestId, member, lineIds)
       await this.#tell(patientId, pharmacyId)
     })
   }
@@ -122,7 +133,7 @@ export class ReservationService implements OpenReservations {
       const patientId =
         requestId && (await this.reservations.collect(member, reservationId, code, new Date()))
       if (!patientId) throw new DomainError('code-unknown', 'This code cannot be used here')
-      await this.requests.finish(requestId)
+      await this.requests.settle(requestId)
       await this.#tell(patientId, pharmacyId)
     })
   }
@@ -130,15 +141,23 @@ export class ReservationService implements OpenReservations {
   /** The pharmacy does not take part any more (INV-21). Inside the transaction that decides that. */
   async endAt(pharmacyId: string): Promise<number> {
     const patients: string[] = []
-    for (const { id, requestId } of await this.reservations.listOpenAt(pharmacyId)) {
+    const open = await this.reservations.listOpenAt(pharmacyId)
+    for (const [requestId, ofRequest] of Map.groupBy(open, (each) => each.requestId)) {
       await this.requests.lock(requestId)
-      const patientId = await this.reservations.stop(id, new Date())
-      // It was cancelled or collected just before the lock, and then its request is done with it.
-      if (!patientId) continue
-      await this.requests.openAgain(requestId)
-      patients.push(patientId)
+      const stopped: string[] = []
+      for (const { id } of ofRequest) {
+        const patientId = await this.reservations.stop(id, new Date())
+        // Otherwise it was cancelled or collected just before the lock, and its request is done
+        // with it.
+        if (patientId) stopped.push(patientId)
+      }
+      // One pharmacy has failed, so the patient uses up one reopening and not one for each.
+      if (stopped.length > 0) await this.requests.openAgain(requestId)
+      patients.push(...stopped)
     }
-    await this.live.publish(patients.map((patientId) => `patient:${patientId}` as const))
+    await this.live.publish(
+      [...new Set(patients)].map((patientId) => `patient:${patientId}` as const),
+    )
     await this.requests.tellWhoAsks(pharmacyId)
     return patients.length
   }

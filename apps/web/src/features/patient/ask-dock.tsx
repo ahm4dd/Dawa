@@ -5,11 +5,14 @@ import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
 import { Lens } from '@/components/lens'
 import { ExactForm } from '@/components/medicine-name'
+import { Notice } from '@/components/notice'
 import { Quantity } from '@/components/quantity'
+import { Stepper } from '@/components/stepper'
 import { useTexts } from '@/lib/i18n'
 import { wantsRest } from '@/lib/rest'
 
-import { useAsk, useMostPacks } from './use-patient'
+import { useAsk, useLimits } from './use-patient'
+import { useWanted, withWanted } from './wanted'
 
 import type { Medicine } from '@dawa/contracts'
 import type { ReactNode, RefObject } from 'react'
@@ -24,6 +27,8 @@ interface AskDockProps {
   readonly medicine: Medicine | null
   readonly onClose: () => void
   readonly onAsked: (requestId: string) => void
+  /** It is on the list now. `isFirst`: the patient still has to choose the others. */
+  readonly onListed: (isFirst: boolean) => void
 }
 
 /** Grows out of the tabs when a medicine is chosen, and shrinks back into them. */
@@ -72,14 +77,22 @@ interface DockProps extends AskDockProps {
   readonly onGone: () => void
 }
 
-/** How many packs, and the question. */
-function Dock({ medicine, isOpen, onClose, onAsked, onGone }: DockProps): ReactNode {
+/** How many packs, and the question, or one more medicine for the same question (FR-REQ-001). */
+function Dock({ medicine, isOpen, onClose, onAsked, onListed, onGone }: DockProps): ReactNode {
   const { t } = useTexts()
   const ask = useAsk()
-  const most = useMostPacks()
-  const [wanted, setWanted] = useState(1)
+  const { mostPacks: most, mostLines } = useLimits()
+  const { list, setList } = useWanted()
+  const listed = list.find((each) => each.medicine.id === medicine.id)
+  const [wanted, setWanted] = useState<number>()
   // The limit may become lower while somebody counts.
-  const packs = Math.min(wanted, most)
+  const packs = Math.min(wanted ?? listed?.packs ?? 1, most)
+  const isList = list.length > 0
+  const isFull = !listed && list.length >= mostLines
+  const addToList = (): void => {
+    setList(withWanted(list, { medicine, packs }))
+    onListed(!isList)
+  }
   const glass = useGrowth(isOpen, onGone)
   return (
     <div ref={glass} className="glass dock" data-open={isOpen} inert={!isOpen}>
@@ -104,26 +117,7 @@ function Dock({ medicine, isOpen, onClose, onAsked, onGone }: DockProps): ReactN
           <div role="status">
             <Quantity packs={packs} size={52} />
           </div>
-          <div className="stepper">
-            <button
-              type="button"
-              className="round"
-              aria-label={t('patient.fewer')}
-              disabled={packs === 1}
-              onClick={() => setWanted(packs - 1)}
-            >
-              <Icon name="minus" />
-            </button>
-            <button
-              type="button"
-              className="round"
-              aria-label={t('patient.more')}
-              disabled={packs === most}
-              onClick={() => setWanted(packs + 1)}
-            >
-              <Icon name="plus" />
-            </button>
-          </div>
+          <Stepper packs={packs} most={most} onChange={setWanted} />
         </div>
         {most > MOST_CELLS ? null : (
           <div className="cells" aria-hidden="true">
@@ -135,16 +129,36 @@ function Dock({ medicine, isOpen, onClose, onAsked, onGone }: DockProps): ReactN
           </div>
         )}
         <ErrorNotice error={ask.error} />
-        <Button
-          size="xl"
-          fullWidth
-          loading={ask.isPending}
-          onClick={() =>
-            ask.mutate({ medicineId: medicine.id, packs }, { onSuccess: ({ id }) => onAsked(id) })
-          }
-        >
-          {t('patient.ask')}
-        </Button>
+        {isFull ? <Notice>{t('list.full', { most: mostLines })}</Notice> : null}
+        {isList ? (
+          <Button size="xl" fullWidth disabled={isFull} onClick={addToList}>
+            {t(listed ? 'list.change' : 'list.add')}
+          </Button>
+        ) : (
+          <Button
+            size="xl"
+            fullWidth
+            loading={ask.isPending}
+            onClick={() =>
+              ask.mutate(
+                { lines: [{ medicineId: medicine.id, packs }] },
+                { onSuccess: ({ id }) => onAsked(id) },
+              )
+            }
+          >
+            {t('patient.ask')}
+          </Button>
+        )}
+        {isList || mostLines < 2 ? null : (
+          <button
+            type="button"
+            className="text-button"
+            disabled={ask.isPending}
+            onClick={addToList}
+          >
+            {t('list.another')}
+          </button>
+        )}
       </div>
     </div>
   )
