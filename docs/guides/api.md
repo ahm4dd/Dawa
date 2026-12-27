@@ -28,7 +28,7 @@ What follows from the order:
 
 - **Who may not do it does not hear what was wrong with the input.** Only a body that is no JSON at all is refused earlier.
 - **What is refused in the steps 1 to 4 is not counted** by the limit in step 5. The same is true of an address that no route has.
-- **The limits come before the sign-in,** so a refused sign-in counts too. NestJS first runs the global guards of the modules that `apps/api/src/app/app.module.ts` imports itself, such as the limits, and then those of the modules inside them, such as the sign-in. Within one level, the order of the imports decides. If the rights came before the sign-in, the server would not start.
+- **The limits come before the sign-in,** so a refused sign-in counts too. This holds because `AppModule.with()` returns a dynamic module: NestJS then runs the global guards of the modules that `apps/api/src/app/app.module.ts` imports itself, such as the limits, before those of the modules inside them, such as the sign-in. Within one level, the order of the imports decides. If the rights came before the sign-in, the server would not start.
 - **With `@Once()`, the transaction begins in step 10,** before the shape is checked. If a later step refuses, it is undone, nothing is remembered, and the same key can be used again.
 - **With `@Once()`, the work is already saved in step 13.** A wrong answer is then a 500 for something that has happened. So a command answers only with `done` or an ID.
 
@@ -134,5 +134,6 @@ First: does the current stage have the feature (SRS Appendix F)? A new role, a n
 
 - **Limits for each account** (NFR-SEC-06). Today they are only for each network address.
 - **`RateLimit` headers of the IETF draft** (SAD §11.1). Today they are called `X-RateLimit-…`.
+- **Few tries at a pickup code** (`P-27`). Looking up a code has only the general limit so far, not `@FewTries()`.
 - **Pages for long lists and `If-Match`** (SAD §11.1). No route has them. The first one that needs them brings them, and this guide gets a section.
 - **The routes of sign-in, accounts and staff** read input with `apps/api/src/app/http/input.ts`, and the server does not check their answers (issue 105). New routes do not copy this.
