@@ -44,4 +44,13 @@ describe('NFR-OBS-04 health', () => {
     expect(await ask('ready')).toEqual(NO)
     expect(await ask('live')).toEqual(YES)
   })
+
+  // Last, because this question stays open.
+  it('asks a database that hangs only once', async () => {
+    const execute = vi
+      .spyOn(server.database.current, 'execute')
+      .mockReturnValue(new Promise(() => {}) as never)
+    expect(await Promise.all([ask('ready'), ask('ready')])).toEqual([NO, NO])
+    expect(execute).toHaveBeenCalledTimes(1)
+  })
 })

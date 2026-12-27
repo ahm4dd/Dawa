@@ -14,6 +14,7 @@ const LONGEST_ANSWER_MS = 2000
 export class Readiness {
   readonly #logger = new Logger('Health')
   #wasReady = true
+  #question: Promise<boolean> | undefined
 
   constructor(
     private readonly database: Database,
@@ -32,7 +33,8 @@ export class Readiness {
   async #problem(): Promise<string | undefined> {
     if (this.live.silentFor() > LONGEST_SILENCE_MS) return 'The connection for live updates is dead'
     const answers = await Promise.race([
-      this.#asksDatabase(),
+      // One question for everybody, or a database that hangs would collect them.
+      (this.#question ??= this.#asksDatabase()),
       setTimeout(LONGEST_ANSWER_MS, false, { ref: false }),
     ])
     return answers ? undefined : 'The database does not answer'
@@ -44,6 +46,8 @@ export class Readiness {
       return true
     } catch {
       return false
+    } finally {
+      this.#question = undefined
     }
   }
 }
