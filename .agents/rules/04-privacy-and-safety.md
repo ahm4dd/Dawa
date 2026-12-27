@@ -13,7 +13,7 @@ Business-rule failures throw `DomainError(code, safeDetail)`. Programmer asserti
 | `request-invalid` | 400 | Input that does not fit its shape, no line at all, or missing UUID `idempotency-key` |
 | `too-many-packs` | 400 | Line quantity exceeds `P-23` |
 | `too-many-medicines` | 400 | Request lines exceed `P-05` |
-| `medicine-twice` | 400 | Duplicate product in one request (`FR-REQ-003`; group and typed name follow with #50, #80) |
+| `medicine-twice` | 400 | Duplicate product or typed name in one request (`FR-REQ-003`; group follows with #50) |
 | `wrong-hours` | 400 | Overlapping opening/exception/duty intervals, more than `P-35` a day, or a date too far away |
 | `signed-out` | 401 | Missing, expired, or revoked session |
 | `passkey-refused` | 401 | WebAuthn assertion or registration verification failed |
@@ -43,7 +43,7 @@ Business-rule failures throw `DomainError(code, safeDetail)`. Programmer asserti
 The tables in `SRS §7.3` decide; the database allows only the rows of `kernel.allowed_transition`.
 
 - **Request:** `DRAFT → OPEN ↔ SATISFIED`. When its time is over: `OPEN`/`SATISFIED → HOLDING` while a reservation is active, `→ CLOSED` if it was ever reserved, `OPEN → EXPIRED` if never. `HOLDING → OPEN` via `FR-REQ-045` up to `P-66` times, otherwise `→ CLOSED`. From `OPEN`, `SATISFIED` or `HOLDING` the patient **closes** (`→ CLOSED`, reservations stay) or **cancels** (`→ CANCELLED`, reservations are cancelled too): two different ends. Today only `OPEN → CLOSED` by the patient exists (F.3); `CANCELLED` is planned.
-- **Response (per line × pharmacy):** `AVAILABLE` | `UNAVAILABLE` today; `PARTIAL` | `ALTERNATIVE` (#50) and, for typed names, `UNLISTED` | `NOT_ASKABLE` (#80) planned. No row means no answer. Amended via `superseded_at` + new row under `INV-07`. A *first* answer is also accepted while the request is `SATISFIED` (`FR-REQ-044`), a change is not (`FR-RSP-011`). Open question for the authors: that refusal, while the broadcast still looks open, tells a pharmacy that the medicine was reserved elsewhere, which `FR-REQ-043` wants to prevent. Do not solve it in code.
+- **Response (per line × pharmacy):** `AVAILABLE` | `UNAVAILABLE` and, for typed names, `ALTERNATIVE` | `UNLISTED` | `NOT_ASKABLE`; `PARTIAL` and `ALTERNATIVE` for a listed medicine (#50) planned. No row means no answer. Amended via `superseded_at` + new row under `INV-07`. A *first* answer is also accepted while the request is `SATISFIED` (`FR-REQ-044`), a change is not (`FR-RSP-011`). Open question for the authors: that refusal, while the broadcast still looks open, tells a pharmacy that the medicine was reserved elsewhere, which `FR-REQ-043` wants to prevent. Do not solve it in code.
 - **Reservation:** `PENDING_CONFIRMATION → CONFIRMED → COLLECTED` (terminal). Non-collection endings: `DECLINED` (only before `CONFIRMED`), `CANCELLED_BY_PATIENT`, `CANCELLED_BY_PHARMACY` (today only when the pharmacy is suspended or deactivated; by its staff #55), plus planned worker/counter states `LAPSED` (`confirm_by` = `P-22`), `EXPIRED` (`expires_at` = `P-04`) (#54), and `NOT_DISPENSED` (`DR-17`, #55). Until #54 the deadlines are stored, but nothing happens when they pass.
 - **Pharmacy:** `PENDING → VERIFIED | REJECTED`; `VERIFIED ↔ SUSPENDED`; `VERIFIED`/`SUSPENDED → DEACTIVATED` (terminal); planned `PENDING_CHANGE` (`FR-PHA-008`, operational on old data) and `REJECTED → PENDING` (`FR-PHA-007`, public launch).
 
@@ -61,7 +61,7 @@ Short forms: the words of `SRS §7.1` decide. *Planned* (with its issue) does no
 | `INV-06` | Deadlines fixed from the `parameter_set` in force when the entity or transition begins (`param_version` FK + immutable trigger). Extended only by `FR-REQ-032`, `FR-REQ-045`, `FR-RES-013`; *live* parameters apply at once |
 | `INV-07` ⚡ | A given answer changes only while the request is `OPEN` (not `SATISFIED`), its broadcast is not closed, and the line has no active reservation at that pharmacy (triggers + request lock) |
 | `INV-08` | Terminal states final (`BEFORE UPDATE OF state` trigger against `kernel.allowed_transition`) |
-| `INV-09` | Zero controlled products in request lines, responses and reservation lines (triggers `inv09_*`, which refuse recalled ones too). *Planned:* the same in B2B listings and wanted posts (#93), and no blocked name in a typed name (#80) |
+| `INV-09` | Zero controlled products in request lines, responses and reservation lines (triggers `inv09_*`, which refuse recalled ones too), and no blocked name in a typed name (trigger `typed_name`). *Planned:* the same in B2B listings and wanted posts (#93) |
 | `INV-10` | B2B listing: remaining shelf life >= `P-14` (30 d) as long as it is `ACTIVE` or `FULLY_COMMITTED`, and <= `P-13` (180 d) when it is created. *Planned* #93 (`CHECK` + daily expiry job) |
 | `INV-11` | Nobody sees stock on hand or which pharmacies hold a product. Exceptions: a request's own positive or `UNLISTED` answers to its own patient, at most `P-11` **at one time**, and pseudonymised research exports (`shown_at`). A cap over the lifetime is an open question (#92): do not decide it in code |
 | `INV-12` ⚡ | B2B `listed_qty = available_qty + committed_qty + transferred_qty`, all three >= 0, in all states, also ended ones. *Planned* #93 (`CHECK` + guarded `UPDATE`) |
@@ -77,9 +77,9 @@ Short forms: the words of `SRS §7.1` decide. *Planned* (with its issue) does no
 | `INV-22` | Stored timestamps UTC (`timestamptz`); opening/duty/expiry dates evaluated in `Asia/Baghdad` by functions of the database (`timezone = 'UTC'` on the connection planned) |
 | `INV-23` | Pack quantities positive integers (0 only on collected/transferred); IQD prices non-negative integers (no prices yet, #93) |
 | `INV-24` | No B2B self-offers or self-answers (`CHECK (buyer_pharmacy_id <> seller_pharmacy_id)`). *Planned* #93 |
-| `INV-25` | Request lines immutable after leaving `DRAFT` (trigger). Only exception: the text of a typed name is deleted after `P-69` days (#80) |
+| `INV-25` | Request lines immutable after leaving `DRAFT` (trigger). Only exception: the text of a typed name is deleted after `P-69` days |
 | `INV-26` | Request location cell immutable after `OPEN`; radius only grows, in `P-02a` steps, <= `P-02b` times. *Planned* #87 |
-| `INV-27` | All lines of a reservation belong to one request, and its one pharmacy has a current positive response for each (composite FKs + trigger). **Gap:** the database accepts another product than the offered one, and a `patient_id` that is not the request's. Only the code prevents both, so never pass either from outside |
+| `INV-27` | All lines of a reservation belong to one request, and its one pharmacy has a current positive response for each for exactly that product (composite FKs + trigger). **Gap:** the database accepts a `patient_id` that is not the request's. Only the code prevents it, so never pass one from outside |
 | `INV-28` ⚡ | Reservations creatable only at `VERIFIED`, open/on-duty pharmacies (`reservation_at_active` with `FOR SHARE`, then `reservation_at_open`; triggers run in the order of their names) |
 | `INV-29` ⚡ | Patient has <= `P-07` requests in `OPEN` or `SATISFIED` (excl. reopened under `FR-REQ-045`) and <= `P-09` active reservations. *Planned* #51 (`patient` `FOR UPDATE`) |
 | `INV-30` | Never broadcast a request to a pharmacy where a staff member has the patient's verified phone number. *Planned* #89 (`phone_bidx` exclusion) |
@@ -94,7 +94,7 @@ Key Pilot parameters to enforce in WS-3/WS-4: `P-06`/`P-06s` (5 / 2 req/24h), `P
 ## Cryptography, Channels, Clinical Safety & Dual Review
 
 - **Envelope encryption & blind indexes (`ADR-0015`, `INV-15`; planned, #56, #89):** Encrypt patient phones, Pilot pickup codes, and optional first names with AES-256-GCM using memory-wrapped DEKs and keyed HMAC-SHA256 blind indexes (`_bidx` / `_mac`) — never store plaintext pickup codes in Pilot.
-- **Unlisted typed medicines (`ADR-0026`, #80):** Reject blocked controlled names/brands (Latin, Arabic, Kurdish) and contact patterns (phones, URLs, emails, handles); purge text after `P-69` days; exclude from audit records, logs, push payloads, and research exports.
+- **Unlisted typed medicines (`ADR-0026`):** Reject blocked controlled names/brands (Latin, Arabic, Kurdish) and contact patterns (phones, URLs, emails, handles); purge text after `P-69` days; exclude from audit records, logs, push payloads, and research exports.
 - **Web Push (`ADR-0020`; planned, #44):** Enforce SSRF endpoint domain allowlist; lock-screen pushes MUST NEVER name medicines (`FR-NOT-021`).
 - **Secrets:** Secrets (invitations/recovery) sit after `#` in URLs, are shown once, and are stored hashed.
 - **Allowlisted telemetry (`NFR-OBS-06`):** Logs accept only `apps/api/src/app/logging/log-line.ts` fields; never log names, medicines, codes, phones, coordinates/H3, or pharmacy IDs. Another field is dropped, but nothing can see a name inside `msg`: write a fixed text, `this.logger.error({ msg, err: failureOf(error) })`.

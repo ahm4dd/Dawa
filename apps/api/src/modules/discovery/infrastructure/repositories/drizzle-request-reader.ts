@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common'
 import { and, asc, desc, eq, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm'
 
 import { linesOf } from './request-lines.js'
-import { current, inTime, NOT_OVER, stateNow } from './request-sql.js'
+import { current, inTime, NOT_OVER, offeredColumns, stateNow, toOffered } from './request-sql.js'
 
 import type {
   BoardRow,
@@ -71,6 +71,7 @@ export class DrizzleRequestReader implements RequestReader {
           lineId: response.requestLineId,
           pharmacyId: response.pharmacyId,
           status: response.status,
+          ...offeredColumns,
           answeredAt: response.createdAt,
           withdrawnAt: response.supersededAt,
           shownAt: response.shownAt,
@@ -87,7 +88,12 @@ export class DrizzleRequestReader implements RequestReader {
         lines: lines.get(row.id) ?? [],
         askedPharmacies: own.map(({ pharmacyId }) => pharmacyId),
         answersUntil: own.length > 0 ? new Date(last) : row.expiresAt,
-        answers: answers.filter(({ requestId }) => requestId === row.id),
+        answers: answers
+          .filter(({ requestId }) => requestId === row.id)
+          .map(({ medicineId, packs, ...answer }) => ({
+            ...answer,
+            offered: toOffered({ medicineId, packs }),
+          })),
       }
     })
   }
@@ -150,19 +156,17 @@ export class DrizzleRequestReader implements RequestReader {
     const [lines, answers] = await Promise.all([
       linesOf(this.database, ids),
       db
-        .select({ lineId: response.requestLineId, status: response.status })
+        .select({ lineId: response.requestLineId, status: response.status, ...offeredColumns })
         .from(response)
         .where(and(inArray(response.requestId, ids), eq(response.pharmacyId, pharmacyId), current)),
     ])
-    const given = new Map(answers.map(({ lineId, status }) => [lineId, status]))
+    const given = new Map(answers.map((answer) => [answer.lineId, answer]))
     return rows.map(({ requestId, ...row }) => ({
       ...row,
-      lines: (lines.get(requestId) ?? []).map((line) => ({
-        id: line.id,
-        medicineId: line.medicineId,
-        packs: line.packs,
-        answer: given.get(line.id) ?? null,
-      })),
+      lines: (lines.get(requestId) ?? []).map((line) => {
+        const own = given.get(line.id)
+        return { ...line, answer: own?.status ?? null, offered: own ? toOffered(own) : null }
+      }),
     }))
   }
 

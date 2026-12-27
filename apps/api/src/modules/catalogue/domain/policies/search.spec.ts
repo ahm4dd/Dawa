@@ -108,6 +108,8 @@ describe('INV-09 names of controlled medicines', () => {
     'diazepam',
     'codeine',
     'epitiostanol',
+    'nortem',
+    'phenobarbital',
     'مورفین',
   ].map((name) => simplify(name))
 
@@ -125,12 +127,29 @@ describe('INV-09 names of controlled medicines', () => {
     ['apomorphine', undefined],
     ['آبومورفين', undefined],
     ['trama', 'nearly named'],
+    ['fenobarbital', 'nearly named'],
+    ['henobarbital', 'nearly named'],
+    ['bortem', 'nearly named'],
+    ['ortem', 'nearly named'],
+    // Two slips. This word stands in many harmless names.
+    ['Forte', undefined],
     ['xan', undefined],
     ['lepit', undefined],
     ['metformin', undefined],
   ])('%s: %s', (text, expected) => {
     expect(controlledIn(names, text)).toBe(expected)
   })
+})
+
+it('H-11 a word of a harmless medicine is not a slip of the pen, but the words beside it can be', () => {
+  const names = [simplify('کیتامین'), 'xanax']
+  const harmless = new Set([simplify('فيتامين')])
+  const isNear = (text: string, options = {}) =>
+    controlledIn(names, text, { isFinished: true, ...options })
+  expect(isNear('فيتامين سي')).toBe('nearly named')
+  expect(isNear('فيتامين سي', { harmless })).toBeUndefined()
+  expect(isNear('فيتامين زاناکس xanaks', { harmless })).toBe('nearly named')
+  expect(isNear('فيتامين xanax', { harmless })).toBe('named')
 })
 
 it('INV-09 shows for a nearly controlled name only what begins with it', () => {

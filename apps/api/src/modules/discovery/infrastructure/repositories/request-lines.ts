@@ -15,13 +15,17 @@ export async function linesOf(
       id: requestLine.id,
       medicineId: requestLine.productId,
       packs: requestLine.quantity,
+      name: requestLine.typedName,
+      strength: requestLine.typedStrength,
+      form: requestLine.typedForm,
     })
     .from(requestLine)
     .where(inArray(requestLine.requestId, [...requestIds]))
     .orderBy(asc(requestLine.position))
   // Without the ID of the request: a pharmacy sees these lines too (INV-03).
   const lines = new Map<string, LineRow[]>()
-  for (const { requestId, ...line } of rows) {
+  for (const { requestId, name, strength, form, ...rest } of rows) {
+    const line = { ...rest, typed: name === null ? null : { name, strength, form } }
     lines.set(requestId, [...(lines.get(requestId) ?? []), line])
   }
   return lines

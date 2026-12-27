@@ -46,8 +46,10 @@ export class PatientReservationController {
     @PatientId() patientId: string,
     @Body({ schema: reserveBody }) body: ReserveBody,
   ): Promise<Created> {
-    const { requestId, pharmacyId, lineIds } = body
-    return { id: await this.reserveMedicines.execute(patientId, requestId, pharmacyId, lineIds) }
+    const { requestId, pharmacyId, lineIds, accepted } = body
+    return {
+      id: await this.reserveMedicines.execute(patientId, requestId, pharmacyId, lineIds, accepted),
+    }
   }
 
   @Get()
@@ -58,6 +60,7 @@ export class PatientReservationController {
       id: view.id,
       requestId: view.requestId,
       lineIds: [...view.lineIds],
+      medicines: [...view.medicines],
       pharmacy: toPharmacyDetails(view.pharmacy),
       state: STATES[view.state],
       pickupCode: view.state === 'CONFIRMED' ? view.pickupCode : null,

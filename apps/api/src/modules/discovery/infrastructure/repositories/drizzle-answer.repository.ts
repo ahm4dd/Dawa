@@ -4,16 +4,16 @@ import { Injectable } from '@nestjs/common'
 import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 
 import { linesOf } from './request-lines.js'
-import { current, inTime, stateNow } from './request-sql.js'
+import { current, inTime, offeredColumns, stateNow } from './request-sql.js'
 
 import type {
   AnswerRepository,
   AskedRequest,
+  CurrentAnswer,
   GivenAnswer,
   Offer,
 } from '@/modules/discovery/application/ports/answer.repository.js'
 import type { RequestState } from '@/modules/discovery/domain/aggregates/request.js'
-import type { AnswerStatus } from '@/modules/discovery/domain/policies/answers.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
 const byId = (one: string, two: string): number => (one < two ? -1 : 1)
@@ -63,19 +63,28 @@ export class DrizzleAnswerRepository implements AnswerRepository {
     { pharmacyId, accountId }: Member,
     answers: readonly GivenAnswer[],
   ): Promise<boolean> {
-    const packs = new Map(lines.map((line) => [line.id, line.packs]))
+    const asked = new Map(lines.map((line) => [line.id, line]))
+    /** Which medicine and how much of it. Nothing if the answer is not positive (BR-01). */
+    const offeredBy = (answer: GivenAnswer) => {
+      const line = asked.get(answer.lineId)
+      if (answer.status === 'ALTERNATIVE')
+        return { productId: answer.medicineId, quantity: answer.packs }
+      return answer.status === 'AVAILABLE'
+        ? { productId: line?.medicineId, quantity: line?.packs }
+        : {}
+    }
     const added = await this.database.current
       .insert(response)
       .values(
         answers
           // Two members of staff who answer at once must meet at the same medicine first.
           .toSorted((one, two) => byId(one.lineId, two.lineId))
-          .map(({ lineId, status }) => ({
+          .map((answer) => ({
             requestId,
-            requestLineId: lineId,
+            requestLineId: answer.lineId,
             pharmacyId,
-            status,
-            quantity: status === 'AVAILABLE' ? packs.get(lineId) : null,
+            status: answer.status,
+            ...offeredBy(answer),
             answeredBy: accountId,
           })),
       )
@@ -84,12 +93,12 @@ export class DrizzleAnswerRepository implements AnswerRepository {
     return added.length === answers.length
   }
 
-  async current(lineId: string, pharmacyId: string): Promise<AnswerStatus | undefined> {
+  async current(lineId: string, pharmacyId: string): Promise<CurrentAnswer | undefined> {
     const [row] = await this.database.current
-      .select({ status: response.status })
+      .select({ status: response.status, ...offeredColumns })
       .from(response)
       .where(and(eq(response.requestLineId, lineId), eq(response.pharmacyId, pharmacyId), current))
-    return row?.status
+    return row
   }
 
   async isHeldAt(lineId: string, pharmacyId: string): Promise<boolean> {
@@ -139,21 +148,22 @@ export class DrizzleAnswerRepository implements AnswerRepository {
       .select({
         requestLineId: response.requestLineId,
         responseId: response.id,
-        productId: requestLine.productId,
-        quantity: requestLine.quantity,
+        // The check of the database makes sure that a positive answer names one.
+        productId: sql<string>`${response.productId}`,
+        quantity: sql<number>`${response.quantity}`,
+        isAlternative: eq(response.status, 'ALTERNATIVE').mapWith(Boolean),
       })
       .from(response)
-      .innerJoin(requestLine, eq(requestLine.id, response.requestLineId))
       .where(
         and(
           eq(response.requestId, requestId),
           eq(response.pharmacyId, pharmacyId),
           inArray(response.requestLineId, [...lineIds]),
-          eq(response.status, 'AVAILABLE'),
+          inArray(response.status, ['AVAILABLE', 'ALTERNATIVE']),
           isNotNull(response.shownAt),
           current,
         ),
       )
-      .orderBy(asc(requestLine.productId))
+      .orderBy(asc(response.productId))
   }
 }

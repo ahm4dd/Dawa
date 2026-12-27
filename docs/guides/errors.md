@@ -27,7 +27,10 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `request-invalid` | 400 | The input does not have the agreed shape, an answer to a request leaves out a medicine, or a parameter is out of its bounds. Also with 413 (too large), 414 (a part of the address is too long) and 415 (not JSON) | `app` `administration` `discovery` | This was not accepted. Check what you entered and try again. |
 | `too-many-packs` | 400 | More packs of one medicine than `P-23` allows | `discovery` | You cannot ask for that many packs. Choose fewer. |
 | `too-many-medicines` | 400 | More medicines in one request than `P-05` allows | `discovery` | You cannot ask for that many medicines at once. Remove one. |
-| `medicine-twice` | 400 | The same medicine stands in a request twice | `discovery` | The same medicine is in your list twice. Remove one. |
+| `medicine-twice` | 400 | The same medicine stands in a request twice | `discovery` `FR-REQ-003` | The same medicine is in your list twice. Remove one. |
+| `name-controlled` | 400 | A typed name contains the name of a controlled medicine (INV-09) | `discovery` `INV-09 typed name` | This medicine cannot be asked for here. Please ask your doctor or a pharmacist directly. |
+| `name-nearly-controlled` | 400 | A typed name is nearly the name of a controlled medicine. The person may have mistyped another one (H-11) | `discovery` | This is very close to the name of a medicine that cannot be asked for here. Check the spelling, or ask a pharmacist directly. |
+| `name-not-a-medicine` | 400 | A typed name has a telephone number, a link, letters of other alphabets, or no name in it | `FR-REQ-017` | Write only the name of the medicine, its strength and its form. Phone numbers, links and unusual signs are not possible. |
 | `wrong-hours` | 400 | Opening hours overlap, are too many for one day, or are for a day that is too far away. Only the command `pnpm pharmacy` changes hours today | `pharmacy` | These opening hours cannot be saved. Check the times and the dates. |
 | `signed-out` | 401 | Nobody is signed in, or the session has ended | `app` `identity` | You are signed out. Please sign in again. |
 | `passkey-refused` | 401 | The passkey is unknown, was used wrongly, or its question is too old. At sign-in always the same answer | `identity` | This key does not work here. If you have an invitation, use it first. |
@@ -41,8 +44,10 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `already-answered` | 409 | A colleague of this pharmacy was faster | `discovery` | This has already changed. The page now shows the newest state. |
 | `already-reserved` | 409 | The medicine has an active reservation (INV-04) | `discovery` `reservation` | This has already changed. The page now shows the newest state. |
 | `last-passkey` | 409 | It is the only passkey of the account | `identity` | This is your only key. Add another one first. |
+| `name-listed` | 409 | A typed name is one of the list | `discovery` | This medicine is in the list. Choose it there, so that every pharmacy knows exactly what you mean. |
 | `no-pharmacy-available` | 409 | No pharmacy that is open and takes part can be asked | `discovery` `INV-01` | No pharmacy takes new requests at the moment. Please try again later. |
 | `not-offered` | 409 | The pharmacy does not offer this medicine, or no longer | `discovery` `INV-09` `INV-28` | This has already changed. The page now shows the newest state. |
+| `offer-changed` | 409 | The medicine or the packs that the patient has accepted are not what the pharmacy offers now. Only for an offer that this patient has seen | `discovery` | The pharmacy has changed its answer. Look at the medicine again before you reserve it. |
 | `owner-exists` | 409 | A second owner would join | `pharmacy` | This pharmacy already has an owner. |
 | `owner-needed` | 409 | Staff would join before the owner, or the owner would leave staff behind | `pharmacy` `INV-16` | A pharmacy with staff needs its owner. The owner joins first and leaves last. |
 | `pharmacy-closed` | 409 | The pharmacy is closed at this moment | `discovery` `FR-RSP-025` | This pharmacy has just closed. Choose another one, or ask again when it is open. |
@@ -50,6 +55,7 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `wrong-state` | 409 | The request, reservation, answer or pharmacy is not in a state that allows this step. Mostly somebody or the time was faster | `discovery` `pharmacy` `reservation` | This has already changed. The page now shows the newest state. |
 | `key-used` | 422 | The `Idempotency-Key` was already used for something else. The web app never does this | `app` | This was not sent. Open the page again and repeat it. |
 | `too-many-tries` | 429 | Too many requests from one address. `Retry-After` says when to come back | `app` | Too many attempts. Please wait a few minutes. |
+| `too-many-typed-names` | 429 | More typed names in 24 hours than `P-68` allows | `P-68` | You can ask with only a few typed names in one day. Try again tomorrow, or choose from the list. |
 | `unexpected` | 500 | Our mistake. The cause is only in the log, under the number in `instance` | `app` | Something went wrong. Please try again. |
 
 Two texts can be different in one place. `confirm-first` is normally not seen at all, because the app asks for the passkey and tries again. `wrong-state` says something better where a pharmacy changes its answer: "This answer cannot be changed now."

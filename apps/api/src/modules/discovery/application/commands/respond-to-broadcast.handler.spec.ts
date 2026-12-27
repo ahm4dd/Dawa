@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  fakeCatalogue,
   fakeDirectory,
   fakeLiveNews,
   fakeTransactions,
@@ -23,8 +24,8 @@ const ASKED: AskedRequest & { readonly state: RequestState } = {
   state: 'OPEN',
   inTime: true,
   lines: [
-    { id: 'line-1', medicineId: 'med-1', packs: 1 },
-    { id: 'line-2', medicineId: 'med-2', packs: 2 },
+    { id: 'line-1', medicineId: 'med-1', packs: 1, typed: null },
+    { id: 'line-2', medicineId: 'med-2', packs: 2, typed: null },
   ],
 }
 
@@ -32,10 +33,12 @@ function makeHandler({
   asked = ASKED,
   active = true,
   added = true,
+  offered = true,
 }: {
   readonly asked?: (AskedRequest & { readonly state: RequestState }) | null
   readonly active?: boolean
   readonly added?: boolean
+  readonly offered?: boolean
 } = {}) {
   const recorded: GivenAnswer[][] = []
   const live = fakeLiveNews()
@@ -48,6 +51,7 @@ function makeHandler({
   } as unknown as AnswerRepository
   const handler = new RespondToBroadcastHandler(
     answers,
+    fakeCatalogue(offered),
     fakeDirectory({ active }),
     fakeTransactions(),
     live,
@@ -103,5 +107,29 @@ describe('FR-RSP-001 RespondToBroadcastHandler', () => {
       code: 'already-answered',
     })
     expect(dupLive.published).toEqual([])
+  })
+
+  it('FR-RSP-014 takes a medicine of the list for a typed name, and only for that', async () => {
+    const typed = { name: 'Zorvaqil', strength: null, form: null }
+    const asked = { ...ASKED, lines: [{ id: 'line-1', medicineId: null, packs: 1, typed }] }
+    const chosen: GivenAnswer = {
+      lineId: 'line-1',
+      status: 'ALTERNATIVE',
+      medicineId: 'med-9',
+      packs: 1,
+    }
+    const { handler, recorded } = makeHandler({ asked })
+    await handler.execute(MEMBER, 'broadcast-1', [chosen])
+    expect(recorded).toEqual([[chosen]])
+
+    const { handler: blocked, recorded: nothing } = makeHandler({ asked, offered: false })
+    await expect(blocked.execute(MEMBER, 'broadcast-1', [chosen])).rejects.toMatchObject({
+      code: 'not-found',
+    })
+    // "We have it" says nothing when nobody knows which medicine was meant.
+    await expect(
+      handler.execute(MEMBER, 'broadcast-1', [{ lineId: 'line-1', status: 'AVAILABLE' }]),
+    ).rejects.toMatchObject({ code: 'request-invalid' })
+    expect(nothing).toEqual([])
   })
 })

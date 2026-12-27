@@ -482,7 +482,14 @@ describe('details of a pharmacy', () => {
     const { id, number, address, openings, phone } = await one.profile()
     // Nothing else about the pharmacy, such as its licence.
     const details = { id, number, address, openings, phone }
-    const lines = [{ id: request?.lines[0]?.id, answeredAt: expect.any(String) }]
+    const lines = [
+      {
+        id: request?.lines[0]?.id,
+        answeredAt: expect.any(String),
+        answer: 'available',
+        offered: { medicine: insulin, packs: 1 },
+      },
+    ]
     expect(request?.offers).toEqual([{ pharmacy: details, lines }])
     expect(details).toMatchObject({
       number: 1,

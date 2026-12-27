@@ -75,6 +75,24 @@ describe('logs', () => {
     expect(answer.instance).toBe(`urn:uuid:${String(failure?.['correlationId'])}`)
   })
 
+  it('FR-REQ-017 never holds a medicine that somebody has typed', async () => {
+    written.length = 0
+    const name = 'Zorvaqil'
+    const asking = new Patient(server)
+    await asking.requests()
+    const requestId = await asking.askTyped({ name, strength: '20 mg' })
+    await one.choose(insulin)
+    await asking.reserve(requestId, one)
+    // Refused by the database, and as input that has no shape.
+    expect((await asking.tryToAskTyped({ name: `${name} 07701234567` })).status).toBe(400)
+    expect((await asking.tryToAskTyped({ name: name.repeat(20) })).status).toBe(400)
+    await vi.waitFor(() => expect(lines().filter(({ status }) => status === 400)).toHaveLength(2))
+    const all = written.join('').toLowerCase()
+    for (const secret of [name, '20 mg', '07701234567']) {
+      expect(all).not.toContain(secret.toLowerCase())
+    }
+  })
+
   it('NFR-OBS-06 cleans what the framework and the packages write about an error', async () => {
     written.length = 0
     const failing = sql`SELECT ${`${patient.id} ${insulin.name}`}::uuid`

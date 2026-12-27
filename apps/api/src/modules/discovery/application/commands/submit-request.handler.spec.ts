@@ -8,12 +8,14 @@ import {
   fakeRandom,
   fakeTime,
   fakeTransactions,
+  fakeTypedNames,
 } from '@/modules/discovery/application/testing/discovery-fakes.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { READABLE } from '@/shared-kernel/readable-code.js'
 
 import { SubmitRequestHandler } from './submit-request.handler.js'
 
+import type { TypedNameKind } from '@/modules/catalogue/index.js'
 import type {
   NewRequest,
   RequestRepository,
@@ -22,15 +24,21 @@ import type {
 function makeHandler({
   openImpl,
   offered = true,
+  kind = 'free',
   askable = ['pharmacy-1', 'pharmacy-2'],
 }: {
   readonly openImpl?: (input: NewRequest) => Promise<string | undefined>
   readonly offered?: boolean
+  readonly kind?: TypedNameKind
   readonly askable?: readonly string[]
 } = {}) {
   const opened: NewRequest[] = []
   const live = fakeLiveNews()
+  const locked: string[] = []
   const requests = {
+    lockTypedNames: async (patientId: string) => {
+      locked.push(patientId)
+    },
     open: async (input: NewRequest) => {
       opened.push(input)
       if (openImpl) return openImpl(input)
@@ -40,6 +48,7 @@ function makeHandler({
   const handler = new SubmitRequestHandler(
     requests,
     fakeCatalogue(offered),
+    fakeTypedNames(kind),
     fakeDirectory({ askable }),
     fakeTransactions(),
     live,
@@ -47,7 +56,7 @@ function makeHandler({
     fakeTime('2027-01-09T12:00:00.000Z'),
     fakeRandom([0, 1, 2, 3, 4]),
   )
-  return { handler, opened, live }
+  return { handler, opened, live, locked }
 }
 
 describe('FR-REQ-001 SubmitRequestHandler', () => {
@@ -91,6 +100,33 @@ describe('FR-REQ-001 SubmitRequestHandler', () => {
     await expect(
       handler.execute('patient-1', [{ medicineId: 'med-unknown', packs: 1 }]),
     ).rejects.toMatchObject({ code: 'not-found' })
+  })
+
+  it('FR-REQ-017 asks for a typed name, and takes the lock that counts them', async () => {
+    const typed = { name: 'Zorvaqil', strength: null, form: null }
+    const { handler, opened, locked } = makeHandler()
+    await handler.execute('patient-1', [{ typed, packs: 1 }])
+    expect(opened[0]?.wanted).toEqual([{ typed, packs: 1 }])
+    expect(locked).toEqual(['patient-1'])
+
+    const { handler: listed, locked: none } = makeHandler()
+    await listed.execute('patient-1', [{ medicineId: 'med-1', packs: 1 }])
+    expect(none).toEqual([])
+  })
+
+  it.each([
+    ['controlled', 'name-controlled'],
+    ['nearly-controlled', 'name-nearly-controlled'],
+    ['listed', 'name-listed'],
+  ] as const)('INV-09 FR-REQ-017 refuses a name that is %s', async (kind, code) => {
+    const { handler, opened, live } = makeHandler({ kind })
+    const typed = { name: 'Zorvaqil', strength: null, form: null }
+    const refusal = handler.execute('patient-1', [{ typed, packs: 1 }])
+    await expect(refusal).rejects.toMatchObject({ code })
+    // The name says something about a patient, so no detail repeats it.
+    await expect(refusal).rejects.not.toThrow(/zorvaqil/iu)
+    expect(opened).toEqual([])
+    expect(live.published).toEqual([])
   })
 
   it('FR-REQ-024 refuses cleanly without publishing when no eligible pharmacy is available', async () => {

@@ -6,6 +6,9 @@ export const problemCode = z.enum([
   'too-many-packs',
   'too-many-medicines',
   'medicine-twice',
+  'name-controlled',
+  'name-nearly-controlled',
+  'name-not-a-medicine',
   'wrong-hours',
   'signed-out',
   'passkey-refused',
@@ -19,8 +22,10 @@ export const problemCode = z.enum([
   'already-answered',
   'already-reserved',
   'last-passkey',
+  'name-listed',
   'no-pharmacy-available',
   'not-offered',
+  'offer-changed',
   'owner-exists',
   'owner-needed',
   'pharmacy-closed',
@@ -28,6 +33,7 @@ export const problemCode = z.enum([
   'wrong-state',
   'key-used',
   'too-many-tries',
+  'too-many-typed-names',
   'unexpected',
 ])
 export type ProblemCode = z.infer<typeof problemCode>

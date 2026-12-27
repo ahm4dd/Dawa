@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import { boolean, pgSchema, text, uuid } from 'drizzle-orm/pg-core'
 
 export const catalogue = pgSchema('catalogue')
@@ -47,4 +48,8 @@ export const productName = catalogue.table('product_name', {
 
 export const controlledName = catalogue.table('controlled_name', {
   searchKey: text().primaryKey(),
+  /** Without spaces, for `names_controlled`. The database writes it. */
+  joined: text()
+    .notNull()
+    .generatedAlwaysAs(sql`replace(catalogue.comparable(search_key), ' ', '')`),
 })

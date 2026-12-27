@@ -1,36 +1,17 @@
 import {
   created,
   done,
-  foundMedicines,
-  medicineDetails,
   patientEndedReservationList,
   patientRequestList,
   patientReservationList,
 } from '@dawa/contracts'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useMedicines } from '@/hooks/use-medicines'
 import { command, get } from '@/lib/api'
 
 import type { Activity } from '@/features/patient/lib/request-state'
-import type { AskBody, FoundMedicines, MedicineForm, ReserveBody } from '@dawa/contracts'
-
-/** The last results stay until the next ones are there, so the list does not flicker. */
-export const useMedicines = (text: string, form: MedicineForm | 'all') =>
-  useQuery({
-    queryKey: ['medicines', text, form],
-    queryFn: async ({ signal }) => {
-      const query = new URLSearchParams({ text, ...(form === 'all' ? {} : { form }) })
-      return get(`/v1/medicines?${query}`, foundMedicines, signal)
-    },
-    placeholderData: keepPreviousData,
-  })
-
-/** One medicine with all its strengths and forms. */
-export const useMedicine = (id: string) =>
-  useQuery({
-    queryKey: ['medicine', id],
-    queryFn: async ({ signal }) => get(`/v1/medicines/${id}`, medicineDetails, signal),
-  })
+import type { AskBody, FoundMedicines, ReserveInput } from '@dawa/contracts'
 
 /** How much one can ask for. The page with the search has fetched this already. */
 export const useLimits = (): Pick<FoundMedicines, 'mostPacks' | 'mostLines'> =>
@@ -68,7 +49,7 @@ export const useAsk = () => {
 export const useReserve = () => {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (body: ReserveBody) => command('/v1/reservations', created, body),
+    mutationFn: async (body: ReserveInput) => command('/v1/reservations', created, body),
     onSettled: async () => client.invalidateQueries({ queryKey: ['patient'] }),
   })
 }

@@ -43,6 +43,10 @@ export interface OtherName {
 export abstract class CatalogueRepository {
   /** The names of all controlled medicines, simplified as in the search. */
   abstract controlledNames(): Promise<string[]>
+  /** Whether the text contains such a name. The same rule that the database keeps (INV-09). */
+  abstract namesControlled(text: string): Promise<boolean>
+  /** Which of these simplified words stand in a name of a medicine that everybody can ask for. */
+  abstract harmlessWords(words: readonly string[]): Promise<ReadonlySet<string>>
   /**
    * Medicines that may fit, in the order of their names. Never a controlled one (INV-09). May
    * contain too many, so the caller ranks them. Names with a mistake only when asked: slower.

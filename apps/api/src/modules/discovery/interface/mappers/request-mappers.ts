@@ -5,10 +5,30 @@ import type {
   BoardEntry,
   PatientRequestView,
 } from '@/modules/discovery/application/queries/request-views.js'
-import type { LineAnswer, PatientRequest, PharmacyRequest } from '@dawa/contracts'
+import type { AnswerStatus, GoodNews } from '@/modules/discovery/domain/policies/answers.js'
+import type { Answer, LineAnswer, PatientRequest, PharmacyRequest } from '@dawa/contracts'
 
-const STATUS = { available: 'AVAILABLE', unavailable: 'UNAVAILABLE' } as const
-const ANSWERS = { AVAILABLE: 'available', UNAVAILABLE: 'unavailable' } as const
+const ANSWERS = {
+  AVAILABLE: 'available',
+  ALTERNATIVE: 'alternative',
+  UNLISTED: 'unlisted',
+  UNAVAILABLE: 'unavailable',
+  NOT_ASKABLE: 'not-askable',
+} as const satisfies Record<AnswerStatus, Answer>
+
+const STATUS = {
+  'available': 'AVAILABLE',
+  'unlisted': 'UNLISTED',
+  'unavailable': 'UNAVAILABLE',
+  'not-askable': 'NOT_ASKABLE',
+} as const satisfies Record<Exclude<Answer, 'alternative'>, AnswerStatus>
+
+/** The answers that a patient sees one by one. The others are only counted (FR-RSP-009). */
+const GOOD_NEWS = {
+  AVAILABLE: 'available',
+  ALTERNATIVE: 'alternative',
+  UNLISTED: 'unlisted',
+} as const satisfies Record<GoodNews, Answer>
 
 /** Maps a patient request read view to the public `@dawa/contracts` DTO. */
 export const toPatientRequest = (view: PatientRequestView): PatientRequest => ({
@@ -19,7 +39,12 @@ export const toPatientRequest = (view: PatientRequestView): PatientRequest => ({
   progress: { asked: view.asked, answered: view.answered },
   offers: view.offers.map(({ pharmacy, lines }) => ({
     pharmacy: toPharmacyDetails(pharmacy),
-    lines: lines.map(({ id, answeredAt }) => ({ id, answeredAt: answeredAt.toISOString() })),
+    lines: lines.map(({ id, answeredAt, status, offered }) => ({
+      id,
+      answeredAt: answeredAt.toISOString(),
+      answer: GOOD_NEWS[status],
+      offered,
+    })),
   })),
   earlierOffers: view.earlierOffers.map(({ pharmacy, lineId, answeredAt, withdrawnAt }) => ({
     pharmacy,
@@ -51,7 +76,9 @@ export const toPharmacyRequest = ({
 })
 
 /** Converts a validated contract answer into the domain/application answer shape. */
-export const toGivenAnswer = ({ lineId, answer }: LineAnswer): GivenAnswer => ({
-  lineId,
-  status: STATUS[answer],
-})
+export function toGivenAnswer(given: LineAnswer): GivenAnswer {
+  const { lineId } = given
+  if (given.answer !== 'alternative') return { lineId, status: STATUS[given.answer] }
+  const { medicineId, packs } = given
+  return { lineId, status: 'ALTERNATIVE', medicineId, packs }
+}

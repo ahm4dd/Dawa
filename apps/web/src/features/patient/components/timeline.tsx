@@ -1,4 +1,5 @@
 import { Icon } from '@/components/icon'
+import { shownOf } from '@/components/line-name'
 import { Names } from '@/components/medicine-list'
 import { Section } from '@/components/section'
 import { When } from '@/components/when'
@@ -33,7 +34,7 @@ export function Timeline({ activity }: { readonly activity: Activity }): ReactNo
   const { t } = useTexts()
   const { lines, progress } = activity.request
   const namesOf = (lineIds: readonly string[]) =>
-    lines.filter(({ id }) => lineIds.includes(id)).map(({ medicine }) => medicine.name)
+    lines.filter(({ id }) => lineIds.includes(id)).map((line) => shownOf(line, t).name)
   return (
     <Section title={t('patient.history')}>
       <ol className="card timeline">

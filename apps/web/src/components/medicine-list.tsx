@@ -1,8 +1,9 @@
 import { useTexts } from '@/lib/i18n'
 
-import { MedicineName } from './medicine-name'
+import { LineName } from './line-name'
 import { When } from './when'
 
+import type { Asked } from './line-name'
 import type { Medicine } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
@@ -44,7 +45,7 @@ export function Names({ names }: { readonly names: readonly string[] }): ReactNo
 }
 
 interface MedicineListProps {
-  readonly medicines: readonly { readonly medicine: Medicine; readonly packs: number }[]
+  readonly medicines: readonly (Asked & { readonly packs: number })[]
   /** When it happened, for all of them. */
   readonly at: string
   /** Below the last one. */
@@ -56,12 +57,14 @@ export function MedicineList({ medicines, at, children }: MedicineListProps): Re
   const { t } = useTexts()
   return (
     <div className="together">
-      {medicines.map(({ medicine, packs }, index) => {
+      {medicines.map((each, index) => {
         const isLast = index === medicines.length - 1
         return (
-          <MedicineName key={medicine.id} medicine={medicine}>
+          // Two pharmacists can take two names for the same medicine, so the place is the key.
+          // oxlint-disable-next-line react/no-array-index-key
+          <LineName key={index} line={each}>
             <span className="soft">
-              {t('packs.count', { packs })}
+              {t('packs.count', { packs: each.packs })}
               {isLast ? (
                 <>
                   {' · '}
@@ -70,7 +73,7 @@ export function MedicineList({ medicines, at, children }: MedicineListProps): Re
               ) : null}
             </span>
             {isLast ? children : null}
-          </MedicineName>
+          </LineName>
         )
       })}
     </div>

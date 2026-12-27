@@ -15,11 +15,16 @@ const SAME_LETTERS: Readonly<Record<string, string>> = {
   ژ: 'ز',
   ة: 'ه',
   ە: 'ه',
+  ھ: 'ه',
   ؤ: 'و',
   ۆ: 'و',
   ڕ: 'ر',
   ڵ: 'ل',
   ڤ: 'ف',
+  // Arabic and Persian digits: "٥٠٠" is 500.
+  ...Object.fromEntries(
+    [...'٠١٢٣٤٥٦٧٨٩', ...'۰۱۲۳۴۵۶۷۸۹'].map((digit, at) => [digit, `${at % 10}`]),
+  ),
 }
 
 /** One spelling for everything that should count as the same. */
@@ -53,6 +58,20 @@ function nearlyStartsWith(word: string, typed: string): boolean {
   )
 }
 
+/** "phenobarbital" and "fenobarbital" begin with the same letter. */
+const firstOf = (word: string): string | undefined => word.replace(/^ph/u, 'f')[0]
+
+/**
+ * For two words that differ by one letter in length at most. With another first letter and another
+ * length there would be two mistakes: "forte" stands in many harmless names, and "nortem" is blocked.
+ */
+function isOneSlipAway(one: string, other: string): boolean {
+  if (firstOf(one) !== firstOf(other) && one.length !== other.length) {
+    return one.slice(1) === other || other.slice(1) === one
+  }
+  return nearlyStartsWith(one, other) || nearlyStartsWith(other, one)
+}
+
 /** From this length on, a word may have one mistake. */
 export const LONG = 5
 
@@ -69,25 +88,34 @@ function distance(words: readonly string[], typed: string): number | undefined {
 
 /**
  * Whether a text names a controlled medicine: with its whole name, anywhere in the text, or only
- * nearly. `names` and `text` are simplified in the same way.
+ * nearly. While somebody types, the beginning of a name is enough. `names` and `text` are simplified
+ * in the same way. `harmless` words cannot be a slip of the pen: "vitamin" is one letter away from
+ * "ketamine" in Arabic and Kurdish.
  */
 export function controlledIn(
   names: readonly string[],
   text: string,
+  {
+    isFinished = false,
+    harmless = new Set(),
+  }: { readonly isFinished?: boolean; readonly harmless?: ReadonlySet<string> } = {},
 ): 'named' | 'nearly named' | undefined {
   const typed = wordsOf(text.replaceAll('/', ' '))
   const inWords = ` ${typed.join(' ')} `
   const together = typed.join('')
   if (names.some((name) => inWords.includes(` ${name} `) || name.replaceAll(' ', '') === together))
     return 'named'
-  const long = [...typed, together].filter((word) => word.length >= LONG)
+  const doubtful = typed.filter((word) => !harmless.has(word))
+  const long = [...doubtful, ...(doubtful.length > 0 ? [together] : [])].filter(
+    (word) => word.length >= LONG,
+  )
   const isNear = names.some((name) => {
     const whole = name.replaceAll(' ', '')
     return long.some((word) =>
       Math.abs(whole.length - word.length) <= 1
-        ? nearlyStartsWith(whole, word) || nearlyStartsWith(word, whole)
+        ? isOneSlipAway(whole, word)
         : // An unfinished word. People rarely get the first letter wrong.
-          whole[0] === word[0] && nearlyStartsWith(whole, word),
+          !isFinished && whole[0] === word[0] && nearlyStartsWith(whole, word),
     )
   })
   return isNear ? 'nearly named' : undefined

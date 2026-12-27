@@ -26,7 +26,13 @@ export const requestLine = discovery.table('request_line', {
   requestId: uuid().notNull(),
   /** From 1, in the order of the patient. */
   position: smallint().notNull(),
-  productId: uuid().notNull(),
+  /** Exactly one of these: a medicine of the list, a typed name, or when its text was deleted. */
+  productId: uuid(),
+  typedName: text(),
+  typedDeletedAt: time(),
+  /** Only with a typed name, and only if the patient knows them. */
+  typedStrength: text(),
+  typedForm: text(),
   quantity: integer().notNull(),
 })
 
@@ -43,7 +49,11 @@ export const response = discovery.table('response', {
   requestId: uuid().notNull(),
   requestLineId: uuid().notNull(),
   pharmacyId: uuid().notNull(),
-  status: text({ enum: ['AVAILABLE', 'UNAVAILABLE'] }).notNull(),
+  status: text({
+    enum: ['AVAILABLE', 'ALTERNATIVE', 'UNLISTED', 'UNAVAILABLE', 'NOT_ASKABLE'],
+  }).notNull(),
+  /** What the pharmacy has, and how much of it. Only for a positive answer (BR-01). */
+  productId: uuid(),
   quantity: integer(),
   /** The member of staff. Null only for answers from before there were accounts. */
   answeredBy: uuid(),

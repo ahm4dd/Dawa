@@ -19,6 +19,7 @@ const answered = (number: number, more: Partial<AnswerRow> = {}): AnswerRow => (
   lineId: 'l',
   pharmacyId: `p${number}`,
   status: 'AVAILABLE',
+  offered: { medicineId: 'm', packs: 1 },
   answeredAt: at(number),
   withdrawnAt: null,
   shownAt: null,
@@ -36,7 +37,7 @@ interface Situation {
 async function seen(answers: AnswerRow[], { inactive = [], gone = [], closed }: Situation = {}) {
   const row = {
     id: 'r',
-    lines: [{ id: 'l', medicineId: 'm', packs: 1 }],
+    lines: [{ id: 'l', medicineId: 'm', typed: null, packs: 1 }],
     askedPharmacies: ids,
     answers,
     closed: closed === true,

@@ -37,6 +37,7 @@ A patient could choose only from the list. That was a privacy and safety rule: f
 - A reservation always has a listed, uncontrolled product, as before. The check for controlled medicines refuses an empty product instead of letting it pass.
 - If the typed name is in the list after all, the app offers those medicines instead.
 - Strength and form may stay empty, because many people do not know them.
+- **Not confirmed by the authors yet:** the application also refuses a text that is only *nearly* the name of a controlled medicine, such as one wrong letter, and asks the patient to check the spelling or to ask a pharmacist. FR-REQ-017 asks only for names that are contained in the text. Without this, one wrong letter would be a way around the filter. With it, a harmless name that looks similar is refused too, unless the similar word stands in the name of a medicine that everybody can ask for, such as "vitamin". The database itself refuses only the exact names, also with an ending or a short word written together with them.
 - An administrator sees the text without the patient, the request or the pharmacy, and can add the medicine to the list or connect the name to one that is there.
 - The text is not written to the audit record, logs, traces, push messages or the research export. It is deleted after `P-69`.
 
@@ -53,4 +54,5 @@ A patient could choose only from the list. That was a privacy and safety rule: f
 
 - Tests go around the application and try to store a line with none or two of the three names, a controlled name in three scripts, a phone number, and one text more than the limit at the same moment.
 - A test shows that a reservation without a listed product is impossible.
-- A test searches the audit record, the log and the export for a typed text and finds nothing.
+- A test searches the audit record and the log for a typed text and finds nothing. The export does not exist yet.
+- A test in the browser goes through the whole way in three languages: the patient types, a pharmacist chooses, the patient compares and accepts.

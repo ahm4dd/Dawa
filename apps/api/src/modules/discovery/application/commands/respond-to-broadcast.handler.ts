@@ -1,8 +1,11 @@
 import { Injectable } from '@nestjs/common'
 
+import { CatalogueService } from '@/modules/catalogue/index.js'
+import { chosenIn } from '@/modules/discovery/application/commands/chosen-medicines.js'
 import { AnswerRepository } from '@/modules/discovery/application/ports/answer.repository.js'
 import {
   assertAcceptsAnswers,
+  assertAnswerFits,
   assertAnswersAll,
 } from '@/modules/discovery/domain/policies/answers.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
@@ -18,6 +21,7 @@ import type { Member } from '@/shared-kernel/actor.js'
 export class RespondToBroadcastHandler {
   constructor(
     private readonly answers: AnswerRepository,
+    private readonly catalogue: CatalogueService,
     private readonly directory: PharmacyDirectory,
     private readonly transactions: Transactions,
     private readonly live: LiveNews,
@@ -26,6 +30,7 @@ export class RespondToBroadcastHandler {
   async execute(member: Member, broadcastId: string, given: readonly GivenAnswer[]): Promise<void> {
     const { pharmacyId } = member
     await this.transactions.run(async () => {
+      const areOffered = await this.catalogue.lockOffered(chosenIn(given))
       const asked = await this.answers.shareAsked(broadcastId, pharmacyId)
       if (!asked) throw new DomainError('not-found', 'This pharmacy was not asked')
       assertAcceptsAnswers(asked)
@@ -33,6 +38,11 @@ export class RespondToBroadcastHandler {
         asked.lines.map(({ id }) => id),
         given,
       )
+      for (const line of asked.lines) {
+        const answer = given.find(({ lineId }) => lineId === line.id)
+        if (answer) assertAnswerFits(line, answer)
+      }
+      if (!areOffered) throw new DomainError('not-found', 'This medicine is not in the list')
       if (!(await this.directory.lockActive(pharmacyId))) {
         throw new DomainError('pharmacy-not-active', 'This pharmacy does not take part now')
       }

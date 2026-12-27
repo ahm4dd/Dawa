@@ -10,8 +10,8 @@ import { Lens } from './lens'
 import { ShortNames } from './medicine-list'
 import { MedicinePicture } from './medicine-picture'
 
+import type { Shown as ShownMedicine } from './line-name'
 import type { Tune } from '@/lib/sound'
-import type { Medicine } from '@dawa/contracts'
 import type { CSSProperties, ReactNode } from 'react'
 
 const SHOWN_MS = 8000
@@ -29,7 +29,7 @@ export interface Alert {
   readonly key: string
   readonly tune: Tune
   readonly title: string
-  readonly medicines: readonly Medicine[]
+  readonly medicines: readonly ShownMedicine[]
   /** The page that says more. */
   readonly to: string
   /** Pages that show the news by themselves, wherever one has scrolled to. */

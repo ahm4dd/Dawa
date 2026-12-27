@@ -1,9 +1,20 @@
-import type { WantedMedicine } from '@/modules/discovery/domain/aggregates/request.js'
 import type { AnswerStatus } from '@/modules/discovery/domain/policies/answers.js'
+import type { TypedName } from '@/modules/discovery/domain/policies/typed-name.js'
 
 /** One medicine of a request. */
-export interface LineRow extends WantedMedicine {
+export interface LineRow {
   readonly id: string
+  /** Null for a typed name. */
+  readonly medicineId: string | null
+  /** Null for a medicine of the list, and once the text was deleted (`P-69`). */
+  readonly typed: TypedName | null
+  readonly packs: number
+}
+
+/** The medicine and the packs that a pharmacy has. Null if the answer is not positive. */
+export interface OfferedMedicine {
+  readonly medicineId: string
+  readonly packs: number
 }
 
 export interface AnswerRow {
@@ -11,6 +22,7 @@ export interface AnswerRow {
   readonly lineId: string
   readonly pharmacyId: string
   readonly status: AnswerStatus
+  readonly offered: OfferedMedicine | null
   readonly answeredAt: Date
   readonly withdrawnAt: Date | null
   /** When the patient was first shown it. */
@@ -38,7 +50,10 @@ export interface PatientRow {
 export interface BoardRow {
   readonly id: string
   readonly publicRef: string
-  readonly lines: readonly (LineRow & { readonly answer: AnswerStatus | null })[]
+  readonly lines: readonly (LineRow & {
+    readonly answer: AnswerStatus | null
+    readonly offered: OfferedMedicine | null
+  })[]
   readonly askedAt: Date
   readonly answerUntil: Date
   readonly closed: boolean

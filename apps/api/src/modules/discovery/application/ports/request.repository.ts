@@ -21,6 +21,11 @@ export interface EndedRequest {
  * must be in the same one.
  */
 export abstract class RequestRepository {
+  /**
+   * Before the pharmacies are locked (SAD §10.5). Two requests of one patient at the same moment must
+   * not have more typed names together than `P-68`.
+   */
+  abstract lockTypedNames(patientId: string): Promise<void>
   /** Creates the request, sends it to the pharmacies and opens it. Undefined if the reference is taken. */
   abstract open(request: NewRequest): Promise<string | undefined>
   /**
@@ -32,4 +37,6 @@ export abstract class RequestRepository {
   abstract save(request: Request): Promise<void>
   /** Ends requests whose time is over, and returns whom to tell. */
   abstract endOverdue(): Promise<EndedRequest[]>
+  /** Deletes what patients have typed, `days` after they asked (`P-69`). */
+  abstract forgetTypedNames(days: number): Promise<void>
 }

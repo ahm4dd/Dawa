@@ -55,8 +55,39 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
   constructor(private readonly database: Database) {}
 
   async controlledNames(): Promise<string[]> {
-    const rows = await this.database.current.select().from(controlledName)
+    const rows = await this.database.current
+      .select({ searchKey: controlledName.searchKey })
+      .from(controlledName)
     return rows.map(({ searchKey }) => searchKey)
+  }
+
+  async namesControlled(text: string): Promise<boolean> {
+    const { rows } = (await this.database.current.execute(
+      sql`SELECT catalogue.names_controlled(${text}) AS found`,
+    )) as unknown as { rows: { found: boolean }[] }
+    return rows[0]?.found !== false
+  }
+
+  async harmlessWords(words: readonly string[]): Promise<ReadonlySet<string>> {
+    const rows = await Promise.all(
+      [...new Set(words)].map(async (word) => {
+        const [row] = await this.database.current
+          .select({ id: productName.productId })
+          .from(productName)
+          .innerJoin(product, eq(product.id, productName.productId))
+          // The first one can use the index. The second one looks for the whole word.
+          .where(
+            and(
+              offered,
+              sql`${productName.searchKey} LIKE ${`%${word}%`}`,
+              sql`${word} = ANY (string_to_array(${productName.searchKey}, ' '))`,
+            ),
+          )
+          .limit(1)
+        return row ? [word] : []
+      }),
+    )
+    return new Set(rows.flat())
   }
 
   async find(

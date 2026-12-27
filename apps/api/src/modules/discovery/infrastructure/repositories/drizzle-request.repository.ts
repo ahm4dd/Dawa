@@ -1,7 +1,7 @@
 import { Database } from '@dawa/database'
 import { broadcast, request, requestLine } from '@dawa/database/discovery'
 import { Injectable } from '@nestjs/common'
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 
 import { Request } from '@/modules/discovery/domain/aggregates/request.js'
 
@@ -26,6 +26,12 @@ const facts = {
 export class DrizzleRequestRepository implements RequestRepository {
   constructor(private readonly database: Database) {}
 
+  async lockTypedNames(patientId: string): Promise<void> {
+    await this.database.inTransaction.execute(
+      sql`SELECT discovery.lock_typed_names(${patientId}::uuid)`,
+    )
+  }
+
   async open({ wanted, pharmacyIds, ...input }: NewRequest): Promise<string | undefined> {
     const db = this.database.inTransaction
     const [row] = await db
@@ -40,11 +46,17 @@ export class DrizzleRequestRepository implements RequestRepository {
     if (!row) return undefined
     const requestId = row.id
     await db.insert(requestLine).values(
-      wanted.map(({ medicineId, packs }, index) => ({
+      wanted.map((each, index) => ({
         requestId,
         position: index + 1,
-        productId: medicineId,
-        quantity: packs,
+        quantity: each.packs,
+        ...('medicineId' in each
+          ? { productId: each.medicineId }
+          : {
+              typedName: each.typed.name,
+              typedStrength: each.typed.strength,
+              typedForm: each.typed.form,
+            }),
       })),
     )
     await db
@@ -135,5 +147,25 @@ export class DrizzleRequestRepository implements RequestRepository {
       patientId,
       pharmacyIds: sent.flatMap((each) => (each.requestId === id ? [each.pharmacyId] : [])),
     }))
+  }
+
+  async forgetTypedNames(days: number): Promise<void> {
+    const db = this.database.inTransaction
+    const old = db
+      .select({ id: request.id })
+      .from(request)
+      .where(
+        // By age and not by state: a medicine that nobody collected keeps its request alive.
+        sql`${request.createdAt} < now() - make_interval(days => ${days})`,
+      )
+    await db
+      .update(requestLine)
+      .set({
+        typedName: null,
+        typedStrength: null,
+        typedForm: null,
+        typedDeletedAt: sql`now()`,
+      })
+      .where(and(isNotNull(requestLine.typedName), inArray(requestLine.requestId, old)))
   }
 }

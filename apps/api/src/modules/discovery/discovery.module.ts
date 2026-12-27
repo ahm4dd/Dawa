@@ -6,6 +6,7 @@ import { PharmacyModule } from '@/modules/pharmacy/index.js'
 import { ChangeResponseHandler } from './application/commands/change-response.handler.js'
 import { CloseRequestHandler } from './application/commands/close-request.handler.js'
 import { EndOverdueRequestsHandler } from './application/commands/end-overdue-requests.handler.js'
+import { ForgetTypedNamesHandler } from './application/commands/forget-typed-names.handler.js'
 import { RespondToBroadcastHandler } from './application/commands/respond-to-broadcast.handler.js'
 import { SubmitRequestHandler } from './application/commands/submit-request.handler.js'
 import { RequestReservations } from './application/facades/request-reservations.js'
@@ -29,6 +30,7 @@ import { RequestClock } from './interface/jobs/request-clock.js'
     RespondToBroadcastHandler,
     ChangeResponseHandler,
     EndOverdueRequestsHandler,
+    ForgetTypedNamesHandler,
     RequestReservations,
     RequestViews,
     RequestClock,

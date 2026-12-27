@@ -205,6 +205,33 @@ button.row > .icon:last-child {
   display: block;
 }
 
+.offer__means {
+  display: flex;
+  flex-direction: column;
+}
+
+.offered__typed {
+  display: block;
+}
+
+/* The medicine that a pharmacist has chosen for a typed name. */
+.chosen {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* A medicine that the patient types, because the list does not have it. */
+.typed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.named .text-button {
+  padding: 0;
+  text-align: start;
+}
+
 ul.rows {
   margin: 0;
   padding: 0;

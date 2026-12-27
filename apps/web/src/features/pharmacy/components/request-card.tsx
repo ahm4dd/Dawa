@@ -2,7 +2,7 @@ import { Button } from '@mantine/core'
 import { useState } from 'react'
 
 import { ErrorNotice } from '@/components/error-notice'
-import { MedicineName } from '@/components/medicine-name'
+import { LineName, nameOf } from '@/components/line-name'
 import { Quantity } from '@/components/quantity'
 import { Reference } from '@/components/reference'
 import { TimeLeft } from '@/components/time-left'
@@ -10,13 +10,21 @@ import { When } from '@/components/when'
 import { useAnswer } from '@/features/pharmacy/hooks/use-pharmacy'
 import { useTexts } from '@/lib/i18n'
 
-import type { Answer, PharmacyRequest } from '@dawa/contracts'
+import { ChooseMedicine } from './choose-medicine'
+
+import type { Choice } from './choose-medicine'
+import type { PharmacyRequest } from '@dawa/contracts'
+import type { MessageKey } from '@dawa/i18n'
 import type { ReactNode } from 'react'
 
 const CHOICES = [
   { answer: 'available', text: 'staff.available' },
   { answer: 'unavailable', text: 'staff.unavailable' },
 ] as const
+
+const ALL_TEXTS = { available: 'staff.allAvailable', unavailable: 'staff.noneAvailable' } as const
+
+type Line = PharmacyRequest['lines'][number]
 
 interface RequestCardProps {
   readonly pharmacyId: string
@@ -25,64 +33,66 @@ interface RequestCardProps {
 
 /**
  * A question that waits for this pharmacy. One tap answers it if the same is true for all its
- * medicines. Otherwise each is marked, and then all answers are sent together (FR-RSP-004).
+ * medicines. Otherwise each is marked, and then all answers are sent together (FR-RSP-004). For a
+ * typed name, the pharmacist first says which medicine it is (FR-RSP-014).
  */
 export function RequestCard({ pharmacyId, request }: RequestCardProps): ReactNode {
   const { t } = useTexts()
   const { lines } = request
   const send = useAnswer(pharmacyId, request.id)
-  const [marked, setMarked] = useState<Readonly<Record<string, Answer>>>({})
-  const answers = lines.flatMap(({ id }) => {
-    const answer = marked[id]
-    return answer ? [{ lineId: id, answer }] : []
-  })
+  const [marked, setMarked] = useState<Readonly<Record<string, Choice>>>({})
+  const [choosing, setChoosing] = useState<Line>()
+  const [isChoosing, setIsChoosing] = useState(false)
+  const choose = (line: Line): void => {
+    setChoosing(line)
+    setIsChoosing(true)
+  }
+  const answers = lines.flatMap(({ id }) => marked[id]?.answer ?? [])
   const isOne = lines.length === 1
+  const typed = lines.find(({ medicine }) => !medicine)
   return (
     <article className="card">
       <p className="card__head soft">
         <Reference reference={request.reference} />
         <When at={request.askedAt} />
       </p>
-      {lines.map(({ id, medicine, packs }) => (
-        <div key={id} className="item">
-          <MedicineName medicine={medicine} size={isOne ? 72 : 60} />
-          <Quantity packs={packs} size={isOne ? 44 : 34} />
-          {isOne ? null : (
-            <div
-              className="kinds item__answer"
-              role="group"
-              aria-label={[medicine.name, medicine.strength].filter(Boolean).join(' ')}
-            >
-              {CHOICES.map(({ answer, text }) => (
-                <button
-                  key={answer}
-                  type="button"
-                  className="kind"
-                  aria-pressed={marked[id] === answer}
-                  disabled={send.isPending}
-                  onClick={() => setMarked({ ...marked, [id]: answer })}
-                >
-                  {t(text)}
-                </button>
-              ))}
-            </div>
+      {lines.map((line) => (
+        <div key={line.id} className="item">
+          <LineName line={line} size={isOne ? 72 : 60} />
+          <Quantity packs={line.packs} size={isOne ? 44 : 34} />
+          {isOne && answers.length === 0 ? null : (
+            <LineChoice
+              line={line}
+              choice={marked[line.id]}
+              isBusy={send.isPending}
+              onChoose={(choice) => setMarked({ ...marked, [line.id]: choice })}
+              onLook={() => choose(line)}
+            />
           )}
         </div>
       ))}
       <TimeLeft until={request.answerUntil} />
       {answers.length === 0 ? (
         <div className="pair">
-          {CHOICES.map(({ answer, text }) => (
-            <Button
-              key={answer}
-              size="lg"
-              variant={answer === 'available' ? 'filled' : 'default'}
-              disabled={send.isPending}
-              onClick={() => send.mutate(lines.map(({ id }) => ({ lineId: id, answer })))}
-            >
-              {t(isOne ? text : ALL_TEXTS[answer])}
+          {isOne && typed ? (
+            <Button size="lg" disabled={send.isPending} onClick={() => choose(typed)}>
+              {t('staff.choose')}
             </Button>
-          ))}
+          ) : null}
+          {/* Nobody can say "all" about a name before a pharmacist has said what it is. */}
+          {CHOICES.filter(({ answer }) => !typed || answer === 'unavailable').map(
+            ({ answer, text }) => (
+              <Button
+                key={answer}
+                size="lg"
+                variant={answer === 'available' ? 'filled' : 'default'}
+                disabled={send.isPending}
+                onClick={() => send.mutate(lines.map(({ id }) => ({ lineId: id, answer })))}
+              >
+                {t(isOne ? text : ALL_TEXTS[answer])}
+              </Button>
+            ),
+          )}
         </div>
       ) : (
         <Button
@@ -95,8 +105,78 @@ export function RequestCard({ pharmacyId, request }: RequestCardProps): ReactNod
         </Button>
       )}
       <ErrorNotice error={send.error} />
+      {choosing ? (
+        <ChooseMedicine
+          key={choosing.id}
+          line={choosing}
+          opened={isChoosing}
+          onClose={() => setIsChoosing(false)}
+          onChoose={(choice) => {
+            // Kept if it does not arrive, so that nobody has to search again.
+            const keep = (): void => setMarked({ ...marked, [choosing.id]: choice })
+            if (isOne) send.mutate([choice.answer], { onError: keep })
+            else keep()
+          }}
+        />
+      ) : null}
     </article>
   )
 }
 
-const ALL_TEXTS = { available: 'staff.allAvailable', unavailable: 'staff.noneAvailable' } as const
+const CHOSEN_TEXTS: Partial<Record<Choice['answer']['answer'], MessageKey>> = {
+  'unlisted': 'staff.unlisted',
+  'not-askable': 'staff.notAskable',
+}
+
+interface LineChoiceProps {
+  readonly line: Line
+  readonly choice: Choice | undefined
+  readonly isBusy: boolean
+  readonly onChoose: (choice: Choice) => void
+  /** Opens the search for the medicine that a typed name means. */
+  readonly onLook: () => void
+}
+
+/** One of several medicines: there or not, and for a typed name also which one. */
+function LineChoice({ line, choice, isBusy, onChoose, onLook }: LineChoiceProps): ReactNode {
+  const { t } = useTexts()
+  const { id: lineId, medicine } = line
+  const given = choice?.answer
+  const said = given && CHOSEN_TEXTS[given.answer]
+  return (
+    <>
+      <div className="kinds item__answer" role="group" aria-label={nameOf(line, t)}>
+        {CHOICES.map(({ answer, text }) => {
+          const isLook = !medicine && answer === 'available'
+          return (
+            <button
+              key={answer}
+              type="button"
+              className="kind"
+              aria-pressed={
+                isLook
+                  ? given !== undefined && given.answer !== 'unavailable'
+                  : given?.answer === answer
+              }
+              disabled={isBusy}
+              onClick={() => (isLook ? onLook() : onChoose({ answer: { lineId, answer } }))}
+            >
+              {t(isLook ? 'staff.choose' : text)}
+            </button>
+          )
+        })}
+      </div>
+      {given?.answer === 'alternative' && choice?.medicine ? (
+        <p className="chosen" role="status">
+          <bdi>{nameOf({ medicine: choice.medicine }, t)}</bdi> ·{' '}
+          {t('packs.count', { packs: given.packs })}
+        </p>
+      ) : null}
+      {said ? (
+        <p className="chosen" role="status">
+          {t(said)}
+        </p>
+      ) : null}
+    </>
+  )
+}

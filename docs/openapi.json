@@ -3108,21 +3108,76 @@
             "maxItems": 10,
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "medicineId": {
-                  "type": "string",
-                  "format": "uuid"
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "medicineId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "packs": {
+                      "$ref": "#/components/schemas/packs"
+                    }
+                  },
+                  "required": [
+                    "medicineId",
+                    "packs"
+                  ],
+                  "additionalProperties": false
                 },
-                "packs": {
-                  "$ref": "#/components/schemas/packs"
+                {
+                  "type": "object",
+                  "properties": {
+                    "typed": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 2,
+                          "maxLength": 80
+                        },
+                        "strength": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "form": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "strength",
+                        "form"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "packs": {
+                      "$ref": "#/components/schemas/packs"
+                    }
+                  },
+                  "required": [
+                    "typed",
+                    "packs"
+                  ],
+                  "additionalProperties": false
                 }
-              },
-              "required": [
-                "medicineId",
-                "packs"
-              ],
-              "additionalProperties": false
+              ]
             }
           }
         },
@@ -3216,11 +3271,44 @@
                       "answeredAt": {
                         "type": "string",
                         "format": "date-time"
+                      },
+                      "answer": {
+                        "type": "string",
+                        "enum": [
+                          "available",
+                          "alternative",
+                          "unlisted"
+                        ]
+                      },
+                      "offered": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "medicine": {
+                                "$ref": "#/components/schemas/medicine"
+                              },
+                              "packs": {
+                                "$ref": "#/components/schemas/packs"
+                              }
+                            },
+                            "required": [
+                              "medicine",
+                              "packs"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
                       "id",
-                      "answeredAt"
+                      "answeredAt",
+                      "answer",
+                      "offered"
                     ],
                     "additionalProperties": false
                   }
@@ -3308,7 +3396,24 @@
             "format": "uuid"
           },
           "medicine": {
-            "$ref": "#/components/schemas/medicine"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/medicine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "typed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/typedName"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "packs": {
             "$ref": "#/components/schemas/packs"
@@ -3317,6 +3422,7 @@
         "required": [
           "id",
           "medicine",
+          "typed",
           "packs"
         ],
         "additionalProperties": false
@@ -3351,6 +3457,32 @@
           "form",
           "officialForm",
           "route"
+        ],
+        "additionalProperties": false
+      },
+      "typedName": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "strength": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "form": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "strength",
+          "form"
         ],
         "additionalProperties": false
       },
@@ -3460,7 +3592,24 @@
                   "format": "uuid"
                 },
                 "medicine": {
-                  "$ref": "#/components/schemas/medicine"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/medicine"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "typed": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/typedName"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "packs": {
                   "$ref": "#/components/schemas/packs"
@@ -3474,13 +3623,38 @@
                       "type": "null"
                     }
                   ]
+                },
+                "offered": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "medicine": {
+                          "$ref": "#/components/schemas/medicine"
+                        },
+                        "packs": {
+                          "$ref": "#/components/schemas/packs"
+                        }
+                      },
+                      "required": [
+                        "medicine",
+                        "packs"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
                 "id",
                 "medicine",
+                "typed",
                 "packs",
-                "answer"
+                "answer",
+                "offered"
               ],
               "additionalProperties": false
             }
@@ -3511,7 +3685,10 @@
         "type": "string",
         "enum": [
           "available",
-          "unavailable"
+          "alternative",
+          "unlisted",
+          "unavailable",
+          "not-askable"
         ]
       },
       "answerBody": {
@@ -3532,21 +3709,60 @@
         "additionalProperties": false
       },
       "changeBody": {
-        "type": "object",
-        "properties": {
-          "lineId": {
-            "type": "string",
-            "format": "uuid"
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "lineId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "answer": {
+                "type": "string",
+                "enum": [
+                  "available",
+                  "unlisted",
+                  "unavailable",
+                  "not-askable"
+                ]
+              }
+            },
+            "required": [
+              "lineId",
+              "answer"
+            ],
+            "additionalProperties": false
           },
-          "answer": {
-            "$ref": "#/components/schemas/answer"
+          {
+            "type": "object",
+            "properties": {
+              "lineId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "answer": {
+                "type": "string",
+                "enum": [
+                  "alternative"
+                ]
+              },
+              "medicineId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "packs": {
+                "$ref": "#/components/schemas/packs"
+              }
+            },
+            "required": [
+              "lineId",
+              "answer",
+              "medicineId",
+              "packs"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "lineId",
-          "answer"
-        ],
-        "additionalProperties": false
+        ]
       },
       "reserveBody": {
         "type": "object",
@@ -3561,6 +3777,33 @@
           },
           "lineIds": {
             "$ref": "#/components/schemas/lineIds"
+          },
+          "accepted": {
+            "default": [],
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "lineId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "medicineId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "packs": {
+                  "$ref": "#/components/schemas/packs"
+                }
+              },
+              "required": [
+                "lineId",
+                "medicineId",
+                "packs"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -3598,6 +3841,26 @@
           },
           "lineIds": {
             "$ref": "#/components/schemas/lineIds"
+          },
+          "medicines": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "medicine": {
+                  "$ref": "#/components/schemas/medicine"
+                },
+                "packs": {
+                  "$ref": "#/components/schemas/packs"
+                }
+              },
+              "required": [
+                "medicine",
+                "packs"
+              ],
+              "additionalProperties": false
+            }
           },
           "pharmacy": {
             "$ref": "#/components/schemas/pharmacyDetails"
@@ -3647,6 +3910,7 @@
           "id",
           "requestId",
           "lineIds",
+          "medicines",
           "pharmacy",
           "state",
           "pickupCode",
@@ -3931,6 +4195,9 @@
           "too-many-packs",
           "too-many-medicines",
           "medicine-twice",
+          "name-controlled",
+          "name-nearly-controlled",
+          "name-not-a-medicine",
           "wrong-hours",
           "signed-out",
           "passkey-refused",
@@ -3944,8 +4211,10 @@
           "already-answered",
           "already-reserved",
           "last-passkey",
+          "name-listed",
           "no-pharmacy-available",
           "not-offered",
+          "offer-changed",
           "owner-exists",
           "owner-needed",
           "pharmacy-closed",
@@ -3953,6 +4222,7 @@
           "wrong-state",
           "key-used",
           "too-many-tries",
+          "too-many-typed-names",
           "unexpected"
         ]
       }

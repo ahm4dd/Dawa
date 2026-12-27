@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { Frame } from '@/components/frame'
 import { Lens } from '@/components/lens'
+import { shownOf } from '@/components/line-name'
 import { ShortNames } from '@/components/medicine-list'
 import { MedicinePicture } from '@/components/medicine-picture'
 import { Stays } from '@/components/stays'
@@ -102,7 +103,7 @@ function useRunning(): ReactNode {
   if (!stopped && !isRunning(stepOf(shown))) return null
   const { text, step } = (stopped ? statusOf : progressOf)(shown, now, t)
   const { id, lines } = shown.request
-  const medicines = lines.map(({ medicine }) => medicine)
+  const medicines = lines.map((line) => shownOf(line, t))
   const [first] = medicines
   return (
     <Link

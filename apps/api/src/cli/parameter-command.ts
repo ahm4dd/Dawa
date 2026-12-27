@@ -65,6 +65,8 @@ const NAMES: Readonly<Record<string, string>> = {
   'P-63': 'more time after a pharmacy has refused',
   'P-66': 'how often there is more time',
   'P-67': 'a reservation rings again',
+  'P-68': 'typed medicine names per patient and day',
+  'P-69': 'how long typed medicine names are kept',
 }
 
 const show = ({ id, value, standard, least, most, unit, mode }: ParameterRow): string =>
