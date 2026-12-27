@@ -27,18 +27,23 @@ export class PharmacyReservations implements OpenReservations {
     for (const [requestId, ofRequest] of Map.groupBy(open, (each) => each.requestId)) {
       await this.requests.lock(requestId)
       const stopped: Reservation[] = []
+      // One whose time was over has failed then, and not only now.
+      const failures: Date[] = []
       for (const { id } of ofRequest) {
         const reservation = await this.reservations.load(id, { pharmacyId })
         // Otherwise it was cancelled or collected just before the lock, and its request is done
         // with it.
         if (!reservation?.stop()) continue
+        const { endedAt, isFailureOfPharmacy } = reservation
+        if (endedAt && isFailureOfPharmacy) failures.push(endedAt)
         await this.reservations.save(reservation)
         stopped.push(reservation)
       }
       // One pharmacy has failed, so the patient uses up one reopening and not one for each. If only
       // the patient had failed to come, there is nothing to make good.
-      if (stopped.some((each) => each.isFailureOfPharmacy)) {
-        await this.requests.openAgain(requestId)
+      if (failures.length > 0) {
+        const last = Math.max(...failures.map((each) => each.getTime()))
+        await this.requests.openAgain(requestId, new Date(last))
       } else if (stopped.length > 0) {
         await this.requests.settle(requestId)
       }

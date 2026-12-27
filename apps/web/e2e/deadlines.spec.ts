@@ -63,6 +63,7 @@ for (const language of languages) {
     const { text, patient, one, pharmacy } = await reserved(browser, language)
     const left = text('time.left', { minutes: 10 })
     await expect(patient.locator('main').getByText(left)).toBeVisible()
+    await expect(patient.locator('[role=status] .left')).toHaveCount(0)
     await expect(one.locator('main').getByText(left)).toBeVisible()
     await check(patient, `${language}-deadline-1-waits`)
     await check(one, `${language}-deadline-2-to-set-aside`)
@@ -82,8 +83,10 @@ for (const language of languages) {
   test(`FR-RES-014 FR-RES-015 nobody collects it: ${language}`, async ({ browser, request }) => {
     const { text, patient, one, setAside, pharmacy } = await reserved(browser, language)
     await setAside.click()
-    const ticket = patient.locator('.ticket')
-    await expect(ticket.getByText(text('time.left', { minutes: 120 }))).toBeVisible()
+    await expect(patient.locator('.ticket')).toBeVisible()
+    await expect(patient.getByText(text('time.left', { minutes: 120 }))).toBeVisible()
+    // A screen reader would read the whole ticket again every minute.
+    await expect(patient.locator('[role=status] .left')).toHaveCount(0)
     await check(patient, `${language}-deadline-5-ticket`)
     await check(one, `${language}-deadline-6-keep`)
 

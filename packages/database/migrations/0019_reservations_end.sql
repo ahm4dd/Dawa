@@ -79,10 +79,11 @@ BEGIN
     IF reservation.ends_at(OLD) > now() THEN
       RAISE EXCEPTION 'INV-08: this reservation still has time' USING ERRCODE = 'check_violation';
     END IF;
-    -- As if somebody had been there at that moment.
+    -- As if somebody had been there at that moment. Another prefix than below: nobody who is late
+    -- causes this, only a mistake in the program.
     IF date_trunc('milliseconds', NEW.ended_at)
       IS DISTINCT FROM date_trunc('milliseconds', reservation.ends_at(OLD)) THEN
-      RAISE EXCEPTION 'NFR-PERF-06: a reservation ends at its own time' USING ERRCODE = 'check_violation';
+      RAISE EXCEPTION 'INV-06: a reservation ends at its own time' USING ERRCODE = 'check_violation';
     END IF;
   ELSIF reservation.ends_at(OLD) <= now() THEN
     RAISE EXCEPTION 'NFR-PERF-06: the time of this reservation is over' USING ERRCODE = 'check_violation';

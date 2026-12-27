@@ -2,10 +2,11 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { EndOverdueRequestsHandler } from '@/modules/discovery/application/commands/end-overdue-requests.handler.js'
+import { PharmacyReservations } from '@/modules/reservation/application/facades/pharmacy-reservations.js'
 import { ReservationClock } from '@/modules/reservation/interface/jobs/reservation-clock.js'
 
 import { Patient, refusal, sampleData } from './people.js'
-import { openStream, resetDemo, startServer } from './server.js'
+import { bySystem, openStream, resetDemo, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
 import type { TestServer } from './server.js'
@@ -149,6 +150,14 @@ describe('FR-RES-010 a pharmacy has 10 minutes to set it aside', () => {
   it('FR-REQ-045 nobody waits any more if that was long ago', async () => {
     await later(24 * 60)
     await clocks()
+    expect(await states()).toBe('CLOSED LAPSED on time')
+  })
+
+  it('FR-REQ-045 also if the pharmacy is stopped before the clock has come round', async () => {
+    await later(24 * 60)
+    await bySystem(server, async () =>
+      server.database.transaction(async () => server.app.get(PharmacyReservations).endAt(one.id)),
+    )
     expect(await states()).toBe('CLOSED LAPSED on time')
   })
 })

@@ -1085,12 +1085,11 @@ ul.rows {
 }
 
 .ticket__until {
-  display: grid;
   margin-block-start: 12px;
 }
 
-.ticket__until .left {
-  color: inherit;
+.reserved__left {
+  text-align: center;
 }
 
 .ticket__code > span {

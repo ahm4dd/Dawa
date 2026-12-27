@@ -25,7 +25,6 @@ async function passTime(minutes) {
     SET created_at = created_at - ${by}, submitted_at = submitted_at - ${by},
         expires_at = expires_at - ${by}`)
   await current.execute(`UPDATE discovery.broadcast SET answer_until = answer_until - ${by}`)
-  await current.execute(`UPDATE discovery.response SET created_at = created_at - ${by}`)
   await current.execute(`
     UPDATE reservation.reservation
     SET created_at = created_at - ${by}, confirm_by = confirm_by - ${by},

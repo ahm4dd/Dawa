@@ -67,9 +67,10 @@ async function addRequest(state: string, left: string, history: readonly string[
       WITH r AS (
         INSERT INTO reservation.reservation
           (request_id, patient_id, pharmacy_id, state, pickup_code, confirm_by, confirmed_at,
-           expires_at, collected_at, ended_at, decline_reason, param_version)
+           expires_at, remind_at, collected_at, ended_at, decline_reason, param_version)
         VALUES (${id}, gen_random_uuid(), gen_random_uuid(), ${reserved}, 'ABCDEF', now(),
           CASE WHEN ${isConfirmed} THEN now() END, CASE WHEN ${isConfirmed} THEN now() END,
+          CASE WHEN ${isConfirmed} THEN now() - interval '20 minutes' END,
           CASE WHEN ${reserved === 'COLLECTED'} THEN now() END,
           CASE WHEN ${hasEnded} THEN now() END,
           CASE WHEN ${reserved === 'DECLINED'} THEN 'OTHER' END, 1)

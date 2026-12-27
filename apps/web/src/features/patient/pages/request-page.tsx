@@ -389,7 +389,6 @@ function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
               <strong>{pharmacy}</strong>
             </p>
             {names}
-            {endsAt ? <TimeLeft until={endsAt} /> : null}
             <p className="soft">{t('patient.pending')}</p>
           </div>
         ) : null}
@@ -413,7 +412,6 @@ function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
               {endsAt ? (
                 <p className="ticket__until">
                   <strong>{t('patient.collectBy', { time: time(endsAt) })}</strong>
-                  <TimeLeft until={endsAt} />
                 </p>
               ) : null}
             </div>
@@ -434,6 +432,12 @@ function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
           </div>
         ) : null}
       </div>
+      {/* Outside, or a screen reader would read all of the above again every minute. */}
+      {endsAt ? (
+        <p className="reserved__left">
+          <TimeLeft until={endsAt} />
+        </p>
+      ) : null}
       {state === 'collected' ? null : (
         <Section title={pharmacy}>
           <OpeningState openings={reservation.pharmacy.openings} />
