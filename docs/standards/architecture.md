@@ -113,7 +113,7 @@ The server writes its log as JSON, one line each; the commands for the terminal 
 - the staff of a pharmacy, the catalogue, the demo, the parameters, `identity`, and `audit` now follow canonical subfolders, with remaining multi-method services quarantined in `application/services/` until WS-2 splits them into `application/commands/`;
 - `identity` and `audit` still import from `app/` inside `application/services/`, because both authors read changes there first (NFR-ORG-12). The sign-in of `demo` uses `interface/auth/`;
 - the routes of `identity` and for the staff of a pharmacy still use `app/http/input.ts`, and their answers are checked only in tests, for the same reason;
-- files directly in a module's folder, next to `<name>.module.ts`, follow no layer rule, so put none there;
+- files directly in a module's folder, next to `<name>.module.ts`, follow no layer rule, so `dependency-rules.spec.ts` refuses them;
 - an `index.ts` can export something from `interface/`, and `application/` of another module could import it without CI seeing it.
 
 New code follows the target.

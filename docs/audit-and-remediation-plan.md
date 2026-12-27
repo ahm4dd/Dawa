@@ -180,3 +180,63 @@
 
 ### WS-6 — Post-Pilot Horizon (`CR-35` Public Launch `R1-L` & `B2B-OFF`)
 - **Actions (after Pilot freeze or on isolated branches):** PostGIS 3.6 + client `h3-js` snapping + radius expansion + MapLibre/self-hosted PMTiles (`ADR-0010`, `ADR-0018`); WhatsApp/SMS `OtpSender` + Turnstile + staff Argon2id/TOTP/recovery + `phone_bidx`/`staff_linked` (`INV-17`, `INV-30`, `ADR-0021`) + 3-origin SPA split (`ADR-0009`); full Admin self-registration/ClamAV/moderation/audit-sealer hash chain + GitHub anchor (`ADR-0016`) + OTel distributed tracing (`ADR-0019`) + digests + no-show restrictions; B2B `redistribution` module (`FR-B2B-001`…`044`, `INV-10`, `INV-12`, `INV-13`, `INV-19`, `INV-24`) behind `D-11` feature flag.
+
+---
+
+## Part 5 — The findings, checked against the code
+
+Parts 1 to 4 are the audit as it was written. This part says which findings of Part 2 hold on `develop` at `bc375f2`. **Read** means read in the code. **Tried** means that a throwaway test showed it, against the embedded database or the built web app; that was at `2d3041f`, and the code in question is the same. Nothing was repaired here. Line numbers in Part 2 are partly older than the code.
+
+### Server and database
+
+| Finding | Holds? | Proof | Issue |
+|---|---|---|---|
+| `INV-27`: a reservation line with another product than the request | **Yes.** Tried: the database accepts it. SAD §10.3 promises the check. The API cannot do it, because the product comes from the offer | `0013_several_medicines.sql:162-181` | none |
+| `INV-27`: a reservation of a request of another patient | **Yes.** Tried: the database accepts it. The API loads the request with the ID of the patient | `0001_requests_and_reservations.sql:102-104` | none |
+| Deadlines of reservations are not kept | **Yes, known.** Tried: setting aside and collecting an hour too late both answer 200 | `reservation.ts` says so itself | 54 |
+| Pickup codes in plain text, no limit of wrong tries (`P-27`) | **Yes, known** | `reservation.pickup_code` | 56 |
+| Lock order of `ReserveHandler` | **Yes, but no deadlock today:** nothing that holds a product for a change waits for a request. **Answering has the same order,** which the audit did not see | `inv09_reservation_line`, `inv09_response` in `0003_official_medicines.sql` | none; before recalls |
+| `'unsafe-inline'` for styles; no COOP, no `Permissions-Policy` | **Yes, known** | `apps/api/src/app/http/headers.ts`, SAD §20.1 | 60 |
+| `frame-ancestors 'self'` in production, no `no-store` | **No longer** (pull request 144) | `apps/api/src/app/http/headers.ts` | — |
+| `bodyLimit` of 16 KB is below what the shape of a passkey allows | **Yes** by the numbers. Not tried with a real device; the shape allows far more than devices send | `create-app.ts:26`, `identity.ts:56-70` | none |
+| Clock of the server in `identity` and `RecentlyConfirmedGuard` | **Partly.** Invitations: yes. Sessions and the guard: on purpose, because the sign-in package writes those times with the same clock | `invitation.service.ts:115`, Rule 03 | 105, step E2 |
+| No `timezone = 'UTC'`, no `lock_timeout` | **Yes.** No wrong date comes from it today: every date in SQL names its zone | `client.ts` | none |
+| No limit of live streams | **Yes, known** | `live.service.ts` | 133 |
+| Signing out one place signs out all devices | **No.** Only the open streams of the account end, and the pages connect again. The other sessions stay valid | `sign-in.ts`, `live.service.ts` | — |
+| `node:crypto` in `application/` | **In two files still.** `SubmitRequestHandler` uses the port `Random` since pull request 147 | `reserve.handler.ts:1`, `invitation.service.ts:1` | 105 |
+| Removing a person from one pharmacy withdraws the invitations they sent for another | **Yes** | `staff.service.ts` `remove`, `drizzle-account.repository.ts:101-113` | none; sign-in, so both authors |
+| `CloseRequestHandler` does not move `answer_until`, and the trigger for changed answers does not check it | **Yes, without an effect.** Tried: the database lets an answer be taken back too late, but the new one is refused, and the API answers 409. SAD §10.4 describes it differently | `0004_request_time_limits.sql`, `0013_several_medicines.sql:139-160` | none; SAD or code |
+| Errors of the pool are swallowed, a lost `LISTEN` ends the server | **Both on purpose,** with the reason beside them. What is missing is a line in the log | `client.ts` `connectToServer` | 61 |
+| Ten rules of the database answer 500 | **Yes.** Most cannot be reached, because the code refuses earlier. Which ones can is not known | `RULES` in `problem.filter.ts` | none |
+| The key of a repeat depends on the order of the fields | **Yes, without an effect** for our web app, which sends the same text again | `repeats.ts` | none |
+| `$1` without a group in `domain-is-plain-typescript` | **No longer** (pull request 147) | `.dependency-cruiser.mjs` | — |
+| The audit search reads `identity.account`; `index.ts` exports from `interface/` | **Yes,** the second is known | `drizzle-audit-trail.ts:51` | 105 |
+| Commands start the whole server; `invite-administrator.ts` does not close it after an error; migrations at each start; a typing mistake in `NODE_ENV` counts as development | **Yes,** all four | `open-command.ts`, `client.ts`, `settings.ts` | 60 for the last two |
+| Listing requests writes `shown_at` outside a transaction | **Yes.** It is one statement, so nothing is half done | `drizzle-request-reader.ts` `markShown` | none |
+| … and locks in an order that is not fixed | **No.** It locks in the order of the IDs | the same | — |
+| Every search reads the whole list of controlled names | **Yes.** What it costs was not measured | `drizzle-catalogue.repository.ts:57-60` | none |
+
+### Web app
+
+| Finding | Holds? | Proof | Issue |
+|---|---|---|---|
+| Endless loop for a researcher, or staff without a pharmacy | **An empty page, no loop that can be seen.** Tried. Nobody can reach it today: researchers cannot be invited, and the last removal suspends the account | `session.ts` `homeOf`, `router.tsx` `FirstPage` | none; before 59 and 85 |
+| No error page, so a white screen | **Partly.** Tried: the router shows "Something went wrong!" in English, in every language, and no way on | `router.tsx` | none |
+| A broken link `/join#…` stops the page | **Yes.** Tried with `/join#%zz` | `join-page.tsx` `takeCode` | none |
+| Menus keep the old direction after a change of language | **No.** Tried. Mantine watches `dir` on `<html>` | `DirectionProvider` of `@mantine/core` | — |
+| `--ink-soft`, a colour, stands where `--soft` belongs | **Yes,** in three places | `layout.css:132, 184, 434` | none |
+| The dock keeps the number of packs when the medicine changes | **The code allows it.** Whether a person can change the medicine without closing the dock was not tried | `ask-dock.tsx` | none |
+| New connection every 2 seconds, and everything is asked again | **Yes.** The 2 seconds count only after an error answer; otherwise the browser waits by itself | `live-source.ts`, `use-live.ts` | none |
+| Names of demo pharmacies | **Yes, known** | `messages.ts` | 73 |
+| Colours outside the theme; padding that does not turn around | **Yes.** `qr-code.tsx:24`, `parts.css:1194`; `layout.css:350`, `parts.css:325` | `apps/web/src/theme/` | none |
+| `post()` where `command()` belongs | **No.** Those routes have no `@Once()`, with a reason in `repeats.spec.ts` | `api.ts` | — |
+| `kind === 'admin'` decides, and nothing asks for `pharmacy.pause` | **Yes.** The server decides anyway | `team.tsx:31` | none |
+| No sign of loading on the pages of an administrator | **Yes.** Errors are shown | `admin-pages.tsx` | none |
+| A refused clipboard is not caught | **Yes** | `issued-code.tsx` | none |
+| "1 pharmacies asked" | **Yes** | `messages.ts` `patient.progress` | none |
+| No limit for the size of the first page (`FF-06`) | **Yes, known** | SAD §17.4 | none |
+
+### Two statements of Part 1
+
+- **`P-11` over the lifetime of a request** is a proposal, not what the documents say: SRS F.3 and SAD §10.3 count what is shown at one time, and issue 92 asks the authors.
+- **`INV-07` against `FR-REQ-044`** (§1.5, B1) is a real contradiction in the SRS: a pharmacy may give its first answer while a request is `SATISFIED`, but may not change one. It needs the authors.
