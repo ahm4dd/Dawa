@@ -71,7 +71,7 @@ A code that the app does not know, for example from a newer server, shows the te
 
 1. **Is there one already?** Take it if the person would do the same next. A code is for what the person can do, not for each `if`.
 2. **Would the difference tell something?** Then use the same code for all reasons. A wrong and a used code, or a missing request and one of somebody else, must look the same (rule 04).
-3. **Whose fault is it?** What the input alone shows is 400. What depends on the state at this moment is 409. What we did wrong is not a `DomainError`: throw an `Error`, and it becomes `unexpected`.
+3. **Whose fault is it?** What the input alone shows is 400. What depends on the state at this moment is 409. What we did wrong is not a `DomainError`: throw a `RangeError` or a `TypeError`, and it becomes `unexpected`.
 
 ## Where to throw it
 
@@ -92,4 +92,4 @@ A code that the app does not know, for example from a newer server, shows the te
 5. This guide: a line in the table.
 6. `pnpm openapi`, and a test that causes the error.
 
-What fails if you forget one: the compiler for 2 and 4, `apps/api/src/app/errors/error-codes.spec.ts` and `apps/web/src/lib/error-texts.spec.ts` for the others.
+What fails if you forget one: the compiler for 2 and 4, `apps/api/src/app/errors/error-codes.spec.ts` and `apps/web/src/lib/error-texts.spec.ts` for the others. Nothing sees that the test of step 6 is missing.

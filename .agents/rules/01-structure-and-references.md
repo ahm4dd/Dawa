@@ -131,7 +131,7 @@ await this.requests.save(request) // guarded UPDATE ... WHERE state = stored.sta
 |---|---|---|
 | `domain/`, `application/` | `DomainError(code, safeDetail)` for business rules; `RangeError` / `TypeError` (static sanitized text, zero raw value interpolation) for unreachable internal/DB corruption | `DomainError` → 4xx in `ERRORS`; `RangeError`/`TypeError` → `500 unexpected` |
 | `interface/`, `app/` | Nest/Fastify schema & guard exceptions | `400` / `401` / `403` / `404` / `429` via `ProblemFilter` |
-| `infrastructure/` | DB constraint/trigger errors (`INV-*`, `FR-*`) propagate cleanly | Mapped by `RULES` table in `ProblemFilter` (never swallowed silently) |
+| `infrastructure/` | DB constraint/trigger errors (`INV-*`, `FR-*`) propagate cleanly | Mapped by `RULES` in `apps/api/src/app/errors/problem.ts` (never swallowed silently) |
 
 Unreachable programmer assertions and corrupted DB values MUST stay `RangeError`/`TypeError` so `ProblemFilter` emits `500 unexpected` and alerts operators instead of masking bugs as 4xx client errors.
 

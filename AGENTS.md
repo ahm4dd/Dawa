@@ -24,7 +24,7 @@ When two documents disagree, the higher one wins. **Stop and report the conflict
 
 ## 2. Agent Rules: One Source for Every Tool
 
-Every rule lives once in `.agents/rules/`. **Every agent MUST read all listed files before planning or changing anything.**
+Every rule lives once in `.agents/rules/`. Long guides in `docs/guides/` are not loaded; a rule says for which work each one has to be opened. **Every agent MUST read all listed files before planning or changing anything.**
 
 <!-- agents:start -->
 
@@ -87,7 +87,7 @@ Do not "fix" Dawa back toward `nestjs-boilerplate` or `scmp401-2026-team-sigma` 
 | Infrastructure | PostgreSQL + Redis | PostgreSQL 18 only (`ADR-0004`); no Redis in R1 (`UNLOGGED` table for throttles) |
 | Auth & sessions | JWT + Passport or double-submit CSRF | `@nestjs/authentication` opaque `__Host-dawa_sid` cookies + 3 origins + Fetch Metadata JSON CSRF (`ADR-0009`, `ADR-0025`) |
 | Idempotency | `X-Idempotency-Key`, `409` mismatch | `idempotency-key` header (`@Once()`), `kernel.command`, `422 key-used` (`packages/contracts/src/command.ts`) |
-| Errors | `HttpException` or `ERR_*` catalog | `DomainError(code, safeDetail)` (`ERRORS` kebab-case codes) → RFC 9457 (`problem.filter.ts`) |
+| Errors | `HttpException` or `ERR_*` catalog | `DomainError(code, safeDetail)` (`ERRORS` kebab-case codes) → RFC 9457 (`problem.ts`) |
 | API contracts | DTO classes or `@workspace/api-types` | Zod `z.strictObject` in `packages/contracts/src/` checked in & out (`@Answers`) |
 | Web UI | Next.js / shadcn + Tailwind | Vite 8 + React 19 PWA + Mantine 9 RTL + Leraw + TanStack Router (`ADR-0013`) |
 | Database tests | PostgreSQL container only | Dual embedded PGlite (`@electric-sql/pglite`) + PostgreSQL 18 (`ADR-0023`) |

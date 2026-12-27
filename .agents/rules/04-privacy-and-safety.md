@@ -36,7 +36,7 @@ Business-rule failures throw `DomainError(code, safeDetail)`. Programmer asserti
 | `wrong-state` | 409 | Invalid state transition (`INV-08`), expired broadcast (`INV-07`), or concurrent change |
 | `key-used` | 422 | `idempotency-key` reused with different route or body fingerprint (`@Once()`) |
 | `too-many-tries` | 429 | Rate-limit / `LimitsGuard` exceeded (`NFR-SEC-06`, `P-27`) |
-| `unexpected` | 500 | Unhandled error, `RangeError`, `TypeError` (via `apps/api/src/app/errors/problem.filter.ts`) |
+| `unexpected` | 500 | Unhandled error, `RangeError`, `TypeError` (via `apps/api/src/app/errors/problem.ts`) |
 
 ## Core State Machines (`SRS §7.3`)
 

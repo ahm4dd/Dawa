@@ -33,6 +33,6 @@ Mirror Dawa's canonical golden module (`apps/api/src/modules/discovery/`, docume
    - Never use `apps/api/src/app/http/input.ts` on new or refactored endpoints.
 
 6. **Localise errors and verify**
-   - Add any new `DomainError` code to `apps/api/src/shared-kernel/domain-error.ts`, `packages/i18n/src/messages.ts` (`ckb`, `ar`, `en`), and `apps/web/src/components/error-notice.tsx`.
+   - Add any new `DomainError` code with the steps in `docs/guides/errors.md`: contract, status in `apps/api/src/shared-kernel/domain-error.ts`, texts in `packages/i18n/src/messages.ts` (`ckb`, `ar`, `en`), and `apps/web/src/lib/error-texts.ts`.
    - Write failing unit tests first (domain unit tests + handler unit tests with fake ports) and named `INV-*` / `FR-*` API integration/race tests in `apps/api/src/__tests__/`.
    - Run `pnpm openapi` if routes/schemas changed, then run `pnpm check`.

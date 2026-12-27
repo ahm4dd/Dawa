@@ -58,7 +58,7 @@ Every `4xx`/`5xx` HTTP error MUST return `Content-Type: application/problem+json
 - `detail` is developer diagnostics only and MUST NOT contain personal names, pickup/invitation codes, phone numbers, medicine names, coordinates, or raw SQL. Unknown/unexpected errors and `RangeError`/`TypeError` return `500 unexpected` without leaking internal causes.
 - Invalid, expired, and already-used invitation/pickup/OTP codes MUST return one indistinguishable error response (`code-unknown` / `invitation-invalid`) so callers learn nothing.
 - Validation failures SHOULD return RFC 6901 `errors: [{ pointer, detail }]` without echoing rejected field values.
-- `ProblemFilter` `RULES` MUST map every PostgreSQL invariant/constraint prefix (`INV-*`, `FR-*`, `NFR-PERF-06`) so concurrency rejections map to 4xx instead of `500`.
+- `RULES` in `apps/api/src/app/errors/problem.ts` MUST map every PostgreSQL invariant/constraint prefix (`INV-*`, `FR-*`, `NFR-PERF-06`) so concurrency rejections map to 4xx instead of `500`.
 
 ## Idempotency (`@Once()`, `apps/api/src/app/commands/repeats.ts`)
 
