@@ -154,6 +154,7 @@ describe('INV-09 controlled and recalled medicines', () => {
     '10mg diazepam',
     'Tramadol/Paracetamol',
     'cocodamol',
+    'nebido',
     'tizanidine',
     'مورفين',
     'ترامادول',
@@ -165,8 +166,8 @@ describe('INV-09 controlled and recalled medicines', () => {
     expect(await search(text)).toMatchObject({ isControlled: true, total: 0, medicines: [] })
   })
 
-  it.each(['zanax', 'ativa', 'nebido', 'diazepm'])(
-    'shows nothing similar for %s, which is nearly controlled',
+  it.each(['zanax', 'ativa', 'diazepm', 'valum', 'morphin', 'مورفي', 'كيتامي', 'ليريك'])(
+    'shows nothing for %s, which is nearly controlled',
     async (text) => {
       expect(await search(text)).toMatchObject({ total: 0, medicines: [] })
     },

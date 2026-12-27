@@ -129,6 +129,15 @@ describe('INV-09 names of controlled medicines', () => {
   })
 })
 
+it('INV-09 shows for a nearly controlled name only what begins with it', () => {
+  const list = [medicine('Durvalumab', [], []), medicine('Valumax', [], [])]
+  const names = (text: string, mustBegin: boolean): string[] =>
+    rank(list, text, { mustBegin }).medicines.map(({ name }) => name)
+  expect(names('valum', false)).toEqual(['Valumax', 'Durvalumab'])
+  expect(names('valum', true)).toEqual(['Valumax'])
+  expect(names('valumex', true)).toEqual([])
+})
+
 describe('FR-CAT-010 brands', () => {
   const list = [
     medicine('Paracetamol', [], [], ['Panadol', 'Panadol Baby', 'Calpol']),

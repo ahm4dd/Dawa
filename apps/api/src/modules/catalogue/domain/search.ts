@@ -120,6 +120,8 @@ interface Fit {
   /** How badly it fits; 0 is the best. */
   readonly total: number
   readonly isSimilar: boolean
+  /** A typed word is only a part inside of another word: "valum" in durvalumab. */
+  readonly isInside: boolean
   /** The brand that was typed, if it was one. */
   readonly brand?: string
 }
@@ -133,6 +135,7 @@ function fitOf(
   const words = allWords(names)
   let total = 0
   let isSimilar = false
+  let isInside = false
   for (const word of typed) {
     const inName = distance(words, word) ?? Infinity
     // A name counts more than a form. A number belongs to a strength, wherever it is written.
@@ -140,6 +143,7 @@ function fitOf(
     const best = Math.min(inName, inOthers)
     if (best === Infinity) return undefined
     total += best
+    isInside ||= inName === 1 && inOthers > 1
     isSimilar ||= inName >= WITH_MISTAKE && inOthers > WITH_MISTAKE
   }
   // Among equals: the whole name, then one that begins with all that was typed, then with its
@@ -151,7 +155,7 @@ function fitOf(
   const [first = ''] = names
   const mixture = Math.min(first.split('+').length - 1, 2) / 10
   const length = Math.min(wordsOf(first).length, 40) / 1000
-  return { total: total + order + mixture + length, isSimilar }
+  return { total: total + order + mixture + length, isSimilar, isInside }
 }
 
 /**
@@ -177,15 +181,20 @@ export interface Ranked<T> {
 
 /**
  * The medicines that fit what was typed. Similar names are often other medicines, so they are
- * never mixed with exact ones (H-01).
+ * never mixed with exact ones (H-01). `mustBegin` also leaves out similar names and those that only
+ * hold a typed word somewhere inside.
  */
-export function rank<T extends Searchable>(medicines: readonly T[], text: string): Ranked<T> {
+export function rank<T extends Searchable>(
+  medicines: readonly T[],
+  text: string,
+  { mustBegin = false }: { readonly mustBegin?: boolean } = {},
+): Ranked<T> {
   const typed = wordsOf(text)
   if (typed.length === 0) return { medicines, areSimilar: false }
   const fitting = medicines
     .flatMap((medicine) => {
       const fit = bestFit(medicine, typed)
-      return fit ? [{ medicine, fit }] : []
+      return fit && !(mustBegin && (fit.isSimilar || fit.isInside)) ? [{ medicine, fit }] : []
     })
     .toSorted((a, b) => a.fit.total - b.fit.total)
   const exact = fitting.filter(({ fit }) => !fit.isSimilar)

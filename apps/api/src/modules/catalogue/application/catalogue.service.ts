@@ -37,12 +37,12 @@ export class CatalogueService {
       const { medicines, areSimilar } = rank(
         await this.catalogue.find(words, { isSimilarEnough, ...(form && { form }) }),
         text,
+        // Who wrote "zanax" means Xanax, not zanamivir, and "valum" is not durvalumab.
+        { mustBegin: controlled !== undefined },
       )
       if (medicines.length === 0) continue
       // The first look finds only some of the similar names.
       if (areSimilar && !isSimilarEnough) continue
-      // Who wrote "zanax" means Xanax, not zanamivir.
-      if (areSimilar && controlled) return answer
       return {
         ...answer,
         total: medicines.length,

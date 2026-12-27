@@ -7,7 +7,7 @@
 | `brands.tsv` | Brands, connected with medicines of the official list. For searching only | [Awarded purchases](https://kimadia.gov.iq) of KIMADIA, the state company of Iraq, and the [register of human medicines](https://data.gov.ie/dataset/medicines-authorised-or-transfer-pending-products) of the HPRA, Ireland, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Names were shortened, connected and left out by us; the agencies have not checked it. `names.json` says when and from where |
 | `names.tsv` | Arabic and Kurdish names of substances | [Wikidata](https://www.wikidata.org), [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `controlled-brands.txt` | Brands with a controlled substance, so that they are refused (INV-09) | As `brands.tsv` |
-| `controlled-by-hand.tsv` | More names of controlled medicines, such as Valium, that the registers miss. `pnpm medicines:names` does not change it | General knowledge, no register. It can only block too much |
+| `controlled-by-hand.tsv` | More names of controlled medicines, such as Valium, that the registers miss. `pnpm medicines:names` does not change it | The Wikidata item in the last column, or `none` for general knowledge. It can only block too much |
 | `left-out.txt` | Brands that a person has taken out of `brands.tsv` | The authors |
 | `careful.txt` | Substances whose brands are used only after a pharmacist has confirmed them (DR-06b, TBD-09, insulins, methotrexate) | The authors |
 | `spellings.tsv` | Kurdish and Arabic spellings, for searching only. **Drafts** until a pharmacist has read them | The authors |
