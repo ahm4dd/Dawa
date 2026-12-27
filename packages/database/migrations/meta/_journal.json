@@ -78,6 +78,13 @@
       "when": 1798488000000,
       "tag": "0010_safe_repeats",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798488001000,
+      "tag": "0011_known_names",
+      "breakpoints": true
     }
   ]
 }

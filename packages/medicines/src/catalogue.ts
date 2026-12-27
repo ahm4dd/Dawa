@@ -1,8 +1,12 @@
 import { controlledCheck } from './controlled.ts'
 import { kindOf } from './kind.ts'
+import { linesByProduct, productOf, sumOf } from './leads-to.ts'
 import { isUsable } from './official-list.ts'
+import { productKey } from './product.ts'
+import { substancesOfLine } from './substances.ts'
 
 import type { MedicineKind } from './kind.ts'
+import type { Brand, SubstanceName } from './names.ts'
 import type { OfficialMedicine } from './official-list.ts'
 
 /** Other ways to write an official name, for searching only. */
@@ -14,16 +18,31 @@ export interface Spelling {
   readonly ar: readonly string[]
 }
 
-export type Spellings = Omit<Spelling, 'names'>
+/** A name that people use for a medicine of the official list, for searching only. */
+export interface KnownName {
+  readonly language: 'en' | 'ckb' | 'ar'
+  readonly kind: 'spelling' | 'brand'
+  readonly name: string
+  /** Whether a pharmacist has confirmed it (NFR-SAF-03). */
+  readonly checked: boolean
+}
+
+export interface Names {
+  /** The spellings of the authors. Drafts. */
+  readonly spellings: readonly Spelling[]
+  /** Arabic and Kurdish names of single substances. */
+  readonly substances: readonly SubstanceName[]
+  readonly brands: readonly Brand[]
+  /** Small differences matter for these, so their brands wait for a pharmacist (DR-06b, TBD-09). */
+  readonly careful: readonly string[]
+}
 
 /** An official medicine with what the system adds to it. */
 export interface CatalogueEntry extends OfficialMedicine {
   readonly kind: MedicineKind
   readonly controlled: boolean
-  readonly spellings: Spellings
+  readonly names: readonly KnownName[]
 }
-
-const NO_SPELLINGS: Spellings = { en: [], ckb: [], ar: [] }
 
 const ingredients = (name: string): string[] =>
   name
@@ -54,9 +73,10 @@ function strengthOnly({ name, strength }: OfficialMedicine): string {
 export function buildCatalogue(
   official: readonly OfficialMedicine[],
   controlledNames: readonly string[],
-  spellings: readonly Spelling[],
+  names: Names,
 ): CatalogueEntry[] {
   const isControlled = controlledCheck(controlledNames)
+  const namesOf = knownNames(official, names)
   const entries = official
     .filter((medicine) => isUsable(medicine))
     .map((medicine) => ({
@@ -64,11 +84,80 @@ export function buildCatalogue(
       strength: strengthOnly(medicine),
       kind: kindOf(medicine),
       controlled: isControlled(medicine),
-      spellings: spellings.find((spelling) => isSame(spelling, medicine.name)) ?? NO_SPELLINGS,
+      names: namesOf(medicine),
     }))
   // The agency lists some medicines more than once, with other codes. The first one stays.
   const key = ({ name, strength, route, form }: CatalogueEntry): string =>
     [name, strength, route, form].join('\t').toLowerCase().replaceAll(' ', '')
   const firsts = new Map(entries.toReversed().map((entry) => [key(entry), entry]))
   return entries.filter((entry) => firsts.get(key(entry)) === entry)
+}
+
+/** Every other name of a medicine, each once. */
+function knownNames(
+  official: readonly OfficialMedicine[],
+  { spellings, substances, brands, careful }: Names,
+): (medicine: OfficialMedicine) => KnownName[] {
+  const lines = linesByProduct(official.filter((medicine) => isUsable(medicine)))
+  const bySubstance = new Map(substances.map((name) => [name.substance, name]))
+  const byProduct = Map.groupBy(brands, (brand) => productKey(brand))
+  const languages = ['ckb', 'ar'] as const
+
+  return (medicine) => {
+    const found: KnownName[] = []
+    const spelled = spellings.find((spelling) => isSame(spelling, medicine.name))
+    for (const language of ['en', ...languages] as const) {
+      for (const name of spelled?.[language] ?? []) {
+        found.push({ language, kind: 'spelling', name, checked: false })
+      }
+    }
+    const product = productOf(medicine)
+    if (!product) return found
+    for (const each of product.substances.split(' + ')) {
+      const known = bySubstance.get(each)
+      for (const language of languages) {
+        for (const name of known?.[language] ?? []) {
+          found.push({ language, kind: 'spelling', name, checked: known?.checked !== '' })
+        }
+      }
+    }
+    const words = product.substances.split(' ')
+    const sum = sumOf(lines.get(productKey(product)) ?? [])
+    for (const { brand: name, lines: checkedLines, checked } of byProduct.get(
+      productKey(product),
+    ) ?? []) {
+      // A check counts only for the lines that the person has seen.
+      const isChecked = checked !== '' && checkedLines === sum
+      if (isChecked || !careful.some((word) => words.includes(word))) {
+        found.push({ language: 'en', kind: 'brand', name, checked: isChecked })
+      }
+    }
+    return [...new Map(found.map((name) => [`${name.language} ${name.name}`, name])).values()]
+  }
+}
+
+/**
+ * The substances of the medicines that are blocked, in all languages. A substance that another
+ * medicine contains without being blocked is not among them.
+ */
+export function namesOfControlled(
+  catalogue: readonly CatalogueEntry[],
+  substances: readonly SubstanceName[],
+  isControlled: (medicine: Pick<OfficialMedicine, 'code' | 'name' | 'strength'>) => boolean,
+): string[] {
+  const contents = (entries: readonly CatalogueEntry[]): string[][] =>
+    entries.flatMap((entry) => {
+      const said = substancesOfLine(entry.name, entry.strength)
+      return said ? [said.split(' + ')] : []
+    })
+  const free = new Set(contents(catalogue.filter(({ controlled }) => !controlled)).flat())
+  const alone = contents(catalogue.filter(({ controlled }) => controlled))
+    .filter(({ length }) => length === 1)
+    .flat()
+  const blocked = new Set(alone.filter((substance) => !free.has(substance)))
+  const other = substances.filter(
+    ({ substance }) =>
+      blocked.has(substance) || isControlled({ code: '', name: substance, strength: '' }),
+  )
+  return [...blocked, ...other.flatMap(({ ar, ckb }) => [...ar, ...ckb])]
 }

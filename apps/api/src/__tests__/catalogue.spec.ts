@@ -46,8 +46,10 @@ async function refused(query: ReturnType<typeof sql>): Promise<string> {
   return 'accepted'
 }
 
-const again = async () =>
-  server.database.transaction(async () => server.app.get(OfficialList, { strict: false }).import())
+const again = async (withUnchecked = true) =>
+  server.database.transaction(async () =>
+    server.app.get(OfficialList, { strict: false }).import(withUnchecked),
+  )
 
 describe('FR-CAT-010 search', () => {
   it.each([
@@ -86,7 +88,102 @@ describe('FR-CAT-010 search', () => {
   })
 })
 
+describe('FR-CAT-010 names that people know', () => {
+  /** What was typed, the first medicine, and the brand by which it was found. */
+  it.each([
+    ['panadol', /^paracetamol$/u, 'Panadol'],
+    ['Panadol Extra', /paracetamol.*caffeine|caffeine.*paracetamol/u, 'Panadol Extra'],
+    ['augmentin', /amoxicillin.*clavulanic/u, 'Augmentin'],
+    ['ventolin evohaler', /^salbutamol/u, 'Ventolin Evohaler'],
+    ['glucophage', /^metformin/u, 'Glucophage'],
+    ['glucofage', /^metformin/u, 'Glucophage'],
+    ['lipitor 20', /^atorvastatin/u, 'Lipitor'],
+    ['nexium', /^esomeprazole/u, 'Nexium'],
+    ['plavix', /^clopidogrel/u, 'Plavix'],
+    ['humira', /adalimumab/u, 'Humira'],
+    ['lasimex', /^furosemide|^frusemide/u, 'Lasimex'],
+    ['Cozaar', /^losartan(?!.*thiazide)/u, 'Cozaar'],
+    ['cozaar comp', /losartan.*thiazide|thiazide.*losartan/u, 'Cozaar Comp'],
+    ['بانادول', /^paracetamol/u, undefined],
+    ['بنادول', /^paracetamol/u, undefined],
+    ['آبومورفين', /apomorphine/u, undefined],
+    ['lepit', /^atorvastatin/u, 'Lipitor'],
+    ['كلوبيدوغريل', /^clopidogrel/u, undefined],
+    ['دیێنۆجێست', /dienogest/u, undefined],
+    ['فاموتيدين', /^famotidine/u, undefined],
+  ])('%s', async (text, name, brand) => {
+    const { medicines, isControlled } = await search(text)
+    expect(isControlled).toBe(false)
+    expect(medicines[0]?.name.toLowerCase() ?? '').toMatch(name)
+    expect(medicines[0]?.brand).toBe(brand)
+  })
+
+  it('H-01 says when names are only similar', async () => {
+    expect(await search('glucofage')).toMatchObject({ areSimilar: true })
+    expect(await search('glucophage')).toMatchObject({ areSimilar: false })
+  })
+
+  it('H-01 leaves insulin brands to a pharmacist', async () => {
+    expect((await search('lantus')).medicines).toEqual([])
+  })
+
+  it('NFR-SAF-03 stores only checked names where patients are real', async () => {
+    await again(false)
+    try {
+      expect(await rows(sql`SELECT 1 FROM catalogue.product_name WHERE NOT checked`)).toEqual([])
+      expect((await search('panadol')).medicines).toEqual([])
+      expect((await search('paracetamol')).total).toBeGreaterThan(5)
+      expect(await search('xanax')).toMatchObject({ isControlled: true })
+    } finally {
+      await again()
+    }
+    expect((await search('panadol')).total).toBeGreaterThan(5)
+  })
+})
+
 describe('INV-09 controlled and recalled medicines', () => {
+  it.each([
+    'Xanax',
+    'lyrica 75',
+    'TRAMADOL 50 mg',
+    'solpadeine',
+    'tylex',
+    'codeine',
+    'Valium',
+    'paracetamol codeine',
+    '10mg diazepam',
+    'Tramadol/Paracetamol',
+    'cocodamol',
+    'nebido',
+    'tizanidine',
+    'مورفين',
+    'ترامادول',
+    'ديازيبام',
+    'بريغابالين',
+    'ليريكا',
+    'مۆرفین',
+  ])('answers %s with a clear no, and with nothing similar', async (text) => {
+    expect(await search(text)).toMatchObject({ isControlled: true, total: 0, medicines: [] })
+  })
+
+  it.each(['zanax', 'ativa', 'diazepm', 'valum', 'morphin', 'مورفي', 'كيتامي', 'ليريك'])(
+    'shows nothing for %s, which is nearly controlled',
+    async (text) => {
+      expect(await search(text)).toMatchObject({ total: 0, medicines: [] })
+    },
+  )
+
+  it('never says no to a medicine that can be asked for', async () => {
+    expect(
+      await rows(sql`
+      SELECT DISTINCT n.name, c.search_key FROM catalogue.product_name n
+      JOIN catalogue.product p ON p.id = n.product_id AND NOT p.controlled
+      JOIN catalogue.controlled_name c
+        ON position(' ' || c.search_key || ' ' IN ' ' || replace(n.search_key, '/', ' ') || ' ') > 0
+        OR replace(c.search_key, ' ', '') = replace(n.search_key, ' ', '')`),
+    ).toEqual([])
+  })
+
   it.each(['tramadol', 'pregabalin', 'diazepam', 'morphine sulphate', 'fentanyl', 'codeine'])(
     'never finds %s',
     async (text) => {

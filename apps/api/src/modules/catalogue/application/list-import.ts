@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
+import { Settings } from '@/app/config/settings.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import { OfficialList } from './official-list.js'
@@ -12,9 +13,13 @@ export class ListImport implements OnApplicationBootstrap {
   constructor(
     private readonly list: OfficialList,
     private readonly transactions: Transactions,
+    private readonly settings: Settings,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    await this.transactions.run(async () => this.list.import())
+    await this.transactions.run(async () =>
+      // Unchecked names only where the pharmacies are invented too.
+      this.list.import(this.settings.samplePharmacies),
+    )
   }
 }

@@ -7,6 +7,9 @@ export interface ImportReport {
 }
 
 export abstract class OfficialList {
-  /** Makes the catalogue equal to the official list that came with this version. */
-  abstract import(): Promise<ImportReport>
+  /**
+   * Makes the catalogue equal to the official list that came with this version. Names that no
+   * pharmacist has confirmed are stored only on request (NFR-SAF-03).
+   */
+  abstract import(withUnchecked: boolean): Promise<ImportReport>
 }

@@ -49,6 +49,8 @@ If they ask "what if…", you can show:
 | Question                                | Where                                                                                       |
 | --------------------------------------- | ------------------------------------------------------------------------------------------- |
 | I type the name in Kurdish or wrongly   | Patient, **Find**: for example _سالبوتامۆڵ_ or _salbutmol_                                  |
+| I know only the brand | Patient, **Find**: for example _Panadol_ or _Augmentin_ |
+| I want a controlled medicine | Patient, **Find**: for example _Xanax_. Dawa says clearly that it cannot be asked for |
 | Where is the pharmacy?                  | Patient: touch the name of a pharmacy that has the medicine                                 |
 | The patient changes their mind          | Patient, below the request: **Cancel reservation**, **Close request**                       |
 | The pharmacy sold the last pack         | Pharmacy, **Reserved**: **Can't hold**. The patient is told and can choose another pharmacy |

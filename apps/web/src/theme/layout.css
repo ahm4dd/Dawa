@@ -91,6 +91,11 @@
   color: var(--ink-soft);
 }
 
+/* Always there, so that a screen reader hears the text when it comes. */
+.hint:empty {
+  position: absolute;
+}
+
 /* ---------- Tabs ---------- */
 
 .tabs,
