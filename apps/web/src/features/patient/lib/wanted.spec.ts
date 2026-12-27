@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { questionOf, without, withWanted } from './wanted'
+import { questionOf, withEarlier, without, withWanted } from './wanted'
 
 const wanted = (id: string, packs: number) => ({
   medicine: { id, name: '', strength: '', form: 'tablet' as const, officialForm: '', route: '' },
@@ -28,5 +28,37 @@ it('FR-REQ-017 a typed name has one row, however its letters are written', () =>
       { medicineId: 'a', packs: 1 },
       { typed: { name: 'Zorvaqil', strength: '20 mg', form: null }, packs: 1 },
     ],
+  })
+})
+
+const line = (each: ReturnType<typeof wanted> | ReturnType<typeof typed>) => ({
+  id: 'x',
+  typed: null,
+  ...each,
+})
+
+describe('FR-REQ-015 the medicines of an earlier request', () => {
+  const deleted = { id: 'y', medicine: null, typed: null, packs: 1 }
+
+  it('come back with their numbers', () => {
+    const lines = [line(wanted('a', 2)), line(typed('Zorvaqil', 3))]
+    expect(withEarlier([], lines, new Set(['a']))).toEqual({
+      list: [wanted('a', 2), typed('Zorvaqil', 3)],
+      leftOut: 0,
+    })
+  })
+
+  it('without those that are gone, or whose typed name was deleted', () => {
+    const lines = [line(wanted('a', 2)), line(wanted('b', 1)), deleted]
+    expect(withEarlier([], lines, new Set(['b']))).toEqual({ list: [wanted('b', 1)], leftOut: 2 })
+  })
+
+  it('add to what is chosen already, and change nothing there', () => {
+    const list = [wanted('c', 1), wanted('a', 5)]
+    const lines = [line(wanted('a', 2)), line(wanted('b', 1))]
+    expect(withEarlier(list, lines, new Set(['a', 'b']))).toEqual({
+      list: [...list, wanted('b', 1)],
+      leftOut: 0,
+    })
   })
 })

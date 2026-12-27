@@ -466,6 +466,11 @@ export const messages = {
   'list.add': { en: 'Add to my list', ckb: 'زیادی بکە بۆ لیستەکەم', ar: 'أضفه إلى قائمتي' },
   'list.change': { en: 'Change my list', ckb: 'لیستەکەم بگۆڕە', ar: 'عدّل قائمتي' },
   'list.remove': { en: 'Remove', ckb: 'لایببە', ar: 'إزالة' },
+  'list.leftOut': {
+    en: '{count, plural, one {# medicine is} other {# medicines are}} not in the list, because nobody can ask for it any more.',
+    ckb: '{count} دەرمان لە لیستەکەدا نییە، چونکە چیتر ناتوانرێت پرسیاری بکرێت.',
+    ar: 'أدوية ليست في القائمة لأنه لم يعد السؤال عنها ممكنًا: {count}',
+  },
   'list.full': {
     en: 'One request can have {most, plural, one {# medicine} other {# medicines}}. For more, ask again after this one.',
     ckb: 'یەک داواکاری دەتوانێت {most} دەرمانی تێدا بێت. بۆ زیاتر، دوای ئەمە دووبارە بپرسە.',
@@ -777,6 +782,16 @@ export const messages = {
     en: '{count} still to answer',
     ckb: '{count} هێشتا وەڵامی نەداوەتەوە',
     ar: 'لم تُجب بعد: {count}',
+  },
+  'patient.sameAgain': {
+    en: 'Ask for this again',
+    ckb: 'دووبارە پرسیاری ئەمە بکە',
+    ar: 'اسأل عنه مرة أخرى',
+  },
+  'patient.sameGone': {
+    en: 'This can no longer be asked for.',
+    ckb: 'چیتر ناتوانرێت پرسیاری ئەمە بکرێت.',
+    ar: 'لم يعد السؤال عن هذا ممكنًا.',
   },
   'patient.again': {
     en: 'Ask for another medicine',

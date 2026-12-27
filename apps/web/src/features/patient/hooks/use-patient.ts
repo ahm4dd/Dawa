@@ -1,6 +1,7 @@
 import {
   created,
   done,
+  medicineDetails,
   patientEndedReservationList,
   patientRequestList,
   patientReservationList,
@@ -8,10 +9,10 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useMedicines } from '@/hooks/use-medicines'
-import { command, get } from '@/lib/api'
+import { ApiError, command, get } from '@/lib/api'
 
 import type { Activity } from '@/features/patient/lib/request-state'
-import type { AskBody, FoundMedicines, ReserveInput } from '@dawa/contracts'
+import type { AskBody, FoundMedicines, RequestLine, ReserveInput } from '@dawa/contracts'
 
 /** How much one can ask for. The page with the search has fetched this already. */
 export const useLimits = (): Pick<FoundMedicines, 'mostPacks' | 'mostLines'> =>
@@ -45,6 +46,27 @@ export const useAsk = () => {
     onSettled: async () => client.invalidateQueries({ queryKey: ['patient'] }),
   })
 }
+
+async function isOffered(id: string): Promise<boolean> {
+  try {
+    const { lines } = await get(`/v1/medicines/${id}`, medicineDetails)
+    return lines.some((line) => line.id === id)
+  } catch (error) {
+    // The same answer for one that is gone and one that nobody may ask for (INV-09).
+    if (error instanceof ApiError && error.code === 'not-found') return false
+    throw error
+  }
+}
+
+/** Which medicines of an earlier request can still be asked for (FR-REQ-015). */
+export const useStillOffered = () =>
+  useMutation({
+    mutationFn: async (lines: readonly RequestLine[]): Promise<ReadonlySet<string>> => {
+      const ids = lines.flatMap(({ medicine }) => (medicine ? [medicine.id] : []))
+      const offered = await Promise.all(ids.map(async (id) => isOffered(id)))
+      return new Set(ids.filter((_, index) => offered[index]))
+    },
+  })
 
 export const useReserve = () => {
   const client = useQueryClient()

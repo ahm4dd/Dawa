@@ -1,5 +1,5 @@
-import { Button, Loader } from '@mantine/core'
-import { Link, Navigate, useParams } from '@tanstack/react-router'
+import { Loader } from '@mantine/core'
+import { Navigate, useParams } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 
 import { ErrorNotice } from '@/components/error-notice'
@@ -16,6 +16,7 @@ import { Ring } from '@/components/ring'
 import { RollingNumber } from '@/components/rolling-number'
 import { Section } from '@/components/section'
 import { TimeLeft } from '@/components/time-left'
+import { AskAgain } from '@/features/patient/components/ask-again'
 import { CancelReservation, CloseRequest } from '@/features/patient/components/change-mind'
 import { PharmacyOffer } from '@/features/patient/components/pharmacy-offer'
 import { Timeline } from '@/features/patient/components/timeline'
@@ -136,11 +137,7 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
       {canChoose ? <Offers activity={activity} /> : <StillThere activity={activity} />}
       {steps.every((step) => step === 'none') ? <Notice>{t('patient.none')}</Notice> : null}
       <Timeline activity={activity} />
-      {isRunning(stepOf(activity)) ? null : (
-        <Button size="xl" renderRoot={(props) => <Link to="/patient/find" {...props} />}>
-          {t('patient.again')}
-        </Button>
-      )}
+      {isRunning(stepOf(activity)) ? null : <AskAgain lines={lines} />}
       {free.length > 0 && !over ? (
         <CloseRequest requestId={request.id} keeps={reservations.length > 0} />
       ) : null}
