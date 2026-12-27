@@ -1,15 +1,7 @@
-import { isOver, stepOf } from './request-state'
+import { isOver, stepsOf } from './request-state'
 
-import type { PatientEndedReservation, PatientRequest, PatientReservation } from '@dawa/contracts'
+import type { Activity, Step } from './request-state'
 import type { MessageKey } from '@dawa/i18n'
-
-/** One request with everything that belongs to it. */
-export interface Activity {
-  readonly request: PatientRequest
-  readonly reservation: PatientReservation | undefined
-  /** Reservations that ended without collection, newest first. */
-  readonly ended: readonly PatientEndedReservation[]
-}
 
 export const HAPPENING_TEXTS = {
   asked: 'event.asked',
@@ -32,48 +24,67 @@ export interface Happening {
   /** Null where the server does not say when. */
   readonly at: string | null
   readonly pharmacy?: number
+  /** The medicines that it is about, in the order of the request. */
+  readonly lineIds: readonly string[]
 }
+
+const isLast = (step: Step): step is 'none' | 'closed' | 'ended' => step === 'none' || isOver(step)
 
 /**
  * The story of a request, oldest first. A pharmacy without the medicine is only counted and never
  * named (FR-RSP-009), so that nobody can collect what a pharmacy does not have (INV-11).
  */
-export function happeningsOf({ request, reservation, ended }: Activity): Happening[] {
-  const all: Happening[] = [{ key: request.id, kind: 'asked', at: request.askedAt }]
-  for (const { pharmacy, answeredAt } of [...request.offers, ...request.withdrawn]) {
-    const key = `${request.id} offer ${pharmacy.number} ${answeredAt}`
-    all.push({ key, kind: 'offer', at: answeredAt, pharmacy: pharmacy.number })
+export function happeningsOf(activity: Activity): Happening[] {
+  const { request, reservations, ended } = activity
+  const order = request.lines.map(({ id }) => id)
+  const all = new Map<string, Happening>()
+  /** What one pharmacy does with several medicines at one moment is one event. */
+  const add = (happening: Omit<Happening, 'lineIds'>, lineIds: readonly string[]): void => {
+    const known = new Set([...(all.get(happening.key)?.lineIds ?? []), ...lineIds])
+    all.set(happening.key, { ...happening, lineIds: order.filter((id) => known.has(id)) })
   }
-  for (const { pharmacy, answeredAt, withdrawnAt } of request.withdrawn) {
+  add({ key: request.id, kind: 'asked', at: request.askedAt }, order)
+
+  const seen = [
+    ...request.offers.flatMap(({ pharmacy, lines }) =>
+      lines.map(({ id, answeredAt }) => ({ pharmacy, lineId: id, answeredAt })),
+    ),
+    ...request.earlierOffers,
+  ]
+  for (const { pharmacy, lineId, answeredAt } of seen) {
+    const key = `${request.id} offer ${pharmacy.number} ${answeredAt}`
+    add({ key, kind: 'offer', at: answeredAt, pharmacy: pharmacy.number }, [lineId])
+  }
+  for (const { pharmacy, lineId, answeredAt, withdrawnAt } of request.earlierOffers) {
     // Refusing a reservation takes back the offer too, and that is told below.
     const isRefusal = ended.some(
       (one) =>
-        one.state === 'declined' && one.pharmacy.id === pharmacy.id && one.endedAt >= answeredAt,
+        one.state === 'declined' &&
+        one.pharmacy.id === pharmacy.id &&
+        one.lineIds.includes(lineId) &&
+        one.endedAt >= answeredAt,
     )
-    if (isRefusal) continue
+    if (isRefusal || withdrawnAt === null) continue
     const key = `${request.id} withdrawn ${pharmacy.number} ${withdrawnAt}`
-    all.push({ key, kind: 'withdrawn', at: withdrawnAt, pharmacy: pharmacy.number })
+    add({ key, kind: 'withdrawn', at: withdrawnAt, pharmacy: pharmacy.number }, [lineId])
   }
-  const reservations = reservation ? [reservation, ...ended] : ended
-  for (const one of reservations) {
-    const add = (kind: Happening['kind'], at: string | null): void => {
-      if (at) all.push({ key: `${one.id} ${kind}`, kind, at, pharmacy: one.pharmacy.number })
+  for (const one of [...reservations, ...ended]) {
+    const tell = (kind: Happening['kind'], at: string | null): void => {
+      if (at)
+        add({ key: `${one.id} ${kind}`, kind, at, pharmacy: one.pharmacy.number }, one.lineIds)
     }
-    add('reserved', one.reservedAt)
-    add('ready', one.setAsideAt)
-    if ('endedAt' in one) add(one.state, one.endedAt)
-    else add('collected', one.collectedAt)
+    tell('reserved', one.reservedAt)
+    tell('ready', one.setAsideAt)
+    if ('endedAt' in one) tell(one.state, one.endedAt)
+    else tell('collected', one.collectedAt)
   }
-  const timed = all.toSorted((one, two) => Date.parse(one.at ?? '') - Date.parse(two.at ?? ''))
-  const step = stepOf(request, reservation)
-  return step === 'none' || isOver(step)
-    ? [
-        ...timed,
-        {
-          key: `${request.id} ${step}`,
-          kind: step,
-          at: step === 'ended' ? request.expiresAt : null,
-        },
-      ]
-    : timed
+  const timed = [...all.values()].toSorted(
+    (one, two) => Date.parse(one.at ?? '') - Date.parse(two.at ?? ''),
+  )
+  const steps = stepsOf(activity)
+  const last = steps.find((step) => isLast(step))
+  if (!last) return timed
+  const at = last === 'ended' ? request.expiresAt : null
+  const lineIds = order.filter((_, index) => steps[index] === last)
+  return [...timed, { key: `${request.id} ${last}`, kind: last, at, lineIds }]
 }

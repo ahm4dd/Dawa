@@ -35,8 +35,14 @@ export function CancelReservation({
   )
 }
 
-/** Closing a request while nothing is reserved (FR-REQ-040). */
-export function CloseRequest({ requestId }: { readonly requestId: string }): ReactNode {
+interface CloseRequestProps {
+  readonly requestId: string
+  /** Some medicines are reserved, and stay so. */
+  readonly keeps: boolean
+}
+
+/** Closing a request while a medicine is not reserved yet (FR-REQ-040). */
+export function CloseRequest({ requestId, keeps }: CloseRequestProps): ReactNode {
   const { t } = useTexts()
   const close = useClose(requestId)
   const [isOpen, setIsOpen] = useState(false)
@@ -47,7 +53,7 @@ export function CloseRequest({ requestId }: { readonly requestId: string }): Rea
       </button>
       <ConfirmSheet
         title={t('patient.closeAsk')}
-        text={t('patient.closeText')}
+        text={[t('patient.closeText'), keeps ? t('patient.closeKeeps') : ''].join(' ').trim()}
         yes={t('patient.closeYes')}
         opened={isOpen}
         busy={close.isPending}

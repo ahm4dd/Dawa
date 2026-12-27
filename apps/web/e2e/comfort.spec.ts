@@ -13,19 +13,23 @@ test.beforeEach(async ({ request }) => {
 })
 
 /** Another invented patient asks, so that the pharmacies have something to do. */
-async function ask(request: APIRequestContext, name: string): Promise<void> {
-  const found = await request.get('/v1/medicines', {
-    headers: { 'x-demo-as': 'admin' },
-    params: { text: name },
-  })
-  const { medicines } = foundMedicines.parse(await found.json())
-  const medicineId = medicines[0]?.id
+async function ask(request: APIRequestContext, ...names: string[]): Promise<void> {
+  const lines = await Promise.all(
+    names.map(async (text) => {
+      const found = await request.get('/v1/medicines', {
+        headers: { 'x-demo-as': 'admin' },
+        params: { text },
+      })
+      const { medicines } = foundMedicines.parse(await found.json())
+      return { medicineId: medicines[0]?.id, packs: 10 }
+    }),
+  )
   await request.post('/v1/requests', {
     headers: {
       'x-demo-as': 'patient:11111111-1111-4111-8111-111111111111',
       [KEY_HEADER]: randomUUID(),
     },
-    data: { medicineId, packs: 10 },
+    data: { lines },
   })
 }
 
@@ -44,6 +48,7 @@ const PAGES = [
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`NFR-ACC-01 every text is readable: ${colorScheme}`, async ({ browser, request }) => {
     await ask(request, 'Budesonide + formoterol')
+    await ask(request, 'Metformin', 'Warfarin')
     for (const path of PAGES) {
       const page = await open(browser, path, 'en', { colorScheme })
       await expect(page.locator('h1')).toBeVisible()
@@ -56,6 +61,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     // Coloured pictures now pass behind the glass.
     await patient.mouse.wheel(0, 170)
     await expectContrast(patient)
+    await patient.getByRole('button', { name: 'Add another medicine' }).click()
+    await pick(patient, 'Warfarin')
+    await patient.getByRole('button', { name: 'Add to my list' }).click()
+    await expect(patient.getByRole('heading', { name: 'My list' })).toBeVisible()
+    await expectContrast(patient)
   })
 }
 
@@ -65,6 +75,7 @@ for (const language of languages) {
     request,
   }) => {
     await ask(request, 'Budesonide + formoterol')
+    await ask(request, 'Metformin', 'Warfarin')
     for (const path of PAGES) {
       const page = await open(browser, path, language, { viewport: { width: 320, height: 640 } })
       await expect(page.locator('h1')).toBeVisible()

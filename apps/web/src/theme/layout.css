@@ -532,9 +532,17 @@
 }
 
 /* Some official names fill half a screen. What floats stays small; a touch opens the whole name. */
-.alert__text > bdi,
-.running__text bdi,
-.entry strong > bdi {
+.short {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+}
+
+.short > span {
+  flex: none;
+}
+
+.short > bdi {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -618,11 +626,11 @@
 
 /* Always, or the end of the list would jump when the counter goes. */
 .frame:has(.medicine) {
-  padding-bottom: 300px;
+  padding-bottom: 356px;
 }
 
 .medicine {
-  scroll-margin-block: 84px 286px;
+  scroll-margin-block: 84px 342px;
 }
 
 /* A phone held sideways has little height, so the counter becomes one low row. */

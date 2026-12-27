@@ -101,6 +101,116 @@ button.row > .icon:last-child {
   text-align: end;
 }
 
+/* ---------- Several medicines together ---------- */
+
+.card__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0;
+}
+
+.reference {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.together {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-width: min-content;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.item + .item {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.item > .named {
+  flex-basis: 100%;
+}
+
+.item__answer {
+  flex: 1 1 100%;
+}
+
+.item__answer > .kind {
+  flex: 1 1 8rem;
+  background: var(--well);
+}
+
+.item__answer > .kind[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+
+.wanted {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wanted > [role='status'] {
+  flex: 1;
+}
+
+.wanted .round {
+  background: var(--well);
+}
+
+/* A line ends between two names and not inside one. */
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.35em;
+  font-weight: 400;
+}
+
+:is(.answers, .ticket) .names {
+  justify-content: center;
+  color: inherit;
+}
+
+.offer[data-several='true'] {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.offered .mantine-Checkbox-label,
+.offered .mantine-Checkbox-description {
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.offered .mantine-Checkbox-description {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.offered [data-disabled] .mantine-Checkbox-label {
+  color: var(--ink-soft);
+}
+
+.offer__has {
+  display: block;
+}
+
+ul.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* The time that is left. Heavier in the last minutes, so colour is not the only sign. */
 .left {
   color: var(--ink-soft);

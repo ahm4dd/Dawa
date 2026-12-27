@@ -14,7 +14,7 @@ import { wantsRest } from '@/lib/rest'
 
 import { useChosen } from './chosen'
 import { useFinding, withOpened } from './finding'
-import { useMedicine, useMostPacks } from './use-patient'
+import { useLimits, useMedicine } from './use-patient'
 
 import type { Medicine, MedicineDetails, MedicineForm } from '@dawa/contracts'
 import type { ReactNode } from 'react'
@@ -36,8 +36,8 @@ export function MedicinePage(): ReactNode {
   const brand = useLocation({ select: ({ state }) => state.brand })
   const { data, error } = useMedicine(medicineId)
   const { opened, change } = useFinding()
-  // The counter needs the limit as soon as it opens.
-  useMostPacks()
+  // The counter needs the limits as soon as it opens.
+  useLimits()
   const remember = useEffectEvent((details: MedicineDetails) => {
     const form = formOf(details, medicineId)
     const next = { id: medicineId, title: details.title, form, ...(brand && { brand }) }

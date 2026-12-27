@@ -37,10 +37,12 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
     return (
       <div className="pickup">
         <p role="status">{t('staff.handOver')}</p>
-        <div className="card card--line enter">
-          <MedicineName medicine={found.medicine} />
-          <Quantity packs={found.packs} size={34} />
-        </div>
+        {found.medicines.map(({ medicine, packs }) => (
+          <div key={medicine.id} className="card card--line enter">
+            <MedicineName medicine={medicine} />
+            <Quantity packs={packs} size={34} />
+          </div>
+        ))}
         <ErrorNotice error={collect.error} />
         <Button
           className="pickup__done"

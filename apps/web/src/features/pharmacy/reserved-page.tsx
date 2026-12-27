@@ -2,11 +2,10 @@ import { Loader } from '@mantine/core'
 
 import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
-import { MedicineName } from '@/components/medicine-name'
+import { MedicineList } from '@/components/medicine-list'
 import { Page } from '@/components/page'
 import { RollingNumber } from '@/components/rolling-number'
 import { Section } from '@/components/section'
-import { When } from '@/components/when'
 import { useTexts } from '@/lib/i18n'
 
 import { useCurrentPharmacy } from './current-pharmacy'
@@ -55,13 +54,9 @@ export function ReservedPage(): ReactNode {
       {ready.length > 0 ? (
         <Section title={t('staff.ready')}>
           <div className="rows">
-            {ready.map(({ id: reservationId, medicine, packs, reservedAt }) => (
+            {ready.map(({ id: reservationId, medicines, reservedAt }) => (
               <article key={reservationId} className="row enter">
-                <MedicineName medicine={medicine}>
-                  <span className="soft">
-                    {t('packs.count', { packs })} · <When at={reservedAt} />
-                  </span>
-                </MedicineName>
+                <MedicineList medicines={medicines} at={reservedAt} />
               </article>
             ))}
           </div>
@@ -70,17 +65,14 @@ export function ReservedPage(): ReactNode {
       {ended.length > 0 ? (
         <Section title={t('staff.ended')}>
           <div className="rows">
-            {ended.map(({ id: reservationId, medicine, packs, state, endedAt }) => (
+            {ended.map(({ id: reservationId, medicines, state, endedAt }) => (
               <article key={reservationId} className="row enter">
-                <MedicineName medicine={medicine}>
-                  <span className="soft">
-                    {t('packs.count', { packs })} · <When at={endedAt} />
-                  </span>
+                <MedicineList medicines={medicines} at={endedAt}>
                   <span className="verdict" data-good={state === 'collected'}>
                     <Icon name={state === 'collected' ? 'check' : 'close'} size={16} />
                     {t(ENDED_TEXTS[state])}
                   </span>
-                </MedicineName>
+                </MedicineList>
               </article>
             ))}
           </div>

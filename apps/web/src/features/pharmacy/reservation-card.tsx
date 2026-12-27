@@ -32,9 +32,14 @@ export function ReservationCard({ pharmacyId, reservation }: ReservationCardProp
   const isBusy = setAside.isPending || decline.isPending
   return (
     <article className="card">
-      <MedicineName medicine={reservation.medicine} size={72} />
+      {/* All of them or none: the patient comes once for everything (FR-RES-001). */}
+      {reservation.medicines.map(({ medicine, packs }) => (
+        <div key={medicine.id} className="item">
+          <MedicineName medicine={medicine} size={72} />
+          <Quantity packs={packs} size={44} />
+        </div>
+      ))}
       <div className="card__facts">
-        <Quantity packs={reservation.packs} size={44} />
         <span className="soft">
           <When at={reservation.reservedAt} />
         </span>

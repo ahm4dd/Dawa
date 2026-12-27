@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { happeningsOf } from './happenings'
 
-import type { Activity } from './happenings'
+import type { Activity } from './request-state'
 
 const at = (minute: number): string => `2026-12-26T10:0${minute}:00.000Z`
 const pharmacy = (number: number) => ({
@@ -12,24 +12,36 @@ const pharmacy = (number: number) => ({
   openings: [{ from: null, until: null }],
   phone: '',
 })
-const request: Activity['request'] = {
-  id: 'r',
+const line = (id: string) => ({
+  id,
   medicine: {
-    id: 'm',
+    id: `m-${id}`,
     name: 'Metformin',
     strength: '500 mg',
-    form: 'tablet',
+    form: 'tablet' as const,
     officialForm: '',
     route: '',
   },
   packs: 1,
+})
+const offer = (number: number, minute: number, ...lineIds: string[]) => ({
+  pharmacy: pharmacy(number),
+  lines: lineIds.map((id) => ({ id, answeredAt: at(minute) })),
+})
+const earlier = (number: number, minute: number, lineId: string, withdrawn: number | null) => ({
+  pharmacy: { id: `p${number}`, number },
+  lineId,
+  answeredAt: at(minute),
+  withdrawnAt: withdrawn === null ? null : at(withdrawn),
+})
+const request: Activity['request'] = {
+  id: 'r',
+  reference: 'R-7KQ2M',
+  lines: [line('a')],
   askedAt: at(0),
   progress: { asked: 3, answered: 3 },
-  offers: [
-    { pharmacy: pharmacy(2), answeredAt: at(1) },
-    { pharmacy: pharmacy(3), answeredAt: at(4) },
-  ],
-  withdrawn: [],
+  offers: [offer(2, 1, 'a'), offer(3, 4, 'a')],
+  earlierOffers: [],
   answersUntil: '2999-01-01T00:00:00.000Z',
   expiresAt: '2999-01-01T00:00:00.000Z',
   closed: false,
@@ -38,11 +50,29 @@ const request: Activity['request'] = {
 const story = (activity: Activity): string[] =>
   happeningsOf(activity).map(({ kind, pharmacy: number }) => [kind, number].join(' ').trim())
 
+const held = (id: string, number: number, ...lineIds: string[]) => ({
+  id,
+  requestId: 'r',
+  lineIds,
+  pharmacy: pharmacy(number),
+  state: 'pending' as const,
+  pickupCode: null,
+  reservedAt: at(5),
+  setAsideAt: null,
+  collectedAt: null,
+})
+
+const tell = (activity: Activity): string[] =>
+  happeningsOf(activity).map(({ kind, pharmacy: number, lineIds }) =>
+    [kind, number, lineIds.join('')].filter(Boolean).join(' '),
+  )
+
 describe('happeningsOf', () => {
   it('tells the steps in the order in which they happened', () => {
     const declined = {
       id: 'e',
       requestId: 'r',
+      lineIds: ['a'],
       pharmacy: { id: 'p2', number: 2 },
       state: 'declined' as const,
       reservedAt: at(2),
@@ -52,6 +82,7 @@ describe('happeningsOf', () => {
     const reservation = {
       id: 'v',
       requestId: 'r',
+      lineIds: ['a'],
       pharmacy: pharmacy(3),
       state: 'collected' as const,
       pickupCode: null,
@@ -59,13 +90,12 @@ describe('happeningsOf', () => {
       setAsideAt: at(6),
       collectedAt: at(7),
     }
-    const [refused, other] = request.offers
     const changed = {
       ...request,
-      offers: other ? [other] : [],
-      withdrawn: refused ? [{ ...refused, withdrawnAt: at(3) }] : [],
+      offers: [offer(3, 4, 'a')],
+      earlierOffers: [earlier(2, 1, 'a', 3)],
     }
-    expect(story({ request: changed, reservation, ended: [declined] })).toEqual([
+    expect(story({ request: changed, reservations: [reservation], ended: [declined] })).toEqual([
       'asked',
       'offer 2',
       'reserved 2',
@@ -78,9 +108,9 @@ describe('happeningsOf', () => {
   })
 
   it('FR-RSP-013 says when a pharmacy takes back its offer', () => {
-    const withdrawn = [{ pharmacy: pharmacy(1), answeredAt: at(1), withdrawnAt: at(2) }]
-    const changed = { ...request, offers: [], withdrawn, progress: { asked: 3, answered: 1 } }
-    expect(story({ request: changed, reservation: undefined, ended: [] })).toEqual([
+    const earlierOffers = [earlier(1, 1, 'a', 2)]
+    const changed = { ...request, offers: [], earlierOffers, progress: { asked: 3, answered: 1 } }
+    expect(story({ request: changed, reservations: [], ended: [] })).toEqual([
       'asked',
       'offer 1',
       'withdrawn 1',
@@ -89,12 +119,12 @@ describe('happeningsOf', () => {
 
   it('FR-RSP-009 INV-11 never names a pharmacy that does not have the medicine', () => {
     const nobody = { ...request, offers: [] }
-    expect(story({ request: nobody, reservation: undefined, ended: [] })).toEqual(['asked', 'none'])
+    expect(story({ request: nobody, reservations: [], ended: [] })).toEqual(['asked', 'none'])
   })
 
   it('FR-REQ-042 ends when its time is over', () => {
     const over = { ...request, ended: true, expiresAt: at(9) }
-    expect(story({ request: over, reservation: undefined, ended: [] }).at(-1)).toBe('ended')
+    expect(story({ request: over, reservations: [], ended: [] }).at(-1)).toBe('ended')
   })
 
   it('FR-REQ-045 does not wait for pharmacies that can no longer answer', () => {
@@ -104,13 +134,14 @@ describe('happeningsOf', () => {
       progress: { asked: 3, answered: 1 },
       answersUntil: at(9),
     }
-    expect(story({ request: late, reservation: undefined, ended: [] }).at(-1)).toBe('none')
+    expect(story({ request: late, reservations: [], ended: [] }).at(-1)).toBe('none')
   })
 
   it('FR-ADM-004 names a pharmacy that has stopped, also after the end', () => {
     const stopped = {
       id: 'e',
       requestId: 'r',
+      lineIds: ['a'],
       pharmacy: { id: 'p2', number: 2 },
       state: 'stopped' as const,
       reservedAt: at(2),
@@ -118,7 +149,7 @@ describe('happeningsOf', () => {
       endedAt: at(5),
     }
     const over = { ...request, offers: [], ended: true, expiresAt: at(9) }
-    expect(story({ request: over, reservation: undefined, ended: [stopped] })).toEqual([
+    expect(story({ request: over, reservations: [], ended: [stopped] })).toEqual([
       'asked',
       'reserved 2',
       'ready 2',
@@ -129,6 +160,57 @@ describe('happeningsOf', () => {
 
   it('ends with the closing of the request', () => {
     const closed = { ...request, closed: true }
-    expect(story({ request: closed, reservation: undefined, ended: [] }).at(-1)).toBe('closed')
+    expect(story({ request: closed, reservations: [], ended: [] }).at(-1)).toBe('closed')
+  })
+
+  describe('several medicines', () => {
+    const three = { ...request, lines: [line('a'), line('b'), line('c')], offers: [] }
+    it('one answer of a pharmacy is one event, in the order of the patient', () => {
+      const answered = { ...three, offers: [offer(2, 1, 'c', 'a')] }
+      expect(tell({ request: answered, reservations: [], ended: [] })).toEqual([
+        'asked abc',
+        'offer 2 ac',
+        'none b',
+      ])
+    })
+
+    it('two pharmacies hold different medicines', () => {
+      const answered = { ...three, offers: [offer(1, 1, 'a', 'b'), offer(2, 2, 'c')] }
+      const reservations = [held('v', 1, 'a', 'b'), held('w', 2, 'c')]
+      expect(tell({ request: answered, reservations, ended: [] })).toEqual([
+        'asked abc',
+        'offer 1 ab',
+        'offer 2 c',
+        'reserved 1 ab',
+        'reserved 2 c',
+      ])
+    })
+
+    it('a better offer that takes the place of another one takes nothing back', () => {
+      const changed = { ...three, earlierOffers: [earlier(1, 1, 'a', null)] }
+      expect(tell({ request: changed, reservations: [], ended: [] })).toEqual([
+        'asked abc',
+        'offer 1 a',
+        'none abc',
+      ])
+    })
+
+    it('FR-RSP-013 a refusal explains only the medicines that it was about', () => {
+      const changed = {
+        ...three,
+        earlierOffers: [earlier(1, 1, 'a', 6), earlier(1, 1, 'b', 6)],
+      }
+      const { pickupCode, collectedAt, ...refused } = held('e', 1, 'a')
+      const ended = [{ ...refused, state: 'declined' as const, endedAt: at(6) }]
+      expect([pickupCode, collectedAt]).toEqual([null, null])
+      expect(tell({ request: changed, reservations: [], ended })).toEqual([
+        'asked abc',
+        'offer 1 ab',
+        'reserved 1 a',
+        'withdrawn 1 b',
+        'declined 1 a',
+        'none abc',
+      ])
+    })
   })
 })
