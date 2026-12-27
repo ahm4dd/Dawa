@@ -9,7 +9,10 @@
     "typecheck": "tsc",
     "deps": "depcruise src --config .dependency-cruiser.mjs",
     "test": "vitest run --project unit --coverage",
-    "test:api": "vitest run --project api"
+    "test:api": "vitest run --project api",
+    "test:coverage": "vitest run --config vitest.measure.config.mts --coverage",
+    "test:coverage:part": "pnpm run test:coverage --maxWorkers=1 --reporter=default --reporter=blob",
+    "test:coverage:merge": "pnpm run test:coverage --merge-reports"
   },
   "dependencies": {
     "@dawa/contracts": "workspace:*",

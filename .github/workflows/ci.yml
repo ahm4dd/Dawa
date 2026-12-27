@@ -153,9 +153,11 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - name: On the embedded database
+      # With the unit tests, because the two are measured together (NFR-MNT-02).
+      # Not with --shard: a part is not judged.
+      - name: On the embedded database, and how much of the code the tests reach
         if: matrix.database == 'embedded'
-        run: pnpm test:api
+        run: pnpm test:coverage
       - name: On PostgreSQL 18
         if: matrix.database == 'PostgreSQL 18'
         env:

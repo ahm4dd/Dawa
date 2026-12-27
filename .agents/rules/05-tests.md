@@ -49,8 +49,8 @@ Frontend unit, component, and Playwright E2E rules live in `.agents/rules/08-fro
 ## Vitest & Coverage Gates (`apps/api/vitest.config.mts`, `NFR-MNT-02`)
 
 - Unit project (`pnpm test`) excludes `src/__tests__/**`; API project (`pnpm test:api`) runs `src/__tests__/**/*.spec.ts` on PGlite or PostgreSQL 18.
-- **Current gap:** `apps/api/vitest.config.mts` currently measures 85% lines/branches on `src/modules/*/domain/**` and `src/app/config/settings.ts` only.
-- **Target (`NFR-MNT-02`, issue 139):** expand coverage thresholds to **>= 80% lines across `domain/` AND `application/`**, and **>= 60% overall**. The requirement counts lines; a threshold for branches is our own addition.
+- **Required (`NFR-MNT-02`):** **>= 80% of the lines across `domain/` AND `application/`**, and **>= 60% overall**. Two gates for `apps/api`: `pnpm test` asks for 85% lines/branches of `domain/` and `settings.ts` from unit tests alone; `pnpm test:coverage` (`apps/api/vitest.measure.config.mts`, in CI) asks unit and API tests together for what they reached: 99% of the lines of both layers, 96% of all. Raise a number when it has risen; lower one only with a reason in the pull request.
+- **Gap (WS-5):** `apps/web` and `packages/` are not measured. A line that was reached is not a rule that was proven.
 
 ## CI Pipeline & Architecture Fitness Functions (`SAD §17.4–§17.5`)
 

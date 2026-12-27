@@ -44,7 +44,7 @@ AI tools may help with code and documents. They all get the same rules: [`AGENTS
 | Standards | No secrets in the history; workflows are valid; the convention checker works; the rules for AI tools are loaded and name only what exists; SRS, SAD and ADRs agree and every functional requirement has one stage |
 | Conventions | Branch, title, commits and issue link |
 | Code | Lint, format, types, dependency rules, unit tests, build, no known high or critical vulnerability |
-| API tests | The same tests on PostgreSQL 18 and on the embedded database |
+| API tests | The same tests on PostgreSQL 18 and on the embedded database. On the second, together with the unit tests: how much of `apps/api` they reach (NFR-MNT-02) |
 | Browser tests | At 360 px: the whole flow in each language, and what can go wrong in it; signing in, staff and licences; notices; contrast, keyboard, large text and small screens |
 
 The last three are skipped when a pull request changes only documents.

@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.12 (draft for supervisor review) |
+| Version | 0.5.13 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -44,6 +44,7 @@
 | 0.5.10 | 2026-12-27 | A. E. Tariq | §17.4 says which automated checks exist |
 | 0.5.11 | 2026-12-27 | A. E. Tariq | Editorial sync: aligned SRS version references to v0.6.3 (§1.2, header, Appendix B), updated §1.4 diagram and §21.7 ADR count to ADR-0001…0028, added ADR-0028 to §22 log. No decision changes |
 | 0.5.12 | 2026-12-27 | A. E. Tariq | The server sends the code of an error, and the web app has the texts (§9, §11.1, §16.1, ADR-0014). A. E. Tariq confirmed this for both authors |
+| 0.5.13 | 2026-12-27 | A. E. Tariq | §17.3 says how much of the code the tests reach, and what CI asks for. No decision changes |
 
 ### How to read this document
 
@@ -2002,7 +2003,7 @@ TypeScript `strict` everywhere; oxlint and oxfmt with zero warnings (NFR-MNT-04)
 
 | Level | Scope | Tools | Gate |
 |---|---|---|---|
-| Unit | Domain aggregates, state machines, abuse-policy, calendar, renderers | Vitest; fast-check property tests (e.g. random command sequences never violate a state machine; rendered channel messages never contain phone patterns) | Domain + application coverage ≥ 80% (NFR-MNT-02) |
+| Unit | Domain aggregates, state machines, abuse-policy, calendar, renderers | Vitest; fast-check property tests (e.g. random command sequences never violate a state machine; rendered channel messages never contain phone patterns) | Domain + application line coverage ≥ 80%, everything ≥ 60% (NFR-MNT-02); see below |
 | Integration | Repositories, SQL, triggers, constraints, jobs, against real PostgreSQL + PostGIS | Testcontainers, Vitest | Every INV-xx has a named test |
 | Concurrency | Races in §10.3 marked ⚡ | Parallel transactions on separate connections, repeated runs | NFR-REL-05 scenarios pass 1,000/1,000 |
 | Contract | API responses match schemas; staff and channel schemas contain no forbidden fields; OpenAPI drift | zod, generated OpenAPI diff | No drift (NFR-MNT-05) |
@@ -2013,6 +2014,8 @@ TypeScript `strict` everywhere; oxlint and oxfmt with zero warnings (NFR-MNT-04)
 | Accessibility | WCAG 2.2 AA checks | axe-core in Playwright; manual audit | No serious violations |
 | Restore | Backup restore + chain verification | Scheduled workflow | Monthly evidence (NFR-REL-02) |
 | Usability | Patients and pharmacists | Moderated sessions, SUS | NFR-USE-01…03 |
+
+**What CI measures today.** Only the server, `apps/api`. Unit tests alone must reach 85% of the lines and branches of `domain/`. Unit and API tests together must keep what they reached on 27 December 2026: 99% of the lines of `domain/` and `application/`, and 96% of all lines. Most of `application/` is reached by API tests: only the handlers of `discovery` have unit tests yet. The web app and the packages are not measured, so the 60% of NFR-MNT-02 is not shown for the whole project.
 
 ### 17.4 Architecture fitness functions
 
