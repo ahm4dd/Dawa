@@ -1,5 +1,5 @@
 import { controlledCheck } from './controlled.ts'
-import { families } from './family.ts'
+import { families, isNamedByOnePart, withoutWrapping } from './family.ts'
 import { kindOf } from './kind.ts'
 import { linesByProduct, productOf, sumOf } from './leads-to.ts'
 import { isUsable } from './official-list.ts'
@@ -111,14 +111,16 @@ function knownNames(
   return (medicine) => {
     const found: KnownName[] = []
     const spelled = spellings.find((spelling) => isSame(spelling, medicine.name))
+    // The agency calls insulin glargine with lixisenatide only "insulin glargine" (H-01).
+    const spelledKind = isNamedByOnePart(medicine) ? 'ingredient' : 'spelling'
     for (const language of ['en', ...languages] as const) {
       for (const name of spelled?.[language] ?? []) {
-        found.push({ language, kind: 'spelling', name, checked: false })
+        found.push({ language, kind: spelledKind, name, checked: false })
       }
     }
     const product = productOf(medicine)
     if (!product) return found
-    const parts = product.substances.split(' + ')
+    const parts = withoutWrapping(product.substances).split(' + ')
     const kind = parts.length > 1 ? 'ingredient' : 'spelling'
     for (const each of parts) {
       const known = bySubstance.get(each)

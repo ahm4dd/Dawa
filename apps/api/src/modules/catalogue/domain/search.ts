@@ -24,6 +24,12 @@ const SAME_LETTERS: Readonly<Record<string, string>> = {
 
 /** One spelling for everything that should count as the same. */
 export function simplify(text: string): string {
+  // Most names. The rest is slow, and one letter finds thousands of medicines (NFR-PERF-03).
+  if (/^[ -~]*$/u.test(text))
+    return text
+      .toLowerCase()
+      .replaceAll(/[^a-z\d./]+/gu, ' ')
+      .trim()
   const letters = [...text.toLowerCase()].map((letter) => SAME_LETTERS[letter] ?? letter).join('')
   return letters
     .normalize('NFKD')
@@ -198,11 +204,11 @@ function fitsOf(medicine: Searchable, typed: readonly string[]): (Fit & FoundBy)
     return fit?.isNamed ? [{ ...fit, total: fit.total + mixture, brand }] : []
   })
   if (!own) return brands
-  const isLatin = fitOf(latin, others, typed) !== undefined
+  const isOther = spellings.length + ingredients.length > 0 && !fitOf(latin, others, typed)
   const bestOf = (names: readonly string[]): string | undefined =>
     names
       .flatMap((name) => {
-        const fit = isLatin ? undefined : fitOf([name], others, typed)
+        const fit = isOther ? fitOf([name], others, typed) : undefined
         return fit ? [{ name, total: fit.total }] : []
       })
       .toSorted((a, b) => a.total - b.total)[0]?.name

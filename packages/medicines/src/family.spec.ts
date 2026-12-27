@@ -67,6 +67,16 @@ describe('FR-CAT-012 which lines are one medicine', () => {
     expect(families(lines)(lines[0] as OfficialMedicine).title).toBe('Fenofibrate')
   })
 
+  it('H-01 keeps a depot injection apart, also if its line is not understood', () => {
+    const lines = [
+      line('Flupentixol', 'Flupentixol as di- Hydrochloride 1mg'),
+      line('Flupentixol', 'Flupentixol decanoate 100mg/ml Concentrated'),
+    ]
+    const [tablet, depot] = lines.map((each) => families(lines)(each))
+    expect(depot?.key).not.toBe(tablet?.key)
+    expect(depot?.title).toBe('Flupentixol decanoate')
+  })
+
   it('uses the words of the agency, without the amount', () => {
     expect(at(12).title).toBe('Dimethyl Fumarate')
   })

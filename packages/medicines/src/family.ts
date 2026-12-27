@@ -24,7 +24,7 @@ const AROUND = new Set(
   q s sachet solvent sterile sweetner teaspoonfull to water`.split(/\s+/u),
 )
 
-const withoutWrapping = (substances: string): string => {
+export const withoutWrapping = (substances: string): string => {
   const parts = substances
     .split(' + ')
     .filter((part) => !part.split(' ').every((word) => AROUND.has(word)))
@@ -60,6 +60,22 @@ const withoutAmounts = (name: string): string =>
     .replace(/(?:\s(?:or|per|up to)|[\s,/\\+(-])+$/iu, '')
     .trim()
 
+/** "Decanoate" in a strength, where the name does not say it: an injection that works for weeks. */
+const depotOf = (name: string, strength: string): string[] => {
+  const inName = new Set(wordsOfSubstances(name))
+  return [...new Set(wordsOfSubstances(strength))].filter(
+    (word) => COUNTS_IN_BRACKETS.has(word) && !inName.has(word),
+  )
+}
+
+/** Whether the name is only one part of what is inside, and the strength says the rest (H-01). */
+export function isNamedByOnePart(medicine: OfficialMedicine): boolean {
+  const { name, strength } = medicine
+  if (name.includes('+')) return false
+  const parts = withoutWrapping(substancesOfLine(name, strength) ?? '').split(' + ')
+  return parts.length > 1 ? parts.includes(substancesOf(name) ?? '') : otherPart(medicine) !== ''
+}
+
 /**
  * The medicine to which each line belongs. A line whose strength is not understood stays with its
  * name only if nothing in it points to another substance: the agency lists "insulin degludec 100 IU
@@ -84,7 +100,8 @@ export function families(
         (word) => inName.has(word) || !(known.has(word) || COUNTS_IN_BRACKETS.has(word)),
       )
     // The sign keeps it apart from the substances that are understood.
-    return own && isAlone ? withoutWrapping(own) : `= ${simple(withoutAmounts(name) || name)}`
+    if (own && isAlone) return withoutWrapping(own)
+    return `= ${[simple(withoutAmounts(name) || name), ...depotOf(name, strength)].join(' ')}`
   }
   const keys = new Map(official.map((medicine) => [medicine, keyOf(medicine)]))
   const titles = new Map(
@@ -112,8 +129,11 @@ function titleOf(key: string, lines: readonly OfficialMedicine[]): string {
     usual(exact) ??
     (!isUnclear && isReadable(key) ? key : (usual(names) ?? lines[0]?.name ?? key))
   const other = isUnclear ? usual(lines.map((line) => otherPart(line))) : undefined
+  const [first] = lines
+  const depot = isUnclear && first ? depotOf(first.name, first.strength) : []
   // A misspelling of the agency. Everything else stays as it is written.
-  const spelled = [title.replace(/^insluin/iu, 'insulin'), other].filter(Boolean).join(' + ')
+  const whole = [title.replace(/^insluin/iu, 'insulin'), ...depot].join(' ')
+  const spelled = [whole, other].filter(Boolean).join(' + ')
   return spelled.charAt(0).toUpperCase() + spelled.slice(1)
 }
 

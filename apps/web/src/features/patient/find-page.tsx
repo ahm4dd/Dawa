@@ -177,7 +177,9 @@ interface ResultProps {
 /** The name that was typed in large letters, and below it why this medicine was found. */
 function Result({ medicine, isAlike }: ResultProps): ReactNode {
   const { t } = useTexts()
-  const { id, title, brand, knownAs, ingredient, forms, lines, strength } = medicine
+  const { id, title, brand, knownAs, ingredient, forms, lines, strength, name } = medicine
+  // The agency writes some amounts only into the name.
+  const exact = strength || (name.toLowerCase() === title.toLowerCase() ? '' : name)
   return (
     <Link
       to="/patient/find/$medicineId"
@@ -208,9 +210,9 @@ function Result({ medicine, isAlike }: ResultProps): ReactNode {
         <span className="soft result__kinds">
           {forms.map((form) => t(`form.${form}`)).join(' · ')}
           {' · '}
-          {(lines === 1 || isAlike) && strength ? <bdi>{strength}</bdi> : null}
-          {lines > 1 && isAlike && strength ? ' · ' : null}
-          {lines > 1 || !strength ? t('find.kinds', { count: lines }) : null}
+          {(lines === 1 || isAlike) && exact ? <bdi>{exact}</bdi> : null}
+          {lines > 1 && isAlike && exact ? ' · ' : null}
+          {lines > 1 || !exact ? t('find.kinds', { count: lines }) : null}
         </span>
       </span>
       <Icon name="next" size={20} />

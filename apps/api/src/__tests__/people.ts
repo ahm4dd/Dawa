@@ -5,6 +5,7 @@ import {
   created,
   done,
   foundMedicines,
+  medicine as medicineShape,
   patientEndedReservationList,
   patientRequestList,
   patientReservationList,
@@ -167,7 +168,8 @@ export async function sampleData(
   const [one, two, three] = await read('/v1/pharmacies', pharmacyList)
   if (!one || !two || !three) throw new Error('Expected three sample pharmacies')
   return {
-    medicines,
+    // Only what every other answer says of a medicine too.
+    medicines: medicines.map((found) => medicineShape.parse(found)),
     pharmacies: [
       new Pharmacy(server, one.id, one.number),
       new Pharmacy(server, two.id, two.number),

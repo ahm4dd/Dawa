@@ -37,10 +37,11 @@ export class CatalogueController {
     const namesOf = (kind: 'spelling' | 'ingredient'): string[] => [
       ...new Set(known.filter((other) => other.kind === kind).map(({ name }) => name)),
     ]
+    const names = namesOf('spelling')
     return {
       title,
-      names: namesOf('spelling'),
-      ingredientNames: namesOf('ingredient'),
+      names,
+      ingredientNames: namesOf('ingredient').filter((name) => !names.includes(name)),
       areNamesChecked: known.every(({ kind, checked: isChecked }) => kind === 'brand' || isChecked),
       lines: [...lines],
     }
