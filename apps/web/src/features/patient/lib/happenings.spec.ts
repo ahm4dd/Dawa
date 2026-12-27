@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { happeningsOf, topicOf } from './happenings'
+import { happeningsOf, packsIn, topicOf } from './happenings'
 
 import type { Activity } from './request-state'
 
@@ -277,5 +277,56 @@ describe('happeningsOf', () => {
         'none abc',
       ])
     })
+  })
+})
+
+describe('packsIn: a notice says only a number that somebody has said', () => {
+  const asked = { ...line('a'), packs: 3 }
+  const two = { medicine: asked.medicine, packs: 2 }
+  const some = offer(2, 1, 'a')
+  const activity: Activity = {
+    request: {
+      ...request,
+      lines: [line('b'), asked],
+      offers: [
+        {
+          ...some,
+          lines: some.lines.map((each) => ({ ...each, answer: 'partial' as const, offered: two })),
+        },
+        offer(3, 4, 'a'),
+      ],
+    },
+    // The one medicine that this is about is not the first one in the bag.
+    reservations: [{ ...held('v', 2, 'b', 'a'), medicines: [{ ...two, packs: 1 }, two] }],
+    ended: [],
+  }
+
+  it.each([
+    ['offer', 2, 2],
+    ['changed', 2, 2],
+    ['offer', 3, 3],
+    ['offer', 1, undefined],
+    ['reserved', 2, 2],
+    ['ready', 2, 2],
+    ['ready', 3, undefined],
+    ['asked', undefined, 3],
+    ['none', undefined, 3],
+    ['withdrawn', 2, undefined],
+    ['declined', 2, undefined],
+    ['called-off', 2, undefined],
+  ] as const)('%s at %s: %s', (kind, number, expected) => {
+    const about = number === undefined ? { kind } : { kind, pharmacy: number }
+    expect(packsIn(about, activity, asked)).toBe(expected)
+  })
+
+  it('FR-RES-003 says no number for a typed name, whose medicine it does not name', () => {
+    const name = {
+      ...asked,
+      medicine: null,
+      typed: { name: 'Zorvaqil', strength: null, form: null },
+    }
+    expect(packsIn({ kind: 'offer', pharmacy: 2 }, activity, name)).toBeUndefined()
+    expect(packsIn({ kind: 'reserved', pharmacy: 2 }, activity, name)).toBeUndefined()
+    expect(packsIn({ kind: 'asked' }, activity, name)).toBe(3)
   })
 })

@@ -206,17 +206,22 @@ test('FR-ADM-004 wherever the patient is, the app says where not to go', async (
   await expect(
     patient.locator('.alert').filter({ hasText: 'Demo Pharmacy 1 has it' }),
   ).toBeVisible()
+  // The other news lies in front of the warning, so the bar has to say it.
+  const bar = patient.locator('[data-shown=true] > .running')
+  await expect(bar).toContainText(warning)
   await expect(patient.locator('.alert')).toHaveCount(1, { timeout: 15_000 })
   await expect(notice).toBeVisible()
+  await expect(bar).toHaveCount(0)
 
-  // The bar on other pages.
-  await expect(patient.locator('.running')).toContainText(warning)
+  // Whoever closes the notice still has the bar.
+  await notice.getByRole('button', { name: texts['app.close'] }).click()
+  await expect(bar).toContainText(warning)
   await atRest(patient)
   await patient.screenshot({ path: `${SCREENSHOTS}/en-65-stopped-bar.png` })
 
   // Whoever opens the app only now is told as well.
   await patient.reload()
-  await expect(patient.locator('.running')).toContainText(warning)
+  await expect(bar).toContainText(warning)
   await expect(patient.locator('.alert')).toHaveCount(0)
 
   // Once the pharmacy is back and offers it again, nothing contradicts that.

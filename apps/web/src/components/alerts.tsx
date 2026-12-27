@@ -29,7 +29,8 @@ export interface Alert {
   readonly key: string
   readonly tune: Tune
   readonly title: string
-  readonly medicines: readonly ShownMedicine[]
+  /** With the packs, where the news is about a known number of them. */
+  readonly medicines: readonly (ShownMedicine & { readonly packs?: number | undefined })[]
   /** The page that says more. */
   readonly to: string
   /** Pages that show the news by themselves, wherever one has scrolled to. */
@@ -63,6 +64,10 @@ const letGo = (all: readonly Shown[], does: (alert: Shown, place: number) => boo
     return place >= 0 && does(each, place) ? { ...each, leftFrom: place } : each
   })
 }
+
+/** The only notice that can be read while the deck is folded. */
+export const frontOf = (shown: Alerts['shown']): Alert | undefined =>
+  shown.find((each) => isStaying(each))
 
 export function useAlerts(): Alerts {
   const [shown, setShown] = useState<readonly Shown[]>([])
