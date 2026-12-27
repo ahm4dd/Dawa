@@ -6,7 +6,7 @@ Normative specifications: `docs/SRS.md` (§5, §6, §7, §8, Appendix B) and `do
 
 ## Error-Code Contract (`apps/api/src/shared-kernel/domain-error.ts`)
 
-Business-rule failures throw `DomainError(code, safeDetail)`. Programmer assertions and DB corruption guards throw `RangeError`/`TypeError` → `500 unexpected`. New codes MUST be added simultaneously to `ERRORS` in `apps/api/src/shared-kernel/domain-error.ts`, all 3 languages in `packages/i18n/src/messages.ts`, and `apps/web/src/components/error-notice.tsx`.
+Business-rule failures throw `DomainError(code, safeDetail)`. Programmer assertions and DB corruption guards throw `RangeError`/`TypeError` → `500 unexpected`. New codes MUST be added simultaneously to `ERRORS` in `apps/api/src/shared-kernel/domain-error.ts`, all 3 languages in `packages/i18n/src/messages.ts`, and `apps/web/src/lib/error-texts.ts`.
 
 | Code | HTTP | Condition / Use Case |
 |---|---:|---|
