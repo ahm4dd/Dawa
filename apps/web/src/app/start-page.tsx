@@ -57,6 +57,9 @@ export function StartPage(): ReactNode {
         <Link to="/demo" className="quiet-link">
           {t('start.demo')}
         </Link>
+        <Link to="/sources" className="quiet-link">
+          {t('sources.title')}
+        </Link>
       </Page>
     </Frame>
   )

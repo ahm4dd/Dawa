@@ -1,10 +1,12 @@
 import { controlledCheck } from './controlled.ts'
+import { families, isNamedByOnePart, withoutWrapping } from './family.ts'
 import { kindOf } from './kind.ts'
 import { linesByProduct, productOf, sumOf } from './leads-to.ts'
 import { isUsable } from './official-list.ts'
 import { productKey } from './product.ts'
 import { substancesOfLine } from './substances.ts'
 
+import type { Family } from './family.ts'
 import type { MedicineKind } from './kind.ts'
 import type { Brand, SubstanceName } from './names.ts'
 import type { OfficialMedicine } from './official-list.ts'
@@ -21,7 +23,8 @@ export interface Spelling {
 /** A name that people use for a medicine of the official list, for searching only. */
 export interface KnownName {
   readonly language: 'en' | 'ckb' | 'ar'
-  readonly kind: 'spelling' | 'brand'
+  /** `ingredient` names only one part of a mixture, and never the whole medicine (H-01). */
+  readonly kind: 'spelling' | 'ingredient' | 'brand'
   readonly name: string
   /** Whether a pharmacist has confirmed it (NFR-SAF-03). */
   readonly checked: boolean
@@ -41,6 +44,7 @@ export interface Names {
 export interface CatalogueEntry extends OfficialMedicine {
   readonly kind: MedicineKind
   readonly controlled: boolean
+  readonly family: Family
   readonly names: readonly KnownName[]
 }
 
@@ -77,15 +81,16 @@ export function buildCatalogue(
 ): CatalogueEntry[] {
   const isControlled = controlledCheck(controlledNames)
   const namesOf = knownNames(official, names)
-  const entries = official
-    .filter((medicine) => isUsable(medicine))
-    .map((medicine) => ({
-      ...medicine,
-      strength: strengthOnly(medicine),
-      kind: kindOf(medicine),
-      controlled: isControlled(medicine),
-      names: namesOf(medicine),
-    }))
+  const usable = official.filter((medicine) => isUsable(medicine))
+  const familyOf = families(usable)
+  const entries = usable.map((medicine) => ({
+    ...medicine,
+    strength: strengthOnly(medicine),
+    kind: kindOf(medicine),
+    controlled: isControlled(medicine),
+    family: familyOf(medicine),
+    names: namesOf(medicine),
+  }))
   // The agency lists some medicines more than once, with other codes. The first one stays.
   const key = ({ name, strength, route, form }: CatalogueEntry): string =>
     [name, strength, route, form].join('\t').toLowerCase().replaceAll(' ', '')
@@ -106,18 +111,22 @@ function knownNames(
   return (medicine) => {
     const found: KnownName[] = []
     const spelled = spellings.find((spelling) => isSame(spelling, medicine.name))
+    // The agency calls insulin glargine with lixisenatide only "insulin glargine" (H-01).
+    const spelledKind = isNamedByOnePart(medicine) ? 'ingredient' : 'spelling'
     for (const language of ['en', ...languages] as const) {
       for (const name of spelled?.[language] ?? []) {
-        found.push({ language, kind: 'spelling', name, checked: false })
+        found.push({ language, kind: spelledKind, name, checked: false })
       }
     }
     const product = productOf(medicine)
     if (!product) return found
-    for (const each of product.substances.split(' + ')) {
+    const parts = withoutWrapping(product.substances).split(' + ')
+    const kind = parts.length > 1 ? 'ingredient' : 'spelling'
+    for (const each of parts) {
       const known = bySubstance.get(each)
       for (const language of languages) {
         for (const name of known?.[language] ?? []) {
-          found.push({ language, kind: 'spelling', name, checked: known?.checked !== '' })
+          found.push({ language, kind, name, checked: known?.checked !== '' })
         }
       }
     }

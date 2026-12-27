@@ -86,6 +86,18 @@ describe('the list in this version', () => {
     for (const { code, name } of catalogue) expect([code, name]).not.toContain('')
   })
 
+  it('H-01 no name of insulin glargine belongs to its mixture with lixisenatide', () => {
+    const mixtures = named(/lixisenatide/iu).filter(({ strength }) => /glargine/iu.test(strength))
+    const kinds = mixtures.flatMap(({ names }) => names.map(({ kind }) => kind))
+    expect(mixtures.length).toBeGreaterThan(0)
+    expect(new Set(kinds)).toEqual(new Set(['ingredient']))
+  })
+
+  it('a medicine with its solvent is no mixture', () => {
+    const [first] = named(/^cefazolin/iu)
+    expect(first?.names.map(({ kind }) => kind)).not.toContain('ingredient')
+  })
+
   // The words of the official list, with its own mistakes in spelling.
   it.each([
     'tramadol',

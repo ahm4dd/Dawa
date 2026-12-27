@@ -6,6 +6,7 @@ import {
   expectContrast,
   expectToFit,
   menuAtRest,
+  find,
   open,
   SCREENSHOTS,
   tab,
@@ -181,13 +182,16 @@ for (const { language, typed } of [
     const text = textsIn(language)
     const page = await open(browser, '/patient', language)
     await page.getByLabel(text('find.search')).fill(typed)
-    await expect(page.getByRole('radio').first()).toHaveAccessibleName(/^salbutamol/iu)
+    await expect(page.locator('.result strong').first()).toHaveText(/^salbutamol/iu)
     await page.getByRole('button', { name: text('find.form') }).click()
     await menuAtRest(page)
     await page.getByRole('menuitemradio', { name: text('form.suppository') }).click()
     await expect(page.getByText(text('find.none'))).toBeVisible()
     await page.getByRole('button', { name: text('find.clear') }).click()
-    await expect(page.getByRole('radio').first()).toBeVisible()
+    await expect(page.getByText(text('find.how'))).toBeVisible()
+    // The filter goes with the search, or it would hide what is searched next.
+    await page.getByLabel(text('find.search')).fill(typed)
+    await expect(page.locator('.result strong').first()).toHaveText(/^salbutamol/iu)
     await atRest(page)
     await expectToFit(page)
   })
@@ -209,17 +213,19 @@ for (const language of languages) {
       await page.screenshot({ path: `${SCREENSHOTS}/${language}-search-${shot}.png` })
     }
     await search.fill('panadol')
-    await expect(page.getByText(text('find.brand'))).toBeVisible()
-    await expect(page.getByRole('radio').first()).toHaveAccessibleName(/^paracetamol.*panadol/iu)
+    const first = page.locator('.result').first()
+    await expect(first.locator('strong')).toHaveText('Panadol')
+    await expect(first).toContainText(`${text('find.contains')} Paracetamol`)
     await looksRight('brand')
 
     await search.fill('glucofage')
     await expect(page.getByText(text('find.similar'))).toBeVisible()
+    await expect(page.getByRole('heading', { name: text('find.didYouMean') })).toBeVisible()
     await looksRight('similar')
 
     await search.fill('xanax')
     await expect(page.getByText(text('find.controlled'))).toBeVisible()
-    await expect(page.getByRole('radio')).toHaveCount(0)
+    await expect(page.locator('.result')).toHaveCount(0)
     await looksRight('controlled')
   })
 }
@@ -267,6 +273,7 @@ for (const language of ['en', 'ckb'] as const) {
     const text = textsIn(language)
     const page = await open(browser, '/patient', language)
     await page.setViewportSize({ width: 320, height: 568 })
+    await page.getByLabel(text('find.search')).fill('acid')
     await page.getByRole('button', { name: text('find.form') }).click()
     await menuAtRest(page)
     await expect(page.locator('.menu')).toBeInViewport({ ratio: 1 })
@@ -284,6 +291,7 @@ for (const language of ['en', 'ckb'] as const) {
 test('NFR-ACC-01 a long menu stays when the page scrolls to a choice', async ({ browser }) => {
   const page = await open(browser, '/patient', 'en')
   await page.setViewportSize({ width: 320, height: 568 })
+  await page.getByLabel('Search for a medicine').fill('acid')
   const form = page.getByRole('button', { name: 'Form' })
   await form.focus()
   await page.keyboard.press('Enter')
@@ -303,16 +311,65 @@ test('NFR-ACC-01 a long menu stays when the page scrolls to a choice', async ({ 
   await expect(form).toContainText('other form')
 })
 
-test('the search field stays in reach, and hides no choice', async ({ browser }) => {
+test('the search field stays in reach, and what was typed stays too', async ({ browser }) => {
   const page = await open(browser, '/patient', 'en')
-  await page.getByRole('radio').nth(20).scrollIntoViewIfNeeded()
   const field = page.getByLabel('Search for a medicine')
+  await field.fill('acid')
+  const result = page.locator('.result').nth(20)
+  await result.scrollIntoViewIfNeeded()
   await expect(field).toBeInViewport({ ratio: 1 })
-  await page.getByRole('radio').nth(20).click()
+  await result.click()
+  await page.getByRole('radio').first().click()
   await expect(button(page, 'Ask pharmacies')).toBeVisible()
-  await field.fill('warf')
+  // The way back of the phone returns to the same place in the list.
+  await page.goBack()
   await expect(button(page, 'Ask pharmacies')).toBeHidden()
+  await expect(field).toHaveValue('acid')
+  await expect(result).toBeInViewport()
 })
+
+for (const language of languages) {
+  for (const { name, viewport } of [
+    { name: 'small', viewport: { width: 320, height: 640 } },
+    { name: 'computer', viewport: { width: 1280, height: 800 } },
+  ]) {
+    test(`FR-CAT-012 the page of a medicine: ${language}, ${name}`, async ({ browser }) => {
+      const text = textsIn(language)
+      const page = await open(browser, '/patient', language, { viewport })
+      const looksRight = async (shot: string): Promise<void> => {
+        await atRest(page)
+        await expectToFit(page)
+        await expectContrast(page)
+        await page.screenshot({
+          path: `${SCREENSHOTS}/${language}-${name}-${shot}.png`,
+          fullPage: true,
+        })
+      }
+      await expect(page.getByText(text('find.how'))).toBeVisible()
+      await looksRight('find')
+      await find(page, 'Panadol')
+      await expect(page.getByText(text('medicine.brand', { brand: 'Panadol' }))).toBeVisible()
+      await expect(page.getByText(text('medicine.prescription'))).toBeVisible()
+      await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
+      // The address may be written down somewhere, so it does not say what was searched.
+      expect(page.url()).not.toContain('anadol')
+      await looksRight('medicine')
+
+      const syrup = page.getByRole('button', { name: text('form.syrup') })
+      const all = await page.getByRole('radio').count()
+      await syrup.click()
+      await expect(syrup).toHaveAttribute('aria-pressed', 'true')
+      expect(await page.getByRole('radio').count()).toBeLessThan(all)
+
+      await page.getByRole('link', { name: text('app.back') }).click()
+      await page.getByRole('button', { name: text('find.clear') }).click()
+      await expect(page.getByRole('link', { name: 'Panadol' })).toBeVisible()
+      await looksRight('opened')
+      await page.getByRole('button', { name: text('find.forget') }).click()
+      await expect(page.getByRole('link', { name: 'Panadol' })).toHaveCount(0)
+    })
+  }
+}
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`NFR-ACC-01 menus, questions and warnings are readable: ${colorScheme}`, async ({
@@ -323,6 +380,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       open(browser, '/pharmacy/1', 'en', { colorScheme }),
       open(browser, '/pharmacy/2', 'en', { colorScheme }),
     ])
+    await patient.getByLabel('Search for a medicine').fill('acid')
     await patient.getByRole('button', { name: 'Form' }).click()
     await expect(patient.getByRole('menu')).toBeVisible()
     await expectContrast(patient)

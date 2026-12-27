@@ -1,18 +1,37 @@
 import { Injectable } from '@nestjs/common'
 
-import { controlledIn, rank, wordsOf } from '@/modules/catalogue/domain/search.js'
+import { firstAmount } from '@/modules/catalogue/domain/amount.js'
+import { isForChildren } from '@/modules/catalogue/domain/brand.js'
+import { controlledIn, rank, rowsOf, wordsOf } from '@/modules/catalogue/domain/search.js'
+import { DomainError } from '@/shared-kernel/domain-error.js'
 
 import { CatalogueRepository } from './catalogue.repository.js'
 
-import type { Form, MedicineCard } from './catalogue.repository.js'
+import type { Form, MedicineCard, OtherName } from './catalogue.repository.js'
+import type { FoundBy } from '@/modules/catalogue/domain/search.js'
 
 /** More than anybody reads on a phone. */
 const MOST_SHOWN = 50
 
+/** One medicine and one brand, in the strength and form that fits best. */
+export interface FoundMedicine extends MedicineCard, FoundBy {
+  readonly title: string
+  readonly forms: Form[]
+  /** How many strengths and forms fit. */
+  readonly lines: number
+}
+
+/** Everything the list knows about one medicine. */
+export interface MedicineDetails {
+  readonly title: string
+  readonly otherNames: readonly OtherName[]
+  readonly lines: readonly (MedicineCard & { readonly brands: string[] })[]
+}
+
 export interface SearchResult {
+  /** How many rows fit. */
   readonly total: number
-  /** With the brand by which it was found, if it was one. */
-  readonly medicines: readonly (MedicineCard & { readonly brand?: string })[]
+  readonly medicines: readonly FoundMedicine[]
   /** Nothing fits exactly, so these are only written in a similar way. */
   readonly areSimilar: boolean
   /** The name of a controlled medicine was typed. Nobody can ask for one here (INV-09). */
@@ -27,9 +46,7 @@ export class CatalogueService {
   async search(text: string, form?: Form): Promise<SearchResult> {
     const words = wordsOf(text)
     const answer = { total: 0, medicines: [], areSimilar: false, isControlled: false }
-    if (words.length === 0) {
-      return { ...answer, ...(await this.catalogue.beginning(MOST_SHOWN, form)) }
-    }
+    if (words.length === 0) return answer
     // Before anything else: a similar name would lead to another medicine.
     const controlled = controlledIn(await this.catalogue.controlledNames(), text)
     if (controlled === 'named') return { ...answer, isControlled: true }
@@ -43,16 +60,44 @@ export class CatalogueService {
       if (medicines.length === 0) continue
       // The first look finds only some of the similar names.
       if (areSimilar && !isSimilarEnough) continue
+      const found = rowsOf(medicines)
       return {
         ...answer,
-        total: medicines.length,
-        medicines: medicines
+        total: found.length,
+        medicines: found
           .slice(0, MOST_SHOWN)
-          .map(({ spellings: _, brands: __, ...medicine }) => medicine),
+          .map(
+            ({
+              best: { spellings: _, ingredients: __, brands: ___, family: ____, ...medicine },
+              lines,
+            }) => ({
+              ...medicine,
+              forms: [...new Set(lines.map((line) => line.form))],
+              lines: lines.length,
+            }),
+          ),
         areSimilar,
       }
     }
     return answer
+  }
+
+  /** The page of a medicine: all its strengths and forms (FR-CAT-012). */
+  async details(medicineId: string): Promise<MedicineDetails> {
+    const lines = await this.catalogue.family(medicineId)
+    const [first] = lines
+    // The same answer for one that does not exist and one that nobody can ask for (INV-09).
+    if (!first) throw new DomainError('not-found', 'No such medicine')
+    return {
+      title: first.title,
+      otherNames: await this.catalogue.otherNames(lines.map(({ id }) => id)),
+      lines: lines
+        .toSorted((a, b) => firstAmount(a.strength) - firstAmount(b.strength))
+        .map(({ spellings: _, ingredients: __, family: ___, title: ____, brands, ...line }) => ({
+          ...line,
+          brands: brands.filter((brand) => !isForChildren(brand)),
+        })),
+    }
   }
 
   /** For the modules that store only the ID of a medicine. */

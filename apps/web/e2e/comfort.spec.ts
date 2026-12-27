@@ -4,7 +4,7 @@ import { foundMedicines, KEY_HEADER } from '@dawa/contracts'
 import { languages, messagesIn } from '@dawa/i18n'
 import { expect } from '@playwright/test'
 
-import { atRest, expectContrast, expectToFit, open, tab, pick, test } from './helpers'
+import { atRest, expectContrast, expectToFit, find, open, tab, pick, test } from './helpers'
 
 import type { APIRequestContext, Page } from '@playwright/test'
 
@@ -38,6 +38,7 @@ const PAGES = [
   '/pharmacy/1/reserved',
   '/pharmacy/1/settings',
   '/demo',
+  '/sources',
 ]
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -167,6 +168,11 @@ test('after a wrong code, the next one can be typed at once', async ({ browser }
 
 test('NFR-ACC-01 a patient can ask with the keyboard alone', async ({ browser }) => {
   const page = await open(browser, '/patient', 'en')
+  await page.getByLabel('Search for a medicine').fill('metformin')
+  const result = page.locator('.result').first()
+  await expect(result).toBeVisible()
+  await result.focus()
+  await page.keyboard.press('Enter')
   await page.getByRole('radio').first().focus()
   await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('radio').nth(1)).toBeChecked()
@@ -183,6 +189,19 @@ test('NFR-ACC-01 a patient can ask with the keyboard alone', async ({ browser })
   await expect(page.getByRole('group').getByText('2 packs')).toBeAttached()
   await press('Ask pharmacies')
   await expect(page.getByText('3 pharmacies asked, 0 answered')).toBeVisible()
+})
+
+// The weakest strength of the medicine is not one of this brand, so it stands further below.
+test('NFR-ACC-01 the Tab key reaches the strengths of a brand', async ({ browser }) => {
+  const page = await open(browser, '/patient', 'en')
+  await find(page, 'Nexium')
+  await expect(page.getByText('taken in the same way as Nexium')).toBeVisible()
+  const isInList = async (): Promise<boolean> =>
+    page.evaluate(() => document.activeElement?.getAttribute('role') === 'radio')
+  for (let step = 0; step < 20 && !(await isInList()); step += 1) await page.keyboard.press('Tab')
+  expect(await isInList()).toBe(true)
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(1)
 })
 
 test('tabs can be dragged, and a sheet closes when it is pulled down', async ({ browser }) => {

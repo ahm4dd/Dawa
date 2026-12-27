@@ -2,6 +2,7 @@ import {
   created,
   done,
   foundMedicines,
+  medicineDetails,
   patientEndedReservationList,
   patientRequestList,
   patientReservationList,
@@ -22,6 +23,13 @@ export const useMedicines = (text: string, form: MedicineForm | 'all') =>
       return get(`/v1/medicines?${query}`, foundMedicines, signal)
     },
     placeholderData: keepPreviousData,
+  })
+
+/** One medicine with all its strengths and forms. */
+export const useMedicine = (id: string) =>
+  useQuery({
+    queryKey: ['medicine', id],
+    queryFn: async ({ signal }) => get(`/v1/medicines/${id}`, medicineDetails, signal),
   })
 
 /** How many packs one can ask for. The page with the search has fetched this list already. */

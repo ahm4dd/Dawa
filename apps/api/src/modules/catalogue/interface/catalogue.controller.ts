@@ -2,11 +2,11 @@ import { medicineSearch } from '@dawa/contracts'
 import { Controller, Get, Query } from '@nestjs/common'
 
 import { Allow } from '@/app/access/allow.js'
-import { checked } from '@/app/http/input.js'
+import { checked, IdParam } from '@/app/http/input.js'
 import { CatalogueService } from '@/modules/catalogue/application/catalogue.service.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 
-import type { FoundMedicines, MedicineSearch } from '@dawa/contracts'
+import type { FoundMedicines, MedicineDetails, MedicineSearch } from '@dawa/contracts'
 
 @Controller('v1/medicines')
 export class CatalogueController {
@@ -26,6 +26,24 @@ export class CatalogueController {
       ...result,
       mostPacks,
       medicines: [...medicines],
+    }
+  }
+
+  @Get(':id')
+  @Allow('medicines.search')
+  async details(@IdParam('id') id: string): Promise<MedicineDetails> {
+    const { title, otherNames, lines } = await this.catalogue.details(id)
+    const known = otherNames.filter(({ language }) => language !== 'en')
+    const namesOf = (kind: 'spelling' | 'ingredient'): string[] => [
+      ...new Set(known.filter((other) => other.kind === kind).map(({ name }) => name)),
+    ]
+    const names = namesOf('spelling')
+    return {
+      title,
+      names,
+      ingredientNames: namesOf('ingredient').filter((name) => !names.includes(name)),
+      areNamesChecked: known.every(({ kind, checked: isChecked }) => kind === 'brand' || isChecked),
+      lines: [...lines],
     }
   }
 }

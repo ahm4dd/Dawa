@@ -6,7 +6,7 @@ import type { RefObject } from 'react'
 
 const DURATION_MS = 520
 /** What floats has its own movement, and a list of forty medicines moves while people type. */
-const MOVING = ':scope > :not(.glass, header), .rows > :not(.medicine)'
+const MOVING = ':scope > :not(.glass, header), .rows > :not(.medicine, .result)'
 
 const topOf = (element: HTMLElement, page: HTMLElement): number => {
   const { parentElement: parent } = element

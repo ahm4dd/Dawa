@@ -156,9 +156,10 @@ const labels = async (language: string): Promise<string> => {
   const question = new URLSearchParams({ query: labelsIn(language), format: 'json' })
   return read(`${WIKIDATA}?${question.toString()}`, `wikidata-${language}.json`)
 }
-const names = readNames(await labels('ar'), await labels('ckb')).filter(({ substance }) =>
-  single.has(substance),
-)
+const isKept = (name: string): boolean => !leftOut.has(name)
+const names = readNames(await labels('ar'), await labels('ckb'))
+  .map((name) => ({ ...name, ar: name.ar.filter(isKept), ckb: name.ckb.filter(isKept) }))
+  .filter(({ substance, ar, ckb }) => single.has(substance) && ar.length + ckb.length > 0)
 
 const counts: Readonly<Record<string, number>> = {
   Iraq: purchases.length,

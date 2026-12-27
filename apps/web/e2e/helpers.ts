@@ -84,15 +84,26 @@ export async function sizesAfterClick(
   )
 }
 
-/** Searches as a patient does, and chooses the first medicine with this name. */
-export async function pick(page: Page | FrameLocator, name: string): Promise<Locator> {
-  const first = page.getByRole('radio').first()
+/** Searches as a patient does, and opens the first medicine with this name. */
+export async function find(page: Page | FrameLocator, name: string): Promise<void> {
   await page.locator('.finder input').fill(name)
+  const first = page.locator('.result').first()
   // The list follows a moment after the last letter.
-  await expect(first).toHaveAccessibleName(new RegExp(`^${name}`, 'iu'))
+  await expect(first).toContainText(name, { ignoreCase: true })
+  await first.click()
+  await expect(page.getByRole('radio').first()).toBeVisible()
+}
+
+/** Finds a medicine, and chooses its first strength. */
+export async function pick(page: Page | FrameLocator, name: string): Promise<Locator> {
+  await find(page, name)
+  const first = page.getByRole('radio', { name: startsWith(name) }).first()
   await first.click()
   return first
 }
+
+const startsWith = (name: string): RegExp =>
+  new RegExp(`^${name.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`)}`, 'iu')
 
 /** A tab, and never a notice: those are links too, and may say the same word. */
 export function tab(page: Page, name: string): Locator {

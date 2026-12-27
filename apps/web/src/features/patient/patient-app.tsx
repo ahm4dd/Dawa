@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { Frame } from '@/components/frame'
 import { Lens } from '@/components/lens'
@@ -13,11 +13,13 @@ import { useNow } from '@/lib/use-now'
 
 import { AskDock } from './ask-dock'
 import { ChosenMedicine } from './chosen'
+import { FindingContext, NOTHING_TYPED } from './finding'
 import { laterPages } from './later-pages'
 import { PatientAlerts } from './patient-alerts'
 import { isRunning, statusOf, stepOf, stoppedAt } from './request-state'
 import { useOwnActivity } from './use-patient'
 
+import type { Finding } from './finding'
 import type { Medicine } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
@@ -26,11 +28,17 @@ export function PatientApp(): ReactNode {
   const { connected, round } = useLive(`patient:${usePerson().id}`)
   const navigate = useNavigate()
   const [medicine, setMedicine] = useState<Medicine | null>(null)
+  const [finding, setFinding] = useState<Finding>(NOTHING_TYPED)
+  const change = useCallback((next: Partial<Finding>) => {
+    setFinding((now) => ({ ...now, ...next }))
+  }, [])
   useEffect(() => void laterPages(), [])
   return (
     <Frame connected={connected}>
       <ChosenMedicine value={{ medicine, choose: setMedicine }}>
-        <Outlet key={round} />
+        <FindingContext value={{ ...finding, change }}>
+          <Outlet key={round} />
+        </FindingContext>
       </ChosenMedicine>
       <Stays>{useRunning()}</Stays>
       {/* Before the tabs, because their names lie on its glass while one becomes the other. */}
@@ -43,6 +51,8 @@ export function PatientApp(): ReactNode {
         }}
         onAsked={(requestId) => {
           setMedicine(null)
+          // The next question is about another medicine.
+          change({ text: '', form: 'all' })
           void navigate({ to: '/patient/activity/$requestId', params: { requestId } })
         }}
       />

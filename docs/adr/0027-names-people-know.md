@@ -39,9 +39,17 @@ The national master list (ADR-0024) has almost only scientific names. Of 17 well
 
 **Search.** All typed words must fit into one name; only strength and form may come from the medicine. "Panadol Extra" is therefore never answered with plain paracetamol. Names with a mistake are shown only if nothing fits exactly, and under a warning.
 
+**Results in groups.** One medicine of the national list often has many lines, and the list spells its name in several ways. The import therefore stores two more columns in `catalogue.product`: `family`, the substances of the line, and `title`, a name in the words of the agency without amounts. Lines with the same family are one result: 2,114 instead of 3,872 for the medicines that can be asked for. Grouping by the name was tried first; it split 311 medicines and mixed 25. A line whose substances are not clear joins them only if nothing in it points to another substance; otherwise it stays alone, and its title also says the other substance: "Insulin degludec + liraglutide".
+
+- A result is a medicine **and** the brand by which it was found, so the name on the box stays visible.
+- Arabic and Kurdish names of one substance are stored for a mixture as names of an **ingredient**. The app says "contains" before them, never "also called".
+- The page of a brand puts the lines that are taken like the brand first. It does not claim that the brand has each strength, and leaves this out for brands for children, such as Panadol Baby. To do (issue 103): keep the brand's own strengths, which the sources state.
+- A group makes a medicine easier to find. It does **not** say that its lines can replace each other: salts, strengths and slow forms are together. Equal medicines (FR-CAT-002) need a pharmacist. A patient always chooses one exact line.
+- The medicines that a patient has opened stay in the memory of the page and are never stored. The address of a page holds only the number of a line, not what was typed.
+
 ### Consequences
 
-- Good: 1,277 brands lead to 1,267 of the 3,872 medicines that can be asked for, and 2,324 of them have another name to be found by.
+- Good: 1,275 brands lead to 1,267 of the 3,872 medicines that can be asked for, and 2,324 of them have another name to be found by.
 - Good: with 20,000 medicines, 95% of all searches took less than 210 ms on a laptop with PostgreSQL (limit: 300 ms); most took 10 to 40 ms.
 - Bad: well-known brands are still missing, among them Adol, Amoxil, Concor, Voltaren, Zantac and Zyrtec, because no source that we may use has them in a form that matches. Typed names (ADR-0026) and the administrator fill this gap.
 - Bad: a brand leads to every strength of its medicine in the national list, also to those it is not sold in. The patient chooses the strength, and the pharmacist checks it.
@@ -50,7 +58,7 @@ The national master list (ADR-0024) has almost only scientific names. Of 17 well
 - Bad: before a pharmacist has read the names, the pilot has none of them.
 - Bad: KIMADIA states no terms of use. The tables are public notices, read slowly and with their source named. If the company objects, its lines are removed.
 - Bad: the file that HPRA published on 25 December 2026 was empty. The version of 21 October 2026 from web.archive.org is used; `names.json` holds its address and checksum.
-- To do: a page in the app that names the sources and their licences, also for the UK list of controlled drugs. It comes with the new search screen and is needed before the app is public.
+- The page `/sources` names all sources and their licences, also the UK list of controlled drugs. Everybody can open it without signing in. Whoever adds a source adds it there.
 
 ## Confirmation
 

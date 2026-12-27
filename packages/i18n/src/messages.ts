@@ -234,14 +234,14 @@ export const messages = {
   'find.form': { en: 'Form', ckb: 'جۆر', ar: 'الشكل' },
   'find.allForms': { en: 'All forms', ckb: 'هەموو جۆرەکان', ar: 'كل الأشكال' },
   'find.count': {
-    en: '{count, plural, one {# medicine} other {{count} medicines}}',
-    ckb: '{count} دەرمان',
-    ar: 'عدد الأدوية: {count}',
+    en: '{count, plural, one {# result} other {{count} results}}',
+    ckb: '{count} ئەنجام',
+    ar: 'عدد النتائج: {count}',
   },
   'find.more': {
-    en: 'The first {shown} of {count} medicines. Type to find yours.',
-    ckb: 'یەکەم {shown} لە {count} دەرمان. بنووسە بۆ دۆزینەوەی دەرمانەکەت.',
-    ar: 'أول {shown} من {count} دواء. اكتب للعثور على دوائك.',
+    en: 'The first {shown} of {count} results. Type more to find yours.',
+    ckb: 'یەکەم {shown} لە {count} ئەنجام. زیاتر بنووسە بۆ دۆزینەوەی دەرمانەکەت.',
+    ar: 'أول {shown} من {count} نتيجة. اكتب المزيد للعثور على دوائك.',
   },
   'find.similar': {
     en: 'Not found. Names that are written in a similar way are often other medicines:',
@@ -253,10 +253,120 @@ export const messages = {
     ckb: 'لێرەدا ناتوانرێت داوای ئەم دەرمانە بکرێت. تکایە ڕاستەوخۆ لە پزیشکەکەت یان دەرمانسازێک بپرسە.',
     ar: 'لا يمكن طلب هذا الدواء هنا. يُرجى سؤال طبيبك أو صيدلي مباشرة.',
   },
-  'find.brand': {
-    en: 'This is a brand name. You ask for the medicine in it, of any brand.',
-    ckb: 'ئەمە ناوی مارکەیەکە. داوای ئەو دەرمانە دەکەیت کە تێیدایە، لە هەر مارکەیەک بێت.',
-    ar: 'هذا اسم تجاري. أنت تطلب الدواء الموجود فيه، من أي علامة تجارية.',
+  'find.how': {
+    en: 'Type the name on the box or the scientific name, in English, Arabic or Kurdish.',
+    ckb: 'ناوی سەر پاکەتەکە یان ناوی زانستی بنووسە، بە ئینگلیزی، عەرەبی یان کوردی.',
+    ar: 'اكتب الاسم الموجود على العلبة أو الاسم العلمي، بالإنجليزية أو العربية أو الكردية.',
+  },
+  'find.opened': {
+    en: 'You looked at',
+    ckb: 'ئەوانەی بینیوتن',
+    ar: 'ما اطلعت عليه',
+  },
+  'find.notStored': {
+    en: 'Only until you close this page. Nothing is stored.',
+    ckb: 'تەنها تا داخستنی ئەم پەڕەیە. هیچ شتێک هەڵناگیرێت.',
+    ar: 'فقط حتى تغلق هذه الصفحة. لا يُحفظ أي شيء.',
+  },
+  'find.forget': {
+    en: 'Clear',
+    ckb: 'بیسڕەوە',
+    ar: 'مسح',
+  },
+  'find.didYouMean': {
+    en: 'Did you mean…?',
+    ckb: 'مەبەستت ئەمە بوو…؟',
+    ar: 'هل تقصد…؟',
+  },
+  'find.contains': {
+    en: 'Contains',
+    ckb: 'تێیدایە:',
+    ar: 'يحتوي على',
+  },
+  'find.kinds': {
+    en: '{count, plural, one {# kind} other {{count} kinds}}',
+    ckb: '{count} جۆر',
+    ar: 'عدد الأنواع: {count}',
+  },
+  'medicine.title': {
+    en: 'Medicine',
+    ckb: 'دەرمان',
+    ar: 'الدواء',
+  },
+  'medicine.names': {
+    en: 'Also called',
+    ckb: 'ناوی تری',
+    ar: 'يُسمى أيضًا',
+  },
+  'medicine.unchecked': {
+    en: 'No pharmacist has checked these names yet.',
+    ckb: 'هێشتا هیچ دەرمانسازێک ئەم ناوانەی نەپشکنیوە.',
+    ar: 'لم يراجع أي صيدلي هذه الأسماء بعد.',
+  },
+  'medicine.brand': {
+    en: 'You ask for the medicine in {brand}, of any brand. Not every strength below is sold as {brand}, so compare it with your box.',
+    ckb: 'داوای ئەو دەرمانە دەکەیت کە لەناو {brand} دایە، لە هەر مارکەیەک بێت. هەموو هێزێکی خوارەوە بە ناوی {brand} نافرۆشرێت، بۆیە لەگەڵ پاکەتەکەت بەراوردی بکە.',
+    ar: 'أنت تطلب الدواء الموجود في {brand}، من أي علامة تجارية. لا تُباع كل التركيزات أدناه باسم {brand}، لذلك قارنها بعلبتك.',
+  },
+  'medicine.same': {
+    en: 'Same substance, taken in the same way as {brand}',
+    ckb: 'هەمان ماددە، بە هەمان شێوەی {brand} بەکاردەهێنرێت',
+    ar: 'نفس المادة، وتُستعمل بالطريقة نفسها مثل {brand}',
+  },
+  'medicine.others': {
+    en: 'Other strengths and forms',
+    ckb: 'هێز و جۆرەکانی تر',
+    ar: 'تركيزات وأشكال أخرى',
+  },
+  'medicine.choose': {
+    en: 'Choose the strength and form',
+    ckb: 'هێز و جۆرەکە هەڵبژێرە',
+    ar: 'اختر التركيز والشكل',
+  },
+  'medicine.prescription': {
+    en: 'We do not know yet whether this medicine needs a prescription. If it does, bring it with you.',
+    ckb: 'هێشتا نازانین ئایا ئەم دەرمانە پێویستی بە ڕەچەتە هەیە. ئەگەر هەیبوو، لەگەڵ خۆت بیهێنە.',
+    ar: 'لا نعرف بعد إن كان هذا الدواء يحتاج إلى وصفة طبية. إن كان كذلك، فأحضرها معك.',
+  },
+  'sources.title': {
+    en: 'Sources and licences',
+    ckb: 'سەرچاوە و مۆڵەتەکان',
+    ar: 'المصادر والتراخيص',
+  },
+  'sources.text': {
+    en: 'Dawa uses lists that others have published. We shortened, connected and left out names. None of the publishers has checked or approved Dawa, and no pharmacist has checked the names yet.',
+    ckb: 'دەوا ئەو لیستانە بەکاردەهێنێت کە کەسانی تر بڵاویان کردوونەتەوە. ئێمە ناوەکانمان کورت کردووەتەوە، بەیەکەوە بەستوومانن و هەندێکمان لابردووە. هیچ کام لە بڵاوکەرەوەکان دەوای نەپشکنیوە و پەسەندی نەکردووە، و هێشتا هیچ دەرمانسازێک ناوەکانی نەپشکنیوە.',
+    ar: 'يستخدم دوا قوائم نشرها آخرون. لقد اختصرنا الأسماء وربطناها وحذفنا بعضها. لم يراجع أي من الناشرين دوا ولم يوافق عليه، ولم يراجع أي صيدلي الأسماء بعد.',
+  },
+  'sources.list': {
+    en: 'The medicines with their strengths and forms',
+    ckb: 'دەرمانەکان لەگەڵ هێز و جۆرەکانیان',
+    ar: 'الأدوية مع تركيزاتها وأشكالها',
+  },
+  'sources.brands': {
+    en: 'Names of brands, for searching',
+    ckb: 'ناوی مارکەکان، بۆ گەڕان',
+    ar: 'الأسماء التجارية، للبحث',
+  },
+  'sources.names': {
+    en: 'Arabic and Kurdish names, for searching',
+    ckb: 'ناوە عەرەبی و کوردییەکان، بۆ گەڕان',
+    ar: 'الأسماء العربية والكردية، للبحث',
+  },
+  'sources.controlled': {
+    en: 'Medicines that cannot be asked for',
+    ckb: 'ئەو دەرمانانەی کە ناتوانرێت داوا بکرێن',
+    ar: 'الأدوية التي لا يمكن طلبها',
+  },
+  'sources.typeface': {
+    en: 'The typeface of the app',
+    ckb: 'فۆنتی ئەپەکە',
+    ar: 'خط التطبيق',
+  },
+  'sources.noTerms': {
+    en: 'The publisher states no terms of use.',
+    ckb: 'بڵاوکەرەوەکە هیچ مەرجێکی بەکارهێنانی نەنووسیوە.',
+    ar: 'لا يذكر الناشر شروط استخدام.',
   },
   'find.none': {
     en: 'No medicine found. Try another spelling or form.',
