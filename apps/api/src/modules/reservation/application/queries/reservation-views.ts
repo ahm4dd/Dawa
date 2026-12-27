@@ -42,7 +42,7 @@ export class ReservationViews {
   ) {}
 
   async listForPatient(patientId: string): Promise<PatientReservationView[]> {
-    const rows = await this.reservations.listForPatient(await this.requests.recentOf(patientId))
+    const rows = await this.reservations.listForPatient(await this.requests.shownTo(patientId))
     const pharmacies = await this.directory.cards(rows.map(({ pharmacyId }) => pharmacyId))
     return rows.map(({ pharmacyId, ...row }) => ({
       ...row,
@@ -51,9 +51,7 @@ export class ReservationViews {
   }
 
   async listEndedForPatient(patientId: string): Promise<PatientEndedView[]> {
-    const rows = await this.reservations.listEndedForPatient(
-      await this.requests.recentOf(patientId),
-    )
+    const rows = await this.reservations.listEndedForPatient(await this.requests.shownTo(patientId))
     const pharmacies = await this.directory.cards(rows.map(({ pharmacyId }) => pharmacyId))
     return rows.map(({ pharmacyId, ...row }) => {
       const { id, number } = known(pharmacies, pharmacyId)

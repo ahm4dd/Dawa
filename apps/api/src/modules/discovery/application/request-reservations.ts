@@ -91,8 +91,8 @@ export class RequestReservations {
   }
 
   /** The requests that a patient sees. */
-  async recentOf(patientId: string): Promise<string[]> {
-    return this.reader.recentOf(patientId)
+  async shownTo(patientId: string): Promise<string[]> {
+    return this.reader.shownTo(patientId)
   }
 
   /** Whoever has a request there sees this pharmacy as it is now. */
