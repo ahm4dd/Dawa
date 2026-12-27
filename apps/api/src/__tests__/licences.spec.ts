@@ -233,7 +233,7 @@ describe('INV-21 when the licence has ended, even if no clock runs', () => {
     expect((await reserveAt(requestId, two)).status).toBe(201)
   })
 
-  it('cannot set aside, decline or hand over', async () => {
+  it('cannot set aside, decline, call off, refuse or hand over', async () => {
     const requestId = await patient.ask(medicine)
     await one.answer('available')
     const id = await patient.reserve(requestId, one)
@@ -245,7 +245,14 @@ describe('INV-21 when the licence has ended, even if no clock runs', () => {
     await one.setAside(id)
     const [{ pickupCode: code } = { pickupCode: null }] = await patient.reservations()
     await licenceEnds(one, -1)
-    expect(await refusal(one.send(`${path}/collect`, { code }))).toEqual(NOT_ACTIVE)
+    for (const [end, body] of [
+      ['collect', { code }],
+      ['refuse', { code, reason: 'other' }],
+      ['leave', { code }],
+      ['call-off', { reason: 'other' }],
+    ] as const) {
+      expect(await refusal(one.send(`${path}/${end}`, body))).toEqual(NOT_ACTIVE)
+    }
     expect(await one.profile()).toMatchObject({
       participation: 'licence-ended',
       licenceEndsOn: null,

@@ -4,10 +4,15 @@ import { CatalogueModule } from '@/modules/catalogue/index.js'
 import { DiscoveryModule } from '@/modules/discovery/index.js'
 import { OpenReservations, PharmacyModule } from '@/modules/pharmacy/index.js'
 
+import { CallOffReservationHandler } from './application/commands/call-off-reservation.handler.js'
 import { CancelReservationHandler } from './application/commands/cancel-reservation.handler.js'
 import { CollectReservationHandler } from './application/commands/collect-reservation.handler.js'
 import { ConfirmReservationHandler } from './application/commands/confirm-reservation.handler.js'
+import { Counter } from './application/commands/counter.js'
 import { DeclineReservationHandler } from './application/commands/decline-reservation.handler.js'
+import { FailedHold } from './application/commands/failed-hold.js'
+import { LeaveReservationHandler } from './application/commands/leave-reservation.handler.js'
+import { RefuseReservationHandler } from './application/commands/refuse-reservation.handler.js'
 import { ReservationLock } from './application/commands/reservation-lock.js'
 import { ReserveHandler } from './application/commands/reserve.handler.js'
 import { PharmacyReservations } from './application/facades/pharmacy-reservations.js'
@@ -32,7 +37,12 @@ import { PharmacyReservationController } from './interface/controllers/pharmacy-
     CancelReservationHandler,
     ConfirmReservationHandler,
     DeclineReservationHandler,
+    CallOffReservationHandler,
     CollectReservationHandler,
+    RefuseReservationHandler,
+    LeaveReservationHandler,
+    Counter,
+    FailedHold,
     ReservationLock,
     PharmacyReservations,
     ReservationViews,

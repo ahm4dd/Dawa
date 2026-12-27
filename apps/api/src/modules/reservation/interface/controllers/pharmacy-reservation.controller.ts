@@ -5,17 +5,21 @@ import {
   pharmacyReservationList,
   pickup,
   pickupBody,
+  refuseBody,
 } from '@dawa/contracts'
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 
 import { ActingMember, Allow } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
 import { Answers, ID } from '@/app/http/shapes.js'
+import { CallOffReservationHandler } from '@/modules/reservation/application/commands/call-off-reservation.handler.js'
 import { CollectReservationHandler } from '@/modules/reservation/application/commands/collect-reservation.handler.js'
 import { ConfirmReservationHandler } from '@/modules/reservation/application/commands/confirm-reservation.handler.js'
 import { DeclineReservationHandler } from '@/modules/reservation/application/commands/decline-reservation.handler.js'
+import { LeaveReservationHandler } from '@/modules/reservation/application/commands/leave-reservation.handler.js'
+import { RefuseReservationHandler } from '@/modules/reservation/application/commands/refuse-reservation.handler.js'
 import { ReservationViews } from '@/modules/reservation/application/queries/reservation-views.js'
-import { ENDED_STATES } from '@/modules/reservation/interface/mappers/ended-states.js'
+import { ENDINGS_FOR_PHARMACY } from '@/modules/reservation/interface/mappers/ended-states.js'
 
 import type { Member } from '@/shared-kernel/actor.js'
 import type {
@@ -25,6 +29,7 @@ import type {
   PharmacyReservation,
   Pickup,
   PickupBody,
+  RefuseBody,
 } from '@dawa/contracts'
 
 const REASONS = {
@@ -33,13 +38,22 @@ const REASONS = {
   'other': 'OTHER',
 } as const
 
+const REFUSALS = {
+  prescription: 'PRESCRIPTION',
+  clinical: 'CLINICAL',
+  other: 'OTHER',
+} as const
+
 @Controller('v1/pharmacies/:pharmacyId')
 @Allow('pharmacy.serve')
 export class PharmacyReservationController {
   constructor(
     private readonly declineReservation: DeclineReservationHandler,
     private readonly confirmReservation: ConfirmReservationHandler,
+    private readonly callOffReservation: CallOffReservationHandler,
     private readonly collectReservation: CollectReservationHandler,
+    private readonly refuseReservation: RefuseReservationHandler,
+    private readonly leaveReservation: LeaveReservationHandler,
     private readonly views: ReservationViews,
   ) {}
 
@@ -61,10 +75,10 @@ export class PharmacyReservationController {
     @Param('pharmacyId', ID) pharmacyId: string,
   ): Promise<PharmacyEndedReservation[]> {
     const views = await this.views.listEndedForPharmacy(pharmacyId)
-    return views.map(({ id, medicines, state, endedAt }) => ({
+    return views.map(({ id, medicines, ending, endedAt }) => ({
       id,
       medicines: [...medicines],
-      state: state === 'COLLECTED' ? 'collected' : ENDED_STATES[state],
+      state: ENDINGS_FOR_PHARMACY[ending],
       endedAt: endedAt.toISOString(),
     }))
   }
@@ -79,6 +93,20 @@ export class PharmacyReservationController {
     @Body({ schema: declineBody }) body: DeclineBody,
   ): Promise<Done> {
     await this.declineReservation.execute(member, reservationId, REASONS[body.reason])
+    return { done: true }
+  }
+
+  /** After it was set aside. Before that, it is declined. */
+  @Post('reservations/:reservationId/call-off')
+  @Answers(done)
+  @HttpCode(200)
+  @Once()
+  async callOff(
+    @ActingMember() member: Member,
+    @Param('reservationId', ID) reservationId: string,
+    @Body({ schema: declineBody }) body: DeclineBody,
+  ): Promise<Done> {
+    await this.callOffReservation.execute(member, reservationId, REASONS[body.reason])
     return { done: true }
   }
 
@@ -116,6 +144,34 @@ export class PharmacyReservationController {
     @Body({ schema: pickupBody }) body: PickupBody,
   ): Promise<Done> {
     await this.collectReservation.execute(member, reservationId, body.code)
+    return { done: true }
+  }
+
+  /** The pharmacist does not hand it over (DR-17). */
+  @Post('reservations/:reservationId/refuse')
+  @Answers(done)
+  @HttpCode(200)
+  @Once()
+  async refuse(
+    @ActingMember() member: Member,
+    @Param('reservationId', ID) reservationId: string,
+    @Body({ schema: refuseBody }) { code, reason }: RefuseBody,
+  ): Promise<Done> {
+    await this.refuseReservation.execute(member, reservationId, code, REFUSALS[reason])
+    return { done: true }
+  }
+
+  /** The patient has come, and takes nothing. */
+  @Post('reservations/:reservationId/leave')
+  @Answers(done)
+  @HttpCode(200)
+  @Once()
+  async leave(
+    @ActingMember() member: Member,
+    @Param('reservationId', ID) reservationId: string,
+    @Body({ schema: pickupBody }) body: PickupBody,
+  ): Promise<Done> {
+    await this.leaveReservation.execute(member, reservationId, body.code)
     return { done: true }
   }
 }

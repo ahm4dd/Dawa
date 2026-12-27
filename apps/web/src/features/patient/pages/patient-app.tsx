@@ -18,7 +18,7 @@ import {
   progressOf,
   statusOf,
   stepOf,
-  stoppedAt,
+  doNotGoTo,
 } from '@/features/patient/lib/request-state'
 import { WantedContext } from '@/features/patient/lib/wanted'
 import { useLive } from '@/hooks/use-live'
@@ -97,7 +97,7 @@ function useRunning(): ReactNode {
   const [newest] = all
   // Whoever has reserved something else needs that code now. The list still says where not to go.
   const isHeld = newest?.reservations.some(({ state }) => state !== 'collected')
-  const stopped = isHeld ? undefined : all.find((each) => stoppedAt(each).length > 0)
+  const stopped = isHeld ? undefined : all.find((each) => doNotGoTo(each).length > 0)
   const shown = stopped ?? newest
   if (!shown || pathname.startsWith('/patient/activity')) return null
   if (!stopped && !isRunning(stepOf(shown))) return null

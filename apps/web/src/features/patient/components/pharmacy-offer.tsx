@@ -19,6 +19,7 @@ import {
   toRead,
 } from '@/features/patient/lib/offered'
 import { useNow } from '@/hooks/use-now'
+import { useSecondTap } from '@/hooks/use-second-tap'
 import { useTexts } from '@/lib/i18n'
 import { openingAt } from '@/lib/opening'
 
@@ -142,13 +143,11 @@ function Details({
   // button away until it is read (FR-RES-003).
   const [read, setRead] = useState<readonly string[]>(() => toRead(free, asked))
   const hasChanged = hasNews(free, read, asked)
-  // The button to reserve comes where the other one was. The second half of a double tap must not
-  // hit it.
-  const [isTooSoon, setIsTooSoon] = useState(false)
+  // The button to reserve comes where the other one was.
+  const { isTooSoon, begin } = useSecondTap()
   const haveRead = (): void => {
     setRead(toRead(free, asked))
-    setIsTooSoon(true)
-    setTimeout(() => setIsTooSoon(false), 600)
+    begin()
   }
   return (
     <div className="pickup">

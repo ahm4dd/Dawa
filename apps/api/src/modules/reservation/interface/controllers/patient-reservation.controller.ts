@@ -14,7 +14,7 @@ import { toPharmacyDetails } from '@/modules/pharmacy/index.js'
 import { CancelReservationHandler } from '@/modules/reservation/application/commands/cancel-reservation.handler.js'
 import { ReserveHandler } from '@/modules/reservation/application/commands/reserve.handler.js'
 import { ReservationViews } from '@/modules/reservation/application/queries/reservation-views.js'
-import { ENDED_STATES } from '@/modules/reservation/interface/mappers/ended-states.js'
+import { ENDINGS_FOR_PATIENT } from '@/modules/reservation/interface/mappers/ended-states.js'
 
 import type {
   Created,
@@ -79,7 +79,7 @@ export class PatientReservationController {
       requestId: view.requestId,
       lineIds: [...view.lineIds],
       pharmacy: view.pharmacy,
-      state: ENDED_STATES[view.state],
+      state: ENDINGS_FOR_PATIENT[view.ending],
       reservedAt: view.reservedAt.toISOString(),
       setAsideAt: view.setAsideAt?.toISOString() ?? null,
       endedAt: view.endedAt.toISOString(),

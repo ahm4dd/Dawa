@@ -1315,6 +1315,13 @@ ul.rows {
   text-decoration: none;
 }
 
+/* Below the medicine it is about, it begins where the text begins. */
+.named__text > .quiet-link {
+  align-self: start;
+  padding-inline: 0;
+  text-align: start;
+}
+
 /* ---------- Demo ---------- */
 
 .tiles {
@@ -1450,4 +1457,11 @@ ul.rows {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.05em;
   white-space: nowrap;
+}
+
+/* Below the medicine that it is about. */
+.item__note {
+  flex: 1 1 100%;
+  margin: 0;
+  font-weight: 600;
 }

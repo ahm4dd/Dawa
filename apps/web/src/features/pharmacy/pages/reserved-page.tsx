@@ -6,6 +6,7 @@ import { MedicineList } from '@/components/medicine-list'
 import { Page } from '@/components/page'
 import { RollingNumber } from '@/components/rolling-number'
 import { Section } from '@/components/section'
+import { CallOff } from '@/features/pharmacy/components/call-off'
 import { ParticipationNotice } from '@/features/pharmacy/components/participation'
 import { ReservationCard } from '@/features/pharmacy/components/reservation-card'
 import { useEnded, useReservations } from '@/features/pharmacy/hooks/use-pharmacy'
@@ -15,10 +16,13 @@ import { useTexts } from '@/lib/i18n'
 import type { ReactNode } from 'react'
 
 const ENDED_TEXTS = {
-  collected: 'staff.handedOver',
-  cancelled: 'staff.cancelled',
-  declined: 'staff.declined',
-  stopped: 'staff.stopped',
+  'collected': 'staff.handedOver',
+  'cancelled': 'staff.cancelled',
+  'declined': 'staff.declined',
+  'called-off': 'staff.calledOff',
+  'refused': 'staff.refused',
+  'not-taken': 'staff.tookNothing',
+  'stopped': 'staff.stopped',
 } as const
 
 export function ReservedPage(): ReactNode {
@@ -55,7 +59,9 @@ export function ReservedPage(): ReactNode {
           <div className="rows">
             {ready.map(({ id: reservationId, medicines, reservedAt }) => (
               <article key={reservationId} className="row enter">
-                <MedicineList medicines={medicines} at={reservedAt} />
+                <MedicineList medicines={medicines} at={reservedAt}>
+                  <CallOff pharmacyId={id} reservationId={reservationId} />
+                </MedicineList>
               </article>
             ))}
           </div>

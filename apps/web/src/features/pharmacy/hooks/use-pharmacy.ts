@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { command, get, post } from '@/lib/api'
 
+import type { CounterReason } from '@/features/pharmacy/lib/reasons'
 import type { DeclineBody, LineAnswer, PauseBody, PharmacyRequest } from '@dawa/contracts'
 
 const base = (pharmacyId: string): string => `/v1/pharmacies/${pharmacyId}`
@@ -73,6 +74,13 @@ export const useDecline = (pharmacyId: string, reservationId: string) =>
     onSettled: useRefresh(pharmacyId),
   })
 
+export const useCallOff = (pharmacyId: string, reservationId: string) =>
+  useMutation({
+    mutationFn: async (reason: DeclineBody['reason']) =>
+      command(`${base(pharmacyId)}/reservations/${reservationId}/call-off`, done, { reason }),
+    onSettled: useRefresh(pharmacyId),
+  })
+
 export const usePause = (pharmacyId: string) =>
   useMutation({
     mutationFn: async (minutes: PauseBody['minutes']) =>
@@ -102,5 +110,23 @@ export const useCollect = (pharmacyId: string) =>
   useMutation({
     mutationFn: async ({ reservationId, code }: { reservationId: string; code: string }) =>
       command(`${base(pharmacyId)}/reservations/${reservationId}/collect`, done, { code }),
+    onSettled: useRefresh(pharmacyId),
+  })
+
+interface NotHandedOver {
+  readonly reservationId: string
+  readonly code: string
+  readonly reason: CounterReason
+}
+
+/** The patient is there, and goes without the medicine. */
+export const useNotHandedOver = (pharmacyId: string) =>
+  useMutation({
+    mutationFn: async ({ reservationId, code, reason }: NotHandedOver) => {
+      const path = `${base(pharmacyId)}/reservations/${reservationId}`
+      return reason === 'nothing'
+        ? command(`${path}/leave`, done, { code })
+        : command(`${path}/refuse`, done, { code, reason })
+    },
     onSettled: useRefresh(pharmacyId),
   })

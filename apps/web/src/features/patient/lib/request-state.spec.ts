@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import {
   openOffers,
+  heldIn,
   opensInTime,
+  packsOf,
   progressOf,
   statusOf,
   stepOf,
   stepsOf,
-  stoppedAt,
+  doNotGoTo,
 } from './request-state'
 
 import type { Activity } from './request-state'
@@ -95,6 +97,13 @@ it.each([
   expect(opensInTime(request.offers, request.expiresAt, new Date())).toBe(expected)
 })
 
+/** The same, but pharmacy 2 only cannot keep this medicine. */
+const calledOff = (request: Partial<Activity['request']>): Activity => {
+  const activity = stopped(1, request)
+  const ended = activity.ended.map((one) => ({ ...one, state: 'called-off' as const }))
+  return { ...activity, ended }
+}
+
 describe('FR-ADM-004 where the patient must not go', () => {
   it.each<[string, Partial<Activity['request']>]>([
     ['another pharmacy has it', {}],
@@ -102,8 +111,33 @@ describe('FR-ADM-004 where the patient must not go', () => {
     ['the time is over', { offers: [], ended: true }],
     ['the patient has closed it', { offers: [], closed: true }],
   ])('is said before everything else, when %s', (_, request) => {
-    expect(stoppedAt(stopped(1, request))).toEqual([{ id: 'p2', number: 2 }])
+    expect(doNotGoTo(stopped(1, request))).toEqual([
+      { id: 'p2', number: 2, why: 'stopped', lineIds: ['a'] },
+    ])
     expect(status(stopped(1, request))).toBe('patient.stopped')
+  })
+
+  it('FR-RES-020 also when the pharmacy cannot keep what it has set aside', () => {
+    const activity = stopped(1)
+    const ended = activity.ended.map((one) => ({ ...one, state: 'called-off' as const }))
+    expect(status({ ...activity, ended })).toBe('patient.calledOff')
+    // Before it was set aside nobody was on the way. There, the other pharmacy matters.
+    const declined = activity.ended.map((one) => ({ ...one, state: 'declined' as const }))
+    expect(status({ ...activity, ended: declined })).toBe('event.offer')
+  })
+
+  it('FR-RES-020 also if the pharmacy still has other medicines, or answered before', () => {
+    const lines = [line('a'), line('b')]
+    const warned = [{ id: 'p2', number: 2, why: 'called-off', lineIds: ['a'] }]
+    // It has the other medicine.
+    expect(doNotGoTo(calledOff({ lines, offers: [offer(2, 'b')] }))).toEqual(warned)
+    // The request was closed before, so its answers stay as they were.
+    const closed = { lines, offers: [offer(2, 'a', 'b')], closed: true }
+    expect(doNotGoTo(calledOff(closed))).toEqual(warned)
+    // It has found one after all.
+    const again = offer(2, 'a')
+    const since = again.lines.map((each) => ({ ...each, answeredAt: minutesAgo(0) }))
+    expect(doNotGoTo(calledOff({ offers: [{ ...again, lines: since }] }))).toEqual([])
   })
 
   it('is still said to whoever opens the app the next morning', () => {
@@ -112,8 +146,8 @@ describe('FR-ADM-004 where the patient must not go', () => {
   })
 
   it('is not said any more when the pharmacy is back, or after a day', () => {
-    expect(stoppedAt(stopped(1, { offers: [offer(1), offer(2)] }))).toEqual([])
-    expect(stoppedAt(stopped(25 * 60))).toEqual([])
+    expect(doNotGoTo(stopped(1, { offers: [offer(1), offer(2)] }))).toEqual([])
+    expect(doNotGoTo(stopped(25 * 60))).toEqual([])
   })
 
   it('is not said once something else is reserved', () => {
@@ -129,7 +163,7 @@ describe('FR-ADM-004 where the patient must not go', () => {
       setAsideAt: null,
       collectedAt: null,
     }
-    expect(stoppedAt({ ...stopped(1), reservations: [reservation] })).toEqual([])
+    expect(doNotGoTo({ ...stopped(1), reservations: [reservation] })).toEqual([])
   })
 })
 
@@ -242,6 +276,34 @@ describe('several medicines stand at different places', () => {
       ...three({ offers: [] }, held('v', 1, 'confirmed', 'a')),
       ended: [end('x', 2, 'b'), end('y', 3, 'c')],
     }
-    expect(stoppedAt(activity).map(({ number }) => number)).toEqual([2, 3])
+    expect(doNotGoTo(activity).map(({ number }) => number)).toEqual([2, 3])
   })
+})
+
+it('FR-RSP-002 shows the packs that are reserved, and not those that were asked for', () => {
+  const lines = [
+    { ...line('a'), packs: 3 },
+    { ...line('b'), packs: 3 },
+    { ...line('c'), packs: 3 },
+  ]
+  const [a, b, c] = lines as [(typeof lines)[0], (typeof lines)[0], (typeof lines)[0]]
+  const reserved: Activity['reservations'][number] = {
+    id: 'v',
+    requestId: 'r',
+    lineIds: ['b', 'a'],
+    medicines: [
+      { medicine: b.medicine, packs: 1 },
+      { medicine: a.medicine, packs: 2 },
+    ],
+    pharmacy: pharmacy(1),
+    state: 'pending',
+    pickupCode: null,
+    reservedAt: minutesAgo(1),
+    setAsideAt: null,
+    collectedAt: null,
+  }
+  // Also if the offer itself is not shown any more (P-11).
+  const activity = { ...stopped(1, { lines, offers: [] }), ended: [], reservations: [reserved] }
+  expect([a, b, c].map((each) => packsOf(activity, each))).toEqual([2, 1, 3])
+  expect(heldIn(reserved, lines).map(({ packs }) => packs)).toEqual([2, 1])
 })

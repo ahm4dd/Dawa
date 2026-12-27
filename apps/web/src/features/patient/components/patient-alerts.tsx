@@ -4,7 +4,7 @@ import { AlertStack, useAlerts } from '@/components/alerts'
 import { shownOf } from '@/components/line-name'
 import { useOwnActivity } from '@/features/patient/hooks/use-patient'
 import { HAPPENING_TEXTS, happeningsOf, topicOf } from '@/features/patient/lib/happenings'
-import { isFree, stoppedAt } from '@/features/patient/lib/request-state'
+import { DO_NOT_GO_TEXTS, doNotGoTo, isBroken, isFree } from '@/features/patient/lib/request-state'
 import { useNews } from '@/hooks/use-news'
 import { useTexts } from '@/lib/i18n'
 
@@ -17,19 +17,21 @@ import type { ReactNode } from 'react'
 
 /** What the pharmacies did. The patient knows what the patient did (FR-NOT-020). */
 const TUNES: Partial<Record<Happening['kind'], Tune>> = {
-  offer: 'good',
-  changed: 'good',
-  withdrawn: 'problem',
-  ready: 'reserved',
-  collected: 'good',
-  declined: 'problem',
-  stopped: 'problem',
-  none: 'problem',
-  ended: 'problem',
+  'offer': 'good',
+  'changed': 'news',
+  'withdrawn': 'problem',
+  'ready': 'reserved',
+  'collected': 'good',
+  'declined': 'problem',
+  'called-off': 'problem',
+  'refused': 'problem',
+  'stopped': 'problem',
+  'none': 'problem',
+  'ended': 'problem',
 }
 
-const stoppedKey = (requestId: string, pharmacy: number): string =>
-  `${requestId} stopped ${pharmacy}`
+const doNotGoKey = (requestId: string, pharmacy: number): string =>
+  `${requestId} do not go to ${pharmacy}`
 
 const medicinesOf = (
   { request }: Activity,
@@ -57,10 +59,10 @@ export function PatientAlerts(): ReactNode {
       if (!tune || (isOffer && !lineIds.some((id) => isFree(about, id)))) continue
       const to = `/patient/activity/${request.id}`
       const name = t('pharmacy.name', { number: pharmacy })
-      if (kind === 'stopped') {
+      if (isBroken(kind)) {
         // Nobody may go there, so no later news takes its place, and it does not leave by itself.
-        const key = stoppedKey(request.id, pharmacy)
-        const title = t('patient.stopped', { pharmacy: name })
+        const key = doNotGoKey(request.id, pharmacy)
+        const title = t(DO_NOT_GO_TEXTS[kind], { pharmacy: name })
         newest.set(key, {
           key,
           tune,
@@ -88,7 +90,7 @@ export function PatientAlerts(): ReactNode {
   const leaveUntrue = useEffectEvent((current: typeof activity) => {
     const isTrue = new Set(
       current?.flatMap((each) =>
-        stoppedAt(each).map(({ number }) => stoppedKey(each.request.id, number)),
+        doNotGoTo(each).map(({ number }) => doNotGoKey(each.request.id, number)),
       ),
     )
     stack.leave(({ key, stays }) => stays === true && !isTrue.has(key))
