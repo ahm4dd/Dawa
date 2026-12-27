@@ -45,6 +45,10 @@ catalog:
   '@nestjs/authentication': 1.1.0
   '@nestjs/authorization': 1.0.0
   '@nestjs/throttler': 6.8.0
+  # Logs (SAD §8.3).
+  nestjs-pino: ^5.3.2
+  pino: ^10.4.0
+  pino-http: ^11.0.0
   fastify: ^5.12.0
   '@fastify/static': ^10.1.10
   reflect-metadata: ^0.2.2

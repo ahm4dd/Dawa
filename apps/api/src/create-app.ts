@@ -4,9 +4,12 @@ import { extname, join } from 'node:path'
 import fastifyStatic from '@fastify/static'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
+import { Logger } from 'nestjs-pino'
 
 import { AppModule } from '@/app/app.module.js'
 import { ActingContext } from '@/app/audit/acting.js'
+import { AccessLog } from '@/app/logging/access-log.js'
+import { startLogger } from '@/app/logging/start-log.js'
 
 import type { Settings } from '@/app/config/settings.js'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
@@ -28,8 +31,9 @@ export async function createApp(settings: Settings): Promise<NestFastifyApplicat
       // Only the proxies next to us are believed when they say who is asking.
       trustProxy: (_address, hop) => hop < settings.trustedProxies,
     }),
-    { logger: ['error', 'warn'], abortOnError: false, bodyParser: false },
+    { logger: startLogger, abortOnError: false, bodyParser: false },
   )
+  app.useLogger(app.get(Logger))
   app.enableShutdownHooks()
   // No other site, not even our own at another address, can make a browser change something here.
   app.enableCsrfProtection()
@@ -40,10 +44,15 @@ export async function createApp(settings: Settings): Promise<NestFastifyApplicat
     reply.headers(SECURITY_HEADERS)
   })
   const acting = app.get(ActingContext)
+  const accessLog = app.get(AccessLog)
   // After the body was read, because reading it would forget who asks.
   server.addHook('preHandler', (request, _reply, next) => {
-    acting.forRequest(request, next)
+    acting.forRequest(request, () => {
+      accessLog.remember(request)
+      next()
+    })
   })
+  server.addHook('onResponse', async (request, reply) => accessLog.write(request, reply))
   await serveWebApp(app, settings.webRoot)
   return app
 }

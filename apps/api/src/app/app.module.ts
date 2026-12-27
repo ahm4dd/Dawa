@@ -20,6 +20,7 @@ import { HealthModule } from './health/health.module.js'
 import { HttpModule } from './http/http.module.js'
 import { LimitsModule } from './limits/limits.module.js'
 import { LiveModule } from './live/live.module.js'
+import { LoggingModule } from './logging/logging.module.js'
 
 import type { Settings } from './config/settings.js'
 import type { DynamicModule } from '@nestjs/common'
@@ -31,6 +32,7 @@ export class AppModule {
       module: AppModule,
       imports: [
         SettingsModule.with(settings),
+        LoggingModule,
         HttpModule,
         AuditLogModule,
         DatabaseModule,
