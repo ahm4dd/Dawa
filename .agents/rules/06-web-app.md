@@ -15,7 +15,7 @@ How a screen looks and moves is in `docs/standards/design.md`. Read it before yo
 
 ## Rules
 
-- Ask the server through `apps/web/src/lib/api.ts`: `get`, and `command` for changes, with a shape of `packages/contracts`.
+- Ask the server through `apps/web/src/lib/api.ts`: `get`, `command` for a route with `@Once()`, because it sends the key and tries again, and `post` for the others: signing in, joining, staff, invitations, looking up a pickup code. Always with a shape of `packages/contracts`.
 - The server decides. The page hides what `may` does not contain, but never works out a permission itself.
 - MUST NOT keep an answer about a person or a request in the storage of the browser without asking the authors.
 - Every text is in `packages/i18n/src/messages.ts` in English, Kurdish and Arabic, with ICU for numbers. New Kurdish and Arabic are drafts until a native speaker has read them (NFR-LOC-05).

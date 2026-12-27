@@ -44,7 +44,7 @@ AI tools may help with code and documents. They all get the same rules: [`AGENTS
 | Conventions | Branch, title, commits and issue link |
 | Code | Lint, format, types, dependency rules, unit tests, build, no known high or critical vulnerability |
 | API tests | The same tests on PostgreSQL 18 and on the embedded database |
-| Browser tests | One patient and two pharmacies finish the flow at 360 px, in each language |
+| Browser tests | At 360 px: the whole flow in each language, and what can go wrong in it; signing in, staff and licences; notices; contrast, keyboard, large text and small screens |
 
 The last three are skipped when a pull request changes only documents.
 

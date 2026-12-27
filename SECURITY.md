@@ -14,8 +14,9 @@ Do not open an issue for a security problem. Write to one of the authors directl
 ## Rules
 
 - No secrets, phone numbers, names or real medicine requests in code, tests, logs, issues or screenshots.
-- `.env` stays on your own computer. `.env.example` contains only harmless values.
+- Files with your own settings, such as `.env`, stay on your own computer. `.env.example` lists the settings and contains only harmless values.
 - CI scans the whole history for secrets on every pull request.
-- The application still has a role picker instead of sign-in. It must never be reachable from the internet; it refuses to start with `NODE_ENV=production`.
+- The demo (`pnpm demo`) has no sign-in: anyone can be anyone. It must never be reachable from the internet, and it refuses to start with `NODE_ENV=production`.
+- `pnpm start` has real sign-in. It is not for real people yet: first the launch gates of [SRS §12.5](docs/SRS.md) must be passed.
 
 The threat model is in [SAD §13](docs/SAD.md).

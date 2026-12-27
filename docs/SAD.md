@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.9 (draft for supervisor review) |
+| Version | 0.5.10 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.6.1 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.6.3 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -41,6 +41,7 @@
 | 0.5.7 | 2026-12-27 | A. E. Tariq | The OpenAPI document is made from the code (§11.1) |
 | 0.5.8 | 2026-12-27 | A. E. Tariq | §7.4 has the names of the code. §10.5: the application sets the isolation level itself. No decision changes |
 | 0.5.9 | 2026-12-27 | A. E. Tariq | §20.1 says which security headers of §13.8 are missing, and why styles in the page are still allowed |
+| 0.5.10 | 2026-12-27 | A. E. Tariq | §17.4 says which automated checks exist |
 
 ### How to read this document
 
@@ -2013,18 +2014,18 @@ TypeScript `strict` everywhere; oxlint and oxfmt with zero warnings (NFR-MNT-04)
 
 ### 17.4 Architecture fitness functions
 
-Fitness functions are automated checks that keep the code faithful to this architecture as it evolves.
+Fitness functions are automated checks that keep the code faithful to this architecture as it evolves. The last column says which of them exist.
 
-| ID | Check | Protects |
-|---|---|---|
-| FF-01 | dependency-cruiser: module boundaries and allowed directions (§7.3); `domain/` imports no framework or I/O; Notification imports no patient types | AP-04, AP-05, INV-20 |
-| FF-02 | Lint: no `sql.raw()` with interpolated values; no `dangerouslySetInnerHTML` | T-14, T-20 |
-| FF-03 | Test: every route has an authorisation policy or an explicit `@Public()` from an allow-list | QS-10 |
-| FF-04 | Script: every `INV-xx` and every Must FR in the SRS appears in at least one test name | NFR-MNT-03 |
-| FF-05 | Migration lint: `timestamptz` only, no enums, `CREATE INDEX CONCURRENTLY` on large tables, `lock_timeout` set | INV-22, §10.10 |
-| FF-06 | Bundle budget: patient initial JS ≤ 250 KB compressed (size-limit) | NFR-PERF-05 |
-| FF-07 | i18n: no missing keys in any locale; no hard-coded user-facing strings (lint) | NFR-LOC-01 |
-| FF-08 | Contract: staff-facing and channel schemas contain none of `phone`, `name`, `patientId`, `lat`, `lng`, `cell` | INV-03, INV-20 |
+| ID | Check | Protects | Today |
+|---|---|---|---|
+| FF-01 | dependency-cruiser: module boundaries and allowed directions (§7.3); `domain/` imports no framework or I/O; Notification imports no patient types | AP-04, AP-05, INV-20 | In CI (`pnpm deps`), and each rule has a file that breaks it. There is no Notification module yet |
+| FF-02 | Lint: no `sql.raw()` with interpolated values; no `dangerouslySetInnerHTML` | T-14, T-20 | Planned |
+| FF-03 | Test: every route has an authorisation policy or an explicit `@Public()` from an allow-list | QS-10 | In CI (`permissions.spec.ts`) |
+| FF-04 | Script: every `INV-xx` and every Must FR in the SRS appears in at least one test name | NFR-MNT-03 | Planned |
+| FF-05 | Migration lint: `timestamptz` only, no enums, `CREATE INDEX CONCURRENTLY` on large tables, `lock_timeout` set | INV-22, §10.10 | Planned |
+| FF-06 | Bundle budget: patient initial JS ≤ 250 KB compressed (size-limit) | NFR-PERF-05 | Planned. The build only warns about a large file, before compression |
+| FF-07 | i18n: no missing keys in any locale; no hard-coded user-facing strings (lint) | NFR-LOC-01 | Missing keys: in CI. The lint: planned |
+| FF-08 | Contract: staff-facing and channel schemas contain none of `phone`, `name`, `patientId`, `lat`, `lng`, `cell` | INV-03, INV-20 | In another way: shapes refuse unknown fields, and `answers.spec.ts` proves that an answer with something about the patient does not leave the server. There is no list of forbidden names |
 
 ### 17.5 CI/CD pipeline
 

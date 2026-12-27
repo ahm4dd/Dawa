@@ -57,7 +57,6 @@ export abstract class CatalogueRepository {
   abstract otherNames(medicineIds: readonly string[]): Promise<OtherName[]>
   /** Also medicines that nobody can ask for any more: old requests still name them. */
   abstract cards(medicineIds: readonly string[]): Promise<ReadonlyMap<string, MedicineCard>>
-  /** Whether patients may ask for it. */
   /**
    * How many of these are on offer. None of them can be blocked before the transaction ends. Comes
    * before every other lock (SAD §10.5).
