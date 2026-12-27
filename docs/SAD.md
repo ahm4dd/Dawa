@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.1 (draft for supervisor review) |
+| Version | 0.5.2 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -33,6 +33,7 @@
 | 0.4.4 | 2026-12-27 | A. E. Tariq | Opening hours: the calendar is a function of the database, not a service (§10.3, §16.3), because a constraint has to judge in the same way as the application. §20.1 updated |
 | 0.5.0 | 2026-12-27 | A. E. Tariq | The complete application is built before the pilot, trading last and switched off (§20.1…20.3, R-16); CR-35. Typed medicine names (ADR-0026, §10.3, §13.8, §14.1); CR-36. Parameters are read, not cached (§10.7) |
 | 0.5.1 | 2026-12-27 | A. E. Tariq | Search by brands and other names (ADR-0027): §10.3, §10.6, §20.1 |
+| 0.5.2 | 2026-12-27 | A. E. Tariq | Results in groups of the same content (`product.family`, ADR-0027): §10.6, §11.1 |
 
 ### How to read this document
 
@@ -1131,7 +1132,7 @@ CREATE CONSTRAINT TRIGGER staff_membership_owner_exists
 | Patient's open requests / active reservations (quotas) | Partial indexes `request(patient_id) WHERE state IN ('OPEN','SATISFIED') AND reopen_count = 0`, `reservation(patient_id) WHERE state IN ('PENDING_CONFIRMATION','CONFIRMED')` | Index-only |
 | Staff live board | `broadcast(pharmacy_id, created_at DESC)` joined to open requests | ≤ a few hundred rows |
 | Overdue deadlines (sweeper) | Partial indexes on each deadline column `WHERE state IN (<active states>)` | Index range scan |
-| Catalogue search | GIN `gin_trgm_ops` on `product_name.search_key`. Exact parts of names first; similar names only if nothing fits (`<%`). The domain code ranks the candidates (ADR-0027) | p95 below 300 ms for 20k products (NFR-PERF-03), held by a test |
+| Catalogue search | GIN `gin_trgm_ops` on `product_name.search_key`. Exact parts of names first; similar names only if nothing fits (`<%`). The domain code ranks the candidates and groups them by `product.family` (ADR-0027) | p95 below 300 ms for 20k products (NFR-PERF-03), held by a test |
 | Rolling quota counts (P-06, P-53, P-54) | `request(patient_id, submitted_at)` | ≤ dozens of rows per patient |
 
 ### 10.7 Parameters and feature flags
@@ -1201,7 +1202,7 @@ Main resources (illustrative):
 | Resource | Operations | Actor |
 |---|---|---|
 | `/v1/session`, `/v1/join`, `/v1/account/*` (pilot, §13.6); `/v1/auth/otp`, `/v1/auth/otp/verify`, `/v1/auth/staff/login`, `/v1/auth/totp`, `/v1/auth/passkeys`, `/v1/auth/recovery`, `/v1/sessions` | sign-in, sign-out, list/revoke sessions | All |
-| `/v1/catalogue/search`, `/v1/catalogue/products/{id}` | search, detail | All signed-in |
+| `/v1/medicines?text=`, `/v1/medicines/{id}` | search, one medicine with all its strengths | All signed-in |
 | `/v1/requests`, `/{id}/submit`, `/{id}/expand`, `/{id}/close`, `/{id}/cancel`, `/{id}/responses` | create draft, transitions, live responses | Patient (own) |
 | `/v1/reservations`, `/{id}/cancel` | create, cancel, view | Patient (own) |
 | `/v1/pharmacies/{id}/broadcasts`, `/v1/broadcasts/{id}/responses` | live board, answer | Staff (own pharmacy) |

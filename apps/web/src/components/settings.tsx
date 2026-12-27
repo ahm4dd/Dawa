@@ -65,22 +65,24 @@ export function Settings({ steps, soundHint }: SettingsProps): ReactNode {
           classNames={{ body: 'switch', labelWrapper: 'switch__text', label: 'row__label' }}
         />
       </div>
-      {steps || isDemo() ? (
-        <div className="rows">
-          {steps ? (
-            <button type="button" className="row" onClick={() => setIsHowOpen(true)}>
-              <span className="row__label">{t('settings.how')}</span>
-              <Icon name="next" size={20} />
-            </button>
-          ) : null}
-          {isDemo() ? (
-            <Link to="/" className="row">
-              <span className="row__label">{t('settings.role')}</span>
-              <Icon name="next" size={20} />
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
+      <div className="rows">
+        {steps ? (
+          <button type="button" className="row" onClick={() => setIsHowOpen(true)}>
+            <span className="row__label">{t('settings.how')}</span>
+            <Icon name="next" size={20} />
+          </button>
+        ) : null}
+        {isDemo() ? (
+          <Link to="/" className="row">
+            <span className="row__label">{t('settings.role')}</span>
+            <Icon name="next" size={20} />
+          </Link>
+        ) : null}
+        <Link to="/sources" className="row">
+          <span className="row__label">{t('sources.title')}</span>
+          <Icon name="next" size={20} />
+        </Link>
+      </div>
       {isDemo() ? null : <AccountSettings />}
       <Sheet title={t('settings.how')} opened={isHowOpen} onClose={() => setIsHowOpen(false)}>
         <ol className="steps">

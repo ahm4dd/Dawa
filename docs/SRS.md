@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.6.1 (draft for supervisor review) |
+| Version | 0.6.2 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -35,6 +35,7 @@
 | 0.5.4 | 2026-12-27 | A. E. Tariq | Opening hours, holidays and night duty decide who is asked and where a patient can reserve (FR-PHA-015…017, INV-01, INV-28). No requirement changes; F.3 updated |
 | 0.6.0 | 2026-12-27 | A. E. Tariq | Two decisions of 2026-12-26. **Scope (CR-35), agreed by both authors as A. E. Tariq reports:** everything for the public launch is built now, with eight small features from "later"; trading between pharmacies is built last and stays switched off (Appendix F). **Typed names (CR-36, ADR-0026), decided by A. E. Tariq, not yet confirmed by L. B. Taha:** a patient can ask for a medicine that is not in the list (FR-REQ-002, 004, 017, FR-RSP-014, INV-09, DR-04, DR-13, NFR-SAF-03, H-11, `P-68`…`P-70`). The launch gates do not change |
 | 0.6.1 | 2026-12-27 | A. E. Tariq | Search by brands and by Arabic and Kurdish names (FR-CAT-010, 011, ADR-0027). No requirement changes; F.3 and TBD-09 updated |
+| 0.6.2 | 2026-12-27 | A. E. Tariq | Search results in groups, a page for each medicine and a page of sources (FR-CAT-012, ADR-0027). No requirement changes; F.3 updated |
 
 ### Approval
 
@@ -2075,6 +2076,7 @@ The prototype reduces these further:
 | FR-REQ-002, FR-REQ-004, FR-RSP-002 | One medicine from the national master list, never a controlled one; answers `AVAILABLE` (full quantity) and `UNAVAILABLE` only |
 | FR-CAT-001, FR-CAT-008 | Only what the national master list has: code, name, strength, form and route. No prescription status, cold-chain mark or pack size |
 | FR-CAT-010 | Brands and Arabic and Kurdish names from public registers for about 2,300 medicines (ADR-0027). Many well-known brands and most Kurdish names are still missing. A pharmacist must confirm each name; until then it exists only where the pharmacies are invented too. All medicines are found by the names of the national master list |
+| FR-CAT-012 | Results are grouped by brand or by content; the page of a medicine shows every strength, form and route. No packs, because the source has none. Lines with the same content form a group only so that they are easier to find: this is not the group of equal medicines of FR-CAT-002, which a pharmacist must confirm |
 | FR-PHA-020…023 | In the demo, whoever has the pharmacy's page open can pause it. With real sign-in only its staff. No bot command |
 | FR-RES-006, FR-RES-008 | The deadlines of reservations are stored; nothing happens when they pass. Requests do end on time (FR-REQ-012, FR-REQ-042, FR-REQ-045) |
 | FR-REQ-024 | If every pharmacy is closed or paused, the request is refused with a message that does not say why, and nothing is stored |

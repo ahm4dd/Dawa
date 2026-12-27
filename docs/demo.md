@@ -33,7 +33,7 @@ If a phone cannot open the page:
 
 | Step | Who                      | What to do                                             | What to say                                     |
 | ---- | ------------------------ | ------------------------------------------------------ | ----------------------------------------------- |
-| 1    | Patient                  | Search _Insulin glargine_, 2 packs, **Ask pharmacies** | "Today I would phone or visit them one by one." |
+| 1    | Patient                  | Search _Insulin glargine_, open it, choose a strength, 2 packs, **Ask pharmacies** | "Today I would phone or visit them one by one." |
 | 2    | Pharmacies               | The request appears by itself                          | "They see the medicine, not who is asking."     |
 | 3    | Pharmacy 1 and 2         | **Available**, **Not available**                       | "One tap. Nobody has to publish a stock list."  |
 | 4    | Patient                  | **Reserve**                                            | "Only I see who has it."                        |

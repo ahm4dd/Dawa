@@ -92,7 +92,8 @@
 }
 
 /* Always there, so that a screen reader hears the text when it comes. */
-.hint:empty {
+.hint:empty,
+.filter:has(> p:empty) {
   position: absolute;
 }
 

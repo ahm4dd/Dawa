@@ -1,30 +1,24 @@
 import { medicineForm } from '@dawa/contracts'
-import { Loader, Radio } from '@mantine/core'
+import { Loader } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { useEffect, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 
 import { ChoiceMenu } from '@/components/choice-menu'
 import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
-import { MedicineName } from '@/components/medicine-name'
+import { MedicinePicture } from '@/components/medicine-picture'
+import { Notice } from '@/components/notice'
 import { Page } from '@/components/page'
+import { Section } from '@/components/section'
 import { useTexts } from '@/lib/i18n'
-import { wantsRest } from '@/lib/rest'
 
-import { useChosen } from './chosen'
 import { Finder } from './finder'
+import { useFinding } from './finding'
 import { useMedicines } from './use-patient'
 
-import type { FoundMedicines, MedicineForm } from '@dawa/contracts'
+import type { FoundMedicine, FoundMedicines } from '@dawa/contracts'
 import type { MessageKey } from '@dawa/i18n'
 import type { ReactNode } from 'react'
-
-/** What a person must know before choosing from the list. */
-function noticeFor({ medicines, areSimilar, isControlled }: FoundMedicines): MessageKey | null {
-  if (isControlled) return 'find.controlled'
-  if (areSimilar) return 'find.similar'
-  return medicines[0]?.brand ? 'find.brand' : null
-}
 
 const countText = (total: number, shown: number): MessageKey => {
   if (total === 0) return 'find.none'
@@ -34,98 +28,163 @@ const countText = (total: number, shown: number): MessageKey => {
 /** Short enough to feel immediate, long enough not to ask for every letter. */
 const TYPING_MS = 180
 
+/** Search as people know medicines: by the name on the box, in any of the three languages. */
 export function FindPage(): ReactNode {
   const { t } = useTexts()
-  const [text, setText] = useState('')
-  const [form, setForm] = useState<MedicineForm | 'all'>('all')
+  const { text, form, change } = useFinding()
   const [asked] = useDebouncedValue(text, TYPING_MS)
-  const medicines = useMedicines(asked, form)
-  const { medicine: chosen, choose } = useChosen()
-  const medicineId = chosen?.id ?? ''
-  // On any other page there is nothing to count.
-  useEffect(() => () => choose(null), [choose])
-  useEffect(() => {
-    // The bar grows over the lower part of the list.
-    document
-      .querySelector(`#medicine-${medicineId}`)
-      ?.scrollIntoView({ block: 'nearest', behavior: wantsRest() ? 'instant' : 'smooth' })
-  }, [medicineId])
-  const { total = 0, medicines: found = [], isControlled = false } = medicines.data ?? {}
-  const notice = medicines.data ? noticeFor(medicines.data) : null
+  const isEmpty = text.trim() === ''
+  const { data, error, isPlaceholderData } = useMedicines(asked, form)
+  // While the first answer is on its way, there is only the answer to an empty question.
+  const isWaiting = !data || asked.trim() === '' || (isPlaceholderData && data.total === 0)
+  const found = isEmpty || isWaiting ? undefined : data
   return (
     <Page title={t('patient.choose')}>
       <p className="soft lead">{t('patient.private')}</p>
       <Finder
         text={text}
-        onType={(next) => {
-          setText(next)
-          // Nothing stays chosen that the list may no longer show.
-          choose(null)
-        }}
+        onType={(next) =>
+          // A filter that nobody sees would hide what is searched next.
+          change({ text: next, ...(next.trim() === '' && { form: 'all' }) })
+        }
       />
-      {medicines.isPending ? <Loader aria-label={t('app.loading')} /> : null}
-      <ErrorNotice error={medicines.error} />
-      <p className="soft hint" role="status">
-        {notice && t(notice)}
-      </p>
-      {medicines.data && !isControlled ? (
-        <>
-          <div className="filter">
-            <p className="soft" role="status">
-              {t(countText(total, found.length), { count: total, shown: found.length })}
-            </p>
-            <ChoiceMenu
-              label={t('find.form')}
-              value={form}
-              choices={[
-                { value: 'all', label: t('find.allForms') },
-                ...medicineForm.options.map((value) => ({ value, label: t(`form.${value}`) })),
-              ]}
-              onChoose={(next) => {
-                setForm(next)
-                choose(null)
-              }}
-            />
-          </div>
-          <Radio.Group
-            aria-label={t('patient.choose')}
-            value={medicineId}
-            onChange={(id) => choose(found.find((medicine) => medicine.id === id) ?? null)}
-            className="rows"
-          >
-            {found.map((medicine, index) => (
-              <Radio.Card
-                key={medicine.id}
-                id={`medicine-${medicine.id}`}
-                value={medicine.id}
-                className="medicine"
-                aria-label={[
-                  medicine.name,
-                  medicine.strength,
-                  medicine.officialForm,
-                  medicine.route,
-                  medicine.brand,
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                // One stop for the Tab key; the arrow keys move inside the list.
-                tabIndex={medicine.id === medicineId || (!medicineId && index === 0) ? 0 : -1}
-              >
-                <MedicineName medicine={medicine}>
-                  {medicine.brand ? (
-                    <span className="soft">
-                      <bdi>{medicine.brand}</bdi>
-                    </span>
-                  ) : null}
-                </MedicineName>
-                <span className="mark" aria-hidden="true">
-                  <Icon name="check" size={18} />
-                </span>
-              </Radio.Card>
-            ))}
-          </Radio.Group>
-        </>
-      ) : null}
+      <ErrorNotice error={error} />
+      {isEmpty ? <BeforeTyping /> : null}
+      {!isEmpty && !found && !error ? <Loader aria-label={t('app.loading')} /> : null}
+      <Results found={found} />
     </Page>
+  )
+}
+
+function BeforeTyping(): ReactNode {
+  const { t } = useTexts()
+  const { opened, change } = useFinding()
+  return (
+    <>
+      <div className="empty">
+        <Icon name="find" size={44} />
+        <p>{t('find.how')}</p>
+      </div>
+      {opened.length > 0 ? (
+        <Section title={t('find.opened')}>
+          <div className="rows">
+            {opened.map(({ id, title, brand, form }) => (
+              <Link
+                key={`${id} ${brand}`}
+                to="/patient/find/$medicineId"
+                params={{ medicineId: id }}
+                state={{ ...(brand && { brand }) }}
+                className="row"
+              >
+                <MedicinePicture medicine={{ name: title, form }} size={38} />
+                <span className="row__label">
+                  <bdi>{brand ?? title}</bdi>
+                </span>
+                <Icon name="next" size={20} />
+              </Link>
+            ))}
+          </div>
+          <p className="soft small">
+            {t('find.notStored')}{' '}
+            <button type="button" className="text-button" onClick={() => change({ opened: [] })}>
+              {t('find.forget')}
+            </button>
+          </p>
+        </Section>
+      ) : null}
+    </>
+  )
+}
+
+/** The two places for messages are always there, so that a screen reader hears what comes. */
+function Results({ found }: { readonly found: FoundMedicines | undefined }): ReactNode {
+  const { t } = useTexts()
+  const { form, change } = useFinding()
+  const { total = 0, medicines = [], areSimilar = false, isControlled = false } = found ?? {}
+  const isList = found !== undefined && !isControlled
+  return (
+    <>
+      <div className="hint" role="status">
+        {isControlled ? (
+          <Notice role="none" kind="problem">
+            {t('find.controlled')}
+          </Notice>
+        ) : null}
+        {areSimilar ? <Notice role="none">{t('find.similar')}</Notice> : null}
+      </div>
+      <div className="filter">
+        <p className="soft" role="status">
+          {isList
+            ? t(countText(total, medicines.length), { count: total, shown: medicines.length })
+            : null}
+        </p>
+        {isList ? (
+          <ChoiceMenu
+            label={t('find.form')}
+            value={form}
+            choices={[
+              { value: 'all', label: t('find.allForms') },
+              ...medicineForm.options.map((value) => ({ value, label: t(`form.${value}`) })),
+            ]}
+            onChoose={(next) => change({ form: next })}
+          />
+        ) : null}
+      </div>
+      {areSimilar ? (
+        <Section title={t('find.didYouMean')}>
+          <Rows medicines={medicines} />
+        </Section>
+      ) : (
+        <Rows medicines={medicines} />
+      )}
+    </>
+  )
+}
+
+function Rows({ medicines }: { readonly medicines: readonly FoundMedicine[] }): ReactNode {
+  return medicines.length === 0 ? null : (
+    <div className="rows">
+      {medicines.map((medicine) => (
+        <Result key={`${medicine.id} ${medicine.brand}`} medicine={medicine} />
+      ))}
+    </div>
+  )
+}
+
+/** The name that was typed in large letters, and below it why this medicine was found. */
+function Result({ medicine }: { readonly medicine: FoundMedicine }): ReactNode {
+  const { t } = useTexts()
+  const { id, title, brand, knownAs, forms, lines, strength } = medicine
+  return (
+    <Link
+      to="/patient/find/$medicineId"
+      params={{ medicineId: id }}
+      state={{ ...(brand && { brand }) }}
+      className="row result"
+    >
+      <MedicinePicture medicine={{ name: title, form: medicine.form }} size={44} />
+      <span className="named__text">
+        <strong>
+          <bdi>{brand ?? title}</bdi>
+        </strong>
+        {brand ? (
+          <span className="soft">
+            {t('find.contains')} <bdi>{title}</bdi>
+          </span>
+        ) : null}
+        {knownAs ? (
+          <span className="soft">
+            <bdi>{knownAs}</bdi>
+          </span>
+        ) : null}
+        <span className="soft result__kinds">
+          {forms.map((form) => t(`form.${form}`)).join(' · ')}
+          {' · '}
+          {/* With one line only, the strength tells two medicines with the same name apart. */}
+          {lines === 1 && strength ? <bdi>{strength}</bdi> : t('find.kinds', { count: lines })}
+        </span>
+      </span>
+      <Icon name="next" size={20} />
+    </Link>
   )
 }

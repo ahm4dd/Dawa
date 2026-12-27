@@ -88,6 +88,12 @@ const demo = createRoute({
   component: () => (isDemo() ? <DemoPage /> : <Navigate to="/" replace />),
 })
 
+const sources = createRoute({
+  getParentRoute: () => root,
+  path: '/sources',
+  component: lazyRouteComponent(async () => import('./sources-page'), 'SourcesPage'),
+})
+
 const patient = createRoute({
   getParentRoute: () => root,
   path: '/patient',
@@ -107,6 +113,11 @@ const patientPages = [
     getParentRoute: () => patient,
     path: '/find',
     component: lazyRouteComponent(patientPart, 'FindPage'),
+  }),
+  createRoute({
+    getParentRoute: () => patient,
+    path: '/find/$medicineId',
+    component: lazyRouteComponent(patientLater, 'MedicinePage'),
   }),
   createRoute({
     getParentRoute: () => patient,
@@ -212,6 +223,7 @@ export const router = createRouter({
     start,
     join,
     demo,
+    sources,
     admin.addChildren(adminPages),
     patient.addChildren(patientPages),
     pharmacy.addChildren(pharmacyPages),

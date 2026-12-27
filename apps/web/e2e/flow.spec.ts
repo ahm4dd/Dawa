@@ -81,7 +81,9 @@ for (const language of languages) {
     await expect(patient.locator('.answers').getByText(text('patient.collected'))).toBeVisible()
     await shot(patient, '8-collected')
     await patient.getByRole('link', { name: text('patient.again') }).click()
-    await expect(patient.getByRole('radio')).toHaveCount(50)
+    // The next search begins empty, and the last medicine is one tap away.
+    await expect(patient.getByLabel(text('find.search'))).toHaveValue('')
+    await expect(patient.getByRole('link', { name: 'Salbutamol' })).toBeVisible()
   })
 }
 
@@ -114,8 +116,8 @@ test('the demo page shows every screen, a code for each, and resets all of them'
 
   await page.getByRole('button', { name: 'Reset demo' }).click()
   await expect(pharmacy.getByText('No requests yet')).toBeVisible()
-  await expect(patient.getByRole('radio', { checked: true })).toHaveCount(0)
-  await expect(patient.getByRole('radio')).toHaveCount(50)
+  await expect(patient.locator('.finder input')).toBeVisible()
+  await expect(patient.locator('.dock')).toHaveCount(0)
 })
 
 test('the page says when the connection is lost', async ({ browser }) => {

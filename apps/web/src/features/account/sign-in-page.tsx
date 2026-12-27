@@ -31,6 +31,9 @@ export function SignInPage(): ReactNode {
           </Link>
         </div>
         <Documents />
+        <Link to="/sources" className="quiet-link">
+          {t('sources.title')}
+        </Link>
         <p className="soft">{t('signIn.lost')}</p>
       </Page>
     </Frame>

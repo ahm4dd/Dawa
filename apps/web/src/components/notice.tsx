@@ -3,7 +3,8 @@ import { Icon } from './icon'
 import type { ReactNode } from 'react'
 
 interface NoticeProps {
-  readonly role?: 'status' | 'alert'
+  /** `none` inside a place that is already read out. */
+  readonly role?: 'status' | 'alert' | 'none'
   /** The sign keeps the meaning clear without the colour. */
   readonly kind?: 'plain' | 'good' | 'problem'
   readonly children: ReactNode

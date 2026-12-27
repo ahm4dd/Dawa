@@ -38,6 +38,7 @@ const PAGES = [
   '/pharmacy/1/reserved',
   '/pharmacy/1/settings',
   '/demo',
+  '/sources',
 ]
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -167,6 +168,11 @@ test('after a wrong code, the next one can be typed at once', async ({ browser }
 
 test('NFR-ACC-01 a patient can ask with the keyboard alone', async ({ browser }) => {
   const page = await open(browser, '/patient', 'en')
+  await page.getByLabel('Search for a medicine').fill('metformin')
+  const result = page.locator('.result').first()
+  await expect(result).toBeVisible()
+  await result.focus()
+  await page.keyboard.press('Enter')
   await page.getByRole('radio').first().focus()
   await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('radio').nth(1)).toBeChecked()
