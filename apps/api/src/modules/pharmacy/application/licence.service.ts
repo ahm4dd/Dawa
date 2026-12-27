@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common'
 
-import { ActingContext } from '@/app/audit/acting.js'
-import { asOperator } from '@/app/commands/as-operator.js'
-import { LiveService } from '@/app/live/live.service.js'
 import { PeopleService } from '@/modules/identity/index.js'
 import { LicenceRepository } from '@/modules/pharmacy/application/ports/licence.repository.js'
 import { OpenReservations } from '@/modules/pharmacy/application/ports/open-reservations.js'
 import { changeBy, hasLeft } from '@/modules/pharmacy/domain/licence.js'
+import { ActingAs } from '@/shared-kernel/acting-as.js'
+import { asOperator } from '@/shared-kernel/as-operator.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
+import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type {
@@ -40,8 +40,8 @@ export class LicenceService {
     private readonly reservations: OpenReservations,
     private readonly people: PeopleService,
     private readonly transactions: Transactions,
-    private readonly live: LiveService,
-    private readonly context: ActingContext,
+    private readonly live: LiveNews,
+    private readonly acting: ActingAs,
   ) {}
 
   async list(): Promise<RegisteredPharmacy[]> {
@@ -103,7 +103,7 @@ export class LicenceService {
    * requests after a pharmacy, against the lock order (SAD §10.5).
    */
   async suspendExpired(pharmacyId: string): Promise<void> {
-    await this.context.asSystem(async () =>
+    await this.acting.asSystem(async () =>
       this.transactions.run(async () => {
         await this.reservations.endAt(pharmacyId)
         if (!(await this.pharmacies.suspendExpired(pharmacyId))) {
@@ -133,6 +133,6 @@ export class LicenceService {
   }
 
   async #asOperator<T>(store: boolean, work: () => Promise<T>): Promise<T> {
-    return asOperator(this.context, this.transactions, store, work)
+    return asOperator(this.acting, this.transactions, store, work)
   }
 }

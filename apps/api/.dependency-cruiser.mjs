@@ -86,6 +86,14 @@ export default {
       to: { path: '^src/modules/[^/]+/(infrastructure|interface)/' },
     },
     {
+      name: 'application-knows-no-platform',
+      severity: 'error',
+      comment:
+        'It uses the ports in shared-kernel/. The two exceptions end with issue 105, step E.',
+      from: { path: '^src/modules/(?!(identity|audit)/)[^/]+/application/' },
+      to: { path: '^src/app/' },
+    },
+    {
       name: 'adapters-do-not-know-each-other',
       severity: 'error',
       comment: 'What comes in and what goes out meet only in the application (SAD §7.4).',

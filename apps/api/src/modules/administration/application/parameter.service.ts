@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common'
 
-import { ActingContext } from '@/app/audit/acting.js'
-import { asOperator } from '@/app/commands/as-operator.js'
-import { LiveService } from '@/app/live/live.service.js'
 import { PeopleService } from '@/modules/identity/index.js'
+import { ActingAs } from '@/shared-kernel/acting-as.js'
+import { asOperator } from '@/shared-kernel/as-operator.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
+import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import { ParameterRepository } from './ports/parameter.repository.js'
@@ -34,8 +34,8 @@ export class ParameterService {
     private readonly parameters: ParameterRepository,
     private readonly people: PeopleService,
     private readonly transactions: Transactions,
-    private readonly live: LiveService,
-    private readonly context: ActingContext,
+    private readonly live: LiveNews,
+    private readonly acting: ActingAs,
   ) {}
 
   async list(): Promise<ParameterRow[]> {
@@ -48,7 +48,7 @@ export class ParameterService {
     { id: typed, value, reason }: AskedChange,
     { store }: { store: boolean },
   ): Promise<ChangedParameter> {
-    return asOperator(this.context, this.transactions, store, async () => {
+    return asOperator(this.acting, this.transactions, store, async () => {
       // The record names this account and also says `operator`, because a command proves nothing.
       const changedBy = await this.people.findAdministrator(administrator)
       // Before reading, or two people could undo each other's change without noticing.

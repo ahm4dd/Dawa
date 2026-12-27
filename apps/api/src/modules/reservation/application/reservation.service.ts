@@ -2,7 +2,6 @@ import { randomInt } from 'node:crypto'
 
 import { Injectable } from '@nestjs/common'
 
-import { LiveService } from '@/app/live/live.service.js'
 import { RequestService } from '@/modules/discovery/index.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { ReservationRepository } from '@/modules/reservation/application/ports/reservation.repository.js'
@@ -10,6 +9,7 @@ import { ReservationViews } from '@/modules/reservation/application/queries/rese
 import { createPickupCode, readPickupCode } from '@/modules/reservation/domain/pickup-code.js'
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
+import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
@@ -36,7 +36,7 @@ export class ReservationService implements OpenReservations {
     private readonly requests: RequestService,
     private readonly directory: PharmacyDirectory,
     private readonly transactions: Transactions,
-    private readonly live: LiveService,
+    private readonly live: LiveNews,
     private readonly parameters: Parameters,
   ) {}
 

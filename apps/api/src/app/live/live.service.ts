@@ -5,6 +5,7 @@ import { Injectable } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 import { filter, interval, map, merge, of, Subject, takeUntil } from 'rxjs'
 
+import type { LiveNews } from '@/shared-kernel/live-news.js'
 import type { LiveEvent, LiveTopic } from '@dawa/contracts'
 import type { StopListening } from '@dawa/database'
 import type { BeforeApplicationShutdown, MessageEvent, OnModuleInit } from '@nestjs/common'
@@ -24,7 +25,7 @@ const SIGNED_OUT = 'signed-out'
 
 /** Tells browsers that something changed, through PostgreSQL LISTEN/NOTIFY (ADR-0012). */
 @Injectable()
-export class LiveService implements OnModuleInit, BeforeApplicationShutdown {
+export class LiveService implements LiveNews, OnModuleInit, BeforeApplicationShutdown {
   readonly #events = new Subject<{ topic: string; event: LiveEvent }>()
   readonly #signedOut = new Subject<string>()
   readonly #ended = new Subject<void>()
