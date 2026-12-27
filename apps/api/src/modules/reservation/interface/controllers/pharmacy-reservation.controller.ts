@@ -11,8 +11,10 @@ import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 import { ActingMember, Allow } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
 import { Answers, ID } from '@/app/http/shapes.js'
+import { CollectReservationHandler } from '@/modules/reservation/application/commands/collect-reservation.handler.js'
+import { ConfirmReservationHandler } from '@/modules/reservation/application/commands/confirm-reservation.handler.js'
+import { DeclineReservationHandler } from '@/modules/reservation/application/commands/decline-reservation.handler.js'
 import { ReservationViews } from '@/modules/reservation/application/queries/reservation-views.js'
-import { ReservationService } from '@/modules/reservation/application/reservation.service.js'
 import { ENDED_STATES } from '@/modules/reservation/interface/mappers/ended-states.js'
 
 import type { Member } from '@/shared-kernel/actor.js'
@@ -35,7 +37,9 @@ const REASONS = {
 @Allow('pharmacy.serve')
 export class PharmacyReservationController {
   constructor(
-    private readonly reservations: ReservationService,
+    private readonly declineReservation: DeclineReservationHandler,
+    private readonly confirmReservation: ConfirmReservationHandler,
+    private readonly collectReservation: CollectReservationHandler,
     private readonly views: ReservationViews,
   ) {}
 
@@ -74,7 +78,7 @@ export class PharmacyReservationController {
     @Param('reservationId', ID) reservationId: string,
     @Body({ schema: declineBody }) body: DeclineBody,
   ): Promise<Done> {
-    await this.reservations.decline(member, reservationId, REASONS[body.reason])
+    await this.declineReservation.execute(member, reservationId, REASONS[body.reason])
     return { done: true }
   }
 
@@ -86,7 +90,7 @@ export class PharmacyReservationController {
     @ActingMember() member: Member,
     @Param('reservationId', ID) reservationId: string,
   ): Promise<Done> {
-    await this.reservations.confirm(member, reservationId)
+    await this.confirmReservation.execute(member, reservationId)
     return { done: true }
   }
 
@@ -98,7 +102,7 @@ export class PharmacyReservationController {
     @Param('pharmacyId', ID) pharmacyId: string,
     @Body({ schema: pickupBody }) body: PickupBody,
   ): Promise<Pickup> {
-    const { id, medicines } = await this.reservations.lookUp(pharmacyId, body.code)
+    const { id, medicines } = await this.views.findByCode(pharmacyId, body.code)
     return { reservationId: id, medicines: [...medicines] }
   }
 
@@ -111,7 +115,7 @@ export class PharmacyReservationController {
     @Param('reservationId', ID) reservationId: string,
     @Body({ schema: pickupBody }) body: PickupBody,
   ): Promise<Done> {
-    await this.reservations.collect(member, reservationId, body.code)
+    await this.collectReservation.execute(member, reservationId, body.code)
     return { done: true }
   }
 }

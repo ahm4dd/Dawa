@@ -11,8 +11,9 @@ import { Allow, PatientId } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
 import { Answers, ID } from '@/app/http/shapes.js'
 import { toPharmacyDetails } from '@/modules/pharmacy/index.js'
+import { CancelReservationHandler } from '@/modules/reservation/application/commands/cancel-reservation.handler.js'
+import { ReserveHandler } from '@/modules/reservation/application/commands/reserve.handler.js'
 import { ReservationViews } from '@/modules/reservation/application/queries/reservation-views.js'
-import { ReservationService } from '@/modules/reservation/application/reservation.service.js'
 import { ENDED_STATES } from '@/modules/reservation/interface/mappers/ended-states.js'
 
 import type {
@@ -33,7 +34,8 @@ const STATES = {
 @Allow('requests.manage')
 export class PatientReservationController {
   constructor(
-    private readonly reservations: ReservationService,
+    private readonly reserveMedicines: ReserveHandler,
+    private readonly cancelReservation: CancelReservationHandler,
     private readonly views: ReservationViews,
   ) {}
 
@@ -45,7 +47,7 @@ export class PatientReservationController {
     @Body({ schema: reserveBody }) body: ReserveBody,
   ): Promise<Created> {
     const { requestId, pharmacyId, lineIds } = body
-    return { id: await this.reservations.reserve(patientId, requestId, pharmacyId, lineIds) }
+    return { id: await this.reserveMedicines.execute(patientId, requestId, pharmacyId, lineIds) }
   }
 
   @Get()
@@ -89,7 +91,7 @@ export class PatientReservationController {
     @PatientId() patientId: string,
     @Param('reservationId', ID) reservationId: string,
   ): Promise<Done> {
-    await this.reservations.cancel(patientId, reservationId)
+    await this.cancelReservation.execute(patientId, reservationId)
     return { done: true }
   }
 }

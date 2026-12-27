@@ -3,7 +3,9 @@ import { Injectable } from '@nestjs/common'
 import { CatalogueService } from '@/modules/catalogue/index.js'
 import { RequestReservations } from '@/modules/discovery/index.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
-import { ReservationRepository } from '@/modules/reservation/application/ports/reservation.repository.js'
+import { ReservationReader } from '@/modules/reservation/application/ports/reservation-reader.js'
+import { readPickupCode } from '@/modules/reservation/domain/pickup-code.js'
+import { DomainError } from '@/shared-kernel/domain-error.js'
 import { known } from '@/shared-kernel/known.js'
 
 import type { MedicineCard } from '@/modules/catalogue/index.js'
@@ -14,7 +16,7 @@ import type {
   OverRow,
   PatientEndedRow,
   PatientRow,
-} from '@/modules/reservation/application/ports/reservation.repository.js'
+} from '@/modules/reservation/application/ports/reservation-reader.js'
 
 type WithMedicines<Row> = Omit<Row, 'medicines'> & {
   readonly medicines: readonly { readonly medicine: MedicineCard; readonly packs: number }[]
@@ -33,7 +35,7 @@ export interface PatientEndedView extends Omit<PatientEndedRow, 'pharmacyId'> {
 @Injectable()
 export class ReservationViews {
   constructor(
-    private readonly reservations: ReservationRepository,
+    private readonly reservations: ReservationReader,
     private readonly catalogue: CatalogueService,
     private readonly directory: PharmacyDirectory,
     private readonly requests: RequestReservations,
@@ -60,14 +62,23 @@ export class ReservationViews {
   }
 
   async listForPharmacy(pharmacyId: string): Promise<PharmacyReservationView[]> {
-    return this.withMedicines(await this.reservations.listActiveForPharmacy(pharmacyId))
+    return this.#withMedicines(await this.reservations.listActiveForPharmacy(pharmacyId))
   }
 
   async listEndedForPharmacy(pharmacyId: string): Promise<PharmacyEndedView[]> {
-    return this.withMedicines(await this.reservations.listEndedForPharmacy(pharmacyId))
+    return this.#withMedicines(await this.reservations.listEndedForPharmacy(pharmacyId))
   }
 
-  async withMedicines<Row extends { readonly medicines: readonly HeldMedicine[] }>(
+  /** Finds the reservation that belongs to a code. The same answer for every kind of wrong code. */
+  async findByCode(pharmacyId: string, typed: string): Promise<PharmacyReservationView> {
+    const code = readPickupCode(typed)
+    const found = code && (await this.reservations.findByCode(pharmacyId, code))
+    const [view] = found ? await this.#withMedicines([found]) : []
+    if (!view) throw new DomainError('code-unknown', 'No confirmed reservation has this code here')
+    return view
+  }
+
+  async #withMedicines<Row extends { readonly medicines: readonly HeldMedicine[] }>(
     rows: readonly Row[],
   ): Promise<WithMedicines<Row>[]> {
     const cards = await this.catalogue.cards(

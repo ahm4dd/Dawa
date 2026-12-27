@@ -4,9 +4,17 @@ import { CatalogueModule } from '@/modules/catalogue/index.js'
 import { DiscoveryModule } from '@/modules/discovery/index.js'
 import { OpenReservations, PharmacyModule } from '@/modules/pharmacy/index.js'
 
+import { CancelReservationHandler } from './application/commands/cancel-reservation.handler.js'
+import { CollectReservationHandler } from './application/commands/collect-reservation.handler.js'
+import { ConfirmReservationHandler } from './application/commands/confirm-reservation.handler.js'
+import { DeclineReservationHandler } from './application/commands/decline-reservation.handler.js'
+import { ReserveHandler } from './application/commands/reserve.handler.js'
+import { PharmacyReservations } from './application/pharmacy-reservations.js'
+import { ReservationReader } from './application/ports/reservation-reader.js'
 import { ReservationRepository } from './application/ports/reservation.repository.js'
 import { ReservationViews } from './application/queries/reservation-views.js'
-import { ReservationService } from './application/reservation.service.js'
+import { ReservationLock } from './application/reservation-lock.js'
+import { DrizzleReservationReader } from './infrastructure/repositories/drizzle-reservation-reader.js'
 import { DrizzleReservationRepository } from './infrastructure/repositories/drizzle-reservation.repository.js'
 import { PatientReservationController } from './interface/controllers/patient-reservation.controller.js'
 import { PharmacyReservationController } from './interface/controllers/pharmacy-reservation.controller.js'
@@ -20,10 +28,17 @@ import { PharmacyReservationController } from './interface/controllers/pharmacy-
   imports: [CatalogueModule, DiscoveryModule, PharmacyModule],
   controllers: [PatientReservationController, PharmacyReservationController],
   providers: [
-    ReservationService,
+    ReserveHandler,
+    CancelReservationHandler,
+    ConfirmReservationHandler,
+    DeclineReservationHandler,
+    CollectReservationHandler,
+    ReservationLock,
+    PharmacyReservations,
     ReservationViews,
     { provide: ReservationRepository, useClass: DrizzleReservationRepository },
-    { provide: OpenReservations, useExisting: ReservationService },
+    { provide: ReservationReader, useClass: DrizzleReservationReader },
+    { provide: OpenReservations, useExisting: PharmacyReservations },
   ],
   exports: [OpenReservations],
 })

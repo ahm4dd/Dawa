@@ -1,0 +1,51 @@
+import { Injectable } from '@nestjs/common'
+
+import { RequestReservations } from '@/modules/discovery/index.js'
+import { ReservationRepository } from '@/modules/reservation/application/ports/reservation.repository.js'
+import { LiveNews } from '@/shared-kernel/live-news.js'
+
+import type { OpenReservations } from '@/modules/pharmacy/index.js'
+
+/** What the pharmacy module needs of reservations, inside its own transaction. */
+@Injectable()
+export class PharmacyReservations implements OpenReservations {
+  constructor(
+    private readonly reservations: ReservationRepository,
+    private readonly requests: RequestReservations,
+    private readonly live: LiveNews,
+  ) {}
+
+  /**
+   * The pharmacy does not take part any more (INV-21). Not with `ReservationLock`: that would lock
+   * the pharmacy before the next request, against the lock order (SAD §10.5), and refuse one whose
+   * licence is over already.
+   */
+  async endAt(pharmacyId: string): Promise<number> {
+    const patients: string[] = []
+    const open = await this.reservations.listOpenAt(pharmacyId)
+    for (const [requestId, ofRequest] of Map.groupBy(open, (each) => each.requestId)) {
+      await this.requests.lock(requestId)
+      const stopped: string[] = []
+      for (const { id } of ofRequest) {
+        const reservation = await this.reservations.load(id, { pharmacyId })
+        // Otherwise it was cancelled or collected just before the lock, and its request is done
+        // with it.
+        if (!reservation?.stop()) continue
+        await this.reservations.save(reservation)
+        stopped.push(reservation.patientId)
+      }
+      // One pharmacy has failed, so the patient uses up one reopening and not one for each.
+      if (stopped.length > 0) await this.requests.openAgain(requestId)
+      patients.push(...stopped)
+    }
+    await this.live.publish(
+      [...new Set(patients)].map((patientId) => `patient:${patientId}` as const),
+    )
+    await this.requests.tellWhoAsks(pharmacyId)
+    return patients.length
+  }
+
+  async tellPatients(pharmacyId: string): Promise<void> {
+    await this.requests.tellWhoAsks(pharmacyId)
+  }
+}
