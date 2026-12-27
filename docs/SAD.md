@@ -488,7 +488,6 @@ flowchart LR
     subgraph APP["Application layer (application/)"]
         CMD["Command handlers<br/>one per use case"]
         QRY["Query handlers<br/>(read models)"]
-        POL["Authorisation policies"]
     end
     subgraph DOM["Domain layer (domain/)"]
         AGG["Aggregates + state machines"]
@@ -503,7 +502,6 @@ flowchart LR
         CLK["Clock, ID, crypto"]
     end
     HTTP & TGIN & JOB --> CMD & QRY
-    CMD --> POL
     CMD --> AGG
     AGG --> VO & EVT & RULE
     CMD -- "ports (interfaces)" --> REPO & QUE & CH & CLK
@@ -1121,7 +1119,7 @@ CREATE CONSTRAINT TRIGGER staff_membership_owner_exists
 | Concern | Rule |
 |---|---|
 | Isolation level | `READ COMMITTED` (PostgreSQL default) plus explicit row locks and constraints. `SERIALIZABLE` is available through a `withSerializableRetry()` helper for rare multi-row checks, but no R1 path needs it; this avoids pervasive retry logic. |
-| Lock order | product → patient → request → reservation → offer → listing → pharmacy; several rows of one table in ID order. Any transaction that locks more than one of these follows the order. A handler that starts from a child row (for example a reservation timer that may reopen its request) first locks the parent request, then the child. A reservation is only locked by whoever holds its request, so it does not matter whether the pharmacy comes before or after the reservation; the code takes the pharmacy first. |
+| Lock order | product → patient → request → reservation → offer → listing → pharmacy; several rows of one table in ID order. Any transaction that locks more than one of these follows the order. A handler that starts from a child row (for example a reservation timer that may reopen its request) first locks the parent request, then the child. A reservation is only locked by whoever holds its request, so it does not matter whether the pharmacy comes before or after the reservation: commands on one reservation take the pharmacy first, a suspension takes it last. |
 | Products | Every command that inserts a row naming a product (request line, alternative, reservation line, listing, wanted post) takes the product `FOR SHARE` as its **first** lock; the triggers of INV-09 and INV-19 then find it already held. A recall takes it `FOR NO KEY UPDATE`, so it waits for running commands and blocks new ones, without blocking foreign-key checks. |
 | Pharmacy suspension and deactivation | Commands take the pharmacy row last, `FOR SHARE`. The suspension transaction locks the affected requests, reservations, offers and listings in order, then the pharmacy `FOR UPDATE`, and reads the affected rows again. If a new one appeared in between, it rolls back and retries. After it commits, no new one can be created. |
 | Guarded transitions | Every state change is `UPDATE … SET state = $to WHERE id = $id AND state = $from [AND deadline > now()] RETURNING …`. Zero rows means "someone else got there first or the deadline passed"; the handler reports the current state. |
@@ -1986,7 +1984,7 @@ dawa/
 └── .github/                       # workflows, CODEOWNERS, issue and PR templates
 ```
 
-Planned and not there yet: a second entry point for the worker and `infra/`. Whether the web application is split into three (patient, staff, administrator) is decided with hosting (issue 60).
+Planned and not there yet: a second entry point for the worker, `packages/kernel` and `packages/abuse-policy`, `tools/leakage-sim` in TypeScript (§14.5), and `infra/`. Whether the web application is split into three (patient, staff, administrator) is decided with hosting (issue 60).
 
 ### 17.2 Conventions
 

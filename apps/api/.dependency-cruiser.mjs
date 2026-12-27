@@ -45,6 +45,13 @@ export default {
         pathNot: ['^src/modules/$1/', '^src/modules/[^/]+/index\\.ts$'],
       },
     },
+    {
+      name: 'module-boundary',
+      severity: 'error',
+      comment: 'Commands for the terminal use the same door as other modules.',
+      from: { path: '^src/cli/' },
+      to: { path: '^src/modules/', pathNot: '^src/modules/[^/]+/index\\.ts$' },
+    },
     ...Object.entries(CONTEXT_MAP).map(([module, others]) => ({
       name: 'context-map',
       severity: 'error',

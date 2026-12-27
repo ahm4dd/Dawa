@@ -33,18 +33,21 @@ A folder exists only when it has a file. A module without states, such as the ca
 
 | From | May use | Never |
 |---|---|---|
-| `domain/` | itself, `shared-kernel/` | everything else |
-| `application/` | `domain/`, its `ports/`, `index.ts` of other modules | `infrastructure/`, `interface/`, tables, contracts |
-| `infrastructure/` | `application/`, `domain/`, its own tables | `interface/`, tables of others |
-| `interface/` | `application/`, `domain/`, contracts | `infrastructure/`, tables |
-| `app/`, `shared-kernel/` | each other | modules |
+| `domain/` | the `domain/` of its module, `shared-kernel/` | everything else |
+| `application/` | `domain/`, its `ports/`, `index.ts` of other modules, `shared-kernel/` | `infrastructure/`, `interface/`, tables, contracts |
+| `infrastructure/` | `application/`, `domain/`, its own tables, `app/`, `index.ts` of other modules, `shared-kernel/` | `interface/`, tables of others, contracts |
+| `interface/` | `application/`, `domain/`, contracts, `app/`, `index.ts` of other modules, `shared-kernel/` | `infrastructure/`, tables |
+| `app/`, `shared-kernel/` | each other | modules, except `app.module.ts`, which puts them together |
+| `cli/` | `index.ts` of modules, `app/`, `shared-kernel/` | the inside of a module |
+
+Two exceptions: the demo fills and empties the tables of all modules, and a module file (`<name>.module.ts`) sees every layer of its module.
 
 `pnpm deps` checks this in CI. Every rule has a file in `apps/api/dependency-fixtures/` that breaks it, so a rule that stops working is seen.
 
 ## Different from the reference projects on purpose
 
 - **No event bus in memory.** After a crash the event would be lost (SAD §7.5).
-- **A port is an abstract class** and the injection key at once. The compiler then checks the wiring.
+- **A port is an abstract class** and the injection key at once: one name instead of an interface and a symbol.
 - **No `@nestjs/cqrs`.** A bus hides who calls what.
 - **Access rules are in `app/access/`,** in one table for all modules, and not in each module.
 - **The layer is called `interface/`,** as in the SAD, and not `presentation/`.
@@ -55,7 +58,8 @@ A folder exists only when it has a file. A module without states, such as the ca
 
 - some modules still have a service for many use cases directly in `application/`, instead of `commands/`;
 - rules are functions in `domain/`, not yet aggregates;
-- `application/` still imports four classes from `app/`: live updates, the audit log, the acting person and the settings;
-- `identity` and `audit` still have flat folders, because both authors read changes there first (NFR-ORG-12).
+- `application/` still imports from `app/`: live updates, the audit log, the acting person, the settings and what the terminal commands need;
+- `identity` and `audit` still have flat folders, because both authors read changes there first (NFR-ORG-12), and so does the sign-in of the demo;
+- an `index.ts` can export something from `interface/`, and `application/` of another module could import it without CI seeing it.
 
 New code follows the target.
