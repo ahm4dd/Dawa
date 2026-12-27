@@ -29,11 +29,11 @@ apps/api/src/
 
 A folder exists only when it has a file. A module without states, such as the catalogue, needs no aggregates.
 
-What another module needs inside its own transaction stands in one facade directly in `application/`, for example `RequestReservations`. A facade remembers nothing and never hands out an aggregate.
+What another module needs inside its own transaction stands in one facade directly in `application/`, for example `RequestReservations`. A facade remembers nothing and never hands out an aggregate. A step that several handlers share is a class there too, such as `ReservationLock`, and is not exported.
 
 ## States
 
-Something with states, such as a request, is an aggregate: a class in `domain/` whose methods are the arrows of the state machine in SRS §7.3. A handler does three things in one transaction:
+Something with states, such as a request or a reservation, is an aggregate: a class in `domain/` whose methods are the arrows of the state machine in SRS §7.3. A handler does three things in one transaction:
 
 ```ts
 const request = await this.requests.load(requestId, patientId) // locks it
@@ -43,7 +43,8 @@ await this.requests.save(request) // writes what has changed
 ```
 
 - `load` locks first and then reads the facts in a second statement, which sees what others did before the lock.
-- `load` also ends a request whose time is over, and stores that at once. So nobody acts on one that only looks open because the clock has not come round yet.
+- For a request, `load` also ends one whose time is over, and stores that at once. So nobody acts on one that only looks open because the clock has not come round yet. A reservation is different: its request must change with it, so no repository may end it.
+- Whatever starts at a reservation uses `ReservationLock`, which locks the request first (SAD §10.5).
 - After a change of its reservations, load it again: its facts are old.
 - The time and everything that belongs to others come in as facts from the database. An aggregate never asks for them, and never decides itself whether a time is over.
 - `save` writes only if the stored state is still the loaded one. The triggers check it once more.
@@ -99,7 +100,7 @@ The server writes its log as JSON, one line each; the commands for the terminal 
 [Issue 105](https://github.com/ahm4dd/Dawa/issues/105) has the list and the order. Until its boxes are ticked:
 
 - some modules still have a service for many use cases directly in `application/`, instead of `commands/`;
-- only a request is an aggregate. Reservations and pharmacies still have functions in `domain/`, and change their state in SQL;
+- pharmacies are not an aggregate yet. Their rules are functions in `domain/`, and their state changes in SQL;
 - `identity` and `audit` still have flat folders, and their `application/` still imports from `app/`, because both authors read changes there first (NFR-ORG-12). The sign-in of the demo has flat folders too;
 - the routes of `identity` and for the staff of a pharmacy still use `app/http/input.ts`, and their answers are checked only in tests, for the same reason;
 - files directly in a module's folder, next to `<name>.module.ts`, follow no layer rule, so put none there;
