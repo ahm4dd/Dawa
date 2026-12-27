@@ -1,3 +1,6 @@
+import { mkdir } from 'node:fs/promises'
+
+import { languages } from '@dawa/i18n'
 import { expect } from '@playwright/test'
 
 import {
@@ -5,15 +8,18 @@ import {
   expectContrast,
   expectToFit,
   open,
+  SCREENSHOTS,
   sizesAfterClick,
   tab,
   find,
   pick,
   test,
+  textsIn,
 } from './helpers'
 
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
+test.beforeAll(async () => mkdir(SCREENSHOTS, { recursive: true }))
 test.beforeEach(async ({ request }) => {
   await request.post('/v1/demo/reset')
 })
@@ -31,6 +37,11 @@ async function listenTo(page: Page): Promise<() => Promise<number>> {
   })
   await page.locator('h1').click()
   return async () => page.evaluate(() => (globalThis as unknown as { notes: number }).notes)
+}
+
+async function heightOf(each: Locator): Promise<number | undefined> {
+  await expect(each).toBeVisible()
+  return (await each.boundingBox())?.height
 }
 
 async function ask(patient: Page, medicine: string): Promise<void> {
@@ -283,14 +294,67 @@ test('a very long medicine name does not make what floats large', async ({ brows
   await patient.getByRole('button', { name: 'Ask pharmacies' }).click()
   await one.getByRole('button', { name: 'Available', exact: true }).click()
   await patient.getByRole('button', { name: 'Reserve' }).click()
-  await expect(one.locator('.running')).toBeVisible()
-  await expect(one.locator('.alert__about')).toBeVisible()
+  expect(await heightOf(one.locator('.alert__about'))).toBeLessThan(100)
+  // The bar comes when the notice has gone.
+  await one.getByRole('button', { name: 'Close' }).click()
+  expect(await heightOf(one.locator('.running'))).toBeLessThan(100)
   await tab(patient, 'Find').click()
-  await expect(patient.locator('.running')).toBeVisible()
-  const floating = [
-    one.locator('.running'),
-    one.locator('.alert__about'),
-    patient.locator('.running'),
-  ]
-  for (const each of floating) expect((await each.boundingBox())?.height).toBeLessThan(100)
+  expect(await heightOf(patient.locator('.running'))).toBeLessThan(100)
 })
+
+for (const language of languages) {
+  test(`FR-NOT-016 FR-NOT-020 a notice says how many packs, and no bar repeats it: ${language}`, async ({
+    browser,
+  }) => {
+    const text = textsIn(language)
+    const PHONE = { viewport: { width: 360, height: 740 } }
+    const [patient, one] = await Promise.all([
+      open(browser, '/patient', language, PHONE),
+      open(browser, '/pharmacy/1', language, PHONE),
+    ])
+    const name = text('pharmacy.name', { number: 1 })
+    await expect(one.getByText(text('staff.noRequests'))).toBeVisible()
+    await tab(one, text('staff.pharmacy')).click()
+    await pick(patient, 'Metformin')
+    for (const _ of [2, 3])
+      await patient.getByRole('button', { name: text('patient.more') }).click()
+    await patient.getByRole('button', { name: text('patient.ask'), exact: true }).click()
+
+    const notice = one.locator('.alert')
+    await expect(notice).toContainText(text('news.request'))
+    await expect(notice).toContainText(text('packs.count', { packs: 3 }))
+
+    // The pharmacy has only two. The patient is somewhere else, and reads that in the notice.
+    await tab(patient, text('patient.find')).click()
+    const bar = patient.locator('[data-shown=true] > .running')
+    await expect(bar).toBeVisible()
+    await tab(one, text('staff.requests')).click()
+    await one.getByRole('button', { name: text('staff.some'), exact: true }).click()
+    await one.getByRole('dialog').locator('.pickup__done').click()
+    const offer = patient.locator('.alert')
+    await expect(offer).toContainText(text('event.offer', { pharmacy: name }))
+    await expect(offer).toContainText(text('packs.count', { packs: 2 }))
+    await expect(bar).toHaveCount(0)
+    await atRest(patient)
+    await expectToFit(patient)
+    await patient.screenshot({ path: `${SCREENSHOTS}/${language}-notice-patient.png` })
+    await expectContrast(patient)
+    await offer.getByRole('button', { name: text('app.close') }).click()
+    await expect(bar).toBeVisible()
+
+    // The pharmacy is somewhere else when the patient reserves.
+    await tab(one, text('staff.pharmacy')).click()
+    await bar.click()
+    await patient.getByRole('button', { name: `${text('offer.see')}: ${name}` }).click()
+    await patient.getByRole('dialog').locator('.pickup__done').click()
+    const reserved = one.locator('.alert').filter({ hasText: text('news.reserved') })
+    await expect(reserved).toContainText(text('packs.count', { packs: 2 }))
+    const waiting = one.locator('[data-shown=true] > .running')
+    await expect(waiting).toHaveCount(0)
+    await atRest(one)
+    await expectToFit(one)
+    await one.screenshot({ path: `${SCREENSHOTS}/${language}-notice-pharmacy.png` })
+    await reserved.getByRole('button', { name: text('app.close') }).click()
+    await expect(waiting).toContainText(text('packs.count', { packs: 2 }))
+  })
+}

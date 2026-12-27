@@ -1,6 +1,7 @@
 import { isOver, stepsOf } from './request-state'
 
 import type { Activity, Step } from './request-state'
+import type { RequestLine } from '@dawa/contracts'
 import type { MessageKey } from '@dawa/i18n'
 
 export const HAPPENING_TEXTS = {
@@ -116,10 +117,49 @@ export function happeningsOf(activity: Activity): Happening[] {
  * Later news about a request says more than earlier news about the same thing. Of several medicines,
  * one can wait at a counter while nobody has another, and neither may hide the other.
  */
-export function topicOf({ kind, pharmacy, lineIds }: Happening, { request }: Activity): string {
+export function topicOf(
+  { kind, pharmacy, lineIds }: Pick<Happening, 'kind' | 'pharmacy' | 'lineIds'>,
+  { request }: Activity,
+): string {
   const isAboutAll = lineIds.length === request.lines.length
   if (request.lines.length === 1) return request.id
   if (kind === 'offer' || kind === 'changed' || kind === 'withdrawn') return `${request.id} offers`
   if (kind === 'none' || kind === 'ended') return `${request.id} ${isAboutAll ? 'offers' : 'rest'}`
   return `${request.id} at ${pharmacy}`
+}
+
+/**
+ * How many packs the news about one medicine is about. Nothing where nobody has said a number, as
+ * for an answer that is taken back. Nothing also for a typed name: the packs are those of the
+ * medicine that the pharmacist has chosen, which the notice does not name (FR-RES-003).
+ */
+export function packsIn(
+  { kind, pharmacy }: Pick<Happening, 'kind' | 'pharmacy'>,
+  { request, reservations }: Activity,
+  { id, medicine, packs }: RequestLine,
+): number | undefined {
+  const isTyped = medicine === null
+  switch (kind) {
+    case 'offer':
+    case 'changed': {
+      const offer = request.offers.find((each) => each.pharmacy.number === pharmacy)
+      const line = offer?.lines.find((each) => each.id === id)
+      // Without a number of its own, the pharmacy has all that was asked for (FR-RSP-002).
+      return line && !isTyped ? (line.offered?.packs ?? packs) : undefined
+    }
+    case 'reserved':
+    case 'ready':
+    case 'collected': {
+      const holder = reservations.find(
+        (each) => each.pharmacy.number === pharmacy && each.lineIds.includes(id),
+      )
+      return isTyped ? undefined : holder?.medicines[holder.lineIds.indexOf(id)]?.packs
+    }
+    case 'asked':
+    case 'none':
+    case 'ended':
+      return packs
+    default:
+      return undefined
+  }
 }

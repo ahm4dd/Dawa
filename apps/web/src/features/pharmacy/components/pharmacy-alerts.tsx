@@ -2,7 +2,7 @@ import { useDocumentTitle } from '@mantine/hooks'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
 
-import { AlertStack, useAlerts } from '@/components/alerts'
+import { AlertStack, frontOf, useAlerts } from '@/components/alerts'
 import { Lens } from '@/components/lens'
 import { shownOf } from '@/components/line-name'
 import { ShortNames } from '@/components/medicine-list'
@@ -29,12 +29,17 @@ import type { ReactNode } from 'react'
 type News = Pick<Alert, 'key' | 'medicines'>
 
 const newsOf = (
-  items: readonly { readonly id: string; readonly medicines: readonly Asked[] }[] | undefined,
+  items:
+    | readonly {
+        readonly id: string
+        readonly medicines: readonly (Asked & { readonly packs: number })[]
+      }[]
+    | undefined,
   t: Texts['t'],
 ): News[] | undefined =>
   items?.map(({ id, medicines }) => ({
     key: id,
-    medicines: medicines.map((each) => shownOf(each, t)),
+    medicines: medicines.map((each) => ({ ...shownOf(each, t), packs: each.packs })),
   }))
 
 export function PharmacyAlerts(): ReactNode {
@@ -73,7 +78,10 @@ export function PharmacyAlerts(): ReactNode {
 
   const oldest = toSetAside?.at(-1)
   const isWaiting = oldest !== undefined
-  const waitingMedicines = oldest?.medicines.map(({ medicine }) => medicine) ?? []
+  // The bar does not repeat what the notice above it says. With several, it says how many.
+  const isSaid = toSetAside?.length === 1 && frontOf(stack.shown)?.key === oldest?.id
+  const waitingMedicines =
+    oldest?.medicines.map(({ medicine, packs }) => ({ ...medicine, packs })) ?? []
   const [first] = waitingMedicines
   const againMinutes = useProfile(id).data?.ringAgainMinutes
   const ringAgain = useEffectEvent(() => ring(newsOf(toSetAside, t) ?? []))
@@ -92,7 +100,7 @@ export function PharmacyAlerts(): ReactNode {
     <>
       <AlertStack {...stack} />
       <Stays>
-        {oldest && !pathname.startsWith(reserved) ? (
+        {oldest && !isSaid && !pathname.startsWith(reserved) ? (
           <Link to={reserved} className="glass running" data-ready="true">
             <Lens />
             {first ? <MedicinePicture medicine={first} size={38} /> : null}

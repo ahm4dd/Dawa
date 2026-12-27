@@ -8,16 +8,26 @@ import type { Medicine } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
 interface ShortNamesProps {
-  readonly medicines: readonly Pick<Medicine, 'name'>[]
+  readonly medicines: readonly (Pick<Medicine, 'name'> & { readonly packs?: number | undefined })[]
 }
 
-/** "Metformin and 2 more", where there is room for one line. */
+/**
+ * "Metformin, 2 packs" or "Metformin and 2 more", where there is room for one line. Several
+ * medicines have different numbers, and one of them alone would be misread.
+ */
 export function ShortNames({ medicines }: ShortNamesProps): ReactNode {
   const { t } = useTexts()
   const [first, ...others] = medicines
+  const packs = others.length === 0 ? first?.packs : undefined
   return (
     <span className="short">
       <bdi>{first?.name}</bdi>
+      {packs === undefined ? null : (
+        <span className="soft">
+          {/* For a screen reader, which reads the two as one text. */}{' '}
+          {t('packs.count', { packs })}
+        </span>
+      )}
       {others.length > 0 ? (
         <span>
           {/* For a screen reader, which reads the two as one text. */}{' '}

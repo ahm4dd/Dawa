@@ -1,9 +1,11 @@
 import { useEffect, useEffectEvent } from 'react'
 
-import { AlertStack, useAlerts } from '@/components/alerts'
+import { AlertStack, frontOf, useAlerts } from '@/components/alerts'
 import { shownOf } from '@/components/line-name'
+import { RunningRequest } from '@/features/patient/components/running-request'
 import { useOwnActivity } from '@/features/patient/hooks/use-patient'
-import { HAPPENING_TEXTS, happeningsOf, topicOf } from '@/features/patient/lib/happenings'
+import { HAPPENING_TEXTS, happeningsOf, packsIn, topicOf } from '@/features/patient/lib/happenings'
+import { doNotGoKey, pageOf } from '@/features/patient/lib/notices'
 import { DO_NOT_GO_TEXTS, doNotGoTo, isBroken, isFree } from '@/features/patient/lib/request-state'
 import { useNews } from '@/hooks/use-news'
 import { useTexts } from '@/lib/i18n'
@@ -30,15 +32,10 @@ const TUNES: Partial<Record<Happening['kind'], Tune>> = {
   'ended': 'problem',
 }
 
-const doNotGoKey = (requestId: string, pharmacy: number): string =>
-  `${requestId} do not go to ${pharmacy}`
-
-const medicinesOf = (
-  { request }: Activity,
-  lineIds: readonly string[],
-  t: Texts['t'],
-): Alert['medicines'] =>
-  request.lines.filter(({ id }) => lineIds.includes(id)).map((line) => shownOf(line, t))
+const medicinesOf = (activity: Activity, happening: Happening, t: Texts['t']): Alert['medicines'] =>
+  activity.request.lines
+    .filter(({ id }) => happening.lineIds.includes(id))
+    .map((line) => ({ ...shownOf(line, t), packs: packsIn(happening, activity, line) }))
 
 export function PatientAlerts(): ReactNode {
   const { t } = useTexts()
@@ -52,12 +49,12 @@ export function PatientAlerts(): ReactNode {
     for (const { activity: about, ...happening } of fresh) {
       const { kind, pharmacy = 0, lineIds } = happening
       const { request } = about
-      const medicines = medicinesOf(about, lineIds, t)
+      const medicines = medicinesOf(about, happening, t)
       const tune = TUNES[kind]
       const isOffer = kind === 'offer' || kind === 'changed' || kind === 'withdrawn'
       // Other offers do not matter for what is reserved already (FR-REQ-044).
       if (!tune || (isOffer && !lineIds.some((id) => isFree(about, id)))) continue
-      const to = `/patient/activity/${request.id}`
+      const to = pageOf(about)
       const name = t('pharmacy.name', { number: pharmacy })
       if (isBroken(kind)) {
         // Nobody may go there, so no later news takes its place, and it does not leave by itself.
@@ -96,5 +93,10 @@ export function PatientAlerts(): ReactNode {
     stack.leave(({ key, stays }) => stays === true && !isTrue.has(key))
   })
   useEffect(() => leaveUntrue(activity), [activity])
-  return <AlertStack {...stack} />
+  return (
+    <>
+      <RunningRequest notice={frontOf(stack.shown)} />
+      <AlertStack {...stack} />
+    </>
+  )
 }
