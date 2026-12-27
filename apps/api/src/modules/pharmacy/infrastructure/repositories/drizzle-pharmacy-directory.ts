@@ -5,16 +5,11 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 
 import { isPaused } from '@/modules/pharmacy/domain/pause.js'
 
-import { daysLeft } from './drizzle-licence.repository.js'
-
 import type {
   KnownPharmacy,
   OpenCard,
-  OwnPharmacy,
   PharmacyDirectory,
 } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
-import type { Pause } from '@/modules/pharmacy/domain/pause.js'
-import type { Member } from '@/shared-kernel/actor.js'
 
 const { id, number, pausedAt, pausedUntil } = pharmacy
 /** The same moment for the whole transaction, and the same one that the triggers judge by. */
@@ -92,28 +87,5 @@ export class DrizzlePharmacyDirectory implements PharmacyDirectory {
       .where(and(eq(id, pharmacyId), pharmacyIsActive))
       .for('share')
     return found.length > 0
-  }
-
-  async find(pharmacyId: string): Promise<OwnPharmacy | undefined> {
-    const [row] = await this.database.current
-      .select({
-        ...pharmacyCard,
-        pausedAt,
-        pausedUntil,
-        standing: { state: pharmacy.state, reason: pharmacy.stateReason, daysLeft },
-        licenceExpiresOn: pharmacy.licenceExpiresOn,
-      })
-      .from(pharmacy)
-      .where(eq(id, pharmacyId))
-    return row
-  }
-
-  async setPause({ pharmacyId, accountId }: Member, pause: Pause): Promise<boolean> {
-    const changed = await this.database.current
-      .update(pharmacy)
-      .set({ ...pause, pausedBy: pause.pausedAt && accountId })
-      .where(eq(id, pharmacyId))
-      .returning({ id })
-    return changed.length > 0
   }
 }

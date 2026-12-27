@@ -7,7 +7,7 @@ import { openDatabase } from '@dawa/database'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { HoursService } from '@/modules/pharmacy/index.js'
+import { HoursViews } from '@/modules/pharmacy/index.js'
 
 import { Patient, refusal, sampleData } from './people.js'
 import { createStore, startServer } from './server.js'
@@ -188,7 +188,7 @@ it('migration 0008 keeps the hours of a pharmacy for every weekday, and opens th
 
   const upgraded = await startServer(store)
   const weekOf = async (number: number) =>
-    (await upgraded.app.get(HoursService).show(number)).schedule.week
+    (await upgraded.app.get(HoursViews).show(number)).schedule.week
   expect(await weekOf(9)).toEqual(everyDay('09:00', '21:00'))
   expect(await weekOf(1)).toEqual(everyDay('00:00', '00:00'))
   await upgraded.stop()

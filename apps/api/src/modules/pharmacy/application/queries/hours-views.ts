@@ -1,0 +1,43 @@
+import { Injectable } from '@nestjs/common'
+
+import { HoursRepository } from '@/modules/pharmacy/application/ports/hours.repository.js'
+import { PharmacyDirectory } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
+import { PharmacyReader } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
+import { assertMayHaveHours } from '@/modules/pharmacy/domain/licence.js'
+import { DomainError } from '@/shared-kernel/domain-error.js'
+
+import type { Schedule } from '@/modules/pharmacy/domain/hours.js'
+
+export interface HoursView {
+  readonly schedule: Schedule
+  readonly isOpen: boolean
+}
+
+/** When a pharmacy is open, for administrators. */
+@Injectable()
+export class HoursViews {
+  constructor(
+    private readonly hours: HoursRepository,
+    private readonly reader: PharmacyReader,
+    private readonly directory: PharmacyDirectory,
+  ) {}
+
+  async show(number: number): Promise<HoursView> {
+    return this.of(await this.findPharmacy(number))
+  }
+
+  async of(pharmacyId: string): Promise<HoursView> {
+    return {
+      schedule: await this.hours.find(pharmacyId),
+      isOpen: await this.directory.isOpen(pharmacyId),
+    }
+  }
+
+  /** Its ID, if it may have hours at all. */
+  async findPharmacy(number: number): Promise<string> {
+    const found = await this.reader.find(number)
+    if (!found) throw new DomainError('not-found', `There is no pharmacy ${number}`)
+    assertMayHaveHours(found)
+    return found.id
+  }
+}

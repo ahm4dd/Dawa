@@ -2,17 +2,23 @@ import { parseArgs } from 'node:util'
 
 import { z } from 'zod'
 
-import { REASONS } from '@/modules/pharmacy/index.js'
+import {
+  ChangeHoursHandler,
+  DecideOnPharmacyHandler,
+  HoursViews,
+  PharmacyViews,
+  REASONS,
+  RegisterPharmacyHandler,
+} from '@/modules/pharmacy/index.js'
 
 import type {
   AskedDecision,
   HoursChange,
-  HoursService,
   HoursView,
-  LicenceService,
   Period,
   RegisteredPharmacy,
 } from '@/modules/pharmacy/index.js'
+import type { INestApplicationContext } from '@nestjs/common'
 
 const USAGE = `Usage: pnpm pharmacy <what> [number] --as "Your name" [options] [--yes]
 
@@ -226,11 +232,11 @@ function showHours(number: number, { schedule, isOpen }: HoursView): string[] {
   return [`Pharmacy ${number} is ${isOpen ? 'open' : 'closed'} now`, ...week, ...days]
 }
 
-async function runHours(service: HoursService, asked: HoursInput): Promise<string[]> {
+async function runHours({ hours, changeHours }: Services, asked: HoursInput): Promise<string[]> {
   const change = toHoursChange(asked)
   if (!change || asked.as === undefined)
-    return showHours(asked.number, await service.show(asked.number))
-  const { changed, ...view } = await service.change(asked.as, asked.number, change, {
+    return showHours(asked.number, await hours.show(asked.number))
+  const { changed, ...view } = await changeHours.execute(asked.as, asked.number, change, {
     store: asked.yes,
   })
   return [...showHours(asked.number, view), changed ? lastLine(asked.yes) : UNCHANGED]
@@ -241,17 +247,29 @@ const lastLine = (store: boolean): string =>
   store ? 'Done.' : 'Nothing was changed. Add --yes to do it.'
 
 export interface Services {
-  readonly licences: LicenceService
-  readonly hours: HoursService
+  readonly pharmacies: PharmacyViews
+  readonly hours: HoursViews
+  readonly register: RegisterPharmacyHandler
+  readonly decide: DecideOnPharmacyHandler
+  readonly changeHours: ChangeHoursHandler
 }
 
+export const servicesOf = (app: INestApplicationContext): Services => ({
+  pharmacies: app.get(PharmacyViews),
+  hours: app.get(HoursViews),
+  register: app.get(RegisterPharmacyHandler),
+  decide: app.get(DecideOnPharmacyHandler),
+  changeHours: app.get(ChangeHoursHandler),
+})
+
 /** Returns what to print. */
-export async function runCommand({ licences, hours }: Services, asked: Input): Promise<string[]> {
-  if (asked.what === 'hours') return runHours(hours, asked)
-  if (asked.what === 'list') return (await licences.list()).map((pharmacy) => show(pharmacy))
+export async function runCommand(services: Services, asked: Input): Promise<string[]> {
+  if (asked.what === 'hours') return runHours(services, asked)
+  if (asked.what === 'list')
+    return (await services.pharmacies.listRegistered()).map((pharmacy) => show(pharmacy))
   const store = asked.yes
   if (asked.what === 'register') {
-    const registered = await licences.register(
+    const registered = await services.register.execute(
       asked.as,
       {
         licence: { number: asked.licence, authority: asked.authority, expiresOn: asked.expires },
@@ -267,7 +285,7 @@ export async function runCommand({ licences, hours }: Services, asked: Input): P
     const everyDay = showPeriods([{ opensAt: asked.opens, closesAt: asked.closes }])
     return [show(registered), `Open every day ${everyDay}`, lastLine(store)]
   }
-  const { changed, pharmacy, endedReservations } = await licences.decide(
+  const { changed, pharmacy, endedReservations } = await services.decide.execute(
     asked.as,
     asked.number,
     toDecision(asked),

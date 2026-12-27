@@ -1,9 +1,8 @@
 import 'reflect-metadata'
 import { readSettings } from '@/app/config/settings.js'
-import { HoursService, LicenceService } from '@/modules/pharmacy/index.js'
 
 import { openCommand, stop } from './open-command.js'
-import { explain, readCommand, runCommand } from './pharmacy-command.js'
+import { explain, readCommand, runCommand, servicesOf } from './pharmacy-command.js'
 
 import type { Input } from './pharmacy-command.js'
 
@@ -19,10 +18,7 @@ function readInput(): Input {
 const asked = readInput()
 const app = await openCommand(readSettings(process.env))
 try {
-  const lines = await runCommand(
-    { licences: app.get(LicenceService), hours: app.get(HoursService) },
-    asked,
-  )
+  const lines = await runCommand(servicesOf(app), asked)
   process.stdout.write(`\n${lines.map((line) => `  ${line}\n`).join('')}\n`)
 } catch (error) {
   process.stderr.write(`${explain(error)}\n`)
