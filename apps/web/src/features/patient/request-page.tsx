@@ -76,6 +76,8 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
   const { t } = useTexts()
   const { request, reservations } = activity
   const { lines } = request
+  // The time can end while nothing else happens.
+  useNow()
   const steps = stepsOf(activity)
   const free = steps.filter((_, index) => isFree(activity, lines[index]?.id ?? ''))
   const over = free.find((step) => isOver(step))
@@ -90,7 +92,7 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
           {canChoose ? ` ${t('patient.chooseOther')}` : null}
         </Notice>
       ))}
-      {over ? null : <LastEnd activity={activity} />}
+      <LastEnd activity={activity} isOver={over !== undefined} />
       {/* The code that somebody needs at a counter comes first. */}
       {reservations
         .toSorted((one, two) => PLACES[one.state] - PLACES[two.state])
@@ -107,6 +109,13 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
         <div className="empty">
           <Icon name={over === 'closed' ? 'close' : 'activity'} size={44} />
           <p role="status">{t(over === 'closed' ? 'patient.closed' : 'patient.ended')}</p>
+          {free.length < lines.length ? (
+            <Names
+              names={lines
+                .filter(({ id }) => isFree(activity, id))
+                .map(({ medicine }) => medicine.name)}
+            />
+          ) : null}
         </div>
       ) : null}
       {free.length > 0 && !over ? <Answers request={request} /> : null}
@@ -164,12 +173,19 @@ function Asked({ activity }: { readonly activity: Activity }): ReactNode {
   )
 }
 
+interface LastEndProps {
+  readonly activity: Activity
+  readonly isOver: boolean
+}
+
 /** Why a medicine that was reserved is free again. That a pharmacy has stopped is said above. */
-function LastEnd({ activity }: { readonly activity: Activity }): ReactNode {
+function LastEnd({ activity, isOver: isAllOver }: LastEndProps): ReactNode {
   const { t } = useTexts()
   const { lines } = activity.request
   const [last] = activity.ended
   if (!last || last.state === 'stopped') return null
+  // Whoever has finished knows what they have cancelled, but not what a pharmacy has refused.
+  if (isAllOver && last.state === 'cancelled') return null
   const freed = lines.filter(({ id }) => lastEnded(activity, id) === last)
   if (freed.length === 0) return null
   return (

@@ -76,7 +76,9 @@ BEGIN
     RAISE EXCEPTION 'NFR-PERF-06: the time of this request is over' USING ERRCODE = 'check_violation';
   END IF;
   -- HOLDING and EXPIRED come only with time, and so does CLOSED, unless the patient does it.
-  IF OLD.expires_at > now() AND (NEW.state IN ('HOLDING', 'EXPIRED')
+  -- The time of a HOLDING request was over already, although now() may be a moment before that: it
+  -- is the time at which the transaction began, and this one has waited for the lock.
+  IF OLD.state <> 'HOLDING' AND OLD.expires_at > now() AND (NEW.state IN ('HOLDING', 'EXPIRED')
     OR (NEW.state = 'CLOSED' AND NOT NEW.closed_by_patient))
   THEN
     RAISE EXCEPTION 'INV-08: this request still has time' USING ERRCODE = 'check_violation';
@@ -153,6 +155,27 @@ BEGIN
   PERFORM 1 FROM discovery.request r WHERE r.id = OLD.request_id AND r.state = 'OPEN' FOR UPDATE;
   IF NOT FOUND OR discovery.is_held_at(OLD.request_line_id, OLD.pharmacy_id) THEN
     RAISE EXCEPTION 'INV-07: this answer cannot change now' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END $$;
+--> statement-breakpoint
+-- As in 0001, and the patient must have been shown the offer.
+CREATE OR REPLACE FUNCTION reservation.line_matches_response() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM discovery.response a
+    JOIN reservation.reservation r ON r.id = NEW.reservation_id
+    WHERE a.id = NEW.response_id
+      AND a.request_line_id = NEW.request_line_id
+      AND a.pharmacy_id = r.pharmacy_id
+      AND a.status = 'AVAILABLE'
+      AND a.superseded_at IS NULL
+      AND a.shown_at IS NOT NULL
+      AND a.quantity >= NEW.quantity
+  ) THEN
+    RAISE EXCEPTION 'INV-27: this pharmacy has not offered this medicine and quantity'
+      USING ERRCODE = 'check_violation';
   END IF;
   RETURN NEW;
 END $$;

@@ -2084,7 +2084,7 @@ The prototype reduces these further:
 | FR-REQ-040 | Close only, and only while a medicine is not reserved; what is reserved stays reserved, and the patient can cancel each reservation. Every pharmacy that was asked sees the same "closed" mark, as FR-REQ-043 asks |
 | FR-REQ-041 | The request opens again when one of its reservations is declined or cancelled before `expires_at`. After that it opens again only for a declined one (FR-REQ-045) |
 | FR-RSP-004 | No distance and no note |
-| FR-RSP-022, FR-RSP-024 | No distance. If more than `P-11` pharmacies answer, the order can hide the only one with a certain medicine, or an open one behind closed ones. Issue 92 decides |
+| FR-RSP-022, FR-RSP-024 | No distance. If more than `P-11` pharmacies answer, the order can hide the only one with a certain medicine, or an open one behind closed ones. `P-11` counts the pharmacies shown at one time: when a better offer takes the place of a shown one, the history of the request still names the older pharmacy, so that over time a patient can see more than `P-11` (INV-11). Issue 92 decides both |
 | FR-RES-001 | A pharmacy sets all medicines of a reservation aside, or refuses all of them |
 | FR-RSP-013, FR-RES-009, FR-RES-017 | Notice and sound on an open page only; no push |
 | FR-NOT-016 | Notice and sound on an open page, repeated every `P-67` minutes until the reservation is set aside or refused. A browser allows sound only after the page was touched once; until then the page says that it is silent |

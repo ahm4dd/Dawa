@@ -166,11 +166,15 @@ export class DrizzleRequestRepository implements RequestRepository {
       .where(and(inArray(response.id, [...answerIds]), current))
       .orderBy(asc(response.id))
       .for('update')
-    const rows = await db
+    await db
       .update(response)
       .set({ shownAt: sql`now()` })
       .where(and(inArray(response.id, standing), isNull(response.shownAt), current))
-      .returning({ id: response.id })
+    // Not only those of this call: another page of the same patient may have been faster.
+    const rows = await db
+      .select({ id: response.id })
+      .from(response)
+      .where(and(inArray(response.id, [...answerIds]), isNotNull(response.shownAt), current))
     return new Set(rows.map(({ id }) => id))
   }
 

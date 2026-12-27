@@ -534,12 +534,9 @@
 /* Some official names fill half a screen. What floats stays small; a touch opens the whole name. */
 .short {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.3em;
-}
-
-.short > span {
-  flex: none;
+  column-gap: 0.3em;
 }
 
 .short > bdi {

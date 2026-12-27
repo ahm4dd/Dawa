@@ -166,6 +166,14 @@ describe('at the same moment', () => {
     expect(result).toEqual({ accepted: 40, reasons: new Set() })
   })
 
+  it.each(rounds)('FR-NOT-020 every page of a patient shows a new offer, round %i', async () => {
+    const patient = new Patient(server)
+    await patient.ask(medicine)
+    await pharmacy.answer('available')
+    const pages = await Promise.all(Array.from({ length: 6 }, async () => patient.requests()))
+    expect(pages.map(([request]) => request?.offers.length)).toEqual([1, 1, 1, 1, 1, 1])
+  })
+
   it('INV-15 of 20 simultaneous collections exactly one succeeds', async () => {
     const patient = new Patient(server)
     const requestId = await patient.ask(medicine)

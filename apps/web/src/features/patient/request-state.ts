@@ -30,14 +30,16 @@ export const isFree = (activity: Activity, lineId: string): boolean =>
 
 /** Where one medicine of a request stands, for the patient. */
 export function lineStep(activity: Activity, lineId: string): Step {
-  const { progress, offers, closed, ended, answersUntil } = activity.request
+  const { progress, offers, closed, ended, answersUntil, expiresAt } = activity.request
+  const now = serverNow().getTime()
   const holder = holderOf(activity, lineId)
   if (holder) return holder.state
   if (closed) return 'closed'
-  if (ended) return 'ended'
+  // While another medicine is still held, the request itself has not ended (FR-REQ-042).
+  if (ended || Date.parse(expiresAt) <= now) return 'ended'
   if (offers.some(({ lines }) => lines.some(({ id }) => id === lineId))) return 'choose'
   // After a failed hold the patient has more time, but the pharmacies do not (FR-REQ-045).
-  const isAnswerable = Date.parse(answersUntil) > serverNow().getTime()
+  const isAnswerable = Date.parse(answersUntil) > now
   return isAnswerable && progress.answered < progress.asked ? 'waiting' : 'none'
 }
 
@@ -157,12 +159,23 @@ export function describeStep(
   }
 }
 
-/** The whole request in one line, with the name of the pharmacy where one matters. */
-export function statusOf(activity: Activity, now: Date, t: Texts['t']): string {
+/** The request in one line, and the code of the pharmacy that this line names. */
+export interface Status {
+  readonly text: string
+  readonly step: Step | 'stopped'
+  readonly code: string | null
+}
+
+/** Where not to go comes before everything else. */
+export function statusOf(activity: Activity, now: Date, t: Texts['t']): Status {
   const [stopped] = stoppedAt(activity)
-  if (stopped) {
-    return t('patient.stopped', { pharmacy: t('pharmacy.name', { number: stopped.number }) })
-  }
+  if (!stopped) return progressOf(activity, now, t)
+  const pharmacy = t('pharmacy.name', { number: stopped.number })
+  return { text: t('patient.stopped', { pharmacy }), step: 'stopped', code: null }
+}
+
+/** How far it is, with the name of the pharmacy where one matters. */
+export function progressOf(activity: Activity, now: Date, t: Texts['t']): Status {
   const { lines } = activity.request
   const step = stepOf(activity)
   const there = lines.filter(({ id }) => lineStep(activity, id) === step)
@@ -171,7 +184,9 @@ export function statusOf(activity: Activity, now: Date, t: Texts['t']): string {
   const meant = holder ? there.filter(({ id }) => holder.lineIds.includes(id)) : there
   const status = describeStep(activity, step, meant, now, t)
   // Says so when it is not true for all medicines.
-  return meant.length < lines.length
-    ? t('status.some', { status, count: meant.length, all: lines.length })
-    : status
+  const text =
+    meant.length < lines.length
+      ? t('status.some', { status, count: meant.length, all: lines.length })
+      : status
+  return { text, step, code: holder?.pickupCode ?? null }
 }

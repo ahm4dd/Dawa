@@ -4,7 +4,7 @@ import { AlertStack, useAlerts } from '@/components/alerts'
 import { useTexts } from '@/lib/i18n'
 import { useNews } from '@/lib/use-news'
 
-import { HAPPENING_TEXTS, happeningsOf } from './happenings'
+import { HAPPENING_TEXTS, happeningsOf, topicOf } from './happenings'
 import { isFree, stoppedAt } from './request-state'
 import { useOwnActivity } from './use-patient'
 
@@ -41,7 +41,8 @@ export function PatientAlerts(): ReactNode {
   )
   useNews(happenings, (fresh) => {
     const newest = new Map<string, Alert>()
-    for (const { kind, pharmacy = 0, lineIds, activity: about } of fresh) {
+    for (const { activity: about, ...happening } of fresh) {
+      const { kind, pharmacy = 0, lineIds } = happening
       const { request } = about
       const medicines = medicinesOf(about, lineIds)
       const tune = TUNES[kind]
@@ -65,9 +66,9 @@ export function PatientAlerts(): ReactNode {
         })
         continue
       }
-      // Later news about a request says more than earlier news.
-      newest.set(request.id, {
-        key: request.id,
+      const key = topicOf(happening, about)
+      newest.set(key, {
+        key,
         tune,
         title: t(HAPPENING_TEXTS[kind], { pharmacy: name }),
         medicines,

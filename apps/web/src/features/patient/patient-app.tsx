@@ -17,7 +17,7 @@ import { ChosenMedicine } from './chosen'
 import { FindingContext, NOTHING_TYPED } from './finding'
 import { laterPages } from './later-pages'
 import { PatientAlerts } from './patient-alerts'
-import { isRunning, statusOf, stepOf, stoppedAt } from './request-state'
+import { isRunning, progressOf, statusOf, stepOf, stoppedAt } from './request-state'
 import { useOwnActivity } from './use-patient'
 import { WantedContext } from './wanted'
 
@@ -93,8 +93,8 @@ function useRunning(): ReactNode {
   const stopped = isHeld ? undefined : all.find((each) => stoppedAt(each).length > 0)
   const shown = stopped ?? newest
   if (!shown || pathname.startsWith('/patient/activity')) return null
-  const step = stepOf(shown)
-  if (!stopped && !isRunning(step)) return null
+  if (!stopped && !isRunning(stepOf(shown))) return null
+  const { text, step } = (stopped ? statusOf : progressOf)(shown, now, t)
   const { id, lines } = shown.request
   const medicines = lines.map(({ medicine }) => medicine)
   const [first] = medicines
@@ -112,7 +112,7 @@ function useRunning(): ReactNode {
         <strong>
           <ShortNames medicines={medicines} />
         </strong>
-        <span role="status">{statusOf(shown, now, t)}</span>
+        <span role="status">{text}</span>
       </span>
     </Link>
   )

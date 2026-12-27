@@ -65,8 +65,7 @@ function Entry({ activity }: { readonly activity: Activity }): ReactNode {
   const { id, lines, askedAt } = activity.request
   const medicines = lines.map(({ medicine }) => medicine)
   const [first] = lines
-  const code = activity.reservations.find(({ pickupCode }) => pickupCode)?.pickupCode
-  const now = useNow()
+  const { text, step, code } = statusOf(activity, useNow(), t)
   const last = happeningsOf(activity).findLast(({ at }) => at)
   return (
     <Link className="row entry" to="/patient/activity/$requestId" params={{ requestId: id }}>
@@ -75,11 +74,8 @@ function Entry({ activity }: { readonly activity: Activity }): ReactNode {
         <strong>
           <ShortNames medicines={medicines} />
         </strong>
-        <span
-          className="entry__status"
-          data-step={stoppedAt(activity).length > 0 ? 'stopped' : stepOf(activity)}
-        >
-          {statusOf(activity, now, t)}
+        <span className="entry__status" data-step={step}>
+          {text}
         </span>
         <span className="soft">
           {/* Several medicines have different numbers, and the page of the request shows them. */}

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { openOffers, opensInTime, statusOf, stepOf, stepsOf, stoppedAt } from './request-state'
+import {
+  openOffers,
+  opensInTime,
+  progressOf,
+  statusOf,
+  stepOf,
+  stepsOf,
+  stoppedAt,
+} from './request-state'
 
 import type { Activity } from './request-state'
 
@@ -60,7 +68,7 @@ const stopped = (minutes: number, request: Partial<Activity['request']> = {}): A
     },
   ],
 })
-const status = (activity: Activity): string => statusOf(activity, new Date(), (key) => key)
+const status = (activity: Activity): string => statusOf(activity, new Date(), (key) => key).text
 
 const offered = (offers: Activity['request']['offers']): string =>
   status({ ...stopped(1, { offers }), ended: [] })
@@ -148,12 +156,23 @@ const end = (id: string, number: number, lineId: string) => ({
 
 const three = (
   request: Partial<Activity['request']>,
-  ...reservations: ReturnType<typeof held>[]
+  ...reservations: Activity['reservations']
 ) => ({
   ...stopped(1, { lines: [line('a'), line('b'), line('c')], ...request }),
   reservations,
   ended: [],
 })
+
+const ready = (id: string, number: number, lineId: string) => ({
+  ...held(id, number, 'confirmed', lineId),
+  pickupCode: `CODE${number}`,
+})
+const asKey = (key: string): string => key
+/** Only the pharmacy that a text names. */
+const names = (key: string, values?: Record<string, unknown>): string =>
+  key === 'pharmacy.name'
+    ? `P${values?.['number']}`
+    : `${values?.['pharmacy'] ?? values?.['status']}`
 
 describe('several medicines stand at different places', () => {
   it('FR-REQ-041 each has its own step, and the code comes before a choice', () => {
@@ -163,7 +182,7 @@ describe('several medicines stand at different places', () => {
     )
     expect(stepsOf(activity)).toEqual(['confirmed', 'choose', 'none'])
     expect(stepOf(activity)).toBe('confirmed')
-    const text = statusOf(activity, new Date(), (key, values) =>
+    const { text } = statusOf(activity, new Date(), (key, values) =>
       key === 'status.some' ? `${values?.['status']} ${values?.['count']}/${values?.['all']}` : key,
     )
     expect(text).toBe('status.ready 1/3')
@@ -177,6 +196,31 @@ describe('several medicines stand at different places', () => {
     expect(
       openOffers(activity).map((each) => [each.pharmacy.number, each.lines.map(({ id }) => id)]),
     ).toEqual([[1, ['b']]])
+  })
+
+  it('FR-REQ-042 when the time is over, nothing can be chosen, but the reservation stands', () => {
+    const offers = [offer(1, 'a', 'b')]
+    const activity = three({ offers, expiresAt: minutesAgo(1) }, held('v', 1, 'pending', 'a'))
+    expect(stepsOf(activity)).toEqual(['pending', 'ended', 'ended'])
+    expect(stepOf(activity)).toBe('pending')
+    // FR-REQ-045: the pharmacy could not hold it, so there is more time.
+    const again = three({ offers, expiresAt: minutesAgo(-20), answersUntil: minutesAgo(1) })
+    expect(stepsOf(again)).toEqual(['choose', 'choose', 'none'])
+  })
+
+  it('FR-RES-011 the code belongs to the pharmacy that is named', () => {
+    // The newest reservation comes first.
+    const activity = three({}, ready('w', 2, 'b'), ready('v', 1, 'a'))
+    expect(statusOf(activity, new Date(), names)).toMatchObject({ text: 'P1', code: 'CODE1' })
+  })
+
+  it('FR-ADM-004 no code beside the name of a pharmacy that has stopped', () => {
+    const activity = { ...three({ offers: [] }, ready('v', 1, 'a')), ended: [end('x', 2, 'b')] }
+    expect(statusOf(activity, new Date(), asKey)).toMatchObject({ step: 'stopped', code: null })
+    expect(progressOf(activity, new Date(), asKey)).toMatchObject({
+      step: 'confirmed',
+      code: 'CODE1',
+    })
   })
 
   it('FR-REQ-040 a closed request keeps what is reserved', () => {

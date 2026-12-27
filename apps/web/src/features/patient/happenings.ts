@@ -86,5 +86,19 @@ export function happeningsOf(activity: Activity): Happening[] {
   if (!last) return timed
   const at = last === 'ended' ? request.expiresAt : null
   const lineIds = order.filter((_, index) => steps[index] === last)
-  return [...timed, { key: `${request.id} ${last}`, kind: last, at, lineIds }]
+  // A request that got more time can end again (FR-REQ-045).
+  const key = `${request.id} ${last}${at === null ? '' : ` ${at}`}`
+  return [...timed, { key, kind: last, at, lineIds }]
+}
+
+/**
+ * Later news about a request says more than earlier news about the same thing. Of several medicines,
+ * one can wait at a counter while nobody has another, and neither may hide the other.
+ */
+export function topicOf({ kind, pharmacy, lineIds }: Happening, { request }: Activity): string {
+  const isAboutAll = lineIds.length === request.lines.length
+  if (request.lines.length === 1) return request.id
+  if (kind === 'offer' || kind === 'withdrawn') return `${request.id} offers`
+  if (kind === 'none' || kind === 'ended') return `${request.id} ${isAboutAll ? 'offers' : 'rest'}`
+  return `${request.id} at ${pharmacy}`
 }

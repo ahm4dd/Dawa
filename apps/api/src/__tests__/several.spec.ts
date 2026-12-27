@@ -314,6 +314,19 @@ describe('when one of several reservations fails', () => {
     expect(await stateOf(requestId)).toBe('CLOSED')
   })
 
+  it('FR-REQ-042 an end that waited for the lock may have begun a moment before the time', async () => {
+    await two.decline(atTwo, 'other')
+    await endTime(requestId)
+    await clock()
+    expect(await stateOf(requestId)).toBe('HOLDING')
+    // As a transaction sees it that began just before the hour was over.
+    await server.database.current.execute(
+      sql`UPDATE discovery.request SET expires_at = now() + interval '1 minute' WHERE id = ${requestId}`,
+    )
+    await patient.cancel(atOne)
+    expect(await stateOf(requestId)).toBe('CLOSED')
+  })
+
   it('P-66 failing while there is enough time uses up nothing', async () => {
     await one.decline(atOne, 'other')
     await two.decline(atTwo, 'other')
@@ -376,6 +389,29 @@ describe('what the database refuses by itself', () => {
     await patient.reserve(requestId, one, [0])
     await endTime(requestId)
     expect(await move(requestId, 'CLOSED')).toContain('FR-REQ-042')
+  })
+
+  it('INV-11 to reserve an offer that the patient was not shown', async () => {
+    const requestId = await patient.ask(wanted.slice(0, 1))
+    await one.answer(YES)
+    const unseen = sql`
+      WITH v AS (
+        INSERT INTO reservation.reservation
+          (request_id, patient_id, pharmacy_id, pickup_code, confirm_by, param_version)
+        SELECT id, patient_id, ${one.id}, 'ZZZZZZ', now(), param_version
+        FROM discovery.request WHERE id = ${requestId} RETURNING id)
+      INSERT INTO reservation.reservation_line
+        (reservation_id, request_id, request_line_id, response_id, product_id, quantity)
+      SELECT v.id, l.request_id, l.id, a.id, l.product_id, 1
+      FROM v, discovery.request_line l
+      JOIN discovery.response a ON a.request_line_id = l.id
+      WHERE l.request_id = ${requestId} AND a.pharmacy_id = ${one.id}`
+    expect(await refused(unseen)).toContain('INV-27')
+    await patient.requests()
+    await bySystem(server, async () =>
+      server.database.transaction(async () => server.database.current.execute(unseen)),
+    )
+    expect(await patient.reservations()).toHaveLength(1)
   })
 
   it('INV-11 to forget that an offer was shown, or to show one twice', async () => {

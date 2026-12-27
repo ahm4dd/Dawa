@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { happeningsOf } from './happenings'
+import { happeningsOf, topicOf } from './happenings'
 
 import type { Activity } from './request-state'
 
@@ -165,6 +165,26 @@ describe('happeningsOf', () => {
 
   describe('several medicines', () => {
     const three = { ...request, lines: [line('a'), line('b'), line('c')], offers: [] }
+    it('FR-NOT-020 "nobody has it" hides neither an offer nor a code for another medicine', () => {
+      const activity = {
+        request: { ...three, offers: [offer(2, 1, 'b')] },
+        reservations: [{ ...held('v', 1, 'a'), setAsideAt: at(6) }],
+        ended: [],
+      }
+      const topics = happeningsOf(activity).map((each) => [each.kind, topicOf(each, activity)])
+      expect(Object.fromEntries(topics)).toMatchObject({
+        offer: 'r offers',
+        ready: 'r at 1',
+        none: 'r rest',
+      })
+      const nobody = { request: three, reservations: [], ended: [] }
+      expect(
+        happeningsOf(nobody)
+          .map((each) => topicOf(each, nobody))
+          .at(-1),
+      ).toBe('r offers')
+    })
+
     it('one answer of a pharmacy is one event, in the order of the patient', () => {
       const answered = { ...three, offers: [offer(2, 1, 'c', 'a')] }
       expect(tell({ request: answered, reservations: [], ended: [] })).toEqual([
