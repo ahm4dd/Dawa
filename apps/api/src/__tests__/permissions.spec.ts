@@ -38,6 +38,8 @@ const EXPECTED: Record<Capability, Partial<Record<Role, 'all' | 'own'>>> = {
 }
 /** Everything that works without a sign-in. A new one has to be added here on purpose. */
 const PUBLIC = [
+  'GET /health/live',
+  'GET /health/ready',
   'GET /v1/session',
   'POST /v1/join',
   'POST /v1/join/look-up',

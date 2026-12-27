@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { Database } from '@dawa/database'
 import { Injectable } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
@@ -11,6 +13,9 @@ import type { Observable } from 'rxjs'
 const CHANNEL = 'dawa_live'
 const EVERYONE = '*'
 const HEARTBEAT_MS = 25_000
+/** Only for ourselves: proves that the connection behind the live updates still hears something. */
+const OWN_CHANNEL = 'dawa_heartbeat'
+const OWN_HEARTBEAT_MS = 15_000
 
 /** Who may hear an update. */
 export type Topic = LiveTopic | typeof EVERYONE
@@ -23,16 +28,39 @@ export class LiveService implements OnModuleInit, BeforeApplicationShutdown {
   readonly #events = new Subject<{ topic: string; event: LiveEvent }>()
   readonly #signedOut = new Subject<string>()
   readonly #ended = new Subject<void>()
+  readonly #instance = randomUUID()
+  #lastHeard = performance.now()
+  #timer: NodeJS.Timeout | undefined
   #stop: StopListening = async () => {}
 
   constructor(private readonly database: Database) {}
 
   async onModuleInit(): Promise<void> {
-    this.#stop = await this.database.listen(CHANNEL, (payload) => {
-      const [event, topic] = payload.split(' ')
-      if (event === SIGNED_OUT) this.#signedOut.next(topic ?? '')
-      else if (topic) this.#events.next({ event: event === 'reset' ? 'reset' : 'changed', topic })
+    this.#stop = await this.database.listen({
+      [CHANNEL]: (payload) => {
+        const [event, topic] = payload.split(' ')
+        if (event === SIGNED_OUT) this.#signedOut.next(topic ?? '')
+        else if (topic) this.#events.next({ event: event === 'reset' ? 'reset' : 'changed', topic })
+      },
+      [OWN_CHANNEL]: (instance) => {
+        if (instance === this.#instance) this.#lastHeard = performance.now()
+      },
     })
+    this.#lastHeard = performance.now()
+    this.#timer = setInterval(() => {
+      // If the database does not answer, nothing is heard, and the server is soon not ready.
+      this.beat().catch(() => {})
+    }, OWN_HEARTBEAT_MS)
+  }
+
+  /** Sends itself a sign of life through the database (ADR-0019). */
+  async beat(): Promise<void> {
+    await this.database.current.execute(sql`SELECT pg_notify(${OWN_CHANNEL}, ${this.#instance})`)
+  }
+
+  /** For how many milliseconds nothing of ourselves came back. */
+  silentFor(): number {
+    return performance.now() - this.#lastHeard
   }
 
   /** Inside a transaction, browsers hear about it only after the commit. */
@@ -74,6 +102,7 @@ export class LiveService implements OnModuleInit, BeforeApplicationShutdown {
 
   /** Ends open streams, or the server would wait for them when it stops. */
   async beforeApplicationShutdown(): Promise<void> {
+    clearInterval(this.#timer)
     this.#ended.next()
     await this.#stop()
   }

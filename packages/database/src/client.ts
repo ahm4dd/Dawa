@@ -10,7 +10,8 @@ import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 const newestMigrations = fileURLToPath(new URL('../migrations', import.meta.url))
 
 export type Executor = PgDatabase<PgQueryResultHKT, typeof schema>
-type Handler = (payload: string) => void
+/** What to do with a NOTIFY, for each channel. */
+export type Handlers = Readonly<Record<string, (payload: string) => void>>
 export type StopListening = () => Promise<void>
 
 export interface DatabaseOptions {
@@ -41,7 +42,7 @@ function badMoment(error: unknown): string | undefined {
 interface Connection {
   readonly kind: 'embedded' | 'postgresql'
   readonly root: Executor
-  readonly listen: (channel: string, handler: Handler) => Promise<StopListening>
+  readonly listen: (handlers: Handlers) => Promise<StopListening>
   readonly close: () => Promise<void>
 }
 
@@ -92,9 +93,12 @@ export class Database {
     }
   }
 
-  /** Calls `handler` for every NOTIFY on `channel`, after the sender has committed. */
-  async listen(channel: string, handler: Handler): Promise<StopListening> {
-    return this.#connection.listen(channel, handler)
+  /**
+   * Calls the handler of a channel for every NOTIFY on it, after the sender has committed. All
+   * channels of one call share a connection, so news on one shows that the others still work.
+   */
+  async listen(handlers: Handlers): Promise<StopListening> {
+    return this.#connection.listen(handlers)
   }
 
   async close(): Promise<void> {
@@ -139,7 +143,14 @@ async function openEmbedded(
   return {
     kind: 'embedded',
     root,
-    listen: async (channel, handler) => client.listen(channel, handler),
+    async listen(handlers) {
+      const stops = await Promise.all(
+        Object.entries(handlers).map(async ([channel, handler]) => client.listen(channel, handler)),
+      )
+      return async () => {
+        await Promise.all(stops.map(async (stop) => stop()))
+      }
+    },
     close: async () => client.close(),
   }
 }
@@ -158,17 +169,19 @@ async function connectToServer(url: string, migrationsFolder: string): Promise<C
   return {
     kind: 'postgresql',
     root,
-    async listen(channel, handler) {
+    async listen(handlers) {
       const client = new pg.Client({ connectionString: url })
       await client.connect()
       client.on('notification', (message) => {
-        if (message.channel === channel) handler(message.payload ?? '')
+        handlers[message.channel]?.(message.payload ?? '')
       })
       // Without this connection nobody gets live updates: stop loudly, do not go quiet.
       client.on('error', (error) => {
         throw error
       })
-      await client.query(`LISTEN ${client.escapeIdentifier(channel)}`)
+      for (const channel of Object.keys(handlers)) {
+        await client.query(`LISTEN ${client.escapeIdentifier(channel)}`)
+      }
       return async () => client.end()
     },
     close: async () => pool.end(),
