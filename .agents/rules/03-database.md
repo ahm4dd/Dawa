@@ -11,7 +11,10 @@
 
 ## Transactions and locks
 
-- Handlers open transactions with `Transactions`. A repository method that locks or saves uses `database.inTransaction`, which refuses to run without one. Requests, answers, reservations and pharmacies do. Older methods still use `database.current` and trust their caller to have opened one: `lockAccounts`, the staff of a pharmacy, `listAskable` and `lockActive`, the change of opening hours, `lockOffered`, and `lock` of the parameters. Call them only inside a transaction. Accounts and staff change in step E2 of issue 105; the others still need a step there.
+- Handlers open transactions with `Transactions`. A repository method that locks or saves uses `database.inTransaction`, which refuses to run without one. Every method that loads or saves a request, a reservation or a pharmacy as an aggregate does, and so do `shareAsked` and `replace` of the answers.
+- Some methods still use `database.current` and trust their caller to have opened a transaction. Call them only inside one:
+  - three writes without a lock: the insert of new answers, `register` and `setPause` of a pharmacy;
+  - older locks and writes: `lockAccounts`, the staff of a pharmacy, `listAskable` and `lockActive`, the change of opening hours, `lockOffered`, and `lock` of the parameters. Accounts and staff change in step E2 of issue 105; the others still need a step there.
 - Lock order (SAD §10.5): product, patient, request, reservation, offer, listing, pharmacy. Several rows of one table in the order of their IDs.
 - After a lock, read again in a second statement. It sees what others did while you waited.
 - The database decides about time, not the clock of the server. Whether something is over, open or valid is decided with `now()` in SQL, also after a lock: the triggers judge by the same moment, and two clocks would disagree. A time that is written, or from which a new deadline counts, is `Time.now()`, because `now()` stays at the begin of the transaction. Sessions stay on the clock of the server, because the sign-in package writes their times. Invitations still are, until step E2 of issue 105.
