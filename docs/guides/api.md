@@ -13,7 +13,7 @@ Each step sees only what the steps before it let through. A test sends a request
 | 3 | The body must be JSON | `415 request-invalid` | Fastify |
 | 4 | The body is read | `400 request-invalid` | Fastify |
 | 5 | How often has this address asked? | `429 too-many-tries` | `apps/api/src/app/limits/limits.module.ts` |
-| 6 | Who is it? | `401 signed-out` | `apps/api/src/modules/identity/interface/session-authentication.ts` |
+| 6 | Who is it? | `401 signed-out` | `apps/api/src/modules/identity/interface/auth/session-authentication.ts` |
 | 7 | May this person do it, at this pharmacy? | `403 forbidden` | `apps/api/src/app/access/permissions.ts` |
 | 8 | Was the passkey used in the last 15 minutes? Only with `@RecentlyConfirmed()` | `403 confirm-first` | `apps/api/src/app/access/recently-confirmed.guard.ts` |
 | 9 | Does the command have a key? Only with `@Once()`, like the next step | `400 request-invalid` | `apps/api/src/app/commands/once.ts` |

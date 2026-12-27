@@ -28,6 +28,8 @@ NestJS + Fastify executes middleware, hooks, guards, interceptors, and pipes in 
 
 ## Thin Controllers & Contracts
 
+Read `docs/guides/api.md` before you add or change a route: it follows one request through the code and has a recipe for a new route. `apps/api/src/__tests__/order.spec.ts` proves the order above.
+
 - A controller does ONLY three things: receive Zod-validated input (`@Body({ schema })`, `@Query({ schema })`, `@Param('id', ID)`), invoke **one** handler or query, and return a shape checked by `@Answers(schema)`. MUST NOT contain business logic, transactions, or multi-handler orchestration.
 - Request and response shapes live once in `packages/contracts/src/` using `z.strictObject` (unknown keys rejected). Only browser-generated WebAuthn credentials (`newPasskey`, `usedPasskey`, `passkeyOptions`) and non-person shapes (`medicine`, `Problem`) may use `z.object` / `z.looseObject`.
 - **Anti-leakage by construction (`INV-03`, `FF-08`):** Pharmacy-facing and channel-facing shapes MUST NOT define `patientId`, `phone`, `name`, `lat`, `lng`, or `cell`. Never loosen `strictObject` to bypass a validation failure.
