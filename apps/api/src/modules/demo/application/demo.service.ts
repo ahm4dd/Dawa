@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common'
 
-import { ActingContext } from '@/app/audit/acting.js'
-import { Settings } from '@/app/config/settings.js'
-import { LiveService } from '@/app/live/live.service.js'
+import { DemoChoice } from '@/modules/demo/application/ports/demo-choice.js'
 import { DemoData } from '@/modules/demo/application/ports/demo-data.js'
+import { ActingAs } from '@/shared-kernel/acting-as.js'
+import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type { OnApplicationBootstrap } from '@nestjs/common'
@@ -13,17 +13,17 @@ export class DemoService implements OnApplicationBootstrap {
   constructor(
     private readonly data: DemoData,
     private readonly transactions: Transactions,
-    private readonly live: LiveService,
-    private readonly settings: Settings,
-    private readonly context: ActingContext,
+    private readonly live: LiveNews,
+    private readonly choice: DemoChoice,
+    private readonly acting: ActingAs,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    await this.context.asSystem(async () =>
+    await this.acting.asSystem(async () =>
       this.transactions.run(async () => {
         await this.data.addSamples()
         // The database refuses this if it has real accounts, and the server then does not start.
-        if (this.settings.demo) await this.data.addPeople()
+        if (this.choice.withPeople) await this.data.addPeople()
       }),
     )
   }

@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common'
 
-import { LiveService } from '@/app/live/live.service.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import { endsSoon, participationOf } from '@/modules/pharmacy/domain/licence.js'
 import { isPaused } from '@/modules/pharmacy/domain/pause.js'
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
+import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
@@ -34,7 +34,7 @@ export class PharmacyService {
   constructor(
     private readonly directory: PharmacyDirectory,
     private readonly transactions: Transactions,
-    private readonly live: LiveService,
+    private readonly live: LiveNews,
     private readonly parameters: Parameters,
   ) {}
 

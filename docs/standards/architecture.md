@@ -34,10 +34,11 @@ A folder exists only when it has a file. A module without states, such as the ca
 | From | May use | Never |
 |---|---|---|
 | `domain/` | the `domain/` of its module, `shared-kernel/` | everything else |
-| `application/` | `domain/`, its `ports/`, `index.ts` of other modules, `shared-kernel/` | `infrastructure/`, `interface/`, tables, contracts |
+| `application/` | `domain/`, its `ports/`, `index.ts` of other modules, `shared-kernel/` | `infrastructure/`, `interface/`, `app/`, tables, contracts |
 | `infrastructure/` | `application/`, `domain/`, its own tables, `app/`, `index.ts` of other modules, `shared-kernel/` | `interface/`, tables of others, contracts |
 | `interface/` | `application/`, `domain/`, contracts, `app/`, `index.ts` of other modules, `shared-kernel/` | `infrastructure/`, tables |
-| `app/`, `shared-kernel/` | each other | modules, except `app.module.ts`, which puts them together |
+| `app/` | `shared-kernel/`, contracts, the database package | modules, except `app.module.ts`, which puts them together |
+| `shared-kernel/` | itself | everything else |
 | `cli/` | `index.ts` of modules, `app/`, `shared-kernel/` | the inside of a module |
 
 Two exceptions: the demo fills and empties the tables of all modules, and a module file (`<name>.module.ts`) sees every layer of its module.
@@ -80,8 +81,7 @@ The server writes its log as JSON, one line each; the commands for the terminal 
 
 - some modules still have a service for many use cases directly in `application/`, instead of `commands/`;
 - rules are functions in `domain/`, not yet aggregates;
-- `application/` still imports from `app/`: live updates, the audit log, the acting person, the settings and what the terminal commands need;
-- `identity` and `audit` still have flat folders, because both authors read changes there first (NFR-ORG-12), and so does the sign-in of the demo;
+- `identity` and `audit` still have flat folders, and their `application/` still imports from `app/`, because both authors read changes there first (NFR-ORG-12). The sign-in of the demo has flat folders too;
 - the routes of `identity` and for the staff of a pharmacy still use `app/http/input.ts`, and their answers are checked only in tests, for the same reason;
 - files directly in a module's folder, next to `<name>.module.ts`, follow no layer rule, so put none there;
 - an `index.ts` can export something from `interface/`, and `application/` of another module could import it without CI seeing it.

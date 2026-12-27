@@ -1,15 +1,15 @@
 import { Injectable } from '@nestjs/common'
 
-import { ActingContext } from '@/app/audit/acting.js'
-import { asOperator } from '@/app/commands/as-operator.js'
-import { LiveService } from '@/app/live/live.service.js'
 import { PeopleService } from '@/modules/identity/index.js'
 import { HoursRepository } from '@/modules/pharmacy/application/ports/hours.repository.js'
 import { LicenceRepository } from '@/modules/pharmacy/application/ports/licence.repository.js'
 import { OpenReservations } from '@/modules/pharmacy/application/ports/open-reservations.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import { assertNearDay, assertPeriods } from '@/modules/pharmacy/domain/hours.js'
+import { ActingAs } from '@/shared-kernel/acting-as.js'
+import { asOperator } from '@/shared-kernel/as-operator.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
+import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
@@ -33,8 +33,8 @@ export class HoursService {
     private readonly reservations: OpenReservations,
     private readonly people: PeopleService,
     private readonly transactions: Transactions,
-    private readonly live: LiveService,
-    private readonly context: ActingContext,
+    private readonly live: LiveNews,
+    private readonly acting: ActingAs,
     private readonly parameters: Parameters,
   ) {}
 
@@ -55,7 +55,7 @@ export class HoursService {
     const { periodsPerDay } = await this.parameters.current()
     assertPeriods(change.hours ?? [], periodsPerDay)
     if ('day' in change) assertPeriods(change.duty ?? [], periodsPerDay)
-    return asOperator(this.context, this.transactions, store, async () => {
+    return asOperator(this.acting, this.transactions, store, async () => {
       // The record names this account and also says `operator`, because a command proves nothing.
       const changedBy = await this.people.findAdministrator(administrator)
       const pharmacyId = await this.#find(number)

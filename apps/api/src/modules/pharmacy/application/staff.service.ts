@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common'
 
-import { LiveService } from '@/app/live/live.service.js'
 import { InvitationService, PeopleService } from '@/modules/identity/index.js'
 import { StaffRepository } from '@/modules/pharmacy/application/ports/staff.repository.js'
 import { Staff } from '@/modules/pharmacy/domain/staff.js'
+import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type { InvitationView, IssuedCode } from '@/modules/identity/index.js'
@@ -22,7 +22,7 @@ export class StaffService {
     private readonly people: PeopleService,
     private readonly invitations: InvitationService,
     private readonly transactions: Transactions,
-    private readonly live: LiveService,
+    private readonly live: LiveNews,
   ) {}
 
   async list(

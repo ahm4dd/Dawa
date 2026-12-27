@@ -2,8 +2,6 @@ import { randomInt } from 'node:crypto'
 
 import { Injectable } from '@nestjs/common'
 
-import { ActingContext } from '@/app/audit/acting.js'
-import { LiveService } from '@/app/live/live.service.js'
 import { CatalogueService } from '@/modules/catalogue/index.js'
 import { RequestRepository } from '@/modules/discovery/application/ports/request.repository.js'
 import {
@@ -14,8 +12,10 @@ import {
   assertHasFreeMedicine,
 } from '@/modules/discovery/domain/request.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
+import { ActingAs } from '@/shared-kernel/acting-as.js'
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
+import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 import { createReadableCode } from '@/shared-kernel/readable-code.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
@@ -38,8 +38,8 @@ export class RequestService {
     private readonly catalogue: CatalogueService,
     private readonly directory: PharmacyDirectory,
     private readonly transactions: Transactions,
-    private readonly live: LiveService,
-    private readonly context: ActingContext,
+    private readonly live: LiveNews,
+    private readonly acting: ActingAs,
     private readonly parameters: Parameters,
   ) {}
 
@@ -90,7 +90,7 @@ export class RequestService {
 
   /** Called by the clock (FR-REQ-042). */
   async endOverdue(): Promise<void> {
-    await this.context.asSystem(async () =>
+    await this.acting.asSystem(async () =>
       this.transactions.run(async () => {
         for (const { patientId, pharmacyIds } of await this.requests.endOverdue()) {
           await this.live.publish([

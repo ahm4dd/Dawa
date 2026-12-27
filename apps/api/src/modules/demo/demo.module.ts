@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 
 import { DemoService } from './application/demo.service.js'
+import { DemoChoice } from './application/ports/demo-choice.js'
 import { DemoData } from './application/ports/demo-data.js'
 import { DrizzleDemoData } from './infrastructure/repositories/drizzle-demo-data.js'
 import { DemoController } from './interface/controllers/demo.controller.js'
@@ -21,6 +22,7 @@ export class DemoModule {
       controllers: demo ? [DemoController] : [],
       providers: [
         DemoService,
+        { provide: DemoChoice, useValue: { withPeople: demo } satisfies DemoChoice },
         { provide: DemoData, useClass: DrizzleDemoData },
         ...(demo ? [DemoAuthentication] : []),
       ],

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import { Injectable } from '@nestjs/common'
 
+import type { ActingAs } from '@/shared-kernel/acting-as.js'
 import type { AccountKind, Actor } from '@/shared-kernel/actor.js'
 
 /** Who changes something, and on which way (FR-AUD-002). */
@@ -28,7 +29,7 @@ interface WebRequest {
  * these nobody acts, and the database then refuses every change that needs an audit record.
  */
 @Injectable()
-export class ActingContext {
+export class ActingContext implements ActingAs {
   readonly #now = new AsyncLocalStorage<() => Acting>()
 
   current(): Acting | undefined {
@@ -41,7 +42,6 @@ export class ActingContext {
     return this.#now.run(() => ({ ...personOf(request), channel: 'web', correlationId }), work)
   }
 
-  /** What happens by itself: the clock, and the start of the server. */
   async asSystem<T>(work: () => Promise<T>): Promise<T> {
     return this.#nobody('system', 'system', work)
   }
