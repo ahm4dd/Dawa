@@ -34,7 +34,7 @@ import type {
 import type { SQL } from 'drizzle-orm'
 
 /** For a medicine of the list, or for a typed name that nobody has to choose a medicine for. */
-type PlainAnswer = Exclude<Answer, 'alternative'>
+type PlainAnswer = Exclude<Answer, 'partial' | 'alternative'>
 
 /** What came back: every answer is checked against the contract, as SAD §11.1 asks. */
 export interface Refusal {
@@ -113,11 +113,11 @@ export class Patient extends Caller {
       .find((offer) => offer.pharmacy.id === pharmacy.id)
       ?.lines.map(({ id }) => id)
     const lineIds = places ? places.map((place) => all[place] ?? '') : (offered ?? all)
-    // Whatever a pharmacist has chosen for a typed name, as it was shown just now.
+    // Whatever is not what the patient asked for, as it was shown just now.
     const accepted = request?.offers
       .find((offer) => offer.pharmacy.id === pharmacy.id)
       ?.lines.flatMap(({ id, answer, offered: has }) =>
-        answer === 'alternative' && has
+        (answer === 'alternative' || answer === 'partial') && has
           ? [{ lineId: id, medicineId: has.medicine.id, packs: has.packs }]
           : [],
       )
@@ -233,6 +233,12 @@ export class Pharmacy extends Caller {
 
   tryToChange = async (answer: PlainAnswer, place = 0): Promise<Response> =>
     this.send(await this.changePath(), await this.changeBody(answer, place))
+
+  /** Has only some of the packs of one medicine of the newest request. */
+  some = async (packs: number, place = 0): Promise<LineAnswer> => {
+    const { lineId } = await this.changeBody('available', place)
+    return { lineId, answer: 'partial', packs }
+  }
 
   /** Changes the answer to the newest request. */
   change = async (answer: PlainAnswer, place = 0): Promise<void> => {

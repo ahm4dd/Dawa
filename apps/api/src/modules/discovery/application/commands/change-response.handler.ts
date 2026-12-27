@@ -21,8 +21,8 @@ import type { Member } from '@/shared-kernel/actor.js'
 
 const isSame = (current: CurrentAnswer, answer: GivenAnswer): boolean =>
   current.status === answer.status &&
-  (answer.status !== 'ALTERNATIVE' ||
-    (current.medicineId === answer.medicineId && current.packs === answer.packs))
+  (!('packs' in answer) || current.packs === answer.packs) &&
+  (answer.status !== 'ALTERNATIVE' || current.medicineId === answer.medicineId)
 
 /** The pharmacy corrects its answer for one medicine (FR-RSP-011). */
 @Injectable()

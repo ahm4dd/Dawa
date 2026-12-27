@@ -3276,6 +3276,7 @@
                         "type": "string",
                         "enum": [
                           "available",
+                          "partial",
                           "alternative",
                           "unlisted"
                         ]
@@ -3685,6 +3686,7 @@
         "type": "string",
         "enum": [
           "available",
+          "partial",
           "alternative",
           "unlisted",
           "unavailable",
@@ -3730,6 +3732,30 @@
             "required": [
               "lineId",
               "answer"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "lineId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "answer": {
+                "type": "string",
+                "enum": [
+                  "partial"
+                ]
+              },
+              "packs": {
+                "$ref": "#/components/schemas/packs"
+              }
+            },
+            "required": [
+              "lineId",
+              "answer",
+              "packs"
             ],
             "additionalProperties": false
           },

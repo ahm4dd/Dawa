@@ -11,6 +11,7 @@ import { useAnswer } from '@/features/pharmacy/hooks/use-pharmacy'
 import { useTexts } from '@/lib/i18n'
 
 import { ChooseMedicine } from './choose-medicine'
+import { ChoosePacks } from './choose-packs'
 
 import type { Choice } from './choose-medicine'
 import type { PharmacyRequest } from '@dawa/contracts'
@@ -21,6 +22,9 @@ const CHOICES = [
   { answer: 'available', text: 'staff.available' },
   { answer: 'unavailable', text: 'staff.unavailable' },
 ] as const
+
+/** Fewer packs than asked for. With one pack there is nothing between "there" and "not there". */
+const SOME = { answer: 'partial', text: 'staff.some' } as const
 
 const ALL_TEXTS = { available: 'staff.allAvailable', unavailable: 'staff.noneAvailable' } as const
 
@@ -34,7 +38,8 @@ interface RequestCardProps {
 /**
  * A question that waits for this pharmacy. One tap answers it if the same is true for all its
  * medicines. Otherwise each is marked, and then all answers are sent together (FR-RSP-004). For a
- * typed name, the pharmacist first says which medicine it is (FR-RSP-014).
+ * typed name, the pharmacist first says which medicine it is (FR-RSP-014), and with only some of the
+ * packs, how many (FR-RSP-002).
  */
 export function RequestCard({ pharmacyId, request }: RequestCardProps): ReactNode {
   const { t } = useTexts()
@@ -50,6 +55,8 @@ export function RequestCard({ pharmacyId, request }: RequestCardProps): ReactNod
   const answers = lines.flatMap(({ id }) => marked[id]?.answer ?? [])
   const isOne = lines.length === 1
   const typed = lines.find(({ medicine }) => !medicine)
+  const [only] = lines
+  const Chooser = choosing?.medicine ? ChoosePacks : ChooseMedicine
   return (
     <article className="card">
       <p className="card__head soft">
@@ -104,11 +111,22 @@ export function RequestCard({ pharmacyId, request }: RequestCardProps): ReactNod
           {t('staff.send', { count: answers.length, all: lines.length })}
         </Button>
       )}
+      {isOne && only?.medicine && only.packs > 1 ? (
+        <button
+          type="button"
+          className="text-button"
+          disabled={send.isPending}
+          onClick={() => choose(only)}
+        >
+          {t(SOME.text)}
+        </button>
+      ) : null}
       <ErrorNotice error={send.error} />
       {choosing ? (
-        <ChooseMedicine
+        <Chooser
           key={choosing.id}
           line={choosing}
+          {...(choosing.medicine && { marked: marked[choosing.id] })}
           opened={isChoosing}
           onClose={() => setIsChoosing(false)}
           onChoose={(choice) => {
@@ -133,20 +151,21 @@ interface LineChoiceProps {
   readonly choice: Choice | undefined
   readonly isBusy: boolean
   readonly onChoose: (choice: Choice) => void
-  /** Opens the search for the medicine that a typed name means. */
+  /** Asks for more: which medicine a typed name means, or how many packs there are. */
   readonly onLook: () => void
 }
 
-/** One of several medicines: there or not, and for a typed name also which one. */
+/** One of several medicines: there, there in part or not, and for a typed name also which one. */
 function LineChoice({ line, choice, isBusy, onChoose, onLook }: LineChoiceProps): ReactNode {
   const { t } = useTexts()
-  const { id: lineId, medicine } = line
+  const { id: lineId, medicine, packs } = line
   const given = choice?.answer
   const said = given && CHOSEN_TEXTS[given.answer]
+  const choices = medicine && packs > 1 ? [CHOICES[0], SOME, CHOICES[1]] : CHOICES
   return (
     <>
       <div className="kinds item__answer" role="group" aria-label={nameOf(line, t)}>
-        {CHOICES.map(({ answer, text }) => {
+        {choices.map(({ answer, text }) => {
           const isLook = !medicine && answer === 'available'
           return (
             <button
@@ -159,7 +178,9 @@ function LineChoice({ line, choice, isBusy, onChoose, onLook }: LineChoiceProps)
                   : given?.answer === answer
               }
               disabled={isBusy}
-              onClick={() => (isLook ? onLook() : onChoose({ answer: { lineId, answer } }))}
+              onClick={() =>
+                isLook || answer === 'partial' ? onLook() : onChoose({ answer: { lineId, answer } })
+              }
             >
               {t(isLook ? 'staff.choose' : text)}
             </button>
@@ -170,6 +191,11 @@ function LineChoice({ line, choice, isBusy, onChoose, onLook }: LineChoiceProps)
         <p className="chosen" role="status">
           <bdi>{nameOf({ medicine: choice.medicine }, t)}</bdi> ·{' '}
           {t('packs.count', { packs: given.packs })}
+        </p>
+      ) : null}
+      {given?.answer === 'partial' ? (
+        <p className="chosen" role="status">
+          {t('packs.of', { packs: given.packs, all: packs })}
         </p>
       ) : null}
       {said ? (

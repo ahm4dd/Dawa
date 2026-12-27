@@ -11,7 +11,13 @@ import { Section } from '@/components/section'
 import { When } from '@/components/when'
 import { useOwnActivity } from '@/features/patient/hooks/use-patient'
 import { happeningsOf } from '@/features/patient/lib/happenings'
-import { isRunning, statusOf, stepOf, stoppedAt } from '@/features/patient/lib/request-state'
+import {
+  isRunning,
+  packsOf,
+  statusOf,
+  stepOf,
+  stoppedAt,
+} from '@/features/patient/lib/request-state'
 import { useNow } from '@/hooks/use-now'
 import { useTexts } from '@/lib/i18n'
 
@@ -79,7 +85,9 @@ function Entry({ activity }: { readonly activity: Activity }): ReactNode {
         </span>
         <span className="soft">
           {/* Several medicines have different numbers, and the page of the request shows them. */}
-          {first && lines.length === 1 ? `${t('packs.count', { packs: first.packs })} · ` : null}
+          {first && lines.length === 1
+            ? `${t('packs.count', { packs: packsOf(activity) })} · `
+            : null}
           <When at={last?.at ?? askedAt} />
         </span>
       </span>

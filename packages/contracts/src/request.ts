@@ -94,10 +94,11 @@ export const patientRequest = z.strictObject({
             id: z.uuid(),
             answeredAt: z.iso.datetime(),
             /**
+             * `partial`: fewer packs than the patient asked for, and the patient must accept that.
              * `alternative`: a pharmacist takes a typed name for this medicine, and the patient must
              * accept it. `unlisted`: the pharmacy has it, but it cannot be reserved (FR-RSP-014).
              */
-            answer: z.enum(['available', 'alternative', 'unlisted']),
+            answer: z.enum(['available', 'partial', 'alternative', 'unlisted']),
             /** Null if it is `unlisted`. */
             offered: offeredMedicine.nullable(),
           }),
@@ -128,11 +129,20 @@ export const patientRequestList = z.array(patientRequest)
 export type PatientRequest = z.infer<typeof patientRequest>
 
 /** `not-askable`: "cannot be asked for here". The patient sees it as not available (FR-RSP-014). */
-export const answer = z.enum(['available', 'alternative', 'unlisted', 'unavailable', 'not-askable'])
+export const answer = z.enum([
+  'available',
+  'partial',
+  'alternative',
+  'unlisted',
+  'unavailable',
+  'not-askable',
+])
 export type Answer = z.infer<typeof answer>
-/** A listed medicine is there or not. A typed name takes the other answers and "unavailable". */
+/** A listed medicine is there, there in part, or not there. A typed name takes the other answers and "unavailable". */
 const lineAnswer = z.discriminatedUnion('answer', [
-  z.strictObject({ lineId: z.uuid(), answer: answer.exclude(['alternative']) }),
+  z.strictObject({ lineId: z.uuid(), answer: answer.exclude(['partial', 'alternative']) }),
+  /** At least one pack, and fewer than the patient asked for (FR-RSP-002). */
+  z.strictObject({ lineId: z.uuid(), answer: z.literal('partial'), packs }),
   z.strictObject({
     lineId: z.uuid(),
     answer: z.literal('alternative'),

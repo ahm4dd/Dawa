@@ -65,6 +65,15 @@ export function stepOf(activity: Activity): Step {
   return BY_WEIGHT.find((step) => steps.has(step)) ?? 'none'
 }
 
+/**
+ * How many packs it is about, for a request with one medicine: what is reserved, or else what was
+ * asked for. The reservation can hold fewer (FR-RSP-002).
+ */
+export function packsOf({ request, reservations }: Activity): number {
+  const held = reservations[0]?.medicines.reduce((sum, { packs }) => sum + packs, 0)
+  return held ?? request.lines[0]?.packs ?? 0
+}
+
 /** Nobody can answer or reserve any more. */
 export const isOver = (step: Step): step is 'closed' | 'ended' =>
   step === 'closed' || step === 'ended'

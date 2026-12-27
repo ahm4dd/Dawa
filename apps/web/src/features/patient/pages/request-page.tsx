@@ -17,9 +17,10 @@ import { RollingNumber } from '@/components/rolling-number'
 import { Section } from '@/components/section'
 import { TimeLeft } from '@/components/time-left'
 import { CancelReservation, CloseRequest } from '@/features/patient/components/change-mind'
-import { acceptedIn, PharmacyOffer } from '@/features/patient/components/pharmacy-offer'
+import { PharmacyOffer } from '@/features/patient/components/pharmacy-offer'
 import { Timeline } from '@/features/patient/components/timeline'
 import { useOwnActivity, useReserve } from '@/features/patient/hooks/use-patient'
+import { acceptedIn } from '@/features/patient/lib/offered'
 import {
   areAllClosed,
   describeStep,
@@ -29,6 +30,7 @@ import {
   lastEnded,
   lineStep,
   openOffers,
+  packsOf,
   opensInTime,
   stepOf,
   stepsOf,
@@ -99,7 +101,10 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
           <Reserved
             key={reservation.id}
             reservation={reservation}
-            isNamed={lines.length > 1 || lines.some(({ medicine }) => !medicine)}
+            isNamed={
+              lines.length > 1 ||
+              lines.some(({ medicine, packs }) => !medicine || packs !== packsOf(activity))
+            }
           />
         ))}
       {over ? (
@@ -144,8 +149,12 @@ function Asked({ activity }: { readonly activity: Activity }): ReactNode {
       {lines.length === 1 ? (
         lines.map((line) => (
           <div key={line.id} className="card card--line">
-            <LineName line={line} />
-            <Quantity packs={line.packs} size={34} />
+            <LineName line={line}>
+              {packsOf(activity) < line.packs ? (
+                <strong>{t('packs.of', { packs: packsOf(activity), all: line.packs })}</strong>
+              ) : null}
+            </LineName>
+            <Quantity packs={packsOf(activity)} size={34} />
           </div>
         ))
       ) : (
@@ -317,7 +326,7 @@ function StillThere({ activity }: { readonly activity: Activity }): ReactNode {
 
 interface ReservedProps {
   readonly reservation: PatientReservation
-  /** Several medicines, or a typed name: then it says what is reserved. */
+  /** Several medicines, a typed name or fewer packs: then it says what is reserved. */
   readonly isNamed: boolean
 }
 
@@ -326,7 +335,16 @@ function Reserved({ reservation, isNamed }: ReservedProps): ReactNode {
   const { state, pickupCode } = reservation
   const pharmacy = t('pharmacy.name', { number: reservation.pharmacy.number })
   const names = isNamed ? (
-    <Names names={reservation.medicines.map((each) => nameOf(each, t))} />
+    <span className="names">
+      {reservation.medicines.map((each, index) => (
+        // Two names can mean the same medicine, so the place is the key.
+        // oxlint-disable-next-line react/no-array-index-key
+        <span key={index}>
+          <bdi>{nameOf(each, t)}</bdi> – {t('packs.count', { packs: each.packs })}
+          {index < reservation.medicines.length - 1 ? ' ·' : null}
+        </span>
+      ))}
+    </span>
   ) : null
   return (
     <>

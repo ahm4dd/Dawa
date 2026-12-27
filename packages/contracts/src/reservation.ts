@@ -9,7 +9,8 @@ export const reserveBody = z.strictObject({
   pharmacyId: z.uuid(),
   lineIds,
   /**
-   * What the pharmacist has chosen for a typed name, exactly as the patient has read it. Without
+   * Where the offer is not what the patient asked for: what the pharmacist has chosen for a typed
+   * name, or fewer packs. Exactly as the patient has read it. Without
    * this, or if the pharmacy has changed it since, nothing is reserved (FR-RES-003).
    */
   accepted: z

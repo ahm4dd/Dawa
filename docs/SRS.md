@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.6.4 (draft for supervisor review) |
+| Version | 0.6.5 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -38,6 +38,7 @@
 | 0.6.2 | 2026-12-27 | A. E. Tariq | Search results in groups, a page for each medicine and a page of sources (FR-CAT-012, ADR-0027). No requirement changes; F.3 updated |
 | 0.6.3 | 2026-12-27 | A. E. Tariq | Up to `P-05` medicines in one request, answered and reserved one by one, and a request reference (FR-REQ-001, 003, 011, 040, 041, FR-RSP-003, 022, 026). A. E. Tariq reports that L. B. Taha agrees to CR-36. No requirement changes; F.3 updated |
 | 0.6.4 | 2026-12-27 | A. E. Tariq | Typed names are built (FR-REQ-017, FR-RSP-014, FR-RES-003, CR-36). No requirement changes; F.3 updated |
+| 0.6.5 | 2026-12-27 | A. E. Tariq | A pharmacy can answer with only some of the packs (`PARTIAL`, FR-RSP-002). No requirement changes; F.3 updated |
 
 ### Approval
 
@@ -2075,10 +2076,10 @@ The prototype reduces these further:
 | Requirement | Reduced form in the prototype |
 |---|---|
 | FR-REQ-001, FR-REQ-020 | In the demo no sign-in, but a role picker. Every demo pharmacy that is open and not paused is asked. They are open day and night until somebody changes that with the command |
-| FR-REQ-002, FR-REQ-004, FR-RSP-002 | Medicines of the national master list, never a controlled one, or a typed name (FR-REQ-017). No equivalence groups. For a medicine of the list, the answers are `AVAILABLE` (full quantity) and `UNAVAILABLE` only |
+| FR-REQ-002, FR-REQ-004, FR-RSP-002 | Medicines of the national master list, never a controlled one, or a typed name (FR-REQ-017). No equivalence groups. For a medicine of the list, the answers are `AVAILABLE` (full quantity), `PARTIAL` and `UNAVAILABLE`; another brand waits for equivalence groups (issue 50) |
 | FR-REQ-017 | The names of controlled medicines, and their brands, still wait for a pharmacist's check (NFR-SAF-03). A text that is only nearly such a name is refused as well, with a request to check the spelling (ADR-0026); the authors still have to confirm this |
 | FR-RSP-014, FR-CAT-021 | The pharmacy's answer `NOT_ASKABLE` is stored, but nothing shows an administrator the typed names yet, neither a screen nor a script (issue 84). That must exist before the pilot |
-| FR-RES-003 | The patient sees name, strength, form and quantity and accepts them. The prescription status is not shown, because the list does not have it (issue 46) |
+| FR-RES-003 | The patient sees name, strength, form and quantity and accepts them, also where a pharmacy has only some of the packs. The prescription status is not shown, because the list does not have it (issue 46) |
 | FR-CAT-001, FR-CAT-008 | Only what the national master list has: code, name, strength, form and route. No prescription status, cold-chain mark or pack size |
 | FR-CAT-010 | Brands and Arabic and Kurdish names from public registers for about 2,300 medicines (ADR-0027). Many well-known brands and most Kurdish names are still missing. A pharmacist must confirm each name; until then it exists only where the pharmacies are invented too. All medicines are found by the names of the national master list |
 | FR-CAT-012 | Results are grouped by brand or by content; the page of a medicine shows every strength, form and route. No packs, because the source has none. Lines with the same content form a group only so that they are easier to find: this is not the group of equal medicines of FR-CAT-002, which a pharmacist must confirm |
