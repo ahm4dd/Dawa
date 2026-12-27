@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.8 (draft for supervisor review) |
+| Version | 0.5.9 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -40,6 +40,7 @@
 | 0.5.6 | 2026-12-27 | A. E. Tariq | §20.1 says what the logs do not have yet. No decision changes |
 | 0.5.7 | 2026-12-27 | A. E. Tariq | The OpenAPI document is made from the code (§11.1) |
 | 0.5.8 | 2026-12-27 | A. E. Tariq | §7.4 has the names of the code. §10.5: the application sets the isolation level itself. No decision changes |
+| 0.5.9 | 2026-12-27 | A. E. Tariq | §20.1 says which security headers of §13.8 are missing, and why styles in the page are still allowed |
 
 ### How to read this document
 
@@ -1594,7 +1595,7 @@ PostgreSQL row-level security was considered as an extra layer and **deferred**:
 |---|---|
 | Input validation | Every request body, query and path parameter is parsed by a strict zod schema at the controller boundary; unknown fields rejected; lengths, ranges, formats (E.164, H3 index, UUID) checked; free text normalised to NFC and limited (`P-40`; typed medicine names by their own field lengths, FR-REQ-017) |
 | Output encoding | React text rendering; Telegram messages rendered with explicit HTML escaping in the template engine; CSV exports guard against formula injection (prefix `'` for `= + - @`) |
-| Security headers (web apps) | `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'` — the map uses MapLibre's CSP-compatible build (worker loaded from a file, not a `blob:` URL); if a library must inject a `<style>` element (for example UI-kit CSS variables), its exact hash is allowed rather than `'unsafe-inline'`, and the policy is verified by an end-to-end test that fails on any CSP violation report; `X-Content-Type-Options: nosniff`; `Referrer-Policy: no-referrer`; `Permissions-Policy: geolocation=(self), camera=(self)` (staff app only for camera); `Cross-Origin-Opener-Policy: same-origin` |
+| Security headers (web apps) | `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'` — the map uses MapLibre's CSP-compatible build (worker loaded from a file, not a `blob:` URL); if a library must inject a `<style>` element (for example UI-kit CSS variables), its exact hash is allowed rather than `'unsafe-inline'` (not yet: §20.1), and the policy is verified by an end-to-end test that fails on any CSP violation report; `X-Content-Type-Options: nosniff`; `Referrer-Policy: no-referrer`; `Permissions-Policy: geolocation=(self), camera=(self)` (staff app only for camera); `Cross-Origin-Opener-Policy: same-origin` |
 | API responses | `Cache-Control: no-store` for personal data; problem details without internals |
 | Rate limiting (application) | Per-account and per-IP sliding windows in an `UNLOGGED` PostgreSQL table, cleaned every minute; separate limits for OTP, login, pickup lookup (`P-27`), search |
 | SSRF | The only user-supplied URLs the server calls are Web Push endpoints, restricted to an allow-list of push-service hosts (T-26). All other outbound HTTP goes to configured hosts (code gateway, Telegram), enforced in the HTTP client |
@@ -2198,6 +2199,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Suspension (FR-ADM-004) | Ends reservations and hides offers at once. Patients are told when a page is open or when they open one, not by push (issue 44). If ending the reservations keeps failing, only the log says so. Retries after a deadlock are logged, not counted (§10.5) | 2 |
 | Catalogue (FR-CAT-001, 008) | National master list with search in the database (ADR-0024). Brands and Arabic and Kurdish names come from public registers and wait for a pharmacist (ADR-0027). Prescription status, cold-chain mark, pack size and many brands are missing, because no source has them | 1 |
 | Logs (NFR-OBS-01, §16.5) | JSON with `time, level, service, actor, module, msg, err`, for an answered request also `method, route, status, durationMs`, and `correlationId`, which is a random number and becomes the trace ID with tracing. Missing: `span_id`, `event`, `role` and `version` (one process, no release), and deletion after `P-60`, which belongs to hosting. The key for the pseudonym is new with each start and is not stored. Commands for the terminal write plain text | 5 |
+| Security headers (§13.8) | Every answer of the application has the content policy, `nosniff`, `no-referrer` and `no-store`, also a refusal and a live stream; only the files of the web app may be kept. Two answers come from Fastify itself and have none of them: a request that is not valid HTTP (400, 408, 431), and one that arrives while the server closes (503). Both are fixed texts. Missing: `Permissions-Policy`, `Cross-Origin-Opener-Policy`, trusted types and HSTS (issue 60), and a test that fails when the policy is violated. `style-src` still has `'unsafe-inline'`, because Mantine writes three `<style>` elements: the values of the theme, its responsive classes, and a scroll lock when a sheet opens. The lock contains the width of the scroll bar, so no fixed hash fits it. Without it we need the values of the theme in a file, `withGlobalClasses={false}` and our own scroll lock. Scripts must always come from a file | 5 |
 | Parameters (FR-ADM-020…022, §10.7) | Changed with `pnpm parameters` (SRS F.2). `P-29`, `P-36` and the limits of NFR-SEC-10 are constants until the sign-in steps, `P-42` until pickup codes change. Values that are not whole numbers and feature flags (FR-ADM-030) are missing | 2 |
 | Deadlines | Requests end on time. The deadlines of reservations are stored, not acted on (issue 54) | 3 |
 | Pickup code (INV-15) | Stored as plain text; wrong codes are not limited (`P-27`) | 3 |

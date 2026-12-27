@@ -85,6 +85,22 @@ describe('platform', () => {
     expect((await fetch(`${server.url}/v1/demo/streams?as=*`)).status).toBe(400)
   })
 
+  it('only its own demo page may show the demo in a frame', async () => {
+    const { headers } = await fetch(`${server.url}/v1/session`)
+    expect(headers.get('content-security-policy')).toContain("frame-ancestors 'self'")
+  })
+
+  it('SAD §13.8 a live stream has the security headers too', async () => {
+    const abort = new AbortController()
+    const { headers } = await fetch(`${server.url}/v1/demo/streams?as=pharmacy:1`, {
+      signal: abort.signal,
+    })
+    abort.abort()
+    expect(headers.get('cache-control')).toContain('no-store')
+    expect(headers.get('content-security-policy')).toContain("default-src 'self'")
+    expect(headers.get('x-content-type-options')).toBe('nosniff')
+  })
+
   it('serves the files of a new build without a restart', async () => {
     const folder = await mkdtemp(join(tmpdir(), 'dawa-web-'))
     await mkdir(join(folder, 'assets'))
@@ -102,6 +118,13 @@ describe('platform', () => {
       expect(await read('/assets/new-1a2b.css')).toEqual([200, 'a{}'])
       expect((await read('/assets/gone-1a2b.js'))[0]).toBe(404)
       expect((await read('/..%2f..%2fetc/passwd.txt'))[0]).not.toBe(200)
+
+      // Only files say that a browser may keep them. The page is asked for each time.
+      const cachingOf = async (path: string): Promise<string | null> =>
+        (await fetch(web.url + path)).headers.get('cache-control')
+      expect(await cachingOf('/pharmacy/2/requests')).toBe('public, max-age=0')
+      expect(await cachingOf('/assets/new-1a2b.css')).toBe('public, max-age=31536000, immutable')
+      expect(await cachingOf('/assets/gone-1a2b.js')).toBe('no-store')
     } finally {
       await web.stop()
       await rm(folder, { recursive: true })

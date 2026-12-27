@@ -14,6 +14,8 @@ const ORIGINS = {
   staff: 'https://staff.dawa.example',
   admin: 'https://admin.dawa.example',
 }
+const FOREIGN = { 'origin': 'https://evil.example', 'sec-fetch-site': 'cross-site' }
+const LONG = 'a'.repeat(200)
 let server: TestServer
 beforeAll(async () => {
   server = await startServer(undefined, undefined, {
@@ -49,7 +51,13 @@ async function send({ url, origin, cookie, body, headers = {} }: Sent) {
   })
   const [given = ''] = [answer.headers['set-cookie'] ?? []].flat().map((line) => line.split(';')[0])
   const cookies = [answer.headers['set-cookie'] ?? []].flat().map((line) => line.split(';')[0])
-  return { status: answer.statusCode, body: answer.json(), given, cookies: cookies.join('; ') }
+  return {
+    status: answer.statusCode,
+    headers: answer.headers,
+    body: answer.json(),
+    given,
+    cookies: cookies.join('; '),
+  }
 }
 
 async function guess(address: string): Promise<number> {
@@ -121,6 +129,36 @@ describe('ADR-0009 in production each group has its own address', () => {
       'SELECT count(*)::int AS n FROM pharmacy.pharmacy',
     )) as unknown as { rows: unknown[] }
     expect(rows).toEqual([{ n: 0 }])
+  })
+
+  it.each([
+    ['who is signed in', { url: '/v1/session' }, 200],
+    ['a refusal', { url: '/v1/requests' }, 401],
+    ['an address that does not exist', { url: '/v1/nothing' }, 404],
+    ['another site', { url: '/v1/session/end', body: {}, headers: FOREIGN }, 403],
+    ['an address that is not one', { url: '/v1/%zz' }, 400],
+    [
+      'a part of the address that is too long',
+      { url: `/v1/requests/${LONG}/close`, body: {} },
+      414,
+    ],
+  ])('SAD §13.8 the answer has the security headers: %s', async (_name, sent, status) => {
+    const answer = await send({ origin: ORIGINS.patient, ...sent })
+    expect(answer).toMatchObject({
+      status,
+      headers: {
+        // No browser or proxy keeps it.
+        'cache-control': 'no-store',
+        'content-security-policy': expect.stringContaining("default-src 'self'"),
+        'x-content-type-options': 'nosniff',
+        'referrer-policy': 'no-referrer',
+      },
+    })
+  })
+
+  it('SAD §13.8 no page can show the app in a frame', async () => {
+    const { headers } = await send({ url: '/v1/session', origin: ORIGINS.staff })
+    expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
   })
 
   it('counts attempts for each person behind the proxy, not for the proxy', async () => {

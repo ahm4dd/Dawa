@@ -8,21 +8,16 @@ import { Logger } from 'nestjs-pino'
 
 import { AppModule } from '@/app/app.module.js'
 import { ActingContext } from '@/app/audit/acting.js'
+import { headersOf } from '@/app/http/headers.js'
 import { AccessLog } from '@/app/logging/access-log.js'
 import { startLogger } from '@/app/logging/start-log.js'
 
 import type { Settings } from '@/app/config/settings.js'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
-
-/** Everything may come only from this server; the demo page shows the other pages in frames. */
-const SECURITY_HEADERS = {
-  'content-security-policy':
-    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
-  'x-content-type-options': 'nosniff',
-  'referrer-policy': 'no-referrer',
-}
+import type { FastifyReply, FastifyRequest } from 'fastify'
 
 export async function createApp(settings: Settings): Promise<NestFastifyApplication> {
+  const headers = headersOf(settings)
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.with(settings),
     new FastifyAdapter({
@@ -30,6 +25,10 @@ export async function createApp(settings: Settings): Promise<NestFastifyApplicat
       forceCloseConnections: true,
       // Only the proxies next to us are believed when they say who is asking.
       trustProxy: (_address, hop) => hop < settings.trustedProxies,
+      // An address that cannot be read is refused before any hook.
+      frameworkErrors: (error: Error, _request: FastifyRequest, reply: FastifyReply) => {
+        reply.headers(headers).send(error)
+      },
     }),
     { logger: startLogger, abortOnError: false, bodyParser: false },
   )
@@ -40,8 +39,15 @@ export async function createApp(settings: Settings): Promise<NestFastifyApplicat
   const server = app.getHttpAdapter().getInstance()
   // Fastify then reads only JSON, which no form of another site can send (ADR-0009).
   server.removeContentTypeParser('text/plain')
+  // At the start, because a live stream is sent without the second hook.
   server.addHook('onRequest', async (_request, reply) => {
-    reply.headers(SECURITY_HEADERS)
+    reply.headers(headers)
+  })
+  // Another site is refused before the first hook. A file has its own header by now.
+  server.addHook('onSend', async (_request, reply) => {
+    for (const [name, value] of Object.entries(headers)) {
+      if (!reply.hasHeader(name)) reply.header(name, value)
+    }
   })
   const acting = app.get(ActingContext)
   const accessLog = app.get(AccessLog)
