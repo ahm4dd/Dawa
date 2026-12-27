@@ -34,7 +34,9 @@ export class Readiness {
     if (this.live.silentFor() > LONGEST_SILENCE_MS) return 'The connection for live updates is dead'
     const answers = await Promise.race([
       // One question for everybody, or a database that hangs would collect them.
-      (this.#question ??= this.#asksDatabase()),
+      (this.#question ??= this.#asksDatabase().finally(() => {
+        this.#question = undefined
+      })),
       setTimeout(LONGEST_ANSWER_MS, false, { ref: false }),
     ])
     return answers ? undefined : 'The database does not answer'
@@ -46,8 +48,6 @@ export class Readiness {
       return true
     } catch {
       return false
-    } finally {
-      this.#question = undefined
     }
   }
 }

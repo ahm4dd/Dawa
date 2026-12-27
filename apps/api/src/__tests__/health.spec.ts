@@ -43,6 +43,8 @@ describe('NFR-OBS-04 health', () => {
     })
     expect(await ask('ready')).toEqual(NO)
     expect(await ask('live')).toEqual(YES)
+    vi.restoreAllMocks()
+    expect(await ask('ready')).toEqual(YES)
   })
 
   // Last, because this question stays open.
