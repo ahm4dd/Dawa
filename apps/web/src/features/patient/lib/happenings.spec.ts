@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { happeningsOf, packsIn, topicOf } from './happenings'
+import { happeningsOf, packsIn, remindersOf, topicOf } from './happenings'
 
 import type { Activity } from './request-state'
 
@@ -66,6 +66,8 @@ const held = (id: string, number: number, ...lineIds: string[]) => ({
   pickupCode: null,
   reservedAt: at(5),
   setAsideAt: null,
+  endsAt: null,
+  remindAt: null,
   collectedAt: null,
 })
 
@@ -96,6 +98,8 @@ describe('happeningsOf', () => {
       pickupCode: null,
       reservedAt: at(5),
       setAsideAt: at(6),
+      endsAt: null,
+      remindAt: null,
       collectedAt: at(7),
     }
     const changed = {
@@ -328,5 +332,35 @@ describe('packsIn: a notice says only a number that somebody has said', () => {
     expect(packsIn({ kind: 'offer', pharmacy: 2 }, activity, name)).toBeUndefined()
     expect(packsIn({ kind: 'reserved', pharmacy: 2 }, activity, name)).toBeUndefined()
     expect(packsIn({ kind: 'asked' }, activity, name)).toBe(3)
+  })
+})
+
+describe('the end of a reservation', () => {
+  it.each(['lapsed', 'expired'] as const)('%s: the offer of the pharmacy stays', (state) => {
+    const end = {
+      id: 'e',
+      requestId: 'r',
+      lineIds: ['a'],
+      pharmacy: { id: 'p2', number: 2 },
+      state,
+      reservedAt: at(5),
+      setAsideAt: null,
+      endedAt: at(7),
+    }
+    expect(story({ request, reservations: [], ended: [end] })).toEqual([
+      'asked',
+      'offer 2',
+      'offer 3',
+      'reserved 2',
+      `${state} 2`,
+    ])
+  })
+
+  it('FR-RES-014 is announced from the time of the reminder until the end', () => {
+    const waiting = { ...held('v', 2, 'a'), remindAt: at(6), endsAt: at(8) }
+    const due = (minute: number, reservation = waiting): number =>
+      remindersOf({ request, reservations: [reservation], ended: [] }, new Date(at(minute))).length
+    expect([5, 6, 7, 8].map((minute) => due(minute))).toEqual([0, 1, 1, 0])
+    expect(due(7, { ...waiting, remindAt: at(9) })).toBe(0)
   })
 })

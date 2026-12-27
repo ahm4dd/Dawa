@@ -11,6 +11,7 @@ export const PARAMETER_IDS = {
   packs: 'P-23',
   licenceWarningDays: 'P-34',
   periodsPerDay: 'P-35',
+  reminderMinutes: 'P-44',
   afterFailedHoldMinutes: 'P-63',
   reopenings: 'P-66',
   ringAgainMinutes: 'P-67',

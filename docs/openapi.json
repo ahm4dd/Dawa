@@ -4140,6 +4140,28 @@
             "type": "string",
             "format": "date-time"
           },
+          "endsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remindAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "setAsideAt": {
             "anyOf": [
               {
@@ -4172,6 +4194,8 @@
           "state",
           "pickupCode",
           "reservedAt",
+          "endsAt",
+          "remindAt",
           "setAsideAt",
           "collectedAt"
         ],
@@ -4204,6 +4228,8 @@
             "type": "string",
             "enum": [
               "declined",
+              "lapsed",
+              "expired",
               "called-off",
               "refused",
               "cancelled",
@@ -4285,13 +4311,25 @@
           "reservedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "id",
           "medicines",
           "state",
-          "reservedAt"
+          "reservedAt",
+          "endsAt"
         ],
         "additionalProperties": false
       },
@@ -4332,6 +4370,8 @@
             "type": "string",
             "enum": [
               "declined",
+              "lapsed",
+              "expired",
               "called-off",
               "refused",
               "cancelled",

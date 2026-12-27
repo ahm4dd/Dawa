@@ -4,10 +4,18 @@ import { AlertStack, frontOf, useAlerts } from '@/components/alerts'
 import { shownOf } from '@/components/line-name'
 import { RunningRequest } from '@/features/patient/components/running-request'
 import { useOwnActivity } from '@/features/patient/hooks/use-patient'
-import { HAPPENING_TEXTS, happeningsOf, packsIn, topicOf } from '@/features/patient/lib/happenings'
+import {
+  HAPPENING_TEXTS,
+  happeningsOf,
+  packsIn,
+  remindersOf,
+  topicOf,
+} from '@/features/patient/lib/happenings'
 import { doNotGoKey, pageOf } from '@/features/patient/lib/notices'
 import { DO_NOT_GO_TEXTS, doNotGoTo, isBroken, isFree } from '@/features/patient/lib/request-state'
 import { useNews } from '@/hooks/use-news'
+import { useNow } from '@/hooks/use-now'
+import { time } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
 
 import type { Alert } from '@/components/alerts'
@@ -25,6 +33,8 @@ const TUNES: Partial<Record<Happening['kind'], Tune>> = {
   'ready': 'reserved',
   'collected': 'good',
   'declined': 'problem',
+  'lapsed': 'problem',
+  'expired': 'problem',
   'called-off': 'problem',
   'refused': 'problem',
   'stopped': 'problem',
@@ -32,7 +42,11 @@ const TUNES: Partial<Record<Happening['kind'], Tune>> = {
   'ended': 'problem',
 }
 
-const medicinesOf = (activity: Activity, happening: Happening, t: Texts['t']): Alert['medicines'] =>
+const medicinesOf = (
+  activity: Activity,
+  happening: Pick<Happening, 'kind' | 'pharmacy' | 'lineIds'>,
+  t: Texts['t'],
+): Alert['medicines'] =>
   activity.request.lines
     .filter(({ id }) => happening.lineIds.includes(id))
     .map((line) => ({ ...shownOf(line, t), packs: packsIn(happening, activity, line) }))
@@ -83,6 +97,30 @@ export function PatientAlerts(): ReactNode {
     }
     tell([...newest.values()])
   })
+  // Takes the place of the notice that it is ready, and is about the same (FR-RES-014).
+  const now = useNow()
+  const reminders = activity?.flatMap((each) => remindersOf(each, now))
+  useNews(reminders, (due) =>
+    tell(
+      due.map(({ activity: about, reservation, until }) => {
+        const { lineIds } = reservation
+        const { number } = reservation.pharmacy
+        const ready = { kind: 'ready', pharmacy: number, lineIds } as const
+        const to = pageOf(about)
+        return {
+          key: topicOf(ready, about),
+          tune: 'news',
+          title: t('patient.reminder', {
+            pharmacy: t('pharmacy.name', { number }),
+            time: time(until),
+          }),
+          medicines: medicinesOf(about, ready, t),
+          to,
+          plainOn: ['/patient/activity', to],
+        }
+      }),
+    ),
+  )
   // It stays until it is not true any more: the pharmacy is back, or something else is reserved.
   const leaveUntrue = useEffectEvent((current: typeof activity) => {
     const isTrue = new Set(

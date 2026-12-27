@@ -134,6 +134,13 @@
       "when": 1798491666000,
       "tag": "0018_cancel_and_refuse",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798491726000,
+      "tag": "0019_reservations_end",
+      "breakpoints": true
     }
   ]
 }

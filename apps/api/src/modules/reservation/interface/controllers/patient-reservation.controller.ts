@@ -65,6 +65,8 @@ export class PatientReservationController {
       state: STATES[view.state],
       pickupCode: view.state === 'CONFIRMED' ? view.pickupCode : null,
       reservedAt: view.reservedAt.toISOString(),
+      endsAt: view.endsAt?.toISOString() ?? null,
+      remindAt: view.remindAt?.toISOString() ?? null,
       setAsideAt: view.setAsideAt?.toISOString() ?? null,
       collectedAt: view.collectedAt?.toISOString() ?? null,
     }))

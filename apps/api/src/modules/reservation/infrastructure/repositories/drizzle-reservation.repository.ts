@@ -14,6 +14,8 @@ import type { SQL } from 'drizzle-orm'
 
 const ACTIVE = ['PENDING_CONFIRMATION', 'CONFIRMED'] as const
 
+const ENDS_AT = sql`reservation.ends_at("reservation")`
+
 const ownedBy = (owner: Owner): SQL =>
   'patientId' in owner
     ? eq(reservation.patientId, owner.patientId)
@@ -78,12 +80,15 @@ export class DrizzleReservationRepository implements ReservationRepository {
         id: reservationLine.requestLineId,
         // In a statement after the lock, or it could be the time before the wait.
         at: sql<Date>`clock_timestamp()`.mapWith(reservation.createdAt),
+        endsAt: sql<Date | null>`${ENDS_AT}`.mapWith(reservation.expiresAt),
+        isOver: sql<boolean>`coalesce(${ENDS_AT} <= now(), false)`,
       })
       .from(reservationLine)
+      .innerJoin(reservation, eq(reservation.id, reservationLine.reservationId))
       .where(eq(reservationLine.reservationId, reservationId))
     const [first] = lines
     if (!first) throw new Error('A reservation without a medicine')
-    return new Reservation({ ...stored, lineIds: lines.map(({ id }) => id) }, { at: first.at })
+    return new Reservation({ ...stored, lineIds: lines.map(({ id }) => id) }, first)
   }
 
   async save(changed: Reservation): Promise<void> {

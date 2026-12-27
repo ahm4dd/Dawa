@@ -68,6 +68,16 @@ export const messages = {
     ckb: 'نەخۆشێک داوای کرد. تکایە دایبنێ.',
     ar: 'تم حجزه. يرجى وضعه جانبًا.',
   },
+  'news.lapsed': {
+    en: 'Not set aside in time. The patient can choose another pharmacy.',
+    ckb: 'لە کاتی دیاریکراودا دانەنرا. نەخۆشەکە دەتوانێت دەرمانخانەیەکی تر هەڵبژێرێت.',
+    ar: 'لم يوضع جانبًا في الوقت المحدد. يمكن للمريض اختيار صيدلية أخرى.',
+  },
+  'news.expired': {
+    en: 'The patient did not come in time. You can put it back.',
+    ckb: 'نەخۆشەکە لە کاتی دیاریکراودا نەهات. دەتوانیت بیگەڕێنیتەوە شوێنی خۆی.',
+    ar: 'لم يأتِ المريض في الوقت المحدد. يمكنك إعادته إلى مكانه.',
+  },
   'news.cancelled': {
     en: 'The patient cancelled. You can put it back.',
     ckb: 'نەخۆشەکە هەڵیوەشاندەوە. دەتوانیت بیگەڕێنیتەوە شوێنی خۆی.',
@@ -631,6 +641,26 @@ export const messages = {
     ckb: '{pharmacy} نەیتوانی بۆت دابنێت.',
     ar: 'لم تتمكن {pharmacy} من حجزه لك.',
   },
+  'patient.lapsed': {
+    en: '{pharmacy} did not set it aside in time.',
+    ckb: '{pharmacy} لە کاتی دیاریکراودا بۆی دانەنایت.',
+    ar: 'لم تضعه {pharmacy} جانبًا في الوقت المحدد.',
+  },
+  'patient.expired': {
+    en: 'The time to collect it at {pharmacy} is over. The code no longer works.',
+    ckb: 'کاتی وەرگرتنی لە {pharmacy} تەواو بوو. کۆدەکە چیتر کار ناکات.',
+    ar: 'انتهى وقت استلامه من {pharmacy}. لم يعد الرمز يعمل.',
+  },
+  'patient.reminder': {
+    en: 'Collect it soon. {pharmacy} keeps it until {time}.',
+    ckb: 'زوو وەریبگرە. {pharmacy} تا {time} بۆت هەڵیدەگرێت.',
+    ar: 'استلمه قريبًا. تحتفظ به {pharmacy} حتى الساعة {time}.',
+  },
+  'patient.collectBy': {
+    en: 'Collect it by {time}',
+    ckb: 'تا {time} وەریبگرە',
+    ar: 'استلمه قبل الساعة {time}',
+  },
   'patient.cancelled': {
     en: 'You cancelled the reservation at {pharmacy}.',
     ckb: 'دانانەکەت لە {pharmacy} هەڵوەشاندەوە.',
@@ -729,9 +759,9 @@ export const messages = {
     ar: 'في انتظار أن تضعه {pharmacy} جانبًا',
   },
   'status.ready': {
-    en: 'Ready at {pharmacy}',
-    ckb: 'لە {pharmacy} ئامادەیە',
-    ar: 'جاهز في {pharmacy}',
+    en: 'Ready at {pharmacy} until {time}',
+    ckb: 'تا {time} لە {pharmacy} ئامادەیە',
+    ar: 'جاهز في {pharmacy} حتى الساعة {time}',
   },
   'legend.yes': {
     en: '{count, plural, one {{count} has it} other {{count} have it}}',
@@ -873,6 +903,21 @@ export const messages = {
     en: '{count, plural, one {{count} reservation} other {{count} reservations}} to set aside',
     ckb: '{count} دانراو پێویستە دابنرێت',
     ar: 'حجوزات بانتظار وضعها جانبًا: {count}',
+  },
+  'staff.lapsed': {
+    en: 'Not set aside in time',
+    ckb: 'لە کاتی دیاریکراودا دانەنرا',
+    ar: 'لم يوضع جانبًا في الوقت المحدد',
+  },
+  'staff.expired': {
+    en: 'Not collected in time',
+    ckb: 'لە کاتی دیاریکراودا وەرنەگیرا',
+    ar: 'لم يُستلم في الوقت المحدد',
+  },
+  'staff.keepUntil': {
+    en: 'Keep it until {time}',
+    ckb: 'تا {time} هەڵیبگرە',
+    ar: 'احتفظ به حتى الساعة {time}',
   },
   'staff.cancelled': {
     en: 'Cancelled by the patient',

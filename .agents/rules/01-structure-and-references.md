@@ -13,7 +13,7 @@ Human-facing guide: `docs/standards/architecture.md`. Before adding or refactori
 | `apps/api/` | `@dawa/api` | NestJS 12 + Fastify 5 modular monolith (`api` and planned `worker` role); only package connecting to PostgreSQL |
 | `apps/web/` | `@dawa/web` | React 19 + Vite 8 + Mantine 9 RTL PWA; patient, pharmacy, admin & demo views |
 | `packages/contracts/` | `@dawa/contracts` | Zod v4 (`z.strictObject`) request/response contracts shared by API `interface/` and web |
-| `packages/database/` | `@dawa/database` | Drizzle `pgSchema` tables, PGlite/PG 18 client, reviewed plain SQL migrations (`0000`–`0018` today) |
+| `packages/database/` | `@dawa/database` | Drizzle `pgSchema` tables, PGlite/PG 18 client, reviewed plain SQL migrations (`0000`–`0019` today) |
 | `packages/i18n/` | `@dawa/i18n` | Trilingual (`ckb`, `ar`, `en`) ICU message catalogue |
 | `packages/medicines/` | `@dawa/medicines` | Official KMCA master list, public register brands, controlled/careful substance data |
 | *(Planned WS-4)* | `abuse-policy` | Pure TypeScript quota & anti-probing rules shared by `trust` and `tools/leakage-sim` (`ADR-0017`) |
@@ -83,7 +83,7 @@ apps/api/src/
 | Module | Status | Style & Target (`Issue 105` / `docs/audit-and-remediation-plan.md`) |
 |---|---|---|
 | `discovery` | Built | **Reference implementation:** `Request` aggregate + single-use-case `commands/*.handler.ts` + `RequestViews` |
-| `reservation` | Built | `Reservation` aggregate + `commands/*.handler.ts` + `ReservationViews` (add `PickupCode` VO & deadline handlers in WS-3) |
+| `reservation` | Built | `Reservation` aggregate + `commands/*.handler.ts` + `ReservationViews` (add `PickupCode` VO in WS-3) |
 | `pharmacy` | Built | `Pharmacy` aggregate + `commands/*.handler.ts` + `PharmacyViews` (split `StaffService` into handlers in WS-2) |
 | `catalogue` | Built | Pure domain search/brand/amount rules; refactor `CatalogueService` into handlers in WS-2 |
 | `identity` | Built | Passkeys/sessions/invitations; target standard layers, remove `app/` imports & `input.ts` in WS-2 (`NFR-ORG-12` review) |

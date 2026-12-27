@@ -52,7 +52,7 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `owner-needed` | 409 | Staff would join before the owner, or the owner would leave staff behind | `pharmacy` `INV-16` | A pharmacy with staff needs its owner. The owner joins first and leaves last. |
 | `pharmacy-closed` | 409 | The pharmacy is closed at this moment | `discovery` `FR-RSP-025` | This pharmacy has just closed. Choose another one, or ask again when it is open. |
 | `pharmacy-not-active` | 409 | The pharmacy is suspended, or its licence has ended | `discovery` `reservation` `INV-21` | Your pharmacy is not taking part at the moment. |
-| `wrong-state` | 409 | The request, reservation, answer or pharmacy is not in a state that allows this step. Mostly somebody or the time was faster | `discovery` `pharmacy` `reservation` | This has already changed. The page now shows the newest state. |
+| `wrong-state` | 409 | The request, reservation, answer or pharmacy is not in a state that allows this step. Mostly somebody or the time was faster | `NFR-PERF-06` `discovery` `pharmacy` `reservation` | This has already changed. The page now shows the newest state. |
 | `key-used` | 422 | The `Idempotency-Key` was already used for something else. The web app never does this | `app` | This was not sent. Open the page again and repeat it. |
 | `too-many-tries` | 429 | Too many requests from one address. `Retry-After` says when to come back | `app` | Too many attempts. Please wait a few minutes. |
 | `too-many-typed-names` | 429 | More typed names in 24 hours than `P-68` allows | `P-68` | You can ask with only a few typed names in one day. Try again tomorrow, or choose from the list. |

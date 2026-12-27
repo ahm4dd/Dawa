@@ -124,6 +124,12 @@ describe('FR-ADM-020 the parameters of Appendix B', () => {
       cause: { constraint: 'parameters_fit_together' },
     })
     expect(await values()).toMatchObject({ requestOpenMinutes: 20, confirmMinutes: 10 })
+    // The reminder must come after the medicines were set aside.
+    await set('P-04', 30)
+    await expect(set('P-44', 30)).rejects.toMatchObject({
+      cause: { constraint: 'parameters_fit_together' },
+    })
+    await set('P-44', 29)
   })
 
   it('are also checked by the database', async () => {

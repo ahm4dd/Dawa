@@ -24,8 +24,12 @@ export class ConfirmReservationHandler {
     await this.transactions.run(async () => {
       const reservation = await this.lock.atPharmacy(reservationId, member.pharmacyId)
       if (!reservation) throw notWaiting()
-      const { holdMinutes, version } = await this.parameters.current()
-      reservation.confirm(member.accountId, { minutes: holdMinutes, paramVersion: version })
+      const { holdMinutes, reminderMinutes, version } = await this.parameters.current()
+      reservation.confirm(member.accountId, {
+        minutes: holdMinutes,
+        reminderMinutes,
+        paramVersion: version,
+      })
       await this.reservations.save(reservation)
       await this.live.publish([`patient:${reservation.patientId}`, `pharmacy:${member.pharmacyId}`])
     })

@@ -161,6 +161,8 @@ describe('FR-ADM-004 where the patient must not go', () => {
       pickupCode: null,
       reservedAt: minutesAgo(0),
       setAsideAt: null,
+      endsAt: null,
+      remindAt: null,
       collectedAt: null,
     }
     expect(doNotGoTo({ ...stopped(1), reservations: [reservation] })).toEqual([])
@@ -182,6 +184,8 @@ const held = (
   pickupCode: null,
   reservedAt: minutesAgo(3),
   setAsideAt: null,
+  endsAt: null,
+  remindAt: null,
   collectedAt: null,
 })
 
@@ -300,6 +304,8 @@ it('FR-RSP-002 shows the packs that are reserved, and not those that were asked 
     pickupCode: null,
     reservedAt: minutesAgo(1),
     setAsideAt: null,
+    endsAt: null,
+    remindAt: null,
     collectedAt: null,
   }
   // Also if the offer itself is not shown any more (P-11).

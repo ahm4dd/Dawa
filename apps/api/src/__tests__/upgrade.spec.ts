@@ -12,6 +12,7 @@ import { servicesOf } from '@/cli/pharmacy-command.js'
 import { RequestReservations } from '@/modules/discovery/index.js'
 import { ChangeHoursHandler } from '@/modules/pharmacy/application/commands/change-hours.handler.js'
 import { HoursViews } from '@/modules/pharmacy/index.js'
+import { ReservationClock } from '@/modules/reservation/interface/jobs/reservation-clock.js'
 
 import { Patient, refusal, sampleData } from './people.js'
 import { createStore, startServer } from './server.js'
@@ -327,6 +328,65 @@ it('FR-AUD-002 migration 0015 leaves old records alone, and names who decides fr
   )
   expect(await recordsIn(database, request)).toMatchObject([
     { actor_type: 'system', before: { state: 'OPEN' }, after: { state: 'CLOSED' } },
+  ])
+  await upgraded.stop()
+})
+
+it('FR-RES-010 FR-RES-015 migration 0019 ends what was over long ago, and leaves the rest', async () => {
+  const store = await createStore()
+  const old = await openOldVersion(store, 19)
+  const all = [
+    { place: 0, state: 'PENDING_CONFIRMATION', minutes: -3000 },
+    { place: 1, state: 'CONFIRMED', minutes: -3000 },
+    { place: 2, state: 'CONFIRMED', minutes: 90 },
+  ] as const
+  await old.transaction(async () => {
+    const { current } = old
+    await current.execute(sql`
+      SELECT audit.act_as('system', NULL, NULL, 'system', gen_random_uuid())`)
+    // Only what this test is about. The clock looks at reservations and their requests.
+    await current.execute(sql`SET LOCAL session_replication_role = replica`)
+    for (const { place, state, minutes } of all) {
+      const end = sql`now() + make_interval(mins => ${minutes})`
+      await current.execute(sql`
+        INSERT INTO discovery.request
+          (id, patient_id, param_version, state, created_at, submitted_at, expires_at, public_ref)
+        VALUES (${id(20 + place)}, ${PATIENT}, 1, 'HOLDING', ${end} - interval '4 hours',
+          ${end} - interval '4 hours', ${end} - interval '1 hour', ${`R-AAAA${'ABC'[place]}`})`)
+      await current.execute(sql`
+        INSERT INTO reservation.reservation
+          (id, request_id, patient_id, pharmacy_id, pickup_code, param_version, state, created_at,
+            confirm_by, confirmed_at, expires_at)
+        VALUES (${id(50 + place)}, ${id(20 + place)}, ${PATIENT}, ${id(11)}, ${`AAAAA${place + 2}`},
+          1, ${state}, ${end} - interval '3 hours',
+          CASE ${state} WHEN 'CONFIRMED' THEN ${end} - interval '2 hours' ELSE ${end} END,
+          CASE ${state} WHEN 'CONFIRMED' THEN ${end} - interval '2 hours' END,
+          CASE ${state} WHEN 'CONFIRMED' THEN ${end} END)`)
+      await current.execute(sql`
+        INSERT INTO discovery.request_line (id, request_id, product_id, quantity, position)
+        VALUES (${id(30 + place)}, ${id(20 + place)}, ${id(1)}, 1, 1)`)
+      await current.execute(sql`
+        INSERT INTO reservation.reservation_line
+          (reservation_id, request_id, request_line_id, response_id, product_id, quantity)
+        VALUES (${id(50 + place)}, ${id(20 + place)}, ${id(30 + place)}, ${id(40 + place)},
+          ${id(1)}, 1)`)
+    }
+  })
+  await old.close()
+
+  const upgraded = await startServer(store)
+  await (upgraded.app.get(ReservationClock) as unknown as { round(): Promise<void> }).round()
+  const { rows } = (await upgraded.database.current.execute(sql`
+    SELECT v.state, r.state AS request,
+      -- JavaScript knows no microseconds.
+      v.ended_at = date_trunc('milliseconds', coalesce(v.expires_at, v.confirm_by)) AS on_time,
+      v.expires_at - v.remind_at = interval '20 minutes' AS reminded
+    FROM reservation.reservation v JOIN discovery.request r ON r.id = v.request_id
+    ORDER BY v.id`)) as unknown as { rows: unknown[] }
+  expect(rows).toEqual([
+    { state: 'LAPSED', request: 'CLOSED', on_time: true, reminded: null },
+    { state: 'EXPIRED', request: 'CLOSED', on_time: true, reminded: true },
+    { state: 'CONFIRMED', request: 'HOLDING', on_time: null, reminded: true },
   ])
   await upgraded.stop()
 })

@@ -1,7 +1,7 @@
 import { isOver, stepsOf } from './request-state'
 
 import type { Activity, Step } from './request-state'
-import type { RequestLine } from '@dawa/contracts'
+import type { PatientReservation, RequestLine } from '@dawa/contracts'
 import type { MessageKey } from '@dawa/i18n'
 
 export const HAPPENING_TEXTS = {
@@ -14,6 +14,8 @@ export const HAPPENING_TEXTS = {
   'ready': 'event.ready',
   'collected': 'event.collected',
   'declined': 'patient.declined',
+  'lapsed': 'patient.lapsed',
+  'expired': 'patient.expired',
   'called-off': 'event.calledOff',
   'refused': 'patient.refused',
   'cancelled': 'patient.cancelled',
@@ -127,6 +129,23 @@ export function topicOf(
   if (kind === 'none' || kind === 'ended') return `${request.id} ${isAboutAll ? 'offers' : 'rest'}`
   return `${request.id} at ${pharmacy}`
 }
+
+/** A reservation that the patient should collect soon (FR-RES-014). */
+export interface Reminder {
+  readonly key: string
+  readonly activity: Activity
+  readonly reservation: PatientReservation
+  readonly until: string
+}
+
+export const remindersOf = (activity: Activity, now: Date): Reminder[] =>
+  activity.reservations.flatMap((reservation) => {
+    const { id, remindAt, endsAt } = reservation
+    const isDue = remindAt !== null && Date.parse(remindAt) <= now.getTime()
+    return isDue && endsAt !== null && Date.parse(endsAt) > now.getTime()
+      ? [{ key: `${id} reminder`, activity, reservation, until: endsAt }]
+      : []
+  })
 
 /**
  * How many packs the news about one medicine is about. Nothing where nobody has said a number, as

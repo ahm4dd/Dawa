@@ -1,4 +1,5 @@
 import { serverNow } from '@/lib/clock'
+import { time } from '@/lib/format'
 import { openingAt } from '@/lib/opening'
 
 import type { Texts } from '@/lib/i18n'
@@ -192,7 +193,7 @@ export function describeStep(
     case 'pending':
       return t('status.pending', { pharmacy })
     case 'confirmed':
-      return t('status.ready', { pharmacy })
+      return t('status.ready', { pharmacy, time: holder?.endsAt ? time(holder.endsAt) : '' })
     case 'collected':
       return t('event.collected', { pharmacy })
     case 'none':

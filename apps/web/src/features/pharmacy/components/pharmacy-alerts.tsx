@@ -26,6 +26,13 @@ import type { Asked } from '@/components/line-name'
 import type { Texts } from '@/lib/i18n'
 import type { ReactNode } from 'react'
 
+/** What ended without the pharmacy. */
+const ENDED_NEWS = {
+  cancelled: 'news.cancelled',
+  lapsed: 'news.lapsed',
+  expired: 'news.expired',
+} as const
+
 type News = Pick<Alert, 'key' | 'medicines'>
 
 const newsOf = (
@@ -50,7 +57,7 @@ export function PharmacyAlerts(): ReactNode {
   const takesPart = useTakesPart(id)
   const toAnswer = useBoard(id).data?.filter((each) => takesPart && isToAnswer(each))
   const toSetAside = useReservations(id).data?.filter(({ state }) => state === 'pending')
-  const cancelled = useEnded(id).data?.filter(({ state }) => state === 'cancelled')
+  const ended = useEnded(id).data
   const reserved = `/pharmacy/${number}/reserved`
 
   const ring = (news: readonly News[]): void =>
@@ -70,11 +77,18 @@ export function PharmacyAlerts(): ReactNode {
   })
   useNews(newsOf(toSetAside, t), ring)
   // It takes the place of the notice that asked to set it aside.
-  useNews(newsOf(cancelled, t), (news) =>
+  const tellOf = (state: keyof typeof ENDED_NEWS) => (news: readonly News[]) =>
     tell(
-      news.map((each) => ({ ...each, tune: 'problem', title: t('news.cancelled'), to: reserved })),
-    ),
-  )
+      news.map((each) => ({ ...each, tune: 'problem', title: t(ENDED_NEWS[state]), to: reserved })),
+    )
+  const endedAs = (state: keyof typeof ENDED_NEWS): News[] | undefined =>
+    newsOf(
+      ended?.filter((each) => each.state === state),
+      t,
+    )
+  useNews(endedAs('cancelled'), tellOf('cancelled'))
+  useNews(endedAs('lapsed'), tellOf('lapsed'))
+  useNews(endedAs('expired'), tellOf('expired'))
 
   const oldest = toSetAside?.at(-1)
   const isWaiting = oldest !== undefined

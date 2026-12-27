@@ -39,6 +39,7 @@ import {
   doNotGoTo,
 } from '@/features/patient/lib/request-state'
 import { useNow } from '@/hooks/use-now'
+import { time } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
 import { scrollToTop } from '@/lib/rest'
 import { useSound } from '@/lib/sound'
@@ -205,6 +206,8 @@ interface LastEndProps {
 
 const END_TEXTS = {
   declined: 'patient.declined',
+  lapsed: 'patient.lapsed',
+  expired: 'patient.expired',
   refused: 'patient.refused',
   cancelled: 'patient.cancelled',
 } as const
@@ -360,7 +363,7 @@ interface ReservedProps {
 function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
   const { t } = useTexts()
   const held = heldIn(reservation, lines)
-  const { state, pickupCode } = reservation
+  const { state, pickupCode, endsAt } = reservation
   const pharmacy = t('pharmacy.name', { number: reservation.pharmacy.number })
   const names = isNamed ? (
     <span className="names">
@@ -386,6 +389,7 @@ function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
               <strong>{pharmacy}</strong>
             </p>
             {names}
+            {endsAt ? <TimeLeft until={endsAt} /> : null}
             <p className="soft">{t('patient.pending')}</p>
           </div>
         ) : null}
@@ -406,6 +410,12 @@ function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
                 ))}
               </div>
               <p>{t('patient.show')}</p>
+              {endsAt ? (
+                <p className="ticket__until">
+                  <strong>{t('patient.collectBy', { time: time(endsAt) })}</strong>
+                  <TimeLeft until={endsAt} />
+                </p>
+              ) : null}
             </div>
           </div>
         ) : null}

@@ -115,9 +115,9 @@ export class RequestReservations {
     )
   }
 
-  /** Not the patient's fault, so there is more time (FR-REQ-045). */
-  async openAgain(requestId: string): Promise<void> {
-    await this.#openAgain(requestId)
+  /** Not the patient's fault, so there is more time, counted from when it happened (FR-REQ-045). */
+  async openAgain(requestId: string, since?: Date): Promise<void> {
+    await this.#openAgain(requestId, since)
   }
 
   /** The requests that a patient sees. */
@@ -131,11 +131,11 @@ export class RequestReservations {
     await this.live.publish(patients.map((patientId) => `patient:${patientId}` as const))
   }
 
-  async #openAgain(requestId: string): Promise<Request> {
+  async #openAgain(requestId: string, since?: Date): Promise<Request> {
     const request = await this.#load(requestId)
     // It extends the request's own time, so it takes the values that the request began with.
     const limits = await this.parameters.at(request.paramVersion)
-    request.openAgain(limits.afterFailedHoldMinutes, limits.reopenings)
+    request.openAgain(limits.afterFailedHoldMinutes, limits.reopenings, since)
     await this.requests.save(request)
     return request
   }

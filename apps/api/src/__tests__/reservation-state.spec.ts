@@ -16,12 +16,14 @@ const STATES: Record<ReservationState, true> = {
   CONFIRMED: true,
   COLLECTED: true,
   DECLINED: true,
+  LAPSED: true,
+  EXPIRED: true,
   NOT_DISPENSED: true,
   CANCELLED_BY_PATIENT: true,
   CANCELLED_BY_PHARMACY: true,
 }
 const STEPS: readonly ((reservation: Reservation) => unknown)[] = [
-  (one) => one.confirm('staff', { minutes: 1, paramVersion: 1 }),
+  (one) => one.confirm('staff', { minutes: 2, reminderMinutes: 1, paramVersion: 1 }),
   (one) => one.decline('staff', 'OTHER'),
   (one) => one.collect('staff', 'ABCDEF'),
   (one) => one.cancel(),
@@ -29,6 +31,7 @@ const STEPS: readonly ((reservation: Reservation) => unknown)[] = [
   (one) => one.refuse('staff', 'ABCDEF', 'OTHER'),
   (one) => one.leave('staff', 'ABCDEF'),
   (one) => one.stop(),
+  (one) => one.endIfOver(),
 ]
 
 let server: TestServer
@@ -38,7 +41,7 @@ beforeAll(async () => {
 afterAll(async () => server.stop())
 
 /** Every step that the application can take, as `FROM TO`. */
-function stepsInCode(): string[] {
+function stepsInCode(isOver: boolean): string[] {
   return (Object.keys(STATES) as ReservationState[]).flatMap((state) =>
     STEPS.flatMap((step) => {
       const reservation = new Reservation(
@@ -51,7 +54,7 @@ function stepsInCode(): string[] {
           pickupCode: 'ABCDEF',
           lineIds: ['line'],
         },
-        { at: new Date() },
+        { at: new Date(), endsAt: new Date(), isOver },
       )
       try {
         step(reservation)
@@ -70,7 +73,9 @@ describe('SRS §7.3.3 the states of a reservation', () => {
       SELECT from_state || ' ' || to_state AS step FROM kernel.allowed_transition
       WHERE entity = 'reservation'`)) as { rows: { step: string }[] }
     // Two commands may take the same step.
-    expect([...new Set(stepsInCode())].toSorted()).toEqual(rows.map(({ step }) => step).toSorted())
+    expect([...new Set([false, true].flatMap((isOver) => stepsInCode(isOver)))].toSorted()).toEqual(
+      rows.map(({ step }) => step).toSorted(),
+    )
   })
 
   it('SAD §10.5 is not changed without its lock, and only by its owner', async () => {

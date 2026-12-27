@@ -14,8 +14,8 @@ export const pageOf = ({ request }: Activity): string => `/patient/activity/${re
 
 /**
  * Whether the notice that can be read now says the same as the bar at the bottom, so that the bar
- * need not repeat it. Where not to go, and where something waits, must stand somewhere at every
- * moment: there only a notice about the same pharmacy counts.
+ * need not repeat it. If the bar says where not to go or where something waits, only a notice about
+ * the same pharmacy may take its place.
  */
 export function saysSame(
   notice: Notice | undefined,

@@ -4,6 +4,7 @@ import { ErrorNotice } from '@/components/error-notice'
 import { GlassMenu } from '@/components/glass-menu'
 import { MedicineName } from '@/components/medicine-name'
 import { Quantity } from '@/components/quantity'
+import { TimeLeft } from '@/components/time-left'
 import { When } from '@/components/when'
 import { useDecline, useReservations, useSetAside } from '@/features/pharmacy/hooks/use-pharmacy'
 import { promisedPacks } from '@/features/pharmacy/lib/promised'
@@ -47,6 +48,7 @@ export function ReservationCard({ pharmacyId, reservation }: ReservationCardProp
         <span className="soft">
           <When at={reservation.reservedAt} />
         </span>
+        {reservation.endsAt ? <TimeLeft until={reservation.endsAt} /> : null}
       </div>
       <div className="pair">
         <Button size="lg" disabled={isBusy} onClick={() => setAside.mutate()}>
