@@ -51,6 +51,7 @@ export async function startServer(
       dataDir: own?.dataDir,
       webRoot,
       samplePharmacies: !settings?.production,
+      logLevel: 'warn',
       ...(settings ?? { demo: true }),
     }),
   )

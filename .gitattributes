@@ -3,3 +3,4 @@
 *.pdf binary
 *.docx binary
 pnpm-lock.yaml linguist-generated=true -diff
+docs/openapi.json linguist-generated=true

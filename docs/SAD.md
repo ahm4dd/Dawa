@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.6 (draft for supervisor review) |
+| Version | 0.5.7 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -38,6 +38,7 @@
 | 0.5.4 | 2026-12-27 | A. E. Tariq | Folders of a module and of the repository as they are, policies in one place, and why the pharmacy may be locked before a reservation (§7.4, §10.5, §17.1). No decision changes |
 | 0.5.5 | 2026-12-27 | A. E. Tariq | The server checks its answers always, and not only in tests (§11.1) |
 | 0.5.6 | 2026-12-27 | A. E. Tariq | §20.1 says what the logs do not have yet. No decision changes |
+| 0.5.7 | 2026-12-27 | A. E. Tariq | The OpenAPI document is made from the code (§11.1) |
 
 ### How to read this document
 
@@ -1194,7 +1195,7 @@ Research exports (FR-RSH-010…014) are written by a worker job into a **separat
 |---|---|
 | Style | REST over HTTPS, JSON (UTF-8), resource-oriented with explicit command sub-resources for state transitions (`POST /requests/{id}/submit`, `/expand`, `/close`) so that each transition is one auditable operation |
 | Versioning | Path prefix `/v1`; additive changes only within a version; breaking changes create `/v2` with a deprecation window (needed once R2 apps are in app stores) |
-| Contract | zod schemas in `packages/contracts` → OpenAPI 3.1 document generated in CI and published as an artefact (not built yet, issue 105); the server validates every request and every response against the same schemas (NFR-MNT-05). A field that the contract does not know never leaves the server (INV-03): a strict shape turns the answer into a 500, another one drops the field. The routes for sign-in, accounts and staff follow, after both authors have read the change; until then only the tests check their answers |
+| Contract | zod schemas in `packages/contracts` → OpenAPI 3.1 document in `docs/openapi.json`, written with `pnpm openapi`; CI makes it again and fails if it differs. The server does not show it; the server validates every request and every response against the same schemas (NFR-MNT-05). A field that the contract does not know never leaves the server (INV-03): a strict shape turns the answer into a 500, another one drops the field. The routes for sign-in, accounts and staff follow, after both authors have read the change; until then only the tests check their answers |
 | Errors | RFC 9457 `application/problem+json` with stable `type` URIs (e.g. `…/problems/quota-exceeded`), localised `title` chosen by `Accept-Language`, `instance` = correlation ID, and typed extension fields (`retryAfter`, `limit`) — matching NFR-USE-04's "what went wrong and what you can do" |
 | Idempotency | `Idempotency-Key` required on non-idempotent `POST` (§10.5), except where the answer holds a secret or belongs to signing in (§20.1) |
 | Concurrency | `ETag` / `If-Match` on editable resources |

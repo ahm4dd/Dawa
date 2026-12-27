@@ -13,8 +13,10 @@ function check<T>(shape: ZodType<T>, value: unknown): T {
 }
 
 /** Checks input against the shared contract before a controller sees it. */
-export const checked = <T>(shape: ZodType<T>): PipeTransform<unknown, T> => ({
+export const checked = <T>(shape: ZodType<T>): PipeTransform<unknown, T> & { shape: ZodType } => ({
   transform: (value) => check(shape, value),
+  // For the API description.
+  shape,
 })
 
 export const JsonBody = <T>(shape: ZodType<T>): ParameterDecorator => Body(checked(shape))

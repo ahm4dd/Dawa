@@ -20,6 +20,7 @@
     "deps": "turbo run deps",
     "test": "turbo run test",
     "test:api": "pnpm --filter @dawa/api test:api",
+    "openapi": "pnpm --filter @dawa/api exec vitest run --project api openapi --update",
     "medicines:update": "pnpm --filter @dawa/medicines run update",
     "medicines:names": "pnpm --filter @dawa/medicines run names",
     "test:browser": "pnpm --filter @dawa/web test:browser",
