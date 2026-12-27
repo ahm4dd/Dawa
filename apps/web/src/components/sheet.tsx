@@ -1,8 +1,8 @@
 import { Drawer } from '@mantine/core'
 import { useRef, useState } from 'react'
 
+import { useKeyboardSpace } from '@/hooks/use-keyboard-space'
 import { useTexts } from '@/lib/i18n'
-import { useKeyboardSpace } from '@/lib/use-keyboard-space'
 
 import { Icon } from './icon'
 import { Lens } from './lens'

@@ -1,6 +1,6 @@
-import type { Licence } from '@/modules/pharmacy/domain/licence.js'
-import type { Pause } from '@/modules/pharmacy/domain/pause.js'
-import type { Pharmacy } from '@/modules/pharmacy/domain/pharmacy.js'
+import type { Pharmacy } from '@/modules/pharmacy/domain/aggregates/pharmacy.js'
+import type { Licence } from '@/modules/pharmacy/domain/policies/licence.js'
+import type { Pause } from '@/modules/pharmacy/domain/policies/pause.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
 export interface NewPharmacy {

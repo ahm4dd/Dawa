@@ -2,12 +2,12 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { PharmacyRepository } from '@/modules/pharmacy/application/ports/pharmacy.repository.js'
-import { Pharmacy } from '@/modules/pharmacy/domain/pharmacy.js'
+import { Pharmacy } from '@/modules/pharmacy/domain/aggregates/pharmacy.js'
 
 import { bySystem, startServer } from './server.js'
 
 import type { TestServer } from './server.js'
-import type { Decision, PharmacyState } from '@/modules/pharmacy/domain/licence.js'
+import type { Decision, PharmacyState } from '@/modules/pharmacy/domain/policies/licence.js'
 
 /** `Record`, so that a new state cannot be forgotten here. */
 const STATES: Record<PharmacyState, true> = {

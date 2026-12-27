@@ -21,6 +21,7 @@ import { HttpModule } from './http/http.module.js'
 import { LimitsModule } from './limits/limits.module.js'
 import { LiveModule } from './live/live.module.js'
 import { LoggingModule } from './logging/logging.module.js'
+import { RandomModule } from './random/random.module.js'
 
 import type { Settings } from './config/settings.js'
 import type { DynamicModule } from '@nestjs/common'
@@ -33,6 +34,7 @@ export class AppModule {
       imports: [
         SettingsModule.with(settings),
         LoggingModule,
+        RandomModule,
         HttpModule,
         AuditLogModule,
         DatabaseModule,

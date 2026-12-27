@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.10 (draft for supervisor review) |
+| Version | 0.5.11 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -42,6 +42,7 @@
 | 0.5.8 | 2026-12-27 | A. E. Tariq | §7.4 has the names of the code. §10.5: the application sets the isolation level itself. No decision changes |
 | 0.5.9 | 2026-12-27 | A. E. Tariq | §20.1 says which security headers of §13.8 are missing, and why styles in the page are still allowed |
 | 0.5.10 | 2026-12-27 | A. E. Tariq | §17.4 says which automated checks exist |
+| 0.5.11 | 2026-12-27 | A. E. Tariq | Editorial sync: aligned SRS version references to v0.6.3 (§1.2, header, Appendix B), updated §1.4 diagram and §21.7 ADR count to ADR-0001…0028, added ADR-0028 to §22 log. No decision changes |
 
 ### How to read this document
 
@@ -97,7 +98,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.5.1 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.6.3 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -125,9 +126,9 @@ Diagrams are Mermaid, rendered by GitHub (NFR-ORG-01). C4 diagrams are drawn as 
 flowchart LR
     LR["Literature review<br/>(problem, RQ1–RQ5)"] --> SRS["SRS-DAWA<br/>(what)"]
     SRS --> SAD["SAD-DAWA<br/>(how, why)"]
-    SAD --> ADR["ADR-0001…0019<br/>(one decision each)"]
+    SAD --> ADR["ADR-0001…0028<br/>(one decision each)"]
     SAD --> CODE["Code, schema,<br/>OpenAPI, tests"]
-    SAD -. "CR-01…CR-11" .-> SRS
+    SAD -. "CR-01…CR-36" .-> SRS
     CODE -. "fitness functions<br/>verify" .-> SAD
 ```
 
@@ -2359,7 +2360,7 @@ These proposals keep the SRS and the architecture consistent. **Status:** CR-01�
 | Every constraint C-01…C-08 respected | Yes — §2.5 |
 | Security covers ASVS 5.0 chapters V1–V17 | Yes — §13.12 (V9, V10, V17 not applicable or limited; one documented deviation for patient sign-in) |
 | Privacy threats analysed (LINDDUN) and visibility documented | Yes — §14 |
-| Decisions recorded as ADRs | Yes — §22 (21 ADRs) |
+| Decisions recorded as ADRs | Yes — §22 (28 ADRs) |
 | IDs resolve against the SRS | Checked by script for this version |
 | Database rules tried on a real PostgreSQL instance | **No.** The DDL and lock order were reviewed by reading only; they are proven in Phases 1–4 |
 | Open items needing the supervisor | Approval of CR-01…CR-24 (applied in the SRS); wording of objective O2 for the two-week pilot (CR-26); TBD-01 regulation; TBD-15 research scope; TBD-20 dates; TBD-04/07 hosting and residency; TBD-13 operator-side leakage; TBD-14 telemetry backend; independent ATAM review |
@@ -2399,6 +2400,7 @@ Full records are in [`adr/`](adr/README.md), in MADR format.
 | [0025](adr/0025-nestjs-authentication-and-roles.md) | Sign-in and roles with the official NestJS packages | Proposed |
 | [0026](adr/0026-asking-for-an-unlisted-medicine.md) | Asking for a medicine that is not in the list | Proposed |
 | [0027](adr/0027-names-people-know.md) | Brands and Arabic and Kurdish names from public registers | Proposed |
+| [0028](adr/0028-one-set-of-rules-for-ai-tools.md) | One set of rules for every AI tool, loaded and checked | Proposed |
 
 ADR-0001 is accepted; the others are *Proposed* until the supervisor review in §21.1, after which each becomes *Accepted* (or is revised) by PR.
 
@@ -2433,7 +2435,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.5.1, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.6.3, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.

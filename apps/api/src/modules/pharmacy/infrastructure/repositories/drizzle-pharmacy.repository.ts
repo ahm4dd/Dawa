@@ -3,7 +3,7 @@ import { openingInterval, pharmacy } from '@dawa/database/pharmacy'
 import { Injectable } from '@nestjs/common'
 import { and, eq, sql } from 'drizzle-orm'
 
-import { Pharmacy } from '@/modules/pharmacy/domain/pharmacy.js'
+import { Pharmacy } from '@/modules/pharmacy/domain/aggregates/pharmacy.js'
 
 import { daysLeft, toLicence } from './pharmacy-sql.js'
 
@@ -11,8 +11,8 @@ import type {
   NewPharmacy,
   PharmacyRepository,
 } from '@/modules/pharmacy/application/ports/pharmacy.repository.js'
-import type { Licence } from '@/modules/pharmacy/domain/licence.js'
-import type { Pause } from '@/modules/pharmacy/domain/pause.js'
+import type { Licence } from '@/modules/pharmacy/domain/policies/licence.js'
+import type { Pause } from '@/modules/pharmacy/domain/policies/pause.js'
 import type { Member } from '@/shared-kernel/actor.js'
 import type { AnyColumn, SQL } from 'drizzle-orm'
 

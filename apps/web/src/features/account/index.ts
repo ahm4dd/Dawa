@@ -1,2 +1,2 @@
-export { JoinPage } from './join-page'
-export { SignInPage } from './sign-in-page'
+export { JoinPage } from './pages/join-page'
+export { SignInPage } from './pages/sign-in-page'

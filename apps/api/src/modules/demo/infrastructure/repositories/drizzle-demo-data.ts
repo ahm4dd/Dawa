@@ -16,7 +16,7 @@ import {
   SAMPLE_HOURS,
   SAMPLE_LICENCE,
   SAMPLE_PHARMACIES,
-} from '@/modules/demo/domain/sample-data.js'
+} from '@/modules/demo/domain/policies/sample-data.js'
 
 import type { DemoData, DemoRole } from '@/modules/demo/application/ports/demo-data.js'
 import type { Actor } from '@/shared-kernel/actor.js'

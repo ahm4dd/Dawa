@@ -6,7 +6,7 @@
 
 ## Context and problem statement
 
-SRS §7.1 lists 30 invariants that must hold under concurrency, retries and partial failures, and asks the design to name the enforcement mechanism for each. Application-level checks ("read, check, write") fail under races. Where should invariants be enforced?
+SRS §7.1 lists 31 invariants that must hold under concurrency, retries and partial failures, and asks the design to name the enforcement mechanism for each. Application-level checks ("read, check, write") fail under races. Where should invariants be enforced?
 
 ## Decision drivers
 

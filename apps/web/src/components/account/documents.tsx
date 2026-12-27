@@ -2,8 +2,8 @@ import { useState } from 'react'
 
 import { Icon } from '@/components/icon'
 import { Sheet } from '@/components/sheet'
+import { useLast } from '@/hooks/use-last'
 import { useTexts } from '@/lib/i18n'
-import { useLast } from '@/lib/use-last'
 
 import type { MessageKey } from '@dawa/i18n'
 import type { ReactNode } from 'react'

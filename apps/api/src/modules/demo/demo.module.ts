@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common'
 
-import { DemoService } from './application/demo.service.js'
 import { DemoChoice } from './application/ports/demo-choice.js'
 import { DemoData } from './application/ports/demo-data.js'
+import { DemoService } from './application/services/demo.service.js'
 import { DrizzleDemoData } from './infrastructure/repositories/drizzle-demo-data.js'
+import { DemoAuthentication } from './interface/auth/demo-authentication.js'
 import { DemoController } from './interface/controllers/demo.controller.js'
-import { DemoAuthentication } from './interface/demo-authentication.js'
 
 import type { Settings } from '@/app/config/settings.js'
 import type { DynamicModule } from '@nestjs/common'

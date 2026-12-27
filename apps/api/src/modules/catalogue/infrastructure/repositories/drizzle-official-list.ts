@@ -3,7 +3,7 @@ import { readCatalogue, readControlledNames, readSource } from '@dawa/medicines'
 import { Injectable } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 
-import { searchKey, wordsOf } from '@/modules/catalogue/domain/search.js'
+import { searchKey, wordsOf } from '@/modules/catalogue/domain/policies/search.js'
 
 import type {
   ImportReport,

@@ -13,6 +13,58 @@ const app = fileURLToPath(new URL('..', import.meta.url))
 const fixtureRoot = join(app, 'dependency-fixtures')
 const tsConfig = join(app, 'tsconfig.json')
 
+const CANONICAL_SUBFOLDERS: Readonly<Record<string, readonly string[]>> = {
+  domain: ['aggregates', 'value-objects', 'policies', 'events'],
+  application: ['commands', 'queries', 'ports', 'facades', 'services', 'testing'],
+  infrastructure: ['repositories', 'adapters'],
+  interface: ['controllers', 'mappers', 'auth', 'jobs'],
+}
+
+function collectModuleLayoutViolations(modulesRoot: string): string[] {
+  const violations: string[] = []
+  const moduleNames = readdirSync(modulesRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .toSorted()
+
+  for (const mod of moduleNames) {
+    const modDir = join(modulesRoot, mod)
+    const allowedRootFiles = new Set(['index.ts', `${mod}.module.ts`])
+
+    for (const entry of readdirSync(modDir, { withFileTypes: true })) {
+      if (entry.isFile()) {
+        if (!allowedRootFiles.has(entry.name)) {
+          violations.push(
+            `modules/${mod}/${entry.name}: only index.ts and ${mod}.module.ts belong at module root`,
+          )
+        }
+        continue
+      }
+      if (!entry.isDirectory()) continue
+
+      const allowedSubfolders = CANONICAL_SUBFOLDERS[entry.name]
+      if (!allowedSubfolders) {
+        violations.push(`modules/${mod}/${entry.name}: unknown layer folder`)
+        continue
+      }
+
+      const layerDir = join(modDir, entry.name)
+      for (const item of readdirSync(layerDir, { withFileTypes: true })) {
+        if (item.isFile()) {
+          violations.push(
+            `modules/${mod}/${entry.name}/${item.name}: loose file outside canonical subfolder (${allowedSubfolders.join(', ')})`,
+          )
+        } else if (item.isDirectory() && !allowedSubfolders.includes(item.name)) {
+          violations.push(
+            `modules/${mod}/${entry.name}/${item.name}: non-canonical subfolder (allowed: ${allowedSubfolders.join(', ')})`,
+          )
+        }
+      }
+    }
+  }
+  return violations
+}
+
 const fixtures = readdirSync(join(fixtureRoot, 'src'), { recursive: true, encoding: 'utf8' })
   .filter((file) => file.endsWith('.ts'))
   .map((file) => `src/${file}`)
@@ -42,5 +94,11 @@ describe('dependency rules', () => {
 
   it.each(rules)('%s has a fixture that breaks it', (rule) => {
     expect(fixtures.flatMap(expected)).toContain(rule)
+  })
+})
+
+describe('module folder structure', () => {
+  it('places every backend module file inside its canonical hexagonal subfolder', () => {
+    expect(collectModuleLayoutViolations(join(app, 'src', 'modules'))).toEqual([])
   })
 })

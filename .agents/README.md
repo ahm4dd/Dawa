@@ -1,8 +1,8 @@
 # Rules for AI tools
 
-`rules/` holds the rules that an AI tool gets at the start of every session. `AGENTS.md` loads them, together with the guides in `docs/standards/`.
+`.agents/` is the single source of truth for every AI tool (`AGENTS.md`, `CLAUDE.md`, `.gemini/settings.json`, `.geminiignore`, `opencode.json`, `.claude/settings.json`, `.claude/skills/`), as recorded in `docs/adr/0028-one-set-of-rules-for-ai-tools.md`.
 
-- **Details stand in one place.** How the API is built, how a screen looks and how we work stand in `docs/standards/`. A rule here covers only what has no guide.
-- **New rule or new file:** the first line is `# Rule NN: title`, then `> **Applies to:** …`. Run `pnpm agents:sync` afterwards. It writes the list in `AGENTS.md` and `opencode.json`.
-- **`pnpm agents:check`** runs in CI. It fails when a rule names a file, folder or command that does not exist, when a rule is not loaded, or when all of it together gets too long to be read carefully. It sees only paths from the root of the repository, such as `apps/api/src/main.ts`. It cannot see whether a sentence is true: that is the work of whoever reviews it.
-- A rule that a linter, a type, a border rule or a test can hold belongs there first (ADR-0028).
+- **Details stand in one place.** Guides live in `docs/standards/`; normative rules live in `.agents/rules/`; repeatable checklists live in `.agents/skills/`; unreadable secret/private patterns live in `.agents/ignore`.
+- **New rule or skill:** Rule files begin with `# Rule NN: title` on line 1 and `> **Applies to:** …` on line 3. Run `pnpm agents:sync` after any edit in `.agents/` or `docs/standards/`.
+- **`pnpm agents:check`** runs in CI and fails on stale generated files, missing paths or `pnpm` scripts, oversized rules (> 60,000 bytes total or `AGENTS.md` > 32 KiB), drifted `.claude/skills/`, or tool-specific rule files.
+- Whatever a linter, type, dependency rule, or test can enforce belongs there first.

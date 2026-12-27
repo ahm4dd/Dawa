@@ -3,10 +3,10 @@ import { Injectable } from '@nestjs/common'
 import { HoursRepository } from '@/modules/pharmacy/application/ports/hours.repository.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import { PharmacyReader } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
-import { assertMayHaveHours } from '@/modules/pharmacy/domain/licence.js'
+import { assertMayHaveHours } from '@/modules/pharmacy/domain/policies/licence.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 
-import type { Schedule } from '@/modules/pharmacy/domain/hours.js'
+import type { Schedule } from '@/modules/pharmacy/domain/policies/hours.js'
 
 export interface HoursView {
   readonly schedule: Schedule

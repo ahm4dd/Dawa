@@ -3,7 +3,7 @@ import { reservation, reservationLine } from '@dawa/database/reservation'
 import { Injectable } from '@nestjs/common'
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 
-import { Reservation } from '@/modules/reservation/domain/reservation.js'
+import { Reservation } from '@/modules/reservation/domain/aggregates/reservation.js'
 
 import type {
   NewReservation,

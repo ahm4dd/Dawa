@@ -1,4 +1,4 @@
-import type { Request, WantedMedicine } from '@/modules/discovery/domain/request.js'
+import type { Request, WantedMedicine } from '@/modules/discovery/domain/aggregates/request.js'
 
 export interface NewRequest {
   readonly patientId: string

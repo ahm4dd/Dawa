@@ -4,7 +4,12 @@ import { Injectable } from '@nestjs/common'
 import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm'
 
 import type { HoursRepository } from '@/modules/pharmacy/application/ports/hours.repository.js'
-import type { HoursChange, Period, Schedule, SpecialDay } from '@/modules/pharmacy/domain/hours.js'
+import type {
+  HoursChange,
+  Period,
+  Schedule,
+  SpecialDay,
+} from '@/modules/pharmacy/domain/policies/hours.js'
 
 type Kind = 'CLOSED' | 'SPECIAL' | 'DUTY'
 

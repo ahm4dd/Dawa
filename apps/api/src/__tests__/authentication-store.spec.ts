@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { Workplaces } from '@/modules/identity/index.js'
-import { DrizzleAuthenticationStore } from '@/modules/identity/infrastructure/drizzle-authentication-store.js'
+import { DrizzleAuthenticationStore } from '@/modules/identity/infrastructure/repositories/drizzle-authentication-store.js'
 
 import { bySystem, startServer } from './server.js'
 

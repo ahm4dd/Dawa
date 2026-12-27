@@ -3,7 +3,7 @@ import { pharmacy, staffMembership } from '@dawa/database/pharmacy'
 import { Injectable } from '@nestjs/common'
 import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 
-import { Staff } from '@/modules/pharmacy/domain/staff.js'
+import { Staff } from '@/modules/pharmacy/domain/policies/staff.js'
 
 import type { StaffRepository } from '@/modules/pharmacy/application/ports/staff.repository.js'
 import type { Member, Membership, StaffRole } from '@/shared-kernel/actor.js'

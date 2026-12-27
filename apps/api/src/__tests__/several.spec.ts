@@ -4,7 +4,7 @@ import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { EndOverdueRequestsHandler } from '@/modules/discovery/application/commands/end-overdue-requests.handler.js'
-import { PharmacyReservations } from '@/modules/reservation/application/pharmacy-reservations.js'
+import { PharmacyReservations } from '@/modules/reservation/application/facades/pharmacy-reservations.js'
 
 import { asking, Patient, refusal, sampleData } from './people.js'
 import { bySystem, resetDemo, startServer } from './server.js'

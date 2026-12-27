@@ -2,9 +2,9 @@ import { SegmentedControl, Switch, useMantineColorScheme } from '@mantine/core'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { useCalm } from '@/hooks/use-calm'
 import { isDemo } from '@/lib/demo-actor'
 import { useTexts } from '@/lib/i18n'
-import { useCalm } from '@/lib/use-calm'
 
 import { AccountSettings } from './account/account-settings'
 import { Icon } from './icon'

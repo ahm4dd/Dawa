@@ -4,12 +4,13 @@ This page turns SRS §8.3 (NFR-ORG-01…12) into daily steps. The practices are 
 
 ## From idea to merge
 
-1. **Issue.** Use a template. Name the requirement and the stage. If the feature is under "Later or optional" in SRS Appendix F, label it for later and stop there.
-2. **Branch** from `develop`: `<type>/<issue>-<slug>`, for example `feat/42-reservation-confirm`.
-3. **Work.** Write the test for the rule first where you can.
-4. **Check** with `pnpm check`.
-5. **Pull request** into `develop`, with every section of the template filled in and `Closes #42`.
-6. **Merge** when all checks pass. Pull requests into `develop` are squashed, so the title becomes the commit.
+0. **Sync & orient.** Ensure a clean tree, run `git fetch origin --prune && git switch develop && git pull --ff-only origin develop`, and check open issues and PRs so work never duplicates or collides.
+1. **Issue.** Search open issues first; if creating one, use `.github/ISSUE_TEMPLATE/` and apply all four label axes from [`.github/labels.tsv`](../../.github/labels.tsv) (`type:*`, `module:*`, `priority:*`, `stage:*`). Claim the issue (`--add-assignee @me`, one active issue at a time). Name the requirement and stage; if under "Later or optional" in SRS Appendix F, label it `stage: later` and stop there.
+2. **Branch** from latest `origin/develop`: `<type>/<issue>-<slug>`, for example `feat/42-reservation-confirm`.
+3. **Design & test-first.** Check SRS, ADRs, SAD, and references; write the failing rule test first (`INV-xx` / `FR-*`), implement, and break it once to prove the test fails.
+4. **Sync docs & check** with `pnpm check` (plus `pnpm openapi`, `pnpm test:browser`, and `python3 .github/scripts/check-docs.py` as applicable).
+5. **Rebase, push & pull request** into `develop` after `git fetch origin develop && git rebase origin/develop` (`.github/rulesets/develop.json` requires up-to-date branches), with every section of the template filled in and `Closes #42`.
+6. **Merge** when all 5 required checks pass (`gh pr checks <number>`). Pull requests into `develop` are squashed, so the title becomes the commit.
 
 `main` holds releases only. A release is a pull request from `develop`, followed by a tag `vMAJOR.MINOR.PATCH`.
 

@@ -1,23 +1,21 @@
-import { randomInt } from 'node:crypto'
-
 import { Injectable } from '@nestjs/common'
 
 import { CatalogueService } from '@/modules/catalogue/index.js'
 import { RequestRepository } from '@/modules/discovery/application/ports/request.repository.js'
-import { assertCanBeAsked } from '@/modules/discovery/domain/request.js'
+import { assertCanBeAsked } from '@/modules/discovery/domain/aggregates/request.js'
+import { RequestReference } from '@/modules/discovery/domain/value-objects/request-reference.vo.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
-import { createReadableCode } from '@/shared-kernel/readable-code.js'
+import { Random } from '@/shared-kernel/random.js'
 import { Time } from '@/shared-kernel/time.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type { NewRequest } from '@/modules/discovery/application/ports/request.repository.js'
-import type { WantedMedicine } from '@/modules/discovery/domain/request.js'
+import type { WantedMedicine } from '@/modules/discovery/domain/aggregates/request.js'
 
-const REFERENCE_LENGTH = 5
 const REFERENCE_ATTEMPTS = 5
 
 /** The patient asks every pharmacy that takes part, is open and is not paused. */
@@ -31,6 +29,7 @@ export class SubmitRequestHandler {
     private readonly live: LiveNews,
     private readonly parameters: Parameters,
     private readonly time: Time,
+    private readonly random: Random,
   ) {}
 
   async execute(patientId: string, wanted: readonly WantedMedicine[]): Promise<string> {
@@ -63,7 +62,7 @@ export class SubmitRequestHandler {
 
   async #openWithFreeReference(input: Omit<NewRequest, 'publicRef'>): Promise<string> {
     for (let attempt = 0; attempt < REFERENCE_ATTEMPTS; attempt += 1) {
-      const publicRef = `R-${createReadableCode(REFERENCE_LENGTH, randomInt)}`
+      const publicRef = RequestReference.create((limit) => this.random.below(limit)).toString()
       const id = await this.requests.open({ ...input, publicRef })
       if (id) return id
     }

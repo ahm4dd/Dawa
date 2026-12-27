@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common'
 
 import { PharmacyDirectory } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import { PharmacyReader } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
-import { endsSoon, participationOf } from '@/modules/pharmacy/domain/licence.js'
-import { isPaused } from '@/modules/pharmacy/domain/pause.js'
+import { endsSoon, participationOf } from '@/modules/pharmacy/domain/policies/licence.js'
+import { isPaused } from '@/modules/pharmacy/domain/policies/pause.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 import { Time } from '@/shared-kernel/time.js'
@@ -13,7 +13,7 @@ import type {
   OpenCard,
 } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import type { RegisteredPharmacy } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
-import type { Participation, StateReason } from '@/modules/pharmacy/domain/licence.js'
+import type { Participation, StateReason } from '@/modules/pharmacy/domain/policies/licence.js'
 
 export interface PharmacyProfileView {
   readonly card: OpenCard

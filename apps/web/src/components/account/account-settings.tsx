@@ -6,16 +6,16 @@ import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
 import { Section } from '@/components/section'
 import { When } from '@/components/when'
-import { dayAndTime } from '@/lib/format'
-import { useTexts } from '@/lib/i18n'
-import { useSignOut } from '@/lib/session'
 import {
   useAddPasskey,
   useEndPlace,
   usePasskeys,
   usePlaces,
   useRemovePasskey,
-} from '@/lib/use-account'
+} from '@/hooks/use-account'
+import { dayAndTime } from '@/lib/format'
+import { useTexts } from '@/lib/i18n'
+import { useSignOut } from '@/lib/session'
 
 import { Documents } from './documents'
 

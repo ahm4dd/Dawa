@@ -11,9 +11,9 @@ import {
   toIssued,
   toOpenInvitation,
 } from '@/modules/identity/index.js'
-import { StaffService } from '@/modules/pharmacy/application/staff.service.js'
+import { StaffService } from '@/modules/pharmacy/application/services/staff.service.js'
 
-import type { NamedMember } from '@/modules/pharmacy/application/staff.service.js'
+import type { NamedMember } from '@/modules/pharmacy/application/services/staff.service.js'
 import type { Actor } from '@/shared-kernel/actor.js'
 import type {
   ChangeRoleBody,

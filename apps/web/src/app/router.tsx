@@ -13,10 +13,10 @@ import { lazy, use, useLayoutEffect } from 'react'
 import { ErrorNotice } from '@/components/error-notice'
 import { Frame } from '@/components/frame'
 import { Page } from '@/components/page'
+import { useCalm } from '@/hooks/use-calm'
 import { isDemo } from '@/lib/demo-actor'
 import { useTexts } from '@/lib/i18n'
 import { CurrentPerson, homeOf, usePerson, useSession } from '@/lib/session'
-import { useCalm } from '@/lib/use-calm'
 
 import { StartPage } from './start-page'
 

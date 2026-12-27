@@ -1,7 +1,7 @@
+import { useNow } from '@/hooks/use-now'
 import { dateKey, dayAndMonth, time, weekdayOf } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
 import { openingAt, weekFrom } from '@/lib/opening'
-import { useNow } from '@/lib/use-now'
 
 import { Icon } from './icon'
 

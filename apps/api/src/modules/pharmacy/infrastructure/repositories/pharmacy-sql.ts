@@ -1,7 +1,7 @@
 import { pharmacy } from '@dawa/database/pharmacy'
 import { sql } from 'drizzle-orm'
 
-import type { Licence } from '@/modules/pharmacy/domain/licence.js'
+import type { Licence } from '@/modules/pharmacy/domain/policies/licence.js'
 
 /** Zero on the last day of the licence, negative after it. */
 export const daysLeft = sql<number | null>`${pharmacy.licenceExpiresOn} - pharmacy.today()`

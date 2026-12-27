@@ -4,7 +4,7 @@ import { CatalogueService } from '@/modules/catalogue/index.js'
 import { RequestReservations } from '@/modules/discovery/index.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { ReservationReader } from '@/modules/reservation/application/ports/reservation-reader.js'
-import { readPickupCode } from '@/modules/reservation/domain/pickup-code.js'
+import { readPickupCode } from '@/modules/reservation/domain/value-objects/pickup-code.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { known } from '@/shared-kernel/known.js'
 

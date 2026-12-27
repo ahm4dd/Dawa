@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  fakeDirectory,
+  fakeLiveNews,
+  fakeTransactions,
+  makeRequest,
+} from '@/modules/discovery/application/testing/discovery-fakes.js'
+
+import { ChangeResponseHandler } from './change-response.handler.js'
+
+import type {
+  AnswerRepository,
+  AskedRequest,
+  GivenAnswer,
+} from '@/modules/discovery/application/ports/answer.repository.js'
+import type { RequestRepository } from '@/modules/discovery/application/ports/request.repository.js'
+import type { Request } from '@/modules/discovery/domain/aggregates/request.js'
+import type { AnswerStatus } from '@/modules/discovery/domain/policies/answers.js'
+
+const MEMBER = { accountId: 'staff-1', pharmacyId: 'pharmacy-1' }
+
+const ASKED: AskedRequest = {
+  requestId: 'request-1',
+  patientId: 'patient-1',
+  inTime: true,
+  lines: [{ id: 'line-1', medicineId: 'med-1', packs: 1 }],
+}
+
+function makeHandler({
+  asked = ASKED,
+  request = makeRequest({ state: 'OPEN' }),
+  held = false,
+  current = 'AVAILABLE',
+  active = true,
+}: {
+  readonly asked?: AskedRequest | null
+  readonly request?: Request | null
+  readonly held?: boolean
+  readonly current?: AnswerStatus | null
+  readonly active?: boolean
+} = {}) {
+  const replaced: GivenAnswer[] = []
+  const live = fakeLiveNews()
+  const requests = { load: async () => request ?? undefined } as unknown as RequestRepository
+  const answers = {
+    findAsked: async () => asked ?? undefined,
+    isHeldAt: async () => held,
+    current: async () => current ?? undefined,
+    replace: async (_asked: AskedRequest, _member: unknown, next: readonly GivenAnswer[]) => {
+      replaced.push(...next)
+    },
+  } as unknown as AnswerRepository
+  const handler = new ChangeResponseHandler(
+    requests,
+    answers,
+    fakeDirectory({ active }),
+    fakeTransactions(),
+    live,
+  )
+  return { handler, replaced, live }
+}
+
+describe('FR-RSP-011 ChangeResponseHandler', () => {
+  it('replaces a changed answer and notifies patient and pharmacy', async () => {
+    const { handler, replaced, live } = makeHandler({ current: 'AVAILABLE' })
+    await handler.execute(MEMBER, 'broadcast-1', { lineId: 'line-1', status: 'UNAVAILABLE' })
+
+    expect(replaced).toEqual([{ lineId: 'line-1', status: 'UNAVAILABLE' }])
+    expect(live.published).toEqual([['patient:patient-1', 'pharmacy:pharmacy-1']])
+  })
+
+  it('treats repeating the same answer as a no-op without writing or notifying', async () => {
+    const { handler, replaced, live } = makeHandler({ current: 'AVAILABLE' })
+    await handler.execute(MEMBER, 'broadcast-1', { lineId: 'line-1', status: 'AVAILABLE' })
+
+    expect(replaced).toEqual([])
+    expect(live.published).toEqual([])
+  })
+
+  it('INV-07 rejects held lines, missing answers, unknown lines, and inactive pharmacies', async () => {
+    const { handler: held } = makeHandler({ held: true })
+    await expect(
+      held.execute(MEMBER, 'broadcast-1', { lineId: 'line-1', status: 'UNAVAILABLE' }),
+    ).rejects.toMatchObject({ code: 'wrong-state' })
+
+    const { handler: unanswered } = makeHandler({ current: null })
+    await expect(
+      unanswered.execute(MEMBER, 'broadcast-1', { lineId: 'line-1', status: 'UNAVAILABLE' }),
+    ).rejects.toMatchObject({ code: 'wrong-state' })
+
+    const { handler: wrongLine } = makeHandler()
+    await expect(
+      wrongLine.execute(MEMBER, 'broadcast-1', { lineId: 'line-other', status: 'UNAVAILABLE' }),
+    ).rejects.toMatchObject({ code: 'not-found' })
+
+    const { handler: inactive } = makeHandler({ active: false })
+    await expect(
+      inactive.execute(MEMBER, 'broadcast-1', { lineId: 'line-1', status: 'UNAVAILABLE' }),
+    ).rejects.toMatchObject({ code: 'pharmacy-not-active' })
+  })
+})

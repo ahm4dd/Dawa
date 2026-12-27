@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common'
 
 import { RequestReservations } from '@/modules/discovery/index.js'
 import { ReservationRepository } from '@/modules/reservation/application/ports/reservation.repository.js'
-import { createPickupCode } from '@/modules/reservation/domain/pickup-code.js'
+import { createPickupCode } from '@/modules/reservation/domain/value-objects/pickup-code.js'
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { LiveNews } from '@/shared-kernel/live-news.js'

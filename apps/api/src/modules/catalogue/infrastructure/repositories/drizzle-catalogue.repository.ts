@@ -3,7 +3,7 @@ import { controlledName, product, productName } from '@dawa/database/catalogue'
 import { Injectable } from '@nestjs/common'
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 
-import { LONG } from '@/modules/catalogue/domain/search.js'
+import { LONG } from '@/modules/catalogue/domain/policies/search.js'
 
 import type {
   CatalogueMedicine,
