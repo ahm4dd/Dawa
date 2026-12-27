@@ -26,6 +26,8 @@ export const pharmacy = pharmacySchema.table('pharmacy', {
   licenceExpiresOn: date(),
   /** The administrator who is named for the last decision. Null if the clock has decided. */
   decidedBy: uuid(),
+  /** Written with every decision, also of the clock. The audit record then names `decidedBy`. */
+  decidedAt: timestamp({ withTimezone: true }),
   hoursChangedBy: uuid(),
   hoursChangedAt: timestamp({ withTimezone: true }),
 })

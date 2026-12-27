@@ -142,6 +142,63 @@ const recordsOf = async (pharmacy: { id: string }) =>
     .where(sql`${auditRecord.entityId} = ${pharmacy.id}`)
     .orderBy(auditRecord.seq)
 
+/** The records about pharmacy one that `work` has added. */
+const addedToOne = async (work: () => Promise<unknown>) => {
+  const before = (await recordsOf(one)).length
+  await work()
+  return (await recordsOf(one)).slice(before)
+}
+const colleagueId = async (): Promise<unknown> =>
+  (await run(sql`SELECT id FROM identity.account WHERE name = ${COLLEAGUE}`)).rows[0]?.['id']
+
+describe('FR-AUD-002 who has decided about a pharmacy', () => {
+  it('INV-14 every decision has one record with the name, also twice by the same one', async () => {
+    const decidedBy = await colleagueId()
+    const { number } = one
+    const decisions = [
+      [
+        { to: 'suspend', reason: 'OTHER' },
+        { state: 'SUSPENDED', state_reason: 'OTHER' },
+      ],
+      [{ to: 'reinstate' }, { state: 'VERIFIED', state_reason: null }],
+      // The paper was read again and says the same.
+      [{ to: 'renew', licence: {} }, {}],
+      [{ to: 'renew', licence: {} }, {}],
+    ] as const
+    for (const [asked, change] of decisions) {
+      const records = await addedToOne(async () => decide(number, asked))
+      expect(records).toMatchObject([{ actorType: 'operator', action: 'changed' }])
+      expect(records[0]?.after).toEqual({
+        ...change,
+        decided_by: decidedBy,
+        decided_at: expect.any(String),
+      })
+    }
+  })
+
+  it('whoever changes something else is not taken for a decision', async () => {
+    await decide(one.number, { to: 'renew', licence: {} })
+    const records = await addedToOne(async () => {
+      await one.pause(15)
+      await one.resume()
+      await bySystem(server, async () => run(update(sql`phone = '+964 000 000 0008'`)))
+      await bySystem(server, async () => run(update(sql`phone = '+964 000 000 0001'`)))
+    })
+    expect(records).toHaveLength(4)
+    for (const { before, after } of records) {
+      expect(Object.keys({ ...before, ...after }).join(' ')).not.toContain('decided')
+    }
+  })
+
+  it('names nobody when the clock has decided', async () => {
+    await licenceEnds(one, -1)
+    const records = await addedToOne(tick)
+    expect(records).toMatchObject([
+      { actorType: 'system', after: { state: 'SUSPENDED', decided_by: null } },
+    ])
+  })
+})
+
 describe('INV-21 when the licence has ended, even if no clock runs', () => {
   it('still takes part on the last day', async () => {
     await licenceEnds(one, 0)

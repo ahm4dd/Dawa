@@ -107,12 +107,22 @@ async function reserveBody(requestId: string): Promise<object> {
 const reserve = async (requestId: string): Promise<string> =>
   (await patient.post('/v1/reservations', created, await reserveBody(requestId))).id
 
+const timeEnds = async (requestId: string): Promise<unknown> =>
+  run(sql`UPDATE discovery.request
+    SET submitted_at = submitted_at - interval '2 hours', expires_at = now()
+    WHERE id = ${requestId}`)
+/** A command of the patient reaches the request, as every command about a reservation does. */
+const comeBy = async (requestId: string): Promise<void> =>
+  server.app
+    .get(ActingContext)
+    .forRequest({ params: {}, user: await actor(patientId) }, async () =>
+      server.database.transaction(async () => server.app.get(RequestReservations).lock(requestId)),
+    )
+
 /** What happens when somebody comes to a request whose time has just ended. */
 const whenOver = async (work: (requestId: string) => Promise<unknown>): Promise<Entry[]> => {
   const requestId = await ask()
-  await run(sql`UPDATE discovery.request
-    SET submitted_at = submitted_at - interval '2 hours', expires_at = now()
-    WHERE id = ${requestId}`)
+  await timeEnds(requestId)
   return added(async () => work(requestId))
 }
 
@@ -170,17 +180,63 @@ describe('INV-14 every change leaves exactly one record', () => {
     const byClock = await whenOver(async () => server.app.get(EndOverdueRequestsHandler).execute())
     expect(byClock.map((entry) => short(entry))).toEqual(['system changed request OPEN EXPIRED'])
     // Looking at it in a command ends it as well, if the command itself goes through.
-    const byPerson = await whenOver(async (requestId) =>
-      server.app
-        .get(ActingContext)
-        .forRequest({ params: {}, user: await actor(patientId) }, async () =>
-          server.database.transaction(async () =>
-            server.app.get(RequestReservations).lock(requestId),
-          ),
-        ),
-    )
+    const byPerson = await whenOver(comeBy)
     expect(byPerson.map((entry) => short(entry))).toEqual(['system changed request OPEN EXPIRED'])
     expect(byPerson[0]).toMatchObject({ actor_id: null, channel: 'system' })
+  })
+
+  it('FR-AUD-002 also when one of its medicines was reserved before', async () => {
+    const requestId = await ask()
+    await answer()
+    await patient.post(`/v1/reservations/${await reserve(requestId)}/cancel`, done)
+    await timeEnds(requestId)
+    const entries = await added(async () => comeBy(requestId))
+    expect(entries.map((entry) => short(entry))).toEqual(['system changed request OPEN CLOSED'])
+  })
+
+  it('FR-AUD-002 every step of a request has one record, and only time is the system', async () => {
+    const requestId = await ask()
+    const actors: Record<string, string[]> = {}
+    const steps = await run<{ from_state: string; to_state: string }>(sql`
+      SELECT from_state, to_state FROM kernel.allowed_transition
+      WHERE entity = 'request' AND from_state <> 'DRAFT'`)
+    const tryAll = server.app.get(ActingContext).asOperator(async () =>
+      server.database.transaction(async () => {
+        // It would ask whether the time is really over, or the medicines really reserved.
+        await run(sql`ALTER TABLE discovery.request DISABLE TRIGGER request_in_time`)
+        for (const { from_state: from, to_state: to } of steps) {
+          for (const byPatient of to === 'CLOSED' ? [false, true] : [false]) {
+            await run(sql`SET LOCAL session_replication_role = replica`)
+            await run(sql`UPDATE discovery.request SET state = ${from}, closed_by_patient = false
+              WHERE id = ${requestId}`)
+            await run(sql`SET LOCAL session_replication_role = origin`)
+            const entries = await added(async () =>
+              run(sql`UPDATE discovery.request SET state = ${to}, closed_by_patient = ${byPatient}
+                WHERE id = ${requestId}`),
+            )
+            const step = `${from} ${to}${byPatient ? ' by the patient' : ''}`
+            actors[step] = entries.map(({ actor_type: who }) => who)
+          }
+        }
+        throw new Error('undo')
+      }),
+    )
+    await expect(tryAll).rejects.toThrow('undo')
+    expect(actors).toEqual({
+      'OPEN SATISFIED': ['operator'],
+      'OPEN HOLDING': ['system'],
+      'OPEN EXPIRED': ['system'],
+      'OPEN CLOSED': ['system'],
+      'OPEN CLOSED by the patient': ['operator'],
+      'SATISFIED OPEN': ['operator'],
+      'SATISFIED HOLDING': ['system'],
+      'SATISFIED CLOSED': ['system'],
+      'SATISFIED CLOSED by the patient': ['operator'],
+      'HOLDING OPEN': ['operator'],
+      // Its time was over long before. Whoever ends the last reservation closes it.
+      'HOLDING CLOSED': ['operator'],
+      'HOLDING CLOSED by the patient': ['operator'],
+    })
   })
 
   it('pausing and resuming', async () => {

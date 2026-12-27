@@ -317,7 +317,6 @@ describe('FR-PHA-015 changing the hours', () => {
       .from(auditRecord)
       .orderBy(sql`${auditRecord.seq} DESC`)
       .limit((await count()) - before)
-    // Like a licence decision, the name stands in the record when it is another one than before.
     const [named] = await rowsOf(sql`
       SELECT a.name FROM pharmacy.pharmacy p JOIN identity.account a ON a.id = p.hours_changed_by
       WHERE p.id = ${one.id}`)
@@ -327,6 +326,25 @@ describe('FR-PHA-015 changing the hours', () => {
       { actorType: 'operator', after: { weekday: 5, opens_at: '14:00:00' } },
       { actorType: 'operator', before: { weekday: 5, opens_at: '00:00:00' } },
     ])
+  })
+
+  it('FR-AUD-002 names the administrator also when the same one changes them again', async () => {
+    const [account] = await rowsOf(
+      sql`SELECT id FROM identity.account WHERE name = ${ADMINISTRATOR}`,
+    )
+    for (const wanted of [CLOSED, ALWAYS]) {
+      await change(one, wanted)
+      const [record] = await server.database.current
+        .select()
+        .from(auditRecord)
+        .where(sql`${auditRecord.entityId} = ${one.id}`)
+        .orderBy(sql`${auditRecord.seq} DESC`)
+        .limit(1)
+      expect(record?.after).toEqual({
+        hours_changed_at: expect.any(String),
+        hours_changed_by: account?.['id'],
+      })
+    }
   })
 
   it('refuses unknown people, unknown pharmacies, and hours that make no sense', async () => {
