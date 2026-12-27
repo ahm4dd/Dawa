@@ -15,10 +15,10 @@ When two documents disagree, the higher one wins. **Stop and report the conflict
 2. **Decisions:** [`docs/adr/`](docs/adr/README.md) (`ADR-0001`–`ADR-0028`) — binding architectural decisions (`ADR-0001` Accepted; `ADR-0002`–`ADR-0028` Proposed working defaults pending supervisor review per `G1-01`).
 3. **Architecture:** [`docs/SAD.md`](docs/SAD.md) (`SAD-DAWA`) — bounded contexts, runtime flows, physical data model, concurrency & lock order (§10.5), security (ASVS 5.0.0 L2, §13), privacy (§14), observability (§18), and delivery phases (§20).
 4. **Agent Rules & Guides:** this file, [`.agents/rules/`](.agents/README.md) (`00`–`08`), and [`docs/standards/`](docs/standards/architecture.md) (`architecture.md`, `contributing.md`, `design.md`).
-5. **Audit & Backlog:** [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md) — baseline gap analysis, P0/P1/P2 defect register, and sequenced Workstreams `WS-0`–`WS-6`.
+5. **Audit & Backlog:** [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md) — baseline gap analysis, P0/P1/P2 defect register, and sequenced Workstreams `WS-0`–`WS-6`. The register is a list of claims about one day; Part 5 says which of them hold.
 6. **Local reference copies:** `scmp401-2026-team-sigma/` and `nestjs-boilerplate/` (gitignored). Read for structural patterns; never import from them or copy defaults that conflict with §4.
 
-> **Current state:** `apps/api` (8 modules: `discovery`, `reservation`, `pharmacy`, `catalogue`, `identity`, `administration`, `audit`, `demo`), `apps/web`, `packages/{contracts,database,i18n,medicines}`, 15 SQL migrations (`0000`–`0014`), and `docs/openapi.json` exist. Missing for Pilot (`G1-06`): `notification`, `trust`, `research`, `pg-boss` / `ROLE=worker`, PWA/offline storage, least-privilege DB roles, and closing P0/P1 bugs and remaining Issue 105 debt in [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md).
+> **Current state:** `apps/api` (8 modules: `discovery`, `reservation`, `pharmacy`, `catalogue`, `identity`, `administration`, `audit`, `demo`), `apps/web`, `packages/{contracts,database,i18n,medicines}`, 16 SQL migrations (`0000`–`0015`), and `docs/openapi.json` exist. Missing for Pilot (`G1-06`): `notification`, `trust`, `research`, `pg-boss` / `ROLE=worker`, PWA/offline storage, least-privilege DB roles, and closing P0/P1 bugs and remaining Issue 105 debt in [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md).
 
 ---
 
@@ -61,13 +61,13 @@ Agent configuration is generated, never hand-edited:
 ## 3. Non-Negotiable Dawa Rules
 
 1. **Patients stay unknown to pharmacies (`INV-03`, `INV-20`).** Nothing sent to a pharmacy or third-party push/messaging channel may contain a patient ID, name, phone number, or location.
-2. **No stock directory / anti-enumeration (`INV-11`, `P-11`).** Only the requesting patient sees positive offers (capped by `P-11`); negative answers are counted only. Never expose stock on hand or a pharmacy-by-product directory.
+2. **No stock directory / anti-enumeration (`INV-11`, `P-11`).** Only the requesting patient sees positive offers (at most `P-11` at one time); negative answers are counted only. Never expose stock on hand or a pharmacy-by-product directory.
 3. **Database-first invariants & lock order (`SAD §10.3`, `§10.5`, `ADR-0007`).** Constraints, partial unique indexes, composite FKs, triggers, `READ COMMITTED` row locks in global order (`product -> patient -> request -> reservation -> offer -> listing -> pharmacy`), and guarded `UPDATE ... WHERE ... RETURNING` — never app checks alone.
 4. **Controlled substances excluded (`INV-09`) & pharmacist safety gate (`NFR-SAF-03`, `G1-05`).** Controlled products and names are blocked across search, requests, typed names, alternatives, and listings; unverified catalogue data stays off production patients.
 5. **No real people until ethics approval (`G1-02`).** Only invented pharmacies, patients, and requests in code, tests, screenshots, and demos.
 6. **Appendix F is the scope (`G1-06`, `CR-35`).** Pilot Gate `G1-06` covers 168 FRs (with F.3/F.4 reductions); `CR-35` covers 255 FRs (with B2B switched off until `D-11`). Never build the 9 **Later or optional** FRs (Telegram, GTIN barcode, device fingerprints).
 7. **Trilingual RTL support (`NFR-LOC-01`…`05`).** Every user-facing string exists in Kurdish (`ckb`), Arabic (`ar`), and English (`en`) in `packages/i18n/src/messages.ts` with ICU plurals, CSS logical properties, and `<bdi>` isolation.
-8. **Pure domain & strict module boundaries (`FF-01`).** `domain/` is plain TypeScript; modules communicate only through `index.ts` facades and `pg-boss` transactional jobs; schema ownership and context-map direction are enforced by `pnpm deps`.
+8. **Pure domain & strict module boundaries (`FF-01`).** `domain/` is plain TypeScript; modules communicate only through `index.ts` facades and, once it is built, `pg-boss` transactional jobs; schema ownership and context-map direction are enforced by `pnpm deps`.
 9. **Strict contracts & zero-PII observability (`NFR-OBS-06`).** API shapes live in `packages/contracts/src/` (`z.strictObject`), validated in and out (`@Answers`); errors are `DomainError` (or `RangeError`/`TypeError` for internal/DB corruption) → RFC 9457; logs allowlist only `apps/api/src/app/logging/log-line.ts` fields.
 10. **Secrets & browser storage discipline (`ADR-0013`, `NFR-REL-07`).** Never commit secrets or read `.agents/ignore` targets; never persist patient, request, medicine, or auth data in `localStorage`/`sessionStorage` (offline active reservation uses IndexedDB only).
 
@@ -83,13 +83,13 @@ Do not "fix" Dawa back toward `nestjs-boilerplate` or `scmp401-2026-team-sigma` 
 | Ports & DI | Interface + `Symbol('TOKEN')` | Abstract class (port + Nest DI key in one, `SAD §7.4`) |
 | Use cases | Multi-method `application/services/` | Single-use-case command handler in `application/commands/` |
 | HTTP layer | `presentation/` folder | `interface/` folder (`SAD §7.4`) |
-| Async & audit | In-memory events or outbox poller | Trigger-written audit (`ADR-0016`) + `pg-boss` tx jobs (`ADR-0005`); **no in-memory event bus** |
-| Infrastructure | PostgreSQL + Redis | PostgreSQL 18 only (`ADR-0004`); no Redis in R1 (`UNLOGGED` table for throttles) |
+| Async & audit | In-memory events or outbox poller | Trigger-written audit (`ADR-0016`) + `pg-boss` tx jobs (`ADR-0005`, planned); **no in-memory event bus** |
+| Infrastructure | PostgreSQL + Redis | PostgreSQL 18 only (`ADR-0004`); no Redis in R1 (`UNLOGGED` table for throttles planned; in memory today) |
 | Auth & sessions | JWT + Passport or double-submit CSRF | `@nestjs/authentication` opaque `__Host-dawa_sid` cookies + 3 origins + Fetch Metadata JSON CSRF (`ADR-0009`, `ADR-0025`) |
 | Idempotency | `X-Idempotency-Key`, `409` mismatch | `idempotency-key` header (`@Once()`), `kernel.command`, `422 key-used` (`packages/contracts/src/command.ts`) |
 | Errors | `HttpException` or `ERR_*` catalog | `DomainError(code, safeDetail)` (`ERRORS` kebab-case codes) → RFC 9457 (`problem.ts`) |
 | API contracts | DTO classes or `@workspace/api-types` | Zod `z.strictObject` in `packages/contracts/src/` checked in & out (`@Answers`) |
-| Web UI | Next.js / shadcn + Tailwind | Vite 8 + React 19 PWA + Mantine 9 RTL + Leraw + TanStack Router (`ADR-0013`) |
+| Web UI | Next.js / shadcn + Tailwind | Vite 8 + React 19 + Mantine 9 RTL + Leraw + TanStack Router (`ADR-0013`; PWA and offline planned) |
 | Database tests | PostgreSQL container only | Dual embedded PGlite (`@electric-sql/pglite`) + PostgreSQL 18 (`ADR-0023`) |
 | Package policy | Standard pnpm catalog | `pnpm-workspace.yaml` catalog + `minimumReleaseAge: 1440` + `blockExoticSubdeps` + `strictDepBuilds` |
 
@@ -111,7 +111,7 @@ ConnectedHealth/
 │   │   │                           # planned (Pilot WS-4 / R1-L): notification, trust, research, redistribution
 │   │   ├── src/__tests__/          # real-DB integration, INV-xx, concurrency/race, upgrade & openapi tests
 │   │   └── dependency-fixtures/    # one deliberate violation per .dependency-cruiser.mjs rule
-│   └── web/                        # React 19 + Vite 8 + Mantine 9 RTL PWA + Playwright e2e/
+│   └── web/                        # React 19 + Vite 8 + Mantine 9 RTL (PWA planned) + Playwright e2e/
 ├── packages/
 │   ├── contracts/                  # Zod v4 z.strictObject API contracts
 │   ├── database/                   # Drizzle schemas + plain SQL migrations (PostgreSQL 18 & PGlite)

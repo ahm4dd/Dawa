@@ -74,9 +74,10 @@ Allowed `<type>` values: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci
 Run all relevant checks after the final edit (`pnpm verify:fast` for quick inner loop, `pnpm verify:pr` before pushing):
 
 ```bash
+git fetch origin develop   # verify:pr compares with the origin/develop you fetched last
 pnpm verify:pr
 pnpm check
-# For DB/concurrency changes, also test against PostgreSQL 18:
+# For DB/concurrency changes, also test against PostgreSQL 18 (docker compose up -d):
 TEST_DATABASE_URL=postgres://dawa:dawa@localhost:5432/dawa pnpm test:api
 # For UI/API changes:
 pnpm build && pnpm test:browser
@@ -98,7 +99,7 @@ Record exact observed output and explicitly report anything not tested.
 3. Push and open the pull request into `develop`:
    ```bash
    git push -u origin <branch>
-   gh pr create --base develop --title "<type>(<scope>): <summary>" --body-file .github/pull_request_template.md
+   gh pr create --base develop --title "<type>(<scope>): <summary>" --body-file <filled copy of the template>
    ```
-4. Fill EVERY section of `.github/pull_request_template.md` (`Closes #<n>`, SRS/ADR traceability, exact verification output, UI screenshots, Not covered, Checklist, and AI assistance).
+4. Fill EVERY section of a copy of `.github/pull_request_template.md` before that, because the convention check wants the issue number (`Closes #<n>`, SRS/ADR traceability, exact verification output, UI screenshots, Not covered, Checklist, and AI assistance).
 5. Verify all 5 required checks pass (`gh pr checks <pr>`): Standards, Conventions, Code, API tests, Browser tests. Obtain review from `@ahm4dd` / `@lawand2233` (`.github/CODEOWNERS`), and require **both authors** before merging `NFR-ORG-12` paths. Never merge with failing or running checks.

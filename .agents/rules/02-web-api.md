@@ -5,7 +5,7 @@
 ## URLs, Versioning & OpenAPI (`ADR-0014`)
 
 - All business endpoints live under `/v1/` in lowercase kebab-case with plural nouns (`/v1/requests`, `/v1/pharmacies/:pharmacyId/reservations`). Singleton resources per actor are singular (`/v1/session`, `/v1/account`, plus `/v1/join`). Actions use `POST` sub-paths (`POST /v1/requests/:requestId/close`). Only `/health/live` and `/health/ready` are unversioned.
-- Every route and contract change MUST regenerate `docs/openapi.json` via `pnpm openapi` in the same PR. CI fails on drift (`NFR-MNT-05`). Target WS-2: serve interactive Scalar API docs at `/docs` when `!production` and eliminate all legacy route exemptions in `apps/api/src/__tests__/openapi.ts`.
+- Every route and contract change MUST regenerate `docs/openapi.json` via `pnpm openapi` in the same PR. CI fails on drift (`NFR-MNT-05`). Target WS-2: serve interactive Scalar API docs at `/docs` when `!production` (new dependency: a person says yes first) and eliminate all legacy route exemptions in `apps/api/src/__tests__/openapi.ts`.
 
 ## Request Pipeline
 
@@ -34,7 +34,7 @@
 
 ## Thin Controllers & Contracts
 
-- A controller does ONLY three things: receive Zod-validated input (`@Body({ schema })`, `@Query({ schema })`, `@Param('id', ID)`), invoke **one** handler or query, and return a shape checked by `@Answers(schema)`. MUST NOT contain business logic, transactions, or multi-handler orchestration.
+- A controller does ONLY three things: receive Zod-validated input (`@Body({ schema })`, `@Query({ schema })`, `@Param('id', ID)`), invoke **one** handler or query, and return a shape checked by `@Answers(schema)`. MUST NOT contain business logic, transactions, or multi-handler orchestration. With `@Once()` the work is saved before the answer is checked, so such a route answers only with `done` or an ID.
 - Request and response shapes live once in `packages/contracts/src/` using `z.strictObject` (unknown keys rejected). Only browser-generated WebAuthn credentials (`newPasskey`, `usedPasskey`, `passkeyOptions`) and non-person shapes (`medicine`, `Problem`) may use `z.object` / `z.looseObject`.
 - **Anti-leakage by construction (`INV-03`, `FF-08`):** Pharmacy-facing and channel-facing shapes MUST NOT define `patientId`, `phone`, `name`, `lat`, `lng`, or `cell`. Never loosen `strictObject` to bypass a validation failure.
 - MUST NOT use legacy `apps/api/src/app/http/input.ts` on new or refactored endpoints (remaining `identity` and `StaffController` exemptions close in WS-2).
@@ -42,8 +42,8 @@
 
 ## Security Headers, Body Limits & Caching (`NFR-SEC-10`, `NFR-SEC-11`, `SAD §13.8`)
 
-- `apps/api/src/create-app.ts` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` (`apps/api/src/app/http/headers.ts`), and `Content-Security-Policy`.
-- **Target production hardening (WS-1 / Issue 60):** eliminate `style-src 'self' 'unsafe-inline'` (currently needed for Mantine dynamic styles & scroll lock), restrict `frame-ancestors 'none'` outside `settings.demo`, add `Cross-Origin-Opener-Policy: same-origin` and `Permissions-Policy`, and raise `bodyLimit` from `16 KiB` to `>= 64 KiB` so valid `newPasskey` attestations (`<= 24 KiB` in `packages/contracts/src/identity.ts`) are never truncated.
+- `apps/api/src/create-app.ts` sets the headers of `apps/api/src/app/http/headers.ts`: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, and `Content-Security-Policy` (with `frame-ancestors 'none'` outside `settings.demo`). Never loosen one.
+- **Target production hardening (WS-1 / Issue 60):** eliminate `style-src 'self' 'unsafe-inline'` (currently needed for Mantine dynamic styles & scroll lock), add `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy` and HSTS, and raise `bodyLimit` from `16 KiB` to `>= 64 KiB`: `newPasskey` in `packages/contracts/src/identity.ts` allows four texts of 12,000 characters, and a larger body is refused (`413`).
 
 ## RFC 9457 Problem Details (`apps/api/src/app/errors/problem.ts`)
 
@@ -63,8 +63,8 @@ Every `4xx`/`5xx` HTTP error MUST return `Content-Type: application/problem+json
 - `code` and HTTP `status` MUST come from `ERRORS` in `apps/api/src/shared-kernel/domain-error.ts`. Every code also has a text in `packages/i18n/src/messages.ts` (`ckb`, `ar`, `en`) and a line in `apps/web/src/lib/error-texts.ts`; without it the web app does not compile. Read `docs/guides/errors.md` before you add, change or handle a code: it lists all of them, and tests compare it with the code.
 - `detail` is developer diagnostics only and MUST NOT contain personal names, pickup/invitation codes, phone numbers, medicine names, coordinates, or raw SQL. Unknown/unexpected errors and `RangeError`/`TypeError` return `500 unexpected` without leaking internal causes.
 - Invalid, expired, and already-used invitation/pickup/OTP codes MUST return one indistinguishable error response (`code-unknown` / `invitation-invalid`) so callers learn nothing.
-- Validation failures SHOULD return RFC 6901 `errors: [{ pointer, detail }]` without echoing rejected field values.
-- `RULES` in `apps/api/src/app/errors/problem.ts` MUST map every PostgreSQL invariant/constraint prefix (`INV-*`, `FR-*`, `NFR-PERF-06`) so concurrency rejections map to 4xx instead of `500`.
+- Validation failures SHOULD return RFC 6901 `errors: [{ pointer, detail }]` without echoing rejected field values (target WS-1; today only `detail` names the field).
+- `RULES` in `apps/api/src/app/errors/problem.ts` MUST map every PostgreSQL rule that a person can run into when somebody else was faster, so concurrency rejections map to 4xx instead of `500`. Eight have a code today: `INV-01`, `INV-09`, `INV-16`, `INV-21`, `INV-28`, `FR-ACC-025`, `FR-PHA-036`, `FR-RSP-025`. The code refuses earlier what the others forbid, but nobody has proven that a race cannot reach one: whoever finds a way writes the test first and adds the code. Until then it answers `500`, with a line in the log. The filter reads what stands before the first `:`, so a trigger begins its message with the ID.
 
 ## Idempotency (`@Once()`, `apps/api/src/app/commands/repeats.ts`)
 
@@ -73,15 +73,15 @@ Every `4xx`/`5xx` HTTP error MUST return `Content-Type: application/problem+json
   - Same key + same fingerprint → returns cached response without re-running work.
   - Same key + different route/body fingerprint → throws `422 key-used`.
   - Rolled-back transaction → key row rolls back so the client can safely retry.
-- Fingerprinting SHOULD use RFC 8785 canonical JSON serialization rather than key-order-sensitive `JSON.stringify([address, body])`.
+- Fingerprinting SHOULD use RFC 8785 canonical JSON serialization rather than key-order-sensitive `JSON.stringify([address, body])` (target; our own web app repeats the same text).
 
 ## Authentication, Origins & Access Control (`ADR-0009`, `ADR-0025`, `SRS §5.13`)
 
 - Sessions use `@nestjs/authentication` opaque random tokens stored hashed in `identity.session` and delivered in `__Host-dawa_sid` (`Secure; HttpOnly; SameSite=Lax; Path=/`).
-- Production requires 3 distinct `https://` origins (`PATIENT_ORIGIN`, `STAFF_ORIGIN`, `ADMIN_ORIGIN`) under `PASSKEY_DOMAIN`, validated fail-closed in `apps/api/src/app/config/settings.ts`.
+- Production requires 3 distinct `https://` origins (`PATIENT_ORIGIN`, `STAFF_ORIGIN`, `ADMIN_ORIGIN`) under `PASSKEY_DOMAIN`, validated fail-closed in `apps/api/src/app/config/settings.ts`; in development all three are one address.
 - Every route MUST use `@Allow('<capability>')` or `@Public()`. `apps/api/src/app/access/permissions.ts` is the single RBAC policy matrix matching `docs/SRS.md` §5.13.
 - Extract caller identity only from `@PatientId()`, `@ActingMember()`, or `@Me()`.
-- Destructive admin actions and credential/access changes (invitations, staff roles, new devices, passkeys) MUST enforce `@RecentlyConfirmed()` (`<= 15 min`, `NFR-SEC-13`; pending Issue 71 decision on invitation withdrawal).
+- Destructive admin actions and credential/access changes (invitations, staff roles, new devices, passkeys) MUST enforce `@RecentlyConfirmed()` (`<= 15 min`, `NFR-SEC-13`). Withdrawing an invitation does not have it; whether it should is open (Issue 71).
 - Session idle/absolute lifetimes MUST match `NFR-SEC-10`: Patient `P-29` (30d) / 180d; Staff 12h / 7d; Admin & Researcher 30m / 12h.
 
 ## Live Updates (SSE + `LISTEN/NOTIFY`, `ADR-0012`) & Logging (`ADR-0019`)

@@ -21,7 +21,7 @@ Frontend unit, component, and Playwright E2E rules live in `.agents/rules/08-fro
 - Commit subjects & PR titles MUST match `<type>(<scope>): <lowercase summary>` (≤ 72 chars, lowercase or backtick start after `: `, no trailing period):
   - **Types:** `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `perf`.
   - **Scopes:** `acc`, `pha`, `cat`, `req`, `rsp`, `res`, `not`, `b2b`, `abu`, `adm`, `aud`, `rsh`, `srs`, `arch`, `report`, `infra`, `api`, `web`, `db`, `i18n`, `repo`, `deps`.
-- Rebase onto latest `origin/develop` (`git fetch origin develop && git rebase origin/develop`) before pushing: `.github/rulesets/develop.json` requires branches to be up to date, squash merge, code-owner review (`.github/CODEOWNERS`: `@ahm4dd`, `@lawand2233` — both required for `NFR-ORG-12` paths), and all 5 green checks (`gh pr checks`).
+- Rebase onto latest `origin/develop` (`git fetch origin develop && git rebase origin/develop`) before pushing: `.github/rulesets/develop.json` requires branches to be up to date, squash merge, code-owner review (`.github/CODEOWNERS`: `@ahm4dd`, `@lawand2233`; either can approve), resolved conversations, and all 5 green checks (`gh pr checks`). GitHub cannot ask for two approvals on some paths only: that both authors read `NFR-ORG-12` changes before the merge is held by the pull request template and by people.
 - Every PR into `develop` MUST contain `Closes #<issue>` in the PR body and complete `.github/pull_request_template.md`, including **AI assistance**.
 - Commits MUST NOT include AI `Co-authored-by:` trailers or "Generated with" lines; CI rejects them.
 
@@ -29,27 +29,28 @@ Frontend unit, component, and Playwright E2E rules live in `.agents/rules/08-fro
 
 | Layer | What it proves | Where | Tools |
 |---|---|---|---|
-| Domain unit & property | Aggregates, Value Objects, state transitions, mappers, search, abuse-policy | Colocated `*.spec.ts` beside source | Vitest (+ target `fast-check` property tests) |
-| Application handler unit | Command orchestration, port calls, error & lock branching via `new Handler(...fakes)` | Colocated `*.handler.spec.ts` | Vitest + typed fakes (`mock-factory` / `domain-fixtures` in WS-5) |
+| Domain unit & property | Aggregates, Value Objects, state transitions, mappers, search, abuse-policy (planned) | Colocated `*.spec.ts` beside source | Vitest (+ target `fast-check` property tests, a new dependency) |
+| Application handler unit | Command orchestration, port calls, error & lock branching via `new Handler(...fakes)` | Colocated `*.handler.spec.ts` | Vitest + typed fakes, as in `apps/api/src/modules/discovery/application/testing/discovery-fakes.ts` (the five handlers of `discovery` have them; the others follow) |
 | Real-DB API & invariants | HTTP routes, `@Allow` RBAC, Zod contracts, OpenAPI, SQL triggers & migrations | `apps/api/src/__tests__/*.spec.ts` | Vitest + Nest/Fastify + PGlite & PostgreSQL 18 |
 | Concurrency / race (`⚡`) | Parallel transactions paused at the conflict moment | `apps/api/src/__tests__/race.spec.ts` & `suspension-race.spec.ts` | Vitest + PostgreSQL 18 (`TEST_DATABASE_URL`) |
 
 ## Mandatory Testing Rules (`NFR-MNT-03`, `FF-04`)
 
-- **Traceability naming:** Every rule test MUST start with its requirement or invariant ID (`INV-04 one active reservation per line`, `FR-RES-010 lapses at confirm_by`). Every invariant (`INV-01`–`INV-31`) and Must FR requires an automated test.
+- **Traceability naming:** Every rule test MUST start with its requirement or invariant ID (`INV-04 one active reservation per line`, `FR-RES-010 lapses at confirm_by`). Every invariant (`INV-01`–`INV-31`) and Must FR that is built requires an automated test. No script looks for missing ones yet (`FF-04`): `INV-17` is held by the database, but no test has its name.
 - **Red → Green → Break-once:** Write the failing test first and observe it fail. After passing, break the implementation once on purpose to prove the test actually catches regressions.
 - **Aggregate-to-trigger parity:** Compare aggregate state transitions step-by-step against PostgreSQL triggers (`apps/api/src/__tests__/request-state.spec.ts`, `apps/api/src/__tests__/reservation-state.spec.ts`, `apps/api/src/__tests__/pharmacy-state.spec.ts`).
-- **Deterministic concurrency tests:** Synchronise parallel transactions at the conflict barrier (never retry in a loop and hope). Locally, PGlite runs serialised on one connection; run real concurrency suites with `TEST_DATABASE_URL` against PostgreSQL 18 (`docker compose up -d`).
-- **Never fake PostgreSQL for DB invariants:** Fakes/mocks are ONLY for external ports (`Time`, random/crypto, push/code gateways) in unit tests.
+- **Deterministic concurrency tests:** Synchronise parallel transactions at the conflict barrier (never retry in a loop and hope). `an invitation that waits while its sender is signed out is refused` in `apps/api/src/__tests__/sign-in.spec.ts` shows how: it holds the lock, and goes on when PostgreSQL says that the other one waits. Locally, PGlite runs serialised on one connection; run real concurrency suites with `TEST_DATABASE_URL` against PostgreSQL 18 (`docker compose up -d`).
+- **Never fake PostgreSQL for DB invariants:** Fakes/mocks are ONLY for the ports of a handler (`Time`, `Random`, repositories, facades, push/code gateways) in its unit test, and that proves only the order of the steps and the decisions of the handler, never a rule of the database.
 - **System audit context & deterministic inputs:** Direct DB setup in API tests MUST run inside `bySystem(server, ...)` so `INV-14` audit triggers receive an actor. Never rely on random values or wall-clock ordering.
-- **Boundary cases are mandatory** for every limit: `P-05` (`5` vs `6` lines), `P-23` (`10` vs `11` packs), `P-11` (`5` vs `6` pharmacies), `P-22` (`confirm_by`), `P-04` (`expires_at`), `P-66` (`3` vs `4` reopens), `P-06`..`P-09`, and `P-27` (`5` vs `6` failed pickup lookups).
+- **Boundary cases are mandatory** for every limit, as soon as it is built (`P-06`..`P-09` and `P-27` are planned): `P-05` (`5` vs `6` lines), `P-23` (`10` vs `11` packs), `P-11` (`5` vs `6` pharmacies), `P-22` (`confirm_by`), `P-04` (`expires_at`), `P-66` (`3` vs `4` reopens), `P-06`..`P-09`, and `P-27` (`5` vs `6` failed pickup lookups).
+- **A refactoring keeps every assertion**, and each test still reaches what it was written for.
 - **No `.skip`, `.only`, or arbitrary sleeps.** Search `apps/web/e2e/` (`accounts-server.mjs`, `licences-server.mjs`) whenever renaming an API/CLI symbol.
 
 ## Vitest & Coverage Gates (`apps/api/vitest.config.mts`, `NFR-MNT-02`)
 
 - Unit project (`pnpm test`) excludes `src/__tests__/**`; API project (`pnpm test:api`) runs `src/__tests__/**/*.spec.ts` on PGlite or PostgreSQL 18.
 - **Current gap:** `apps/api/vitest.config.mts` currently measures 85% lines/branches on `src/modules/*/domain/**` and `src/app/config/settings.ts` only.
-- **Target (`NFR-MNT-02`, WS-5):** expand coverage thresholds to **>= 80% lines and branches across `domain/` AND `application/`**, and **>= 60% overall**.
+- **Target (`NFR-MNT-02`, issue 139):** expand coverage thresholds to **>= 80% lines across `domain/` AND `application/`**, and **>= 60% overall**. The requirement counts lines; a threshold for branches is our own addition.
 
 ## CI Pipeline & Architecture Fitness Functions (`SAD §17.4–§17.5`)
 
@@ -61,9 +62,9 @@ Frontend unit, component, and Playwright E2E rules live in `.agents/rules/08-fro
 | `conventions` | Branch name, PR title, commit subjects, no AI trailers, `Closes #<n>` in PR body |
 | `code` | `pnpm lint`, `pnpm format:check`, `typecheck`, `deps`, `test`, `build`, `pnpm audit --audit-level high` |
 | `api` | Full API suite on embedded PGlite AND PostgreSQL 18 service container side-by-side |
-| `browser` | Built app Playwright suite sharded 4-way across `ckb`, `ar`, `en` |
+| `browser` | Built app Playwright suite in 4 parts; a part is a quarter of the tests, not a language |
 
-Target Fitness Functions (`FF-01`–`FF-08`): `FF-01` (`dependency-cruiser` boundaries), `FF-02` (no `sql.raw` interpolation or `dangerouslySetInnerHTML`), `FF-03` (`@Allow`/`@Public` coverage), `FF-04` (`INV-xx`/Must FR test traceability), `FF-05` (migration hygiene), `FF-06` (≤ 250 KB patient JS bundle), `FF-07` (3-language i18n parity), `FF-08` (zero forbidden patient fields in staff/channel contracts).
+Fitness Functions (`FF-01`–`FF-08`, state in `SAD §17.4`: today `FF-01`, `FF-03`, the missing keys of `FF-07` and, in another way, `FF-08` run in CI; the rest is planned): `FF-01` (`dependency-cruiser` boundaries), `FF-02` (no `sql.raw` interpolation or `dangerouslySetInnerHTML`), `FF-03` (`@Allow`/`@Public` coverage), `FF-04` (`INV-xx`/Must FR test traceability), `FF-05` (migration hygiene), `FF-06` (≤ 250 KB patient JS bundle), `FF-07` (3-language i18n parity), `FF-08` (zero forbidden patient fields in staff/channel contracts).
 
 ## Definition of Done
 

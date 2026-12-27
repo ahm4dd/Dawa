@@ -2,7 +2,7 @@
 
 > **Applies to:** `apps/api/**`, `packages/**`
 
-Human-facing guide: `docs/standards/architecture.md`. Before adding or refactoring a module, inspect `apps/api/src/modules/discovery/`, `nestjs-boilerplate/apps/api/src/modules/order/`, and `scmp401-2026-team-sigma/` (`accounts` module). MUST NOT copy code from reference copies.
+Human-facing guide: `docs/standards/architecture.md`. Before adding or refactoring a module, inspect `apps/api/src/modules/discovery/`, `nestjs-boilerplate/apps/api/src/modules/order/`, and `scmp401-2026-team-sigma/` (`accounts` module). MUST NOT copy code from reference copies. Any other difference from them than the table below needs a reason in an ADR or in the guide.
 
 ## Workspace Packages
 
@@ -13,7 +13,7 @@ Human-facing guide: `docs/standards/architecture.md`. Before adding or refactori
 | `apps/api/` | `@dawa/api` | NestJS 12 + Fastify 5 modular monolith (`api` and planned `worker` role); only package connecting to PostgreSQL |
 | `apps/web/` | `@dawa/web` | React 19 + Vite 8 + Mantine 9 RTL PWA; patient, pharmacy, admin & demo views |
 | `packages/contracts/` | `@dawa/contracts` | Zod v4 (`z.strictObject`) request/response contracts shared by API `interface/` and web |
-| `packages/database/` | `@dawa/database` | Drizzle `pgSchema` tables, PGlite/PG 18 client, reviewed plain SQL migrations (`0000`–`0015`+) |
+| `packages/database/` | `@dawa/database` | Drizzle `pgSchema` tables, PGlite/PG 18 client, reviewed plain SQL migrations (`0000`–`0015` today) |
 | `packages/i18n/` | `@dawa/i18n` | Trilingual (`ckb`, `ar`, `en`) ICU message catalogue |
 | `packages/medicines/` | `@dawa/medicines` | Official KMCA master list, public register brands, controlled/careful substance data |
 | *(Planned WS-4)* | `abuse-policy` | Pure TypeScript quota & anti-probing rules shared by `trust` and `tools/leakage-sim` (`ADR-0017`) |
@@ -37,8 +37,8 @@ apps/api  ──► @dawa/medicines (catalogue infrastructure/ only)
 | Use cases | Multi-method service | Multi-method service | **One handler class per use case** in `application/commands/` |
 | Ports & DI | Interface + `Symbol` | Interface + `Symbol` | Abstract class (port + injection key in one) |
 | API shapes | DTO classes | Zod + generated `api-types` | `z.strictObject` in `packages/contracts/src/`, checked in & out (`@Answers`) |
-| Cross-module | Shared-kernel ports + in-memory events | Ports + transactional outbox | Module `index.ts` facades + `pg-boss` tx jobs. **No in-memory event bus** (`SAD §7.5`) |
-| Errors | Plain `Error` | `DomainError` + `RangeError` | `DomainError` (business 4xx) + `RangeError`/`TypeError` (bugs/corruption 500) |
+| Cross-module | Shared-kernel ports + in-memory events | Ports + transactional outbox | Module `index.ts` facades; `pg-boss` tx jobs planned (`ADR-0005`). **No in-memory event bus** (`SAD §7.5`) |
+| Errors | Plain `Error` | `DomainError` + `RangeError` | `DomainError` (business 4xx) + `Error`/`RangeError`/`TypeError` (bugs/corruption 500) |
 | DB guarantees | Code checks | Constraints + triggers | Constraints, unique indexes, triggers, guarded updates (`ADR-0007`) |
 
 ## Backend Directory Layout
@@ -46,9 +46,9 @@ apps/api  ──► @dawa/medicines (catalogue infrastructure/ only)
 ```text
 apps/api/src/
 ├── main.ts, create-app.ts     # HTTP entry point (and planned worker.ts for ROLE=worker)
-├── app/                       # cross-cutting NestJS/Fastify wiring: access, audit, commands, config, database, errors, health, http, limits, live, logging
+├── app/                       # cross-cutting NestJS/Fastify wiring: access, audit, clock, commands, config, database, errors, health, http, limits, live, logging, random
 ├── cli/                       # operator CLIs (must use module index.ts facades only)
-├── shared-kernel/             # cross-module ports, Actor, DomainError, Parameters, Time, Transactions, LiveNews, deadlines, readable-code
+├── shared-kernel/             # cross-module ports, Actor, DomainError, Parameters, Time, Transactions, LiveNews, deadlines, readable-code, Random, ActingAs, as-operator, known
 └── modules/<name>/
     ├── index.ts               # ONLY public door for other modules (facades & port types only)
     ├── <name>.module.ts       # Nest module binding ports to infrastructure adapters
@@ -123,28 +123,29 @@ await this.requests.save(request) // guarded UPDATE ... WHERE state = stored.sta
 - Non-trivial domain primitives (`PickupCode`, `Licence`, `OpeningSchedule`, `TypedMedicineName`) SHOULD be encapsulated in Value Objects in `domain/`.
 - `domain/` MUST be pure TypeScript (`domain-is-plain-typescript`).
 - `application/` MUST NOT import `@dawa/contracts`, `zod`, `@dawa/database`, `drizzle-orm`, `pg`, `@nestjs/authentication`, `@nestjs/authorization`, `@nestjs/throttler`, or `app/` internals (remaining `identity`/`audit` exceptions close in WS-2).
-- `application/` MUST NOT call `new Date()`, `Date.now()`, or `node:crypto` directly; inject `Time` (`apps/api/src/shared-kernel/time.ts`) or a random/crypto port so every handler is constructible with `new Handler(...fakes)` in unit tests.
+- `application/` MUST NOT call `new Date()`, `Date.now()`, or `node:crypto` directly; inject `Time` (`apps/api/src/shared-kernel/time.ts`) or `Random` (`apps/api/src/shared-kernel/random.ts`), as `SubmitRequestHandler` does, so every handler is constructible with `new Handler(...fakes)` in unit tests.
 
 ## Errors by Layer (`ADR-0002`, `SAD §16.1`)
 
 | Layer | Throws | Mapping |
 |---|---|---|
-| `domain/`, `application/` | `DomainError(code, safeDetail)` for business rules; `RangeError` / `TypeError` (static sanitized text, zero raw value interpolation) for unreachable internal/DB corruption | `DomainError` → 4xx in `ERRORS`; `RangeError`/`TypeError` → `500 unexpected` |
+| `domain/`, `application/` | `DomainError(code, safeDetail)` for business rules; `Error` / `RangeError` / `TypeError` (static sanitized text, zero raw value interpolation) for unreachable internal/DB corruption, e.g. `throw new Error('A locked request is gone')` | `DomainError` → 4xx in `ERRORS`; everything else → `500 unexpected` |
 | `interface/`, `app/` | Nest/Fastify schema & guard exceptions | `400` / `401` / `403` / `404` / `429` via `ProblemFilter` |
-| `infrastructure/` | DB constraint/trigger errors (`INV-*`, `FR-*`) propagate cleanly | Mapped by `RULES` in `apps/api/src/app/errors/problem.ts` (never swallowed silently) |
+| `infrastructure/` | DB constraint/trigger errors (`INV-*`, `FR-*`) propagate cleanly | Mapped by `RULES` in `apps/api/src/app/errors/problem.ts` where a person can reach them, otherwise `500` (never swallowed silently) |
 
-Unreachable programmer assertions and corrupted DB values MUST stay `RangeError`/`TypeError` so `ProblemFilter` emits `500 unexpected` and alerts operators instead of masking bugs as 4xx client errors.
+Unreachable programmer assertions and corrupted DB values MUST NOT become a `DomainError`, so that `ProblemFilter` emits `500 unexpected` and writes the cause into the log instead of masking bugs as 4xx client errors.
 
 ## DI Contract, Cross-Module Calls & `shared-kernel/`
 
 1. **Abstract classes as ports & DI tokens:** declare `export abstract class XxxPort` in `application/ports/`; bind `{ provide: XxxPort, useClass: DrizzleXxx }` in `<name>.module.ts`.
 2. **Constructor injection only:** MUST NOT use `@Optional()`, `forwardRef()`, or property injection. Services/handlers MUST be instantiable via `new Handler(...fakes)`.
-3. **Cross-module calls:** import ONLY from another module's `index.ts` following the one-way `CONTEXT_MAP` in `apps/api/.dependency-cruiser.mjs`. `index.ts` MUST NOT export `interface/`, `infrastructure/`, or aggregates. Asynchronous side effects use transactional `pg-boss` jobs (`ADR-0005`), **never** an in-memory event bus.
-4. **`shared-kernel/` admission & eviction:** admit ONLY cross-module ports, `Actor`, `DomainError`, `Parameters`, `Time`, `Transactions`, `LiveNews`, `ActingAs`, `deadlines`, and `readable-code`. Promote on a second consumer module; evict when consumers drop to one; split growing ports by consumer (ISP). MUST NOT hold single-module rules or mutable state.
+3. **Cross-module calls:** import ONLY from another module's `index.ts` following the one-way `CONTEXT_MAP` in `apps/api/.dependency-cruiser.mjs`. `index.ts` MUST NOT export `interface/`, `infrastructure/`, or aggregates (`identity` and `pharmacy` still export a few mappers and `Addresses`; no check sees that yet, so add none). When two modules need each other, the one that must not know the other declares a port, and the other implements it, as with `Workplaces` and `OpenReservations`. Asynchronous side effects will use transactional `pg-boss` jobs (planned, `ADR-0005`), **never** an in-memory event bus.
+4. **`shared-kernel/` admission & eviction:** admit ONLY cross-module ports, `Actor`, `DomainError`, `Parameters`, `Time`, `Random`, `Transactions`, `LiveNews`, `ActingAs`, `asOperator`, `known`, `deadlines`, and `readable-code`. Promote on a second consumer module; evict when consumers drop to one; split growing ports by consumer (ISP). MUST NOT hold single-module rules or mutable state.
 
 ## Naming & Mechanical Enforcement (`FF-01`)
 
 - Files: `kebab-case` with role suffixes (`*.handler.ts`, `*.repository.ts`, `*.controller.ts`, `*.spec.ts`, `*.vo.ts`). Classes/interfaces/types: `PascalCase`.
-- `apps/api/.dependency-cruiser.mjs` enforces `no-circular`, `module-boundary`, `context-map`, `platform-no-modules`, `domain-is-plain-typescript` (ensure `from.path` captures `([^/]+)` so `$1` isolates same-module domain!), `application-knows-no-adapter`, `shared-kernel-stands-alone`, `application-knows-no-platform`, `adapters-do-not-know-each-other`, `nobody-needs-the-terminal`, `database-only-in-infrastructure`, `own-tables-only`, `sign-in-package-behind-ports`, and `contracts-only-in-interface`.
+- `apps/api/.dependency-cruiser.mjs` enforces `no-circular`, `module-boundary`, `context-map`, `platform-no-modules`, `domain-is-plain-typescript` (`$1` in it needs the group `([^/]+)` in `from.path`; without one the pattern does nothing), `application-knows-no-adapter`, `shared-kernel-stands-alone`, `application-knows-no-platform`, `adapters-do-not-know-each-other`, `nobody-needs-the-terminal`, `database-only-in-infrastructure`, `own-tables-only`, `sign-in-package-behind-ports`, and `contracts-only-in-interface`.
 - Keep `preserveSymlinks: true` and `tsPreCompilationDeps: true` (never `includeOnly`). Every rule MUST have a breaking fixture in `apps/api/dependency-fixtures/` verified by `apps/api/src/dependency-rules.spec.ts`.
-- `apps/web/.dependency-cruiser.mjs` enforces `no-circular`, `feature-boundary`, `shared-knows-no-feature` (and target `web-no-backend` + fixtures in WS-2).
+- `apps/web/.dependency-cruiser.mjs` enforces `no-circular`, `feature-boundary`, `shared-knows-no-feature`, and `web-no-backend`. Their breaking fixtures are a target of WS-2.
+- The canonical subfolders are held by tests too: `apps/api/src/dependency-rules.spec.ts` and `apps/web/src/structure.spec.ts`.
