@@ -43,6 +43,7 @@
 | 0.5.9 | 2026-12-27 | A. E. Tariq | §20.1 says which security headers of §13.8 are missing, and why styles in the page are still allowed |
 | 0.5.10 | 2026-12-27 | A. E. Tariq | §17.4 says which automated checks exist |
 | 0.5.11 | 2026-12-27 | A. E. Tariq | Editorial sync: aligned SRS version references to v0.6.3 (§1.2, header, Appendix B), updated §1.4 diagram and §21.7 ADR count to ADR-0001…0028, added ADR-0028 to §22 log. No decision changes |
+| 0.5.12 | 2026-12-27 | A. E. Tariq | The server sends the code of an error, and the web app has the texts (§9, §11.1, §16.1, ADR-0014). A. E. Tariq confirmed this for both authors |
 
 ### How to read this document
 
@@ -803,7 +804,7 @@ sequenceDiagram
     alt another pharmacy already holds a line
         DB-->>API: unique violation
         API->>DB: ROLLBACK
-        API-->>P: 409 problem "line-already-reserved"
+        API-->>P: 409 problem "already-reserved"
     else success
         API->>DB: enqueue alert on every channel (priority 0, repeated every P-67) and timer reservation.lapse at confirm_by, COMMIT
         API-->>P: 201 {state: PENDING_CONFIRMATION, confirmBy}
@@ -1200,7 +1201,7 @@ Research exports (FR-RSH-010…014) are written by a worker job into a **separat
 | Style | REST over HTTPS, JSON (UTF-8), resource-oriented with explicit command sub-resources for state transitions (`POST /requests/{id}/submit`, `/expand`, `/close`) so that each transition is one auditable operation |
 | Versioning | Path prefix `/v1`; additive changes only within a version; breaking changes create `/v2` with a deprecation window (needed once R2 apps are in app stores) |
 | Contract | zod schemas in `packages/contracts` → OpenAPI 3.1 document in `docs/openapi.json`, written with `pnpm openapi`; CI makes it again and fails if it differs. The server does not show it; the server validates every request and every response against the same schemas (NFR-MNT-05). A field that the contract does not know never leaves the server (INV-03): a strict shape turns the answer into a 500, another one drops the field. The routes for sign-in, accounts and staff follow, after both authors have read the change; until then only the tests check their answers |
-| Errors | RFC 9457 `application/problem+json` with stable `type` URIs (e.g. `…/problems/quota-exceeded`), localised `title` chosen by `Accept-Language`, `instance` = correlation ID, and typed extension fields (`retryAfter`, `limit`) — matching NFR-USE-04's "what went wrong and what you can do" |
+| Errors | RFC 9457 `application/problem+json` with stable `type` URIs (e.g. `…/problems/quota-exceeded`), a stable `code`, and `instance` = correlation ID. The server sends no text for the person: the web app has one for each code in three languages, which says what went wrong and what to do (NFR-USE-04, ADR-0014). All codes: `docs/guides/errors.md`. `Retry-After` comes as a header; extension fields such as `limit` are not built |
 | Idempotency | `Idempotency-Key` required on non-idempotent `POST` (§10.5), except where the answer holds a secret or belongs to signing in (§20.1) |
 | Concurrency | `ETag` / `If-Match` on editable resources |
 | Pagination | Cursor-based (`?cursor=…&limit=…`), opaque cursors |
@@ -1903,7 +1904,7 @@ The single database is the dominant risk to the target (R-02). With a provider-m
 
 ### 16.1 Error model
 
-Domain errors are typed (`QuotaExceeded`, `LineAlreadyReserved`, `DeadlinePassed`, `NotEligible`, …) and carry the data needed for a helpful message. A global filter maps them to RFC 9457 problem types with an HTTP status, a localised title and detail, and extension fields (`retryAfter`, `limit`, `resetsAt`). The same error codes drive Telegram callback answers ("This request has closed", "Already answered by a colleague"). Unknown errors become a generic problem with the correlation ID; the user sees what to do next (NFR-USE-04).
+A broken rule is a `DomainError` with a code, such as `already-reserved` or `wrong-state`. A global filter maps it to RFC 9457 problem types with an HTTP status and a stable code. The web app turns the code into a text (ADR-0014). `docs/guides/errors.md` has all codes, and a test compares it with the code. Data for a more helpful message, such as a limit or the time when a quota ends, comes with the quotas (issue 51). The same error codes drive Telegram callback answers ("This request has closed", "Already answered by a colleague"). Unknown errors become a generic problem with the correlation ID; the user sees what to do next (NFR-USE-04).
 
 ### 16.2 Internationalisation and localisation
 
