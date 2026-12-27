@@ -278,7 +278,8 @@ test('a very long medicine name does not make what floats large', async ({ brows
     open(browser, '/patient', 'en'),
     open(browser, '/pharmacy/1', 'en'),
   ])
-  await pick(patient, '10.0% T-Lysyal')
+  await find(patient, 'T-Lysyal')
+  await patient.getByRole('radio').first().click()
   await patient.getByRole('button', { name: 'Ask pharmacies' }).click()
   await one.getByRole('button', { name: 'Available', exact: true }).click()
   await patient.getByRole('button', { name: 'Reserve' }).click()

@@ -25,12 +25,12 @@ export const NOTHING_TYPED: Finding = { text: '', form: 'all', opened: [] }
 
 const MOST_OPENED = 5
 
-/** Each medicine once for each name by which people know it. */
+/** Each name once. Another search may open another line of the same medicine. */
 export const withOpened = (opened: readonly Opened[], next: Opened): Opened[] =>
-  [next, ...opened.filter(({ id, brand }) => id !== next.id || brand !== next.brand)].slice(
-    0,
-    MOST_OPENED,
-  )
+  [
+    next,
+    ...opened.filter(({ title, brand }) => title !== next.title || brand !== next.brand),
+  ].slice(0, MOST_OPENED)
 
 interface FindingState extends Finding {
   readonly change: (next: Partial<Finding>) => void

@@ -97,6 +97,8 @@ export interface Searchable {
   readonly officialForm: string
   /** How people write the name or a part of it, also in Kurdish and Arabic. */
   readonly spellings: readonly string[]
+  /** The same for single parts of a mixture. */
+  readonly ingredients: readonly string[]
   readonly brands: readonly string[]
 }
 
@@ -177,6 +179,8 @@ export interface FoundBy {
   readonly brand?: string
   /** The Arabic or Kurdish name that was typed, if it was one. */
   readonly knownAs?: string
+  /** The Arabic or Kurdish name of only one ingredient, if that was typed. */
+  readonly ingredient?: string
 }
 
 /**
@@ -187,22 +191,30 @@ function fitsOf(medicine: Searchable, typed: readonly string[]): (Fit & FoundBy)
   const others = allWords([medicine.strength, medicine.officialForm])
   const mixture = mixtureOf(medicine)
   const latin = [medicine.title, medicine.name, medicine.family]
-  const own = fitOf([...latin, ...medicine.spellings], others, typed)
+  const { spellings, ingredients } = medicine
+  const own = fitOf([...latin, ...spellings, ...ingredients], others, typed)
   const brands = medicine.brands.flatMap((brand) => {
     const fit = fitOf([brand], others, typed)
     return fit?.isNamed ? [{ ...fit, total: fit.total + mixture, brand }] : []
   })
   if (!own) return brands
-  const [knownAs] = fitOf(latin, others, typed)
-    ? []
-    : medicine.spellings
-        .flatMap((name) => {
-          const fit = fitOf([name], others, typed)
-          return fit ? [{ name, total: fit.total }] : []
-        })
-        .toSorted((a, b) => a.total - b.total)
+  const isLatin = fitOf(latin, others, typed) !== undefined
+  const bestOf = (names: readonly string[]): string | undefined =>
+    names
+      .flatMap((name) => {
+        const fit = isLatin ? undefined : fitOf([name], others, typed)
+        return fit ? [{ name, total: fit.total }] : []
+      })
+      .toSorted((a, b) => a.total - b.total)[0]?.name
+  const knownAs = bestOf(spellings)
+  const ingredient = knownAs === undefined ? bestOf(ingredients) : undefined
   return [
-    { ...own, total: own.total + mixture, ...(knownAs && { knownAs: knownAs.name }) },
+    {
+      ...own,
+      total: own.total + mixture,
+      ...(knownAs !== undefined && { knownAs }),
+      ...(ingredient !== undefined && { ingredient }),
+    },
     ...brands,
   ]
 }
@@ -229,19 +241,25 @@ export function rank<T extends Searchable>(
 ): Ranked<T> {
   const typed = wordsOf(text)
   if (typed.length === 0) return { medicines, areSimilar: false }
+  const families = Map.groupBy(medicines, ({ family }) => family)
+  const linesOf = ({ family }: T): number => families.get(family)?.length ?? 0
   const fitting = medicines
     .flatMap((medicine) => fitsOf(medicine, typed).map((fit) => ({ medicine, fit })))
     .filter(({ fit }) => !(mustBegin && (fit.isSimilar || fit.isInside)))
-    .toSorted((a, b) => a.fit.total - b.fit.total)
+    // Between equals, the medicine of which there is more.
+    .toSorted((a, b) => a.fit.total - b.fit.total || linesOf(b.medicine) - linesOf(a.medicine))
   const exact = fitting.filter(({ fit }) => !fit.isSimilar)
   const areSimilar = exact.length === 0 && fitting.length > 0
   return {
     areSimilar,
-    medicines: (areSimilar ? fitting : exact).map(({ medicine, fit: { brand, knownAs } }) => ({
-      ...medicine,
-      ...(brand !== undefined && { brand }),
-      ...(knownAs !== undefined && { knownAs }),
-    })),
+    medicines: (areSimilar ? fitting : exact).map(
+      ({ medicine, fit: { brand, knownAs, ingredient } }) => ({
+        ...medicine,
+        ...(brand !== undefined && { brand }),
+        ...(knownAs !== undefined && { knownAs }),
+        ...(ingredient !== undefined && { ingredient }),
+      }),
+    ),
   }
 }
 

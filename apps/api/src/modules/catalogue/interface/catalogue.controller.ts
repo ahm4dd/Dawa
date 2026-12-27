@@ -33,18 +33,15 @@ export class CatalogueController {
   @Allow('medicines.search')
   async details(@IdParam('id') id: string): Promise<MedicineDetails> {
     const { title, otherNames, lines } = await this.catalogue.details(id)
-    const spellings = (language: 'ar' | 'ckb'): string[] => [
-      ...new Set(
-        otherNames
-          .filter((other) => other.kind === 'spelling' && other.language === language)
-          .map((other) => other.name),
-      ),
+    const known = otherNames.filter(({ language }) => language !== 'en')
+    const namesOf = (kind: 'spelling' | 'ingredient'): string[] => [
+      ...new Set(known.filter((other) => other.kind === kind).map(({ name }) => name)),
     ]
     return {
       title,
-      arabic: spellings('ar'),
-      kurdish: spellings('ckb'),
-      areNamesChecked: otherNames.every(({ checked: isChecked }) => isChecked),
+      names: namesOf('spelling'),
+      ingredientNames: namesOf('ingredient'),
+      areNamesChecked: known.every(({ kind, checked: isChecked }) => kind === 'brand' || isChecked),
       lines: [...lines],
     }
   }

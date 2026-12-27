@@ -1,4 +1,9 @@
-import { substancesOf, substancesOfLine, wordsOfSubstances } from './substances.ts'
+import {
+  COUNTS_IN_BRACKETS,
+  substancesOf,
+  substancesOfLine,
+  wordsOfSubstances,
+} from './substances.ts'
 
 import type { OfficialMedicine } from './official-list.ts'
 
@@ -45,7 +50,7 @@ const isReadable = (key: string): boolean =>
   key.split(' ').every((word) => word === '+' || (/^[^\d]{2,}$/u.test(word) && !NO_NAME.has(word)))
 
 const AMOUNTS =
-  /\d[\d.,\s-]*(?:%|mg|mcg|g|gm|iu|i\.u\.?|ml|units?)(?![a-z])(?:\s*[/\\]\s*[\d.]*\s*(?:ml|gm?|dose)\b)?(?:\s*w\/[wv])?/giu
+  /\d[\d.,\s-]*(?:million\s*)?(?:%|mg|mcg|g|gm|iu|i\.u\.?|ml|units?)(?![a-z])(?:\s*[/\\]\s*[\d.]*\s*(?:ml|gm?|dose)\b)?(?:\s*w\/[wv])?/giu
 /** "Fexofenadine Hydrochloride 180mg" without the amount. */
 const withoutAmounts = (name: string): string =>
   name
@@ -75,7 +80,9 @@ export function families(
     const inName = new Set(wordsOfSubstances(own ?? ''))
     const isAlone =
       plusesIn(strength) <= plusesIn(name) &&
-      wordsOfSubstances(strength).every((word) => inName.has(word) || !known.has(word))
+      wordsOfSubstances(strength).every(
+        (word) => inName.has(word) || !(known.has(word) || COUNTS_IN_BRACKETS.has(word)),
+      )
     // The sign keeps it apart from the substances that are understood.
     return own && isAlone ? withoutWrapping(own) : `= ${simple(withoutAmounts(name) || name)}`
   }
@@ -101,10 +108,36 @@ function titleOf(key: string, lines: readonly OfficialMedicine[]): string {
   const exact = names.filter((name) => withoutWrapping(substancesOf(name) ?? '') === key)
   const isUnclear = key.startsWith('= ')
   const title =
-    usual(exact) ?? (!isUnclear && isReadable(key) ? key : (usual(names) ?? lines[0]?.name ?? key))
+    usual(exact.filter((name) => isTrueForAll(name, key, lines))) ??
+    usual(exact) ??
+    (!isUnclear && isReadable(key) ? key : (usual(names) ?? lines[0]?.name ?? key))
+  const other = isUnclear ? usual(lines.map((line) => otherPart(line))) : undefined
   // A misspelling of the agency. Everything else stays as it is written.
-  const spelled = title.replace(/^insluin/iu, 'insulin')
+  const spelled = [title.replace(/^insluin/iu, 'insulin'), other].filter(Boolean).join(' + ')
   return spelled.charAt(0).toUpperCase() + spelled.slice(1)
+}
+
+const letters = (text: string): string[] => text.toLowerCase().match(/\p{L}+/gu) ?? []
+
+/** "Fenofibrate Micronized" would be wrong above a line that is not micronized. */
+function isTrueForAll(name: string, key: string, lines: readonly OfficialMedicine[]): boolean {
+  const substances = new Set(letters(key))
+  const more = letters(name).filter((word) => !substances.has(word))
+  return lines.every((line) => {
+    const said = new Set(letters(`${line.name} ${line.strength}`))
+    return more.every((word) => said.has(word))
+  })
+}
+
+/**
+ * What only the strength says: "liraglutide" for "insulin degludec 100 IU + 3.6 mg liraglutide\\ml".
+ * The medicine must not be called like its first substance alone (H-01).
+ */
+function otherPart({ name, strength }: OfficialMedicine): string {
+  const parts = strength.split('+')
+  if (plusesIn(strength) !== plusesIn(name) + 1) return ''
+  const [words = ''] = withoutAmounts(parts.at(-1) ?? '').split(/[()\\/]/u)
+  return /solvent|water|lidocaine|\d/iu.test(words) ? '' : words.trim()
 }
 
 /** The most frequent one, and the shortest of those. */

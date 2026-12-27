@@ -59,7 +59,7 @@ export function SourcesPage(): ReactNode {
   const { t } = useTexts()
   return (
     <Frame>
-      <Page title={t('sources.title')} back="/">
+      <Page title={t('sources.title')} back="/" returns>
         <p className="lead">{t('sources.text')}</p>
         <ul className="rows sources">
           {SOURCES.map(({ name, href, used, licence }) => (

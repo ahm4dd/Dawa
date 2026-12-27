@@ -299,9 +299,9 @@ export const messages = {
     ar: 'يُسمى أيضًا',
   },
   'medicine.unchecked': {
-    en: 'No pharmacist has checked these other names yet.',
-    ckb: 'هێشتا هیچ دەرمانسازێک ئەم ناوانەی تری پشکنین نەکردووە.',
-    ar: 'لم يراجع أي صيدلي هذه الأسماء الأخرى بعد.',
+    en: 'No pharmacist has checked these names yet.',
+    ckb: 'هێشتا هیچ دەرمانسازێک ئەم ناوانەی نەپشکنیوە.',
+    ar: 'لم يراجع أي صيدلي هذه الأسماء بعد.',
   },
   'medicine.brand': {
     en: 'You ask for the medicine in {brand}, of any brand. Not every strength below is sold as {brand}, so compare it with your box.',
@@ -309,9 +309,9 @@ export const messages = {
     ar: 'أنت تطلب الدواء الموجود في {brand}، من أي علامة تجارية. لا تُباع كل التركيزات أدناه باسم {brand}، لذلك قارنها بعلبتك.',
   },
   'medicine.same': {
-    en: 'Same medicine as {brand}',
-    ckb: 'هەمان دەرمانی {brand}',
-    ar: 'نفس دواء {brand}',
+    en: 'Same substance, taken in the same way as {brand}',
+    ckb: 'هەمان ماددە، بە هەمان شێوەی {brand} بەکاردەهێنرێت',
+    ar: 'نفس المادة، وتُستعمل بالطريقة نفسها مثل {brand}',
   },
   'medicine.others': {
     en: 'Other strengths and forms',

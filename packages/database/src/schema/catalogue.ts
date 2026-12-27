@@ -40,7 +40,7 @@ export const productName = catalogue.table('product_name', {
   language: text({ enum: ['en', 'ckb', 'ar'] }).notNull(),
   name: text().notNull(),
   searchKey: text().notNull(),
-  kind: text({ enum: ['official', 'spelling', 'brand'] }).notNull(),
+  kind: text({ enum: ['official', 'spelling', 'ingredient', 'brand'] }).notNull(),
   /** Whether a pharmacist has confirmed it. */
   checked: boolean().notNull(),
 })

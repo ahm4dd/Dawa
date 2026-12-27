@@ -17,6 +17,7 @@ const medicine = (
   strength: '500 mg',
   officialForm: 'Film-coated tablet',
   spellings: [...ckb, ...ar],
+  ingredients: [],
   brands,
 })
 
@@ -180,6 +181,16 @@ describe('FR-CAT-012 rows', () => {
   it('says which Arabic or Kurdish name was found', () => {
     expect(rank(LINES, 'باراسيتامول').medicines[0]?.knownAs).toBe('باراسيتامول')
     expect(rank(LINES, 'paracetamol').medicines[0]?.knownAs).toBeUndefined()
+  })
+
+  it('H-01 never calls a mixture by the name of one ingredient', () => {
+    const mixture = {
+      ...medicine('Ibuprofen + paracetamol', [], []),
+      ingredients: ['باراسيتامول', 'ايبوبروفين'],
+    }
+    const [first] = rank([mixture], 'باراسيتامول').medicines
+    expect(first?.knownAs).toBeUndefined()
+    expect(first?.ingredient).toBe('باراسيتامول')
   })
 })
 

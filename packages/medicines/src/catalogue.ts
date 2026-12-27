@@ -23,7 +23,8 @@ export interface Spelling {
 /** A name that people use for a medicine of the official list, for searching only. */
 export interface KnownName {
   readonly language: 'en' | 'ckb' | 'ar'
-  readonly kind: 'spelling' | 'brand'
+  /** `ingredient` names only one part of a mixture, and never the whole medicine (H-01). */
+  readonly kind: 'spelling' | 'ingredient' | 'brand'
   readonly name: string
   /** Whether a pharmacist has confirmed it (NFR-SAF-03). */
   readonly checked: boolean
@@ -117,11 +118,13 @@ function knownNames(
     }
     const product = productOf(medicine)
     if (!product) return found
-    for (const each of product.substances.split(' + ')) {
+    const parts = product.substances.split(' + ')
+    const kind = parts.length > 1 ? 'ingredient' : 'spelling'
+    for (const each of parts) {
       const known = bySubstance.get(each)
       for (const language of languages) {
         for (const name of known?.[language] ?? []) {
-          found.push({ language, kind: 'spelling', name, checked: known?.checked !== '' })
+          found.push({ language, kind, name, checked: known?.checked !== '' })
         }
       }
     }

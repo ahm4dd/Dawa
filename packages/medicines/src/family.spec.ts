@@ -54,6 +54,19 @@ describe('FR-CAT-012 which lines are one medicine', () => {
     expect(at(11).key).toBe(at(10).key)
   })
 
+  it('H-01 says the second substance also where only the strength names it', () => {
+    expect(at(9).title).toBe('Insulin degludec + liraglutide')
+  })
+
+  it('H-01 has no word in the title that is wrong for one of the lines', () => {
+    const lines = [
+      line('Fenofibrate Micronized', 'Fenofibrate Micronized 200mg'),
+      line('Fenofibrate Micronized', 'Fenofibrate Micronized 67mg'),
+      line('fenofibrate', 'fenofibrate 145 mg nanoparticle'),
+    ]
+    expect(families(lines)(lines[0] as OfficialMedicine).title).toBe('Fenofibrate')
+  })
+
   it('uses the words of the agency, without the amount', () => {
     expect(at(12).title).toBe('Dimethyl Fumarate')
   })

@@ -53,11 +53,13 @@ const SAME: Readonly<Record<string, string>> = {
   cyanocobolamine: 'cyanocobalamin',
   cyclosporin: 'ciclosporin',
   cyclosporine: 'ciclosporin',
+  decanoante: 'decanoate',
   delamanide: 'delamanid',
   dimethicone: 'dimeticone',
   dimethindene: 'dimetindene',
   emtricitabin: 'emtricitabine',
   ethinyloestradiol: 'ethinylestradiol',
+  flupenthixol: 'flupentixol',
   frusemide: 'furosemide',
   fusidate: 'fusidic acid',
   gefetinib: 'gefitinib',
@@ -93,7 +95,7 @@ const AFTER_AMOUNT = list(`
   injection inj infusion inhaler inhalar inhalation powder cream ointment gel drop drops spray for oral
   enteric coated film`)
 /** Decide how a medicine works, so they count also in brackets: "(as dipropionate)". */
-const COUNTS_IN_BRACKETS = list(`
+export const COUNTS_IN_BRACKETS = list(`
   acetate acetonide butyrate caproate cypionate decanoate dipropionate embonate enantate enanthate
   furoate palmitate pamoate pivalate propionate succinate undecanoate valerate`)
 

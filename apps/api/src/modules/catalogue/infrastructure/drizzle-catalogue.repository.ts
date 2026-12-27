@@ -100,6 +100,7 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
     return rows.map((row) => ({
       ...row,
       spellings: namesOf(row.id, 'spelling'),
+      ingredients: namesOf(row.id, 'ingredient'),
       brands: namesOf(row.id, 'brand'),
     }))
   }

@@ -41,6 +41,8 @@ export const foundMedicine = medicine.extend({
   brand: z.string().optional(),
   /** The Arabic or Kurdish name by which it was found. */
   knownAs: z.string().optional(),
+  /** The Arabic or Kurdish name of one ingredient, if the medicine was found by that. */
+  ingredient: z.string().optional(),
   /** What there is of it, as far as it fits. */
   forms: z.array(medicineForm),
   /** How many strengths and forms fit. */
@@ -62,15 +64,19 @@ export const foundMedicines = z.object({
 /** Everything the list knows about one medicine, with all its strengths and forms. */
 export const medicineDetails = z.object({
   title: z.string(),
-  /** Other names, only for finding it. */
-  arabic: z.array(z.string()),
-  kurdish: z.array(z.string()),
-  /** Whether a pharmacist has confirmed all these other names and brands. */
+  /** Its Arabic and Kurdish names, only for finding it. */
+  names: z.array(z.string()),
+  /** The same for single parts of a mixture. They are no names of the whole medicine (H-01). */
+  ingredientNames: z.array(z.string()),
+  /** Whether a pharmacist has confirmed all these names. */
   areNamesChecked: z.boolean(),
   /** The weakest first. Never a controlled or recalled one (INV-09). */
   lines: z.array(
     medicine.extend({
-      /** Brands of the same medicine. They may not be sold in this strength (ADR-0027). */
+      /**
+       * Brands of the same substance, taken in the same way. They may not be sold in this strength
+       * (ADR-0027). Without those for children (H-01).
+       */
       brands: z.array(z.string()),
     }),
   ),

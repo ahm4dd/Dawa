@@ -38,6 +38,8 @@ export function FindPage(): ReactNode {
   // While the first answer is on its way, there is only the answer to an empty question.
   const isWaiting = !data || asked.trim() === '' || (isPlaceholderData && data.total === 0)
   const found = isEmpty || isWaiting ? undefined : data
+  // Still the answer to what was typed before.
+  const isOld = isPlaceholderData || asked !== text
   return (
     <Page title={t('patient.choose')}>
       <p className="soft lead">{t('patient.private')}</p>
@@ -51,7 +53,7 @@ export function FindPage(): ReactNode {
       <ErrorNotice error={error} />
       {isEmpty ? <BeforeTyping /> : null}
       {!isEmpty && !found && !error ? <Loader aria-label={t('app.loading')} /> : null}
-      <Results found={found} />
+      <Results found={found} isOld={isOld} />
     </Page>
   )
 }
@@ -96,8 +98,13 @@ function BeforeTyping(): ReactNode {
   )
 }
 
+interface ResultsProps {
+  readonly found: FoundMedicines | undefined
+  readonly isOld: boolean
+}
+
 /** The two places for messages are always there, so that a screen reader hears what comes. */
-function Results({ found }: { readonly found: FoundMedicines | undefined }): ReactNode {
+function Results({ found, isOld }: ResultsProps): ReactNode {
   const { t } = useTexts()
   const { form, change } = useFinding()
   const { total = 0, medicines = [], areSimilar = false, isControlled = false } = found ?? {}
@@ -132,29 +139,45 @@ function Results({ found }: { readonly found: FoundMedicines | undefined }): Rea
       </div>
       {areSimilar ? (
         <Section title={t('find.didYouMean')}>
-          <Rows medicines={medicines} />
+          <Rows medicines={medicines} isOld={isOld} />
         </Section>
       ) : (
-        <Rows medicines={medicines} />
+        <Rows medicines={medicines} isOld={isOld} />
       )}
     </>
   )
 }
 
-function Rows({ medicines }: { readonly medicines: readonly FoundMedicine[] }): ReactNode {
+interface RowsProps {
+  readonly medicines: readonly FoundMedicine[]
+  readonly isOld: boolean
+}
+
+function Rows({ medicines, isOld }: RowsProps): ReactNode {
+  const shown = medicines.map(({ brand, title }) => brand ?? title)
   return medicines.length === 0 ? null : (
-    <div className="rows">
-      {medicines.map((medicine) => (
-        <Result key={`${medicine.id} ${medicine.brand}`} medicine={medicine} />
+    <div className="rows" aria-busy={isOld}>
+      {medicines.map((medicine, index) => (
+        <Result
+          key={`${medicine.id} ${medicine.brand}`}
+          medicine={medicine}
+          isAlike={shown.indexOf(shown[index] ?? '') !== shown.lastIndexOf(shown[index] ?? '')}
+        />
       ))}
     </div>
   )
 }
 
+interface ResultProps {
+  readonly medicine: FoundMedicine
+  /** Another row has the same name, so the strength has to tell them apart. */
+  readonly isAlike: boolean
+}
+
 /** The name that was typed in large letters, and below it why this medicine was found. */
-function Result({ medicine }: { readonly medicine: FoundMedicine }): ReactNode {
+function Result({ medicine, isAlike }: ResultProps): ReactNode {
   const { t } = useTexts()
-  const { id, title, brand, knownAs, forms, lines, strength } = medicine
+  const { id, title, brand, knownAs, ingredient, forms, lines, strength } = medicine
   return (
     <Link
       to="/patient/find/$medicineId"
@@ -177,11 +200,17 @@ function Result({ medicine }: { readonly medicine: FoundMedicine }): ReactNode {
             <bdi>{knownAs}</bdi>
           </span>
         ) : null}
+        {ingredient ? (
+          <span className="soft">
+            {t('find.contains')} <bdi>{ingredient}</bdi>
+          </span>
+        ) : null}
         <span className="soft result__kinds">
           {forms.map((form) => t(`form.${form}`)).join(' · ')}
           {' · '}
-          {/* With one line only, the strength tells two medicines with the same name apart. */}
-          {lines === 1 && strength ? <bdi>{strength}</bdi> : t('find.kinds', { count: lines })}
+          {(lines === 1 || isAlike) && strength ? <bdi>{strength}</bdi> : null}
+          {lines > 1 && isAlike && strength ? ' · ' : null}
+          {lines > 1 || !strength ? t('find.kinds', { count: lines }) : null}
         </span>
       </span>
       <Icon name="next" size={20} />

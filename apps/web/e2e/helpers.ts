@@ -89,7 +89,7 @@ export async function find(page: Page | FrameLocator, name: string): Promise<voi
   await page.locator('.finder input').fill(name)
   const first = page.locator('.result').first()
   // The list follows a moment after the last letter.
-  await expect(first.locator('strong')).toHaveText(startsWith(name))
+  await expect(first).toContainText(name, { ignoreCase: true })
   await first.click()
   await expect(page.getByRole('radio').first()).toBeVisible()
 }

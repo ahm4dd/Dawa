@@ -11,3 +11,9 @@ ALTER TABLE catalogue.product
   ALTER COLUMN title  SET NOT NULL;
 --> statement-breakpoint
 CREATE INDEX product_family_idx ON catalogue.product (family);
+--> statement-breakpoint
+-- A name of one substance is no name of a mixture that holds it (H-01).
+ALTER TABLE catalogue.product_name
+  DROP CONSTRAINT product_name_kind_check,
+  ADD CONSTRAINT product_name_kind_check
+    CHECK (kind IN ('official', 'spelling', 'ingredient', 'brand'));

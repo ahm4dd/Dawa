@@ -165,13 +165,13 @@ describe('FR-CAT-012 one row for each medicine and brand, and a page with its st
   })
 
   it('the page has every line of the medicine, also one with the strength in its name', async () => {
-    const { title, lines, arabic, areNamesChecked } = await detailsOf('omeprazole')
+    const { title, lines, names: others, areNamesChecked } = await detailsOf('omeprazole')
     expect(title).toBe('Omeprazole')
     const stored = await rows(sql`
       SELECT id FROM catalogue.product
       WHERE name ~* '^omeprazole( \\d+ ?mg)?$' AND status = 'active'`)
     expect(lines.map(({ id }) => id)).toEqual(expect.arrayContaining(stored.map(({ id }) => id)))
-    expect(arabic.length).toBeGreaterThan(0)
+    expect(others.length).toBeGreaterThan(0)
     expect(areNamesChecked).toBe(false)
   })
 
@@ -196,6 +196,23 @@ describe('FR-CAT-012 one row for each medicine and brand, and a page with its st
     const ofBrand = lines.filter((line) => line.brands.includes('Panadol'))
     expect(ofBrand.length).toBeGreaterThan(0)
     expect(ofBrand.length).toBeLessThan(lines.length)
+  })
+
+  it('H-01 has no brand for children above the strengths for adults', async () => {
+    const { lines } = await detailsOf('panadol baby')
+    expect(lines.length).toBeGreaterThan(5)
+    expect(lines.flatMap(({ brands }) => brands).filter((name) => /baby/iu.test(name))).toEqual([])
+  })
+
+  it('H-01 says of a mixture what is in it, not that it is called so', async () => {
+    const mixture = (await search('ميتفورمين')).medicines.find(({ title }) => title.includes('+'))
+    expect(mixture).toMatchObject({ ingredient: expect.stringMatching(/\p{Script=Arabic}/u) })
+    expect(mixture?.knownAs).toBeUndefined()
+    const { names: whole, ingredientNames } = await details(mixture?.id)
+    expect(whole).toEqual([])
+    expect(ingredientNames.length).toBeGreaterThan(0)
+    // A brand in Kurdish letters, so it belongs to the plain medicine only.
+    for (const { title } of (await search('پانادۆڵ')).medicines) expect(title).not.toContain('+')
   })
 
   it('says which Arabic name was found', async () => {

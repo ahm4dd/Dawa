@@ -32,7 +32,8 @@ export interface CatalogueMedicine extends Searchable {
 /** A name that is not in the official list. */
 export interface OtherName {
   readonly medicineId: string
-  readonly kind: 'spelling' | 'brand'
+  /** `ingredient` names only one part of a mixture. */
+  readonly kind: 'spelling' | 'ingredient' | 'brand'
   readonly language: 'en' | 'ckb' | 'ar'
   readonly name: string
   /** Whether a pharmacist has confirmed it. */

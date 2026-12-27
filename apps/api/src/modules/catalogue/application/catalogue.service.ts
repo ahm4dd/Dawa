@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { firstAmount } from '@/modules/catalogue/domain/amount.js'
+import { isForChildren } from '@/modules/catalogue/domain/brand.js'
 import { controlledIn, rank, rowsOf, wordsOf } from '@/modules/catalogue/domain/search.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 
@@ -65,11 +66,16 @@ export class CatalogueService {
         total: found.length,
         medicines: found
           .slice(0, MOST_SHOWN)
-          .map(({ best: { spellings: _, brands: __, family: ___, ...medicine }, lines }) => ({
-            ...medicine,
-            forms: [...new Set(lines.map((line) => line.form))],
-            lines: lines.length,
-          })),
+          .map(
+            ({
+              best: { spellings: _, ingredients: __, brands: ___, family: ____, ...medicine },
+              lines,
+            }) => ({
+              ...medicine,
+              forms: [...new Set(lines.map((line) => line.form))],
+              lines: lines.length,
+            }),
+          ),
         areSimilar,
       }
     }
@@ -87,9 +93,9 @@ export class CatalogueService {
       otherNames: await this.catalogue.otherNames(lines.map(({ id }) => id)),
       lines: lines
         .toSorted((a, b) => firstAmount(a.strength) - firstAmount(b.strength))
-        .map(({ spellings: _, family: __, title: ___, brands, ...line }) => ({
+        .map(({ spellings: _, ingredients: __, family: ___, title: ____, brands, ...line }) => ({
           ...line,
-          brands: [...brands],
+          brands: brands.filter((brand) => !isForChildren(brand)),
         })),
     }
   }

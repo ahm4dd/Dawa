@@ -47,7 +47,7 @@ export function MedicinePage(): ReactNode {
     if (data) remember(data)
   }, [data])
   return (
-    <Page title={t('medicine.title')} back="/patient/find">
+    <Page title={t('medicine.title')} back="/patient/find" returns>
       <ErrorNotice error={error} />
       {data ? (
         <Details key={medicineId} details={data} brand={brand} opened={formOf(data, medicineId)} />
@@ -66,7 +66,7 @@ interface DetailsProps {
 
 function Details({ details, brand, opened }: DetailsProps): ReactNode {
   const { t } = useTexts()
-  const { title, lines, arabic, kurdish, areNamesChecked } = details
+  const { title, lines, names, ingredientNames, areNamesChecked } = details
   const finding = useFinding()
   const forms = [...new Set(lines.map(({ form }) => form))]
   const [form, setForm] = useState<MedicineForm | 'all'>(() =>
@@ -84,8 +84,9 @@ function Details({ details, brand, opened }: DetailsProps): ReactNode {
   }, [chosenId])
   const shown = lines.filter((line) => form === 'all' || line.form === form)
   const ofBrand = brand ? shown.filter(({ brands }) => brands.includes(brand)) : []
+  // Also while a filter hides all lines of the first group.
+  const isOfBrand = brand !== undefined && lines.some(({ brands }) => brands.includes(brand))
   const others = shown.filter((line) => !ofBrand.includes(line))
-  const names = [...kurdish, ...arabic]
   return (
     <>
       <div className="card about">
@@ -99,16 +100,9 @@ function Details({ details, brand, opened }: DetailsProps): ReactNode {
               {t('find.contains')} <bdi>{title}</bdi>
             </span>
           ) : null}
-          {names.length > 0 ? (
-            <span className="soft">
-              {t('medicine.names')}{' '}
-              {names.map((name, index) => (
-                <span key={name}>
-                  {index > 0 ? ' · ' : null}
-                  <bdi>{name}</bdi>
-                </span>
-              ))}
-            </span>
+          {names.length > 0 ? <Names label={t('medicine.names')} names={names} /> : null}
+          {ingredientNames.length > 0 ? (
+            <Names label={t('find.contains')} names={ingredientNames} />
           ) : null}
           {areNamesChecked ? null : <span className="soft small">{t('medicine.unchecked')}</span>}
         </div>
@@ -144,16 +138,35 @@ function Details({ details, brand, opened }: DetailsProps): ReactNode {
           title={ofBrand.length > 0 && brand ? t('medicine.same', { brand }) : null}
           lines={ofBrand}
           medicine={title}
-          first={shown[0]?.id}
+          first={ofBrand[0]?.id}
         />
         <Lines
-          title={t(ofBrand.length > 0 ? 'medicine.others' : 'medicine.choose')}
+          title={t(isOfBrand ? 'medicine.others' : 'medicine.choose')}
           lines={others}
           medicine={title}
           first={ofBrand.length > 0 ? undefined : others[0]?.id}
         />
       </Radio.Group>
     </>
+  )
+}
+
+interface NamesProps {
+  readonly label: string
+  readonly names: readonly string[]
+}
+
+function Names({ label, names }: NamesProps): ReactNode {
+  return (
+    <span className="soft">
+      {label}{' '}
+      {names.map((name, index) => (
+        <span key={name}>
+          {index > 0 ? ' · ' : null}
+          <bdi>{name}</bdi>
+        </span>
+      ))}
+    </span>
   )
 }
 
@@ -169,6 +182,7 @@ interface LinesProps {
 const plain = (name: string): string => name.toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, '')
 
 function Lines({ title, lines, medicine, first }: LinesProps): ReactNode {
+  const { t } = useTexts()
   const { medicine: chosen } = useChosen()
   if (lines.length === 0) return null
   return (
@@ -184,7 +198,9 @@ function Lines({ title, lines, medicine, first }: LinesProps): ReactNode {
               id={`medicine-${id}`}
               value={id}
               className="medicine"
-              aria-label={[name, strength, officialForm, route].filter(Boolean).join(' ')}
+              aria-label={[name, strength, t(`form.${line.form}`), officialForm, route]
+                .filter(Boolean)
+                .join(' ')}
               // One stop for the Tab key; the arrow keys move inside the list.
               tabIndex={id === chosen?.id || (!chosen && id === first) ? 0 : -1}
             >
