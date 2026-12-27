@@ -129,7 +129,7 @@
 .tabs__tab {
   transition:
     opacity 0.26s 0.14s,
-    scale 0.4s 0.1s var(--ink-soft),
+    scale 0.4s 0.1s var(--soft),
     visibility 0s;
 }
 
@@ -181,7 +181,7 @@
   border-radius: 28px;
   background: var(--drop);
   box-shadow: inset 0 1px 0 var(--rim-low);
-  animation: stretch 0.55s var(--ink-soft);
+  animation: stretch 0.55s var(--soft);
 }
 
 .tabs__pill[data-dragged='true'] .tabs__drop {
@@ -431,7 +431,7 @@
   width: min(100% - 20px, 440px);
   margin-inline: auto;
   pointer-events: none;
-  transition: transform 0.5s var(--ink-soft);
+  transition: transform 0.5s var(--soft);
 }
 
 .frame:has([data-shown='true'] > .toast) .alerts {

@@ -1,4 +1,4 @@
-import { languages, messagesIn } from '@dawa/i18n'
+import { languages } from '@dawa/i18n'
 import { expect } from '@playwright/test'
 
 import {
@@ -12,19 +12,15 @@ import {
   tab,
   pick,
   test,
+  textsIn,
 } from './helpers'
 
-import type { Language, MessageKey } from '@dawa/i18n'
+import type { Language } from '@dawa/i18n'
 import type { Locator, Page } from '@playwright/test'
 
 test.beforeEach(async ({ request }) => {
   await request.post('/v1/demo/reset')
 })
-
-const textsIn =
-  (language: Language) =>
-  (key: MessageKey, values: Record<string, string | number> = {}): string =>
-    messagesIn(language)[key].replaceAll(/\{(\w+)\}/gu, (_, name: string) => String(values[name]))
 
 const button = (page: Page, name: string): Locator =>
   page.getByRole('button', { name, exact: true })
@@ -154,7 +150,7 @@ test('FR-PHA-020 a paused pharmacy gets no new requests until it resumes', async
   await tab(one as Page, 'Requests').click()
   await one?.getByRole('button', { name: 'Resume' }).click()
   await button(patient, 'Ask pharmacies').click()
-  await expect(patient.getByText('1 pharmacies asked, 0 answered')).toBeVisible()
+  await expect(patient.getByText('1 pharmacy asked, 0 answered')).toBeVisible()
   await expect(one?.getByText('Warfarin').first() as Locator).toBeVisible()
 })
 

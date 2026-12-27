@@ -1,10 +1,19 @@
 import { languages, messagesIn } from '@dawa/i18n'
 import { expect } from '@playwright/test'
 
-import { atRest, expectContrast, expectToFit, open, pick, SCREENSHOTS, tab, test } from './helpers'
+import {
+  atRest,
+  expectContrast,
+  expectToFit,
+  open,
+  pick,
+  SCREENSHOTS,
+  tab,
+  test,
+  textsIn,
+} from './helpers'
 import { DOOR_PORT } from './ports'
 
-import type { MessageKey } from '@dawa/i18n'
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 /** What an administrator does with `pnpm pharmacy`: a decision, or `{ hours }`. */
@@ -30,9 +39,7 @@ test.beforeEach(async ({ request }) => {
 
 for (const language of languages) {
   test(`FR-ADM-004 a pharmacy is suspended: ${language}`, async ({ browser, request }) => {
-    const texts = messagesIn(language)
-    const text = (key: MessageKey, values: Record<string, string | number> = {}): string =>
-      texts[key].replaceAll(/\{(\w+)\}/gu, (_, name: string) => String(values[name]))
+    const text = textsIn(language)
     const name = (number: number): string => text('pharmacy.name', { number })
     const viewport = { width: 320, height: 640 }
     const [patient, one, two] = await Promise.all([
