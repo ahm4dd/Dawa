@@ -21,21 +21,24 @@ export class ReservationLock {
   ) {}
 
   async ofPatient(reservationId: string, patientId: string): Promise<Reservation | undefined> {
-    await this.#lockRequestOf(reservationId, { patientId })
-    return this.reservations.load(reservationId, { patientId })
+    const isLocked = await this.#lockRequestOf(reservationId, { patientId })
+    return isLocked ? this.reservations.load(reservationId, { patientId }) : undefined
   }
 
   /** For what a pharmacy does, so it must take part. That is asked first, whatever it does. */
   async atPharmacy(reservationId: string, pharmacyId: string): Promise<Reservation | undefined> {
-    await this.#lockRequestOf(reservationId, { pharmacyId })
+    const isLocked = await this.#lockRequestOf(reservationId, { pharmacyId })
     if (!(await this.directory.lockActive(pharmacyId))) {
       throw new DomainError('pharmacy-not-active', 'This pharmacy does not take part now')
     }
-    return this.reservations.load(reservationId, { pharmacyId })
+    return isLocked ? this.reservations.load(reservationId, { pharmacyId }) : undefined
   }
 
-  async #lockRequestOf(reservationId: string, owner: Owner): Promise<void> {
+  /** False if there is no such reservation. Then nothing is locked, so it must not be loaded. */
+  async #lockRequestOf(reservationId: string, owner: Owner): Promise<boolean> {
     const requestId = await this.reservations.requestOf(reservationId, owner)
-    if (requestId) await this.requests.lock(requestId)
+    if (!requestId) return false
+    await this.requests.lock(requestId)
+    return true
   }
 }

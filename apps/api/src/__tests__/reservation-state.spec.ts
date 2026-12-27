@@ -65,7 +65,8 @@ describe('SRS §7.3.3 the states of a reservation', () => {
     const { rows } = (await server.database.current.execute(sql`
       SELECT from_state || ' ' || to_state AS step FROM kernel.allowed_transition
       WHERE entity = 'reservation'`)) as { rows: { step: string }[] }
-    expect(stepsInCode().toSorted()).toEqual(rows.map(({ step }) => step).toSorted())
+    // Two commands may take the same step.
+    expect([...new Set(stepsInCode())].toSorted()).toEqual(rows.map(({ step }) => step).toSorted())
   })
 
   it('SAD §10.5 is not changed without its lock, and only by its owner', async () => {

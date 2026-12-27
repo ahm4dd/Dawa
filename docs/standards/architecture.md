@@ -44,7 +44,7 @@ await this.requests.save(request) // writes what has changed
 
 - `load` locks first and then reads the facts in a second statement, which sees what others did before the lock.
 - For a request, `load` also ends one whose time is over, and stores that at once. So nobody acts on one that only looks open because the clock has not come round yet. A reservation is different: its request must change with it, so no repository may end it.
-- Whatever starts at a reservation uses `ReservationLock`, which locks the request first (SAD §10.5).
+- Every command on one reservation uses `ReservationLock`, which locks the request first (SAD §10.5). Only `endAt`, for a pharmacy that stops, does it by itself, and says why.
 - After a change of its reservations, load it again: its facts are old.
 - The time and everything that belongs to others come in as facts from the database. An aggregate never asks for them, and never decides itself whether a time is over.
 - `save` writes only if the stored state is still the loaded one. The triggers check it once more.
