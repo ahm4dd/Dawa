@@ -2,7 +2,7 @@
 
 > **Applies to:** `docs/**`, `AGENTS.md`, `.agents/**`, `README.md`
 
-- A requirement changes only with a change request (`CR-…`), a new version of the SRS and the yes of both authors (NFR-ORG-08). MUST NOT change one to make the code fit.
+- A requirement changes only by a pull request with a new version of the SRS and a line in its history (NFR-ORG-08). The list of stages in Appendix F also needs the yes of both authors, and as our practice so does every change of what the system does (`CR-…`). MUST NOT change one to make the code fit.
 - A decision with a price gets an ADR from the template in `docs/adr/README.md`. Its status is "Proposed" until a person accepts it.
 - The SAD describes what is there, and says "planned" for what is not. When the code changes it, it changes in the same pull request.
 - MUST NOT write that the supervisor, a pharmacist or an author has approved something without their word. Record who said it and when.

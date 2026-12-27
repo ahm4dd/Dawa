@@ -12,11 +12,7 @@ import { isDeepStrictEqual } from 'node:util'
 const ROOT = resolve(process.argv[3] ?? join(import.meta.dirname, '../..'))
 const RULES = '.agents/rules'
 /** They are the rules for their part, so nobody has to write them a second time. */
-const GUIDES = [
-  'docs/standards/architecture.md',
-  'docs/standards/design.md',
-  'docs/standards/contributing.md',
-]
+const GUIDES = 'docs/standards'
 const START = '<!-- agents:start -->'
 const END = '<!-- agents:end -->'
 /** About 15,000 tokens in every session. Longer rules are not read more carefully. */
@@ -27,11 +23,13 @@ const MOST_BYTES_OF_ENTRY = 32 * 1024
 const read = (path) => readFileSync(join(ROOT, path), 'utf8')
 const exists = (path) => existsSync(join(ROOT, path))
 
-const rules = readdirSync(join(ROOT, RULES))
-  .filter((name) => name.endsWith('.md'))
-  .toSorted()
-  .map((name) => `${RULES}/${name}`)
-const loaded = [...rules, ...GUIDES]
+const filesIn = (folder) =>
+  readdirSync(join(ROOT, folder))
+    .filter((name) => name.endsWith('.md'))
+    .toSorted()
+    .map((name) => `${folder}/${name}`)
+const rules = filesIn(RULES)
+const loaded = [...rules, ...filesIn(GUIDES)]
 
 const titleOf = (path) => read(path).split('\n')[0].replace(/^# (Rule \d+: )?/u, '')
 

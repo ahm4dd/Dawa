@@ -8,10 +8,10 @@ How a screen looks and moves is in `docs/standards/design.md`. Read it before yo
 
 | Folder | What |
 |---|---|
-| `apps/web/src/features/` | the pages of one audience. Patient, pharmacy and administrator become apps of their own, so they MUST NOT import from each other |
+| `apps/web/src/features/` | the pages of one audience. They MUST NOT import from each other, so that they can become apps of their own. Whether they do is open until hosting (SAD §17.1) |
 | `apps/web/src/components/` | what several audiences use |
 | `apps/web/src/lib/` | the server, live news, time, sign-in; no screens |
-| `apps/web/src/theme/` | colours, sizes and movement. No colour is written anywhere else |
+| `apps/web/src/theme/` | colours, sizes and movement. No colour is written anywhere else, except in the drawings of `apps/web/src/components/medicine-picture.tsx` |
 
 ## Rules
 

@@ -13,8 +13,8 @@ For people and AI tools. The files below are a part of this page. Claude Code, G
 - @./.agents/rules/06-web-app.md (Web app)
 - @./.agents/rules/07-documents.md (Documents)
 - @./docs/standards/architecture.md (How the API is built)
-- @./docs/standards/design.md (Design rules)
 - @./docs/standards/contributing.md (How we work)
+- @./docs/standards/design.md (Design rules)
 
 <!-- agents:end -->
 
@@ -25,7 +25,7 @@ If two documents disagree, the higher one wins. Say so in the pull request; neve
 1. [`docs/SRS.md`](docs/SRS.md): what the system does. Appendix F says at which stage.
 2. [`docs/adr/`](docs/adr/README.md): decisions.
 3. [`docs/SAD.md`](docs/SAD.md): how it is built.
-4. This file, [`.agents/rules/`](.agents/README.md) and [`docs/standards/`](docs/standards/contributing.md). None of them repeats another.
+4. This file, [`.agents/rules/`](.agents/README.md) and [`docs/standards/`](docs/standards/contributing.md). Details stand in one place only.
 
 `nestjs-boilerplate/`, if present, is a local reference copy. Read it for ideas; never import from it. Rule 01 says what we do as it does, and what not.
 

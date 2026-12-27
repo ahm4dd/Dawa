@@ -16,7 +16,7 @@
 - MUST NOT replace the database with a fake to test a rule that the database guarantees. A fake is right for a port to the outside, such as a clock or a message service.
 - A handler with decisions of its own, such as an order of steps, SHOULD also have a unit test with fakes of its ports.
 - Statements that go around the API run in `bySystem(server, …)`, because the audit record wants to know who acts.
-- Invented people and pharmacies only.
+- A test MUST NOT depend on random values being different or in order. Give it fixed ones.
 - `apps/web/e2e/licences-server.mjs` and `apps/web/e2e/accounts-server.mjs` use the built API. Types do not notice when a name there is old, so search `apps/web/e2e/` after renaming something.
 
 ## Running them

@@ -10,7 +10,7 @@
     ".agents/rules/06-web-app.md",
     ".agents/rules/07-documents.md",
     "docs/standards/architecture.md",
-    "docs/standards/design.md",
-    "docs/standards/contributing.md"
+    "docs/standards/contributing.md",
+    "docs/standards/design.md"
   ]
 }

@@ -40,6 +40,10 @@ const faults = {
       writeFileSync(join(folder, '.agents/rules/99-new.md'), '# Rule 99: New\n\n> **Applies to:** all\n'),
     /AGENTS\.md is old/u,
   ],
+  'a guide that is not loaded': [
+    (folder) => writeFileSync(join(folder, 'docs/standards/new.md'), '# New\n'),
+    /AGENTS\.md is old/u,
+  ],
   'a rule without its first lines': [
     (folder) => writeFileSync(join(folder, RULE), 'Tests are good.\n'),
     /must begin with "# Rule 05: title"/u,

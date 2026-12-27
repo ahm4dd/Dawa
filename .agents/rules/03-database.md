@@ -5,7 +5,8 @@
 ## What the database guarantees
 
 - An invariant (`INV-…`) is a constraint, a unique index or a trigger, listed in SAD §10.3. The check in the aggregate gives the good message; the database is the one that counts.
-- A change of state is a guarded update: `WHERE` the state is still the loaded one. No row changed means that somebody was faster.
+- A change is a guarded update: `WHERE` everything that the decision rested on is still as it was loaded, not only the state. Otherwise a second renewal of a licence overwrites the first. No row changed means that somebody was faster.
+- If a handler has changed something before a save is refused, a test shows that it comes back.
 - What belongs together stands in one transaction. No network call and nothing else outside the database inside it: a transaction can run again after a deadlock.
 
 ## Transactions and locks
@@ -13,7 +14,7 @@
 - Handlers open transactions with `Transactions`. A repository method that locks or saves uses `database.inTransaction`, which refuses to run without one.
 - Lock order (SAD §10.5): product, patient, request, reservation, offer, listing, pharmacy. Several rows of one table in the order of their IDs.
 - After a lock, read again in a second statement. It sees what others did while you waited.
-- The database decides about time. Ask `Time.now()` or use `now()` in SQL, not the clock of the server. Sessions are the exception, because the sign-in package writes their times.
+- The database decides about time, not the clock of the server. `now()` in SQL stays at the begin of the transaction, so after waiting for a lock it is old. Use `Time.now()` for every decision after a lock, and `now()` where the whole transaction shall have one time. Sessions stay on the clock of the server, because the sign-in package writes their times. Invitations still are, until step E2 of issue 105.
 
 ## Migrations
 
@@ -26,5 +27,5 @@
 
 ## Borders
 
-- A repository reads and writes only the tables of its module. For others it asks their `index.ts`, or a function in SQL as `discovery.was_reserved` does.
+- A repository reads and writes only the tables of its module. For others it asks their `index.ts`. A function in SQL that reads across a border, as `discovery.was_reserved` does, is a rare exception: no check sees it, so it needs a reason in its migration.
 - MUST NOT give a row of a table to a controller. A reader returns a plain type of `application/ports/`.
