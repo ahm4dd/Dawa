@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common'
 
 import { RequestReservations } from '@/modules/discovery/index.js'
+import { ReservationLock } from '@/modules/reservation/application/commands/reservation-lock.js'
 import { ReservationRepository } from '@/modules/reservation/application/ports/reservation.repository.js'
-import { ReservationLock } from '@/modules/reservation/application/reservation-lock.js'
-import { readPickupCode } from '@/modules/reservation/domain/pickup-code.js'
-import { codeUnknown } from '@/modules/reservation/domain/reservation.js'
+import { codeUnknown } from '@/modules/reservation/domain/aggregates/reservation.js'
+import { readPickupCode } from '@/modules/reservation/domain/value-objects/pickup-code.js'
 import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 

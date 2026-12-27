@@ -1,5 +1,5 @@
-import type { AnswerStatus } from '@/modules/discovery/domain/answers.js'
-import type { WantedMedicine } from '@/modules/discovery/domain/request.js'
+import type { WantedMedicine } from '@/modules/discovery/domain/aggregates/request.js'
+import type { AnswerStatus } from '@/modules/discovery/domain/policies/answers.js'
 
 /** One medicine of a request. */
 export interface LineRow extends WantedMedicine {

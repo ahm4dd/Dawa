@@ -1,7 +1,7 @@
 import { Link, useCanGoBack, useRouter } from '@tanstack/react-router'
 
+import { useGlide } from '@/hooks/use-glide'
 import { useTexts } from '@/lib/i18n'
-import { useGlide } from '@/lib/use-glide'
 
 import { Icon } from './icon'
 

@@ -1,8 +1,9 @@
 # Private working notes for the researchers (not part of the thesis)
 RESEARCH-GUIDE.md
 
-# Local reference copy of oNo500/nestjs-boilerplate; read it, never import it
+# Local reference copies; read them, never import from them
 nestjs-boilerplate/
+scmp401-2026-team-sigma/
 
 # Python bytecode
 __pycache__/
@@ -25,3 +26,7 @@ test-results/
 
 # The first administrator of the browser tests
 .first-invitation
+
+# Local AI tool state and git worktrees (shared config lives in .agents/ and .claude/{settings.json,skills/})
+.claude/worktrees/
+.claude/settings.local.json

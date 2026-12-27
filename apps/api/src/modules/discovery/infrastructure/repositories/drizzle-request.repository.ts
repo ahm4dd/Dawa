@@ -3,7 +3,7 @@ import { broadcast, request, requestLine } from '@dawa/database/discovery'
 import { Injectable } from '@nestjs/common'
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 
-import { Request } from '@/modules/discovery/domain/request.js'
+import { Request } from '@/modules/discovery/domain/aggregates/request.js'
 
 import { stateNow, WITH_TIME } from './request-sql.js'
 

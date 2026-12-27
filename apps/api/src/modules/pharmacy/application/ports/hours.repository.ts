@@ -1,4 +1,4 @@
-import type { HoursChange, Schedule } from '@/modules/pharmacy/domain/hours.js'
+import type { HoursChange, Schedule } from '@/modules/pharmacy/domain/policies/hours.js'
 
 export abstract class HoursRepository {
   abstract find(pharmacyId: string): Promise<Schedule>

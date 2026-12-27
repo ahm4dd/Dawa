@@ -14,22 +14,30 @@ apps/api/src/
     ├── index.ts             the only door for other modules
     ├── <name>.module.ts     says which adapter does the work of which port
     ├── domain/              rules, without NestJS, database or Node
+    │   ├── aggregates/      stateful aggregates
+    │   ├── value-objects/   validated immutable primitives (*.vo.ts)
+    │   ├── policies/        pure business rules and specifications
+    │   └── events/          domain event definitions
     ├── application/
     │   ├── commands/        what changes something, one class per use case
     │   ├── queries/         what somebody sees
-    │   └── ports/           what the module needs from outside, as abstract classes
+    │   ├── ports/           what the module needs from outside, as abstract classes
+    │   ├── facades/         stateless cross-module transactional facades
+    │   ├── services/        legacy multi-method services / bootstrap hooks (until WS-2)
+    │   └── testing/         in-memory fake ports for handler unit specs
     ├── infrastructure/
     │   ├── repositories/    SQL
     │   └── adapters/        packages and services of others
     └── interface/
         ├── controllers/     HTTP
         ├── mappers/         our types to the shapes of packages/contracts
+        ├── auth/            session/origin strategies for HTTP callers
         └── jobs/            what a clock starts
 ```
 
-A folder exists only when it has a file. A module without states, such as the catalogue, needs no aggregates.
+A folder exists only when it has a file (no empty folders, no loose `.ts` files outside a canonical subfolder). A module without states, such as the catalogue, needs no `aggregates/`.
 
-What another module needs inside its own transaction stands in one facade directly in `application/`, for example `RequestReservations`. A facade remembers nothing and never hands out an aggregate. A step that several handlers share is a class there too, such as `ReservationLock`, and is not exported.
+What another module needs inside its own transaction stands in a facade in `application/facades/`, for example `RequestReservations`. A facade remembers nothing and never hands out an aggregate. A step that several handlers share stands beside them in `application/commands/`, such as `ReservationLock`, and is not exported.
 
 ## States
 
@@ -98,10 +106,10 @@ The server writes its log as JSON, one line each; the commands for the terminal 
 
 ## Not there yet
 
-[Issue 105](https://github.com/ahm4dd/Dawa/issues/105) has the list and the order. Until its boxes are ticked:
+[Issue 105](https://github.com/ahm4dd/Dawa/issues/105) and [the audit and remediation plan](../audit-and-remediation-plan.md) track the full backlog (Workstreams 0–6, including lock-order, clock, trigger, and boundary fixes). Until those boxes are ticked:
 
-- the staff of a pharmacy, the catalogue, the demo and the parameters still have a service for many use cases directly in `application/`, instead of `commands/`;
-- `identity` and `audit` still have flat folders, and their `application/` still imports from `app/`, because both authors read changes there first (NFR-ORG-12). The sign-in of the demo has flat folders too;
+- the staff of a pharmacy, the catalogue, the demo, the parameters, `identity`, and `audit` now follow canonical subfolders, with remaining multi-method services quarantined in `application/services/` until WS-2 splits them into `application/commands/`;
+- `identity` and `audit` still import from `app/` inside `application/services/`, because both authors read changes there first (NFR-ORG-12). The sign-in of `demo` uses `interface/auth/`;
 - the routes of `identity` and for the staff of a pharmacy still use `app/http/input.ts`, and their answers are checked only in tests, for the same reason;
 - files directly in a module's folder, next to `<name>.module.ts`, follow no layer rule, so put none there;
 - an `index.ts` can export something from `interface/`, and `application/` of another module could import it without CI seeing it.

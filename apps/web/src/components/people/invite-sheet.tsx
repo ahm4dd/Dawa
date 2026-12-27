@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { ChoiceMenu } from '@/components/choice-menu'
 import { ErrorNotice } from '@/components/error-notice'
 import { Sheet } from '@/components/sheet'
+import { useInvite } from '@/hooks/use-people'
 import { useTexts } from '@/lib/i18n'
-import { useInvite } from '@/lib/use-people'
 
 import { IssuedCode } from './issued-code'
 

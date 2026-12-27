@@ -2,13 +2,13 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { ReservationRepository } from '@/modules/reservation/application/ports/reservation.repository.js'
-import { Reservation } from '@/modules/reservation/domain/reservation.js'
+import { Reservation } from '@/modules/reservation/domain/aggregates/reservation.js'
 
 import { Patient, sampleData } from './people.js'
 import { bySystem, startServer } from './server.js'
 
 import type { TestServer } from './server.js'
-import type { ReservationState } from '@/modules/reservation/domain/reservation.js'
+import type { ReservationState } from '@/modules/reservation/domain/aggregates/reservation.js'
 
 /** `Record`, so that a new state cannot be forgotten here. */
 const STATES: Record<ReservationState, true> = {

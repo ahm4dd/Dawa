@@ -1,0 +1,91 @@
+import { useEffect, useEffectEvent } from 'react'
+
+import { AlertStack, useAlerts } from '@/components/alerts'
+import { useOwnActivity } from '@/features/patient/hooks/use-patient'
+import { HAPPENING_TEXTS, happeningsOf, topicOf } from '@/features/patient/lib/happenings'
+import { isFree, stoppedAt } from '@/features/patient/lib/request-state'
+import { useNews } from '@/hooks/use-news'
+import { useTexts } from '@/lib/i18n'
+
+import type { Alert } from '@/components/alerts'
+import type { Happening } from '@/features/patient/lib/happenings'
+import type { Activity } from '@/features/patient/lib/request-state'
+import type { Tune } from '@/lib/sound'
+import type { ReactNode } from 'react'
+
+/** What the pharmacies did. The patient knows what the patient did (FR-NOT-020). */
+const TUNES: Partial<Record<Happening['kind'], Tune>> = {
+  offer: 'good',
+  withdrawn: 'problem',
+  ready: 'reserved',
+  collected: 'good',
+  declined: 'problem',
+  stopped: 'problem',
+  none: 'problem',
+  ended: 'problem',
+}
+
+const stoppedKey = (requestId: string, pharmacy: number): string =>
+  `${requestId} stopped ${pharmacy}`
+
+const medicinesOf = ({ request }: Activity, lineIds: readonly string[]): Alert['medicines'] =>
+  request.lines.filter(({ id }) => lineIds.includes(id)).map(({ medicine }) => medicine)
+
+export function PatientAlerts(): ReactNode {
+  const { t } = useTexts()
+  const { tell, ...stack } = useAlerts()
+  const activity = useOwnActivity().data
+  const happenings = activity?.flatMap((each) =>
+    happeningsOf(each).map((happening) => ({ ...happening, activity: each })),
+  )
+  useNews(happenings, (fresh) => {
+    const newest = new Map<string, Alert>()
+    for (const { activity: about, ...happening } of fresh) {
+      const { kind, pharmacy = 0, lineIds } = happening
+      const { request } = about
+      const medicines = medicinesOf(about, lineIds)
+      const tune = TUNES[kind]
+      const isOffer = kind === 'offer' || kind === 'withdrawn'
+      // Other offers do not matter for what is reserved already (FR-REQ-044).
+      if (!tune || (isOffer && !lineIds.some((id) => isFree(about, id)))) continue
+      const to = `/patient/activity/${request.id}`
+      const name = t('pharmacy.name', { number: pharmacy })
+      if (kind === 'stopped') {
+        // Nobody may go there, so no later news takes its place, and it does not leave by itself.
+        const key = stoppedKey(request.id, pharmacy)
+        const title = t('patient.stopped', { pharmacy: name })
+        newest.set(key, {
+          key,
+          tune,
+          title,
+          medicines,
+          to,
+          plainOn: [to],
+          stays: true,
+        })
+        continue
+      }
+      const key = topicOf(happening, about)
+      newest.set(key, {
+        key,
+        tune,
+        title: t(HAPPENING_TEXTS[kind], { pharmacy: name }),
+        medicines,
+        to,
+        plainOn: ['/patient/activity', to],
+      })
+    }
+    tell([...newest.values()])
+  })
+  // It stays until it is not true any more: the pharmacy is back, or something else is reserved.
+  const leaveUntrue = useEffectEvent((current: typeof activity) => {
+    const isTrue = new Set(
+      current?.flatMap((each) =>
+        stoppedAt(each).map(({ number }) => stoppedKey(each.request.id, number)),
+      ),
+    )
+    stack.leave(({ key, stays }) => stays === true && !isTrue.has(key))
+  })
+  useEffect(() => leaveUntrue(activity), [activity])
+  return <AlertStack {...stack} />
+}

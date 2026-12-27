@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 
 import { CatalogueService } from '@/modules/catalogue/index.js'
 import { RequestReader } from '@/modules/discovery/application/ports/request-reader.js'
-import { bestOffers } from '@/modules/discovery/domain/offers.js'
+import { bestOffers } from '@/modules/discovery/domain/policies/offers.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { known } from '@/shared-kernel/known.js'
 import { Parameters } from '@/shared-kernel/parameters.js'

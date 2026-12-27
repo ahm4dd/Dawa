@@ -7,7 +7,7 @@ import { Answers, ID } from '@/app/http/shapes.js'
 import { CloseRequestHandler } from '@/modules/discovery/application/commands/close-request.handler.js'
 import { SubmitRequestHandler } from '@/modules/discovery/application/commands/submit-request.handler.js'
 import { RequestViews } from '@/modules/discovery/application/queries/request-views.js'
-import { toPharmacyDetails } from '@/modules/pharmacy/index.js'
+import { toPatientRequest } from '@/modules/discovery/interface/mappers/request-mappers.js'
 
 import type { AskBody, Created, Done, PatientRequest } from '@dawa/contracts'
 
@@ -34,27 +34,7 @@ export class PatientRequestController {
   @Answers(patientRequestList)
   async list(@PatientId() patientId: string): Promise<PatientRequest[]> {
     const views = await this.views.listForPatient(patientId)
-    return views.map((view) => ({
-      id: view.id,
-      reference: view.publicRef,
-      lines: [...view.lines],
-      askedAt: view.askedAt.toISOString(),
-      progress: { asked: view.asked, answered: view.answered },
-      offers: view.offers.map(({ pharmacy, lines }) => ({
-        pharmacy: toPharmacyDetails(pharmacy),
-        lines: lines.map(({ id, answeredAt }) => ({ id, answeredAt: answeredAt.toISOString() })),
-      })),
-      earlierOffers: view.earlierOffers.map(({ pharmacy, lineId, answeredAt, withdrawnAt }) => ({
-        pharmacy,
-        lineId,
-        answeredAt: answeredAt.toISOString(),
-        withdrawnAt: withdrawnAt?.toISOString() ?? null,
-      })),
-      answersUntil: view.answersUntil.toISOString(),
-      expiresAt: view.expiresAt.toISOString(),
-      closed: view.closed,
-      ended: view.ended,
-    }))
+    return views.map((view) => toPatientRequest(view))
   }
 
   @Post(':requestId/close')

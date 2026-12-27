@@ -12,8 +12,8 @@ import type {
   GivenAnswer,
   Offer,
 } from '@/modules/discovery/application/ports/answer.repository.js'
-import type { AnswerStatus } from '@/modules/discovery/domain/answers.js'
-import type { RequestState } from '@/modules/discovery/domain/request.js'
+import type { RequestState } from '@/modules/discovery/domain/aggregates/request.js'
+import type { AnswerStatus } from '@/modules/discovery/domain/policies/answers.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
 const byId = (one: string, two: string): number => (one < two ? -1 : 1)

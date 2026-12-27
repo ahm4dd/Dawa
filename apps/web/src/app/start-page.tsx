@@ -6,9 +6,9 @@ import { Icon } from '@/components/icon'
 import { LanguageMenu } from '@/components/language-menu'
 import { MedicinePicture } from '@/components/medicine-picture'
 import { Page } from '@/components/page'
+import { useLive } from '@/hooks/use-live'
+import { useDemoPharmacies } from '@/hooks/use-pharmacies'
 import { useTexts } from '@/lib/i18n'
-import { useLive } from '@/lib/use-live'
-import { useDemoPharmacies } from '@/lib/use-pharmacies'
 
 import type { ReactNode } from 'react'
 

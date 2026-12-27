@@ -1,37 +1,150 @@
-# Rule 01: Structure and reference projects
+# Rule 01: Monorepo Boundaries, Hexagonal Modules & DDD
 
 > **Applies to:** `apps/api/**`, `packages/**`
 
-The folders, borders and states are in `docs/standards/architecture.md`, and `pnpm deps` checks them. This rule says how to use the two projects that they come from.
+Human-facing guide: `docs/standards/architecture.md`. Before adding or refactoring a module, inspect `apps/api/src/modules/discovery/`, `nestjs-boilerplate/apps/api/src/modules/order/`, and `scmp401-2026-team-sigma/` (`accounts` module). MUST NOT copy code from reference copies.
 
-## Look before you build
+## Workspace Packages
 
-`nestjs-boilerplate/` and `scmp401-2026-team-sigma/` may lie in the main folder of the repository or beside it. A worktree does not have them. Neither is part of this repository. Before you add a module or a layer, open the `order` module of the first and the `accounts` module of the second. MUST NOT copy code from them.
+*(Note: `nestjs-boilerplate/` and `scmp401-2026-team-sigma/` may sit beside or inside the main workspace, not inside linked git worktrees.)*
 
-| Practice | nestjs-boilerplate | scmp401 | Dawa |
+| Package | Name | Responsibility |
+|---|---|---|
+| `apps/api/` | `@dawa/api` | NestJS 12 + Fastify 5 modular monolith (`api` and planned `worker` role); only package connecting to PostgreSQL |
+| `apps/web/` | `@dawa/web` | React 19 + Vite 8 + Mantine 9 RTL PWA; patient, pharmacy, admin & demo views |
+| `packages/contracts/` | `@dawa/contracts` | Zod v4 (`z.strictObject`) request/response contracts shared by API `interface/` and web |
+| `packages/database/` | `@dawa/database` | Drizzle `pgSchema` tables, PGlite/PG 18 client, reviewed plain SQL migrations (`0000`–`0015`+) |
+| `packages/i18n/` | `@dawa/i18n` | Trilingual (`ckb`, `ar`, `en`) ICU message catalogue |
+| `packages/medicines/` | `@dawa/medicines` | Official KMCA master list, public register brands, controlled/careful substance data |
+| *(Planned WS-4)* | `abuse-policy` | Pure TypeScript quota & anti-probing rules shared by `trust` and `tools/leakage-sim` (`ADR-0017`) |
+
+- Internal dependencies use `workspace:*`; external dependencies use `catalog:` defined solely in `pnpm-workspace.yaml`.
+- Cross-package imports use the package name (`@dawa/contracts`, `@dawa/database/<schema>`), never relative `../../../packages/...`.
+
+```text
+apps/web  ──► @dawa/contracts ◄── apps/api (interface/ only)
+apps/web  ──► @dawa/i18n
+apps/api  ──► @dawa/database  (infrastructure/ only, per-module schema subpaths)
+apps/api  ──► @dawa/medicines (catalogue infrastructure/ only)
+```
+
+## Reference Comparison (Deliberate Differences)
+
+| Practice | `nestjs-boilerplate` | `scmp401` | Dawa |
 |---|---|---|---|
-| Layers | `domain`, `application`, `infrastructure`, `presentation` | the same | the same, the last one is called `interface/` |
-| Something with states | an aggregate with methods, no setters | the same | the same: load, method, save |
-| Use cases | one service with many methods | the same | **one handler for each use case** in `application/commands/` (SAD §7.4) |
-| Ports | interface and `Symbol` | the same | an abstract class, which is also the injection key |
-| Shapes of the web API | DTO classes | zod in a package | zod in `packages/contracts`, checked on the way in and out |
-| Between modules | ports in the shared kernel, events in memory | ports, and a stored outbox | the other module's `index.ts`; later jobs that are stored in the same transaction. **No events in memory** (SAD §7.5) |
-| Errors | plain `Error` in the aggregate | `DomainError` with a code | `DomainError` with a code from `apps/api/src/shared-kernel/domain-error.ts` |
-| Guarantees | checks in code | constraints and triggers | constraints, triggers and guarded updates (ADR-0007). scmp401 is the closer example |
+| Layers | `domain`, `application`, `infrastructure`, `presentation` | the same | `domain`, `application`, `infrastructure`, `interface` (`SAD §7.4`) |
+| Stateful entity | Aggregate with methods | Aggregate + Value Objects | Aggregate + Value Objects: `load -> method() -> save` |
+| Use cases | Multi-method service | Multi-method service | **One handler class per use case** in `application/commands/` |
+| Ports & DI | Interface + `Symbol` | Interface + `Symbol` | Abstract class (port + injection key in one) |
+| API shapes | DTO classes | Zod + generated `api-types` | `z.strictObject` in `packages/contracts/src/`, checked in & out (`@Answers`) |
+| Cross-module | Shared-kernel ports + in-memory events | Ports + transactional outbox | Module `index.ts` facades + `pg-boss` tx jobs. **No in-memory event bus** (`SAD §7.5`) |
+| Errors | Plain `Error` | `DomainError` + `RangeError` | `DomainError` (business 4xx) + `RangeError`/`TypeError` (bugs/corruption 500) |
+| DB guarantees | Code checks | Constraints + triggers | Constraints, unique indexes, triggers, guarded updates (`ADR-0007`) |
 
-Another difference needs a reason in an ADR or in the guide. "It was quicker" is not one.
+## Backend Directory Layout
 
-## How much structure
+```text
+apps/api/src/
+├── main.ts, create-app.ts     # HTTP entry point (and planned worker.ts for ROLE=worker)
+├── app/                       # cross-cutting NestJS/Fastify wiring: access, audit, commands, config, database, errors, health, http, limits, live, logging
+├── cli/                       # operator CLIs (must use module index.ts facades only)
+├── shared-kernel/             # cross-module ports, Actor, DomainError, Parameters, Time, Transactions, LiveNews, deadlines, readable-code
+└── modules/<name>/
+    ├── index.ts               # ONLY public door for other modules (facades & port types only)
+    ├── <name>.module.ts       # Nest module binding ports to infrastructure adapters
+    ├── domain/
+    │   ├── aggregates/        # stateful aggregates (# private fields, state transitions)
+    │   ├── value-objects/     # validated immutable primitives (*.vo.ts)
+    │   ├── policies/          # pure business rules & ranking policies
+    │   └── events/            # domain events (created only when used)
+    ├── application/
+    │   ├── commands/          # one single-use-case handler class per command (*.handler.ts)
+    │   ├── queries/           # read-model queries returning plain DTO views
+    │   ├── ports/             # abstract classes for repositories & external ports
+    │   ├── facades/           # stateless cross-module transactional facades (never return aggregates)
+    │   ├── services/          # legacy multi-method services / bootstrap hooks (quarantined until WS-2)
+    │   └── testing/           # typed fake ports for fast handler unit tests
+    ├── infrastructure/
+    │   ├── repositories/      # Drizzle SQL repositories & readers
+    │   └── adapters/          # external service / package adapters
+    └── interface/
+        ├── controllers/       # thin HTTP controllers
+        ├── mappers/           # domain/port view -> @dawa/contracts shape
+        ├── auth/              # transport auth strategies & origin guards
+        └── jobs/              # clock / worker job handlers
+```
 
-- A module gets a layer only when something belongs there. No empty folders.
-- States or rules about several fields need an aggregate in `domain/`. Reading and storing alone does not.
-- MUST NOT put a business rule into a controller, a repository or a module file.
-- MUST NOT write a service that collects use cases. The old ones are listed under "Not there yet" in the guide and become fewer, never more.
-- `shared-kernel/` takes something only when a second module needs it, and never a rule of one module.
-- A new border rule comes with a file in `apps/api/dependency-fixtures/` that breaks it.
+- `app/` MUST NOT import `modules/` (except `apps/api/src/app/app.module.ts`).
+- `shared-kernel/` MUST NOT import `modules/`, `app/`, NestJS, Drizzle, or `@dawa/contracts`.
+- `cli/` MUST only import `modules/*/index.ts`, `app/`, and `shared-kernel/`.
 
-## When you are stuck
+## Bounded Contexts & DDD Style (`SAD §7.1`)
 
-- You want to import a file of another module: is it in its `index.ts`? If not, ask for a small facade there.
-- You want a package in `domain/`: the code belongs in `application/` or behind a port.
-- Two modules need each other: the context map in SAD §7.2 has one direction. The module that must not know the other one declares a port, and the other one implements it, as `Workplaces` and `OpenReservations` do.
+| Module | Status | Style & Target (`Issue 105` / `docs/audit-and-remediation-plan.md`) |
+|---|---|---|
+| `discovery` | Built | **Reference implementation:** `Request` aggregate + single-use-case `commands/*.handler.ts` + `RequestViews` |
+| `reservation` | Built | `Reservation` aggregate + `commands/*.handler.ts` + `ReservationViews` (add `PickupCode` VO & deadline handlers in WS-3) |
+| `pharmacy` | Built | `Pharmacy` aggregate + `commands/*.handler.ts` + `PharmacyViews` (split `StaffService` into handlers in WS-2) |
+| `catalogue` | Built | Pure domain search/brand/amount rules; refactor `CatalogueService` into handlers in WS-2 |
+| `identity` | Built | Passkeys/sessions/invitations; target standard layers, remove `app/` imports & `input.ts` in WS-2 (`NFR-ORG-12` review) |
+| `administration` | Built | Versioned `P-*` parameters; refactor `ParameterService` & add flags/dashboard in WS-2/WS-3 |
+| `audit` | Built | CSV export & `AuditTrail` port; target standard layers, remove `app/` & raw SQL cross-schema query in WS-2 |
+| `demo` | Built (non-prod) | Sample pharmacies/auth only when `samplePharmacies` / `DEMO=on`; hard-blocked in production |
+| `notification` | Planned (WS-4) | Web Push primary (`ADR-0020`), receipts, opening check alerts, discreet patient push (`ChannelGateway` port) |
+| `trust` | Planned (WS-4) | Patient quotas (`INV-29`), duplicate/probing guards, abuse flags/sanctions using `abuse-policy` package |
+| `research` | Planned (WS-4) | Opt-in/withdrawal study consents + consented pseudonymised exports (`FR-RSH-*`) |
+| `redistribution` | Planned (WS-6) | B2B near-expiry listings, offers, deals (`B2B-OFF` until written `D-11` approval) |
+
+## Progressive Layering
+
+Advance one stage at a time only when a concrete signal appears; never create empty folders or `.gitkeep` stubs:
+
+| Stage | Folders | Signal to advance |
+|---|---|---|
+| 1 | `interface/` + `infrastructure/` | Needs persistent state |
+| 2 | + `application/ports/` + `queries/` | Non-trivial read → decide → write flow appears |
+| 3 | + `application/commands/` | State transitions, multi-field invariants, or cross-module facades |
+| 4 | + `domain/` aggregates & value objects | — |
+
+Upgrades are one-way. Never downgrade an aggregate module back into procedural SQL to "simplify".
+
+## Inside a Module: Aggregates, Value Objects & Purity
+
+- Stateful entities follow `load → aggregate.method() → save`:
+
+```ts
+const request = await this.requests.load(requestId, patientId) // locks row, re-reads facts
+if (!request) throw new DomainError('not-found', 'This patient has no such request')
+request.close() // enforces invariant or throws DomainError
+await this.requests.save(request) // guarded UPDATE ... WHERE state = stored.state
+```
+
+- Aggregates MUST use `#` private fields, expose business methods (`close`, `confirm`, `decide`), expose zero public setters, and never read clocks or repositories directly (facts enter via constructor/loader).
+- Non-trivial domain primitives (`PickupCode`, `Licence`, `OpeningSchedule`, `TypedMedicineName`) SHOULD be encapsulated in Value Objects in `domain/`.
+- `domain/` MUST be pure TypeScript (`domain-is-plain-typescript`).
+- `application/` MUST NOT import `@dawa/contracts`, `zod`, `@dawa/database`, `drizzle-orm`, `pg`, `@nestjs/authentication`, `@nestjs/authorization`, `@nestjs/throttler`, or `app/` internals (remaining `identity`/`audit` exceptions close in WS-2).
+- `application/` MUST NOT call `new Date()`, `Date.now()`, or `node:crypto` directly; inject `Time` (`apps/api/src/shared-kernel/time.ts`) or a random/crypto port so every handler is constructible with `new Handler(...fakes)` in unit tests.
+
+## Errors by Layer (`ADR-0002`, `SAD §16.1`)
+
+| Layer | Throws | Mapping |
+|---|---|---|
+| `domain/`, `application/` | `DomainError(code, safeDetail)` for business rules; `RangeError` / `TypeError` (static sanitized text, zero raw value interpolation) for unreachable internal/DB corruption | `DomainError` → 4xx in `ERRORS`; `RangeError`/`TypeError` → `500 unexpected` |
+| `interface/`, `app/` | Nest/Fastify schema & guard exceptions | `400` / `401` / `403` / `404` / `429` via `ProblemFilter` |
+| `infrastructure/` | DB constraint/trigger errors (`INV-*`, `FR-*`) propagate cleanly | Mapped by `RULES` table in `ProblemFilter` (never swallowed silently) |
+
+Unreachable programmer assertions and corrupted DB values MUST stay `RangeError`/`TypeError` so `ProblemFilter` emits `500 unexpected` and alerts operators instead of masking bugs as 4xx client errors.
+
+## DI Contract, Cross-Module Calls & `shared-kernel/`
+
+1. **Abstract classes as ports & DI tokens:** declare `export abstract class XxxPort` in `application/ports/`; bind `{ provide: XxxPort, useClass: DrizzleXxx }` in `<name>.module.ts`.
+2. **Constructor injection only:** MUST NOT use `@Optional()`, `forwardRef()`, or property injection. Services/handlers MUST be instantiable via `new Handler(...fakes)`.
+3. **Cross-module calls:** import ONLY from another module's `index.ts` following the one-way `CONTEXT_MAP` in `apps/api/.dependency-cruiser.mjs`. `index.ts` MUST NOT export `interface/`, `infrastructure/`, or aggregates. Asynchronous side effects use transactional `pg-boss` jobs (`ADR-0005`), **never** an in-memory event bus.
+4. **`shared-kernel/` admission & eviction:** admit ONLY cross-module ports, `Actor`, `DomainError`, `Parameters`, `Time`, `Transactions`, `LiveNews`, `ActingAs`, `deadlines`, and `readable-code`. Promote on a second consumer module; evict when consumers drop to one; split growing ports by consumer (ISP). MUST NOT hold single-module rules or mutable state.
+
+## Naming & Mechanical Enforcement (`FF-01`)
+
+- Files: `kebab-case` with role suffixes (`*.handler.ts`, `*.repository.ts`, `*.controller.ts`, `*.spec.ts`, `*.vo.ts`). Classes/interfaces/types: `PascalCase`.
+- `apps/api/.dependency-cruiser.mjs` enforces `no-circular`, `module-boundary`, `context-map`, `platform-no-modules`, `domain-is-plain-typescript` (ensure `from.path` captures `([^/]+)` so `$1` isolates same-module domain!), `application-knows-no-adapter`, `shared-kernel-stands-alone`, `application-knows-no-platform`, `adapters-do-not-know-each-other`, `nobody-needs-the-terminal`, `database-only-in-infrastructure`, `own-tables-only`, `sign-in-package-behind-ports`, and `contracts-only-in-interface`.
+- Keep `preserveSymlinks: true` and `tsPreCompilationDeps: true` (never `includeOnly`). Every rule MUST have a breaking fixture in `apps/api/dependency-fixtures/` verified by `apps/api/src/dependency-rules.spec.ts`.
+- `apps/web/.dependency-cruiser.mjs` enforces `no-circular`, `feature-boundary`, `shared-knows-no-feature` (and target `web-no-backend` + fixtures in WS-2).

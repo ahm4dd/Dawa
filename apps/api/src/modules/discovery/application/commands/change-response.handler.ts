@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 
 import { AnswerRepository } from '@/modules/discovery/application/ports/answer.repository.js'
 import { RequestRepository } from '@/modules/discovery/application/ports/request.repository.js'
-import { assertAnswerCanChange } from '@/modules/discovery/domain/answers.js'
+import { assertAnswerCanChange } from '@/modules/discovery/domain/policies/answers.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { LiveNews } from '@/shared-kernel/live-news.js'

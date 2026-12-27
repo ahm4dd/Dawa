@@ -3,7 +3,7 @@ import { Controller, Get, Param, Query } from '@nestjs/common'
 
 import { Allow } from '@/app/access/allow.js'
 import { Answers, ID } from '@/app/http/shapes.js'
-import { CatalogueService } from '@/modules/catalogue/application/catalogue.service.js'
+import { CatalogueService } from '@/modules/catalogue/application/services/catalogue.service.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 
 import type { FoundMedicines, MedicineDetails, MedicineSearch } from '@dawa/contracts'

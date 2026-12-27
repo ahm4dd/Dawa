@@ -1,2 +1,7 @@
-export { AdminApp } from './admin-app'
-export { AdminSettingsPage, PeoplePage, PharmaciesPage, PharmacyStaffPage } from './admin-pages'
+export { AdminApp } from './pages/admin-app'
+export {
+  AdminSettingsPage,
+  PeoplePage,
+  PharmaciesPage,
+  PharmacyStaffPage,
+} from './pages/admin-pages'

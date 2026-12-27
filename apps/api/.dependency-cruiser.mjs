@@ -73,9 +73,9 @@ export default {
       name: 'domain-is-plain-typescript',
       severity: 'error',
       comment: 'Domain code uses only itself and the shared kernel: no NestJS, database or Node.',
-      from: { path: '^src/modules/[^/]+/domain/', pathNot: NOT_TESTS },
+      from: { path: '^src/modules/([^/]+)/domain/', pathNot: NOT_TESTS },
       to: {
-        pathNot: ['^src/modules/$1/domain/', '^src/modules/[^/]+/domain/', '^src/shared-kernel/'],
+        pathNot: ['^src/modules/$1/domain/', '^src/shared-kernel/'],
       },
     },
     {

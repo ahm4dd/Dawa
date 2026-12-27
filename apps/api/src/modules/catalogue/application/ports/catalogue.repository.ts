@@ -1,4 +1,4 @@
-import type { Searchable } from '@/modules/catalogue/domain/search.js'
+import type { Searchable } from '@/modules/catalogue/domain/policies/search.js'
 
 export type Form =
   | 'tablet'

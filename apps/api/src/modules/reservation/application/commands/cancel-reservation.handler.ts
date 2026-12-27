@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common'
 
 import { RequestReservations } from '@/modules/discovery/index.js'
+import { ReservationLock } from '@/modules/reservation/application/commands/reservation-lock.js'
 import { ReservationRepository } from '@/modules/reservation/application/ports/reservation.repository.js'
-import { ReservationLock } from '@/modules/reservation/application/reservation-lock.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Transactions } from '@/shared-kernel/transactions.js'

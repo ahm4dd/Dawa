@@ -1,4 +1,4 @@
-import type { Staff } from '@/modules/pharmacy/domain/staff.js'
+import type { Staff } from '@/modules/pharmacy/domain/policies/staff.js'
 import type { Member, Membership, StaffRole } from '@/shared-kernel/actor.js'
 
 /** Who works at which pharmacy. A person who leaves stays in the table, because answers stay. */

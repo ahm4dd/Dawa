@@ -1,5 +1,5 @@
 import type { Offer } from '@/modules/discovery/index.js'
-import type { Reservation } from '@/modules/reservation/domain/reservation.js'
+import type { Reservation } from '@/modules/reservation/domain/aggregates/reservation.js'
 
 export interface NewReservation {
   readonly requestId: string

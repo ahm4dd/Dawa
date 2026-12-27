@@ -5,7 +5,7 @@ import { HoursRepository } from '@/modules/pharmacy/application/ports/hours.repo
 import { OpenReservations } from '@/modules/pharmacy/application/ports/open-reservations.js'
 import { PharmacyReader } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
 import { HoursViews } from '@/modules/pharmacy/application/queries/hours-views.js'
-import { assertNearDay, assertPeriods } from '@/modules/pharmacy/domain/hours.js'
+import { assertNearDay, assertPeriods } from '@/modules/pharmacy/domain/policies/hours.js'
 import { ActingAs } from '@/shared-kernel/acting-as.js'
 import { asOperator } from '@/shared-kernel/as-operator.js'
 import { LiveNews } from '@/shared-kernel/live-news.js'
@@ -13,7 +13,7 @@ import { Parameters } from '@/shared-kernel/parameters.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type { HoursView } from '@/modules/pharmacy/application/queries/hours-views.js'
-import type { HoursChange } from '@/modules/pharmacy/domain/hours.js'
+import type { HoursChange } from '@/modules/pharmacy/domain/policies/hours.js'
 
 /**
  * Opening hours, holidays and night duty (FR-PHA-015 and 016). In the pilot, administrators enter

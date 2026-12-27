@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common'
 
 import { AnswerRepository } from '@/modules/discovery/application/ports/answer.repository.js'
-import { assertAcceptsAnswers, assertAnswersAll } from '@/modules/discovery/domain/answers.js'
+import {
+  assertAcceptsAnswers,
+  assertAnswersAll,
+} from '@/modules/discovery/domain/policies/answers.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { LiveNews } from '@/shared-kernel/live-news.js'

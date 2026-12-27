@@ -1,7 +1,7 @@
 import { broadcast, response } from '@dawa/database/discovery'
 import { isNull, sql } from 'drizzle-orm'
 
-import type { RequestState } from '@/modules/discovery/domain/request.js'
+import type { RequestState } from '@/modules/discovery/domain/aggregates/request.js'
 
 /** An answer that was not replaced. */
 export const current = isNull(response.supersededAt)

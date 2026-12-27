@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
+import { useNow } from '@/hooks/use-now'
 import { time } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
-import { useNow } from '@/lib/use-now'
 
 import type { ReactNode } from 'react'
 

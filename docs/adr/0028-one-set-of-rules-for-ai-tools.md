@@ -24,13 +24,16 @@ AI tools write much of the code. `AGENTS.md` had 50 lines and only linked to the
 
 ## Decision outcome
 
-**Chosen: 4.** `AGENTS.md` holds the few rules that are never broken and one list. The list has the files of `.agents/rules/` and all guides of `docs/standards/`. Claude Code and Gemini CLI follow the list, OpenCode has it in `opencode.json`. Codex cannot follow it and is told to open each file. `pnpm agents:sync` writes the list.
+**Chosen: 4.** `AGENTS.md` holds the non-negotiable rules and one generated list containing `.agents/rules/` and `docs/standards/`. Claude Code and Gemini CLI follow `@` imports in `AGENTS.md`, while OpenCode receives the same files in `opencode.json`. Codex opens each listed file. In addition:
+
+- `.agents/ignore` is the single source of unreadable secret/private file patterns, generating `.geminiignore`, `.claude/settings.json` (`permissions.deny` and empty `attribution.commit`), and `opencode.json` (`permissions`).
+- `.agents/skills/` holds reusable workflow skills (`SKILL.md`), mirrored to `.claude/skills/` by `pnpm agents:sync` and checked by `pnpm agents:check`.
 
 ### Consequences
 
-- Good: a person and a tool read the same guide, so the two cannot differ.
-- Good: `pnpm agents:check` fails in CI when a rule names a file, folder or command that does not exist.
-- Bad: all rules are loaded in every session, also those for other files, about 10,000 tokens. The check stops at 60,000 bytes.
+- Good: a person and a tool read the same guide, so the two cannot differ, and all tools enforce the same ignore rules and workflow skills.
+- Good: `pnpm agents:check` fails in CI when a rule names a file, folder or command that does not exist, or when generated configs/skills drift.
+- Bad: all rules are loaded in every session, also those for other files, about 25,000–30,000 tokens. The check stops at 120,000 bytes total and 32 KiB for AGENTS.md.
 - Bad: the check cannot see whether a sentence is true, and it knows only paths that begin with a folder of the repository. It would not have found the old line about `prototype/`. Review has to.
 - Bad: a rule is only text. What a linter, a type, a border rule or a test can hold belongs there first.
 - Neutral: whether Gemini CLI, OpenCode and Codex really load the files was not tried here. It rests on the check that `scmp401` made of their documentation on 10 December 2026.

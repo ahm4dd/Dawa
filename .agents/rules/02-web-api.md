@@ -1,29 +1,85 @@
-# Rule 02: Web API
+# Rule 02: Web API, RFC 9457 Errors, Idempotency, Sessions & Logging
 
 > **Applies to:** `apps/api/src/**/interface/**`, `apps/api/src/app/**`, `packages/contracts/**`
 
-## Routes
+## URLs, Versioning & OpenAPI (`ADR-0014`)
 
-- Addresses begin with `/v1/`, in kebab-case, with plural nouns. What a person has only once is singular: `/v1/session`, `/v1/account`. Joining is the exception: `/v1/join`. An action is a `POST` on a path below the thing: `POST /v1/requests/:requestId/close`. Only `/health` has no version.
-- Every route says who may use it with `@Allow('…')`, or `@Public()`. A route with neither answers nobody. The table is `apps/api/src/app/access/permissions.ts`; it follows SRS §5.13.
-- A route for one pharmacy has `:pharmacyId` in its address, and the acting person comes from `@ActingMember()`, or from `@Me()` where an administrator may act too. The patient comes from `@PatientId()`. MUST NOT take a person's ID from the body.
-- What an administrator does with a destructive effect also has `@RecentlyConfirmed()` (NFR-SEC-13). So has, as our own practice, what gives or takes access: invitations, staff, new devices, passkeys. Withdrawing an invitation does not have it, and the authors still decide whether it should (issue 71). Not the daily work of a patient or a pharmacy.
-- Every route that changes something has `@Once()`, so that a repeat does nothing twice, or its reason not to in `apps/api/src/__tests__/repeats.spec.ts`. A secret answer is such a reason, because the answer is stored.
+- All business endpoints live under `/v1/` in lowercase kebab-case with plural nouns (`/v1/requests`, `/v1/pharmacies/:pharmacyId/reservations`). Singleton resources per actor are singular (`/v1/session`, `/v1/account`, plus `/v1/join`). Actions use `POST` sub-paths (`POST /v1/requests/:requestId/close`). Only `/health/live` and `/health/ready` are unversioned.
+- Every route and contract change MUST regenerate `docs/openapi.json` via `pnpm openapi` in the same PR. CI fails on drift (`NFR-MNT-05`). Target WS-2: serve interactive Scalar API docs at `/docs` when `!production` and eliminate all legacy route exemptions in `apps/api/src/__tests__/openapi.ts`.
 
-## A controller does three things
+## Request Pipeline (Exact Execution Order)
 
-It reads checked input, calls one handler or one query, and turns the result into a shape. No rule, no transaction, no second handler.
+NestJS + Fastify executes middleware, hooks, guards, interceptors, and pipes in this order (`apps/api/src/create-app.ts`, `apps/api/src/app/app.module.ts`):
 
-## Shapes
+```text
+1. Fastify adapter          bodyLimit (raise >= 64 KiB for WebAuthn), trustProxy (< trustedProxies), JSON-only (no text/plain)
+2. Security headers hook    CSP, X-Content-Type-Options: nosniff, Referrer-Policy: no-referrer (+ target COOP, Cache-Control: no-store)
+3. CSRF protection          app.enableCsrfProtection() (Fetch Metadata / Origin verification on unsafe requests)
+4. preHandler hook          ActingContext.forRequest() + AccessLog.remember() (correlationId + request metadata)
+5. LimitsGuard              @nestjs/throttler global (600/min) & @FewTries() (100/15m) -> 429 too-many-tries (+ target P-27 & UNLOGGED PG)
+6. AuthenticationGuard      @nestjs/authentication opaque __Host-dawa_sid cookie + per-audience origin check (ADR-0009, ADR-0025)
+7. AuthorizationGuard       @Allow(capability) / @Public() against PERMISSIONS matrix (deny-by-default)
+8. RecentlyConfirmedGuard   @RecentlyConfirmed() enforces <= 15-min passkey/step-up confirmation (NFR-SEC-13)
+9. OnceInterceptor          @Once() checks `idempotency-key` UUID + SHA-256 fingerprint in kernel.command tx (SAD §10.5)
+10. Validation pipes        @Body({ schema }), @Query({ schema }), @Param('id', ID) via packages/contracts z.strictObject
+11. Controller + Handler    Calls ONE command handler or query; handler opens Transactions.run()
+12. @Answers + ProblemFilter Serialize/validate response schema; ProblemFilter maps any error -> application/problem+json
+```
 
-- In and out, in `packages/contracts/src/`, with `z.strictObject`. The web app uses the same ones. Only two kinds use `z.object`: what a browser itself makes, such as a passkey, and what says nothing about a person, such as a medicine or a problem.
-- An answer to a pharmacy MUST NOT have a field about the patient. `strictObject` refuses it, so never loosen one to get past an error.
-- Times are ISO 8601 in UTC, IDs are UUIDs. A number that a person counts by, such as the number of a pharmacy, is not an ID.
-- After a change run `pnpm openapi` and read the difference in `docs/openapi.json`. That is what other programs notice.
+## Thin Controllers & Contracts
 
-## Errors
+- A controller does ONLY three things: receive Zod-validated input (`@Body({ schema })`, `@Query({ schema })`, `@Param('id', ID)`), invoke **one** handler or query, and return a shape checked by `@Answers(schema)`. MUST NOT contain business logic, transactions, or multi-handler orchestration.
+- Request and response shapes live once in `packages/contracts/src/` using `z.strictObject` (unknown keys rejected). Only browser-generated WebAuthn credentials (`newPasskey`, `usedPasskey`, `passkeyOptions`) and non-person shapes (`medicine`, `Problem`) may use `z.object` / `z.looseObject`.
+- **Anti-leakage by construction (`INV-03`, `FF-08`):** Pharmacy-facing and channel-facing shapes MUST NOT define `patientId`, `phone`, `name`, `lat`, `lng`, or `cell`. Never loosen `strictObject` to bypass a validation failure.
+- MUST NOT use legacy `apps/api/src/app/http/input.ts` on new or refactored endpoints (remaining `identity` and `StaffController` exemptions close in WS-2).
+- Times are ISO 8601 UTC strings (`timestamptz`); IDs are UUID v4 (`z.uuid()`). Numeric pharmacy numbers (`number: z.int()`) are display identifiers, not internal IDs.
 
-- Business code throws `DomainError(code, detail)`. A new code goes into `ERRORS` with its status, its text into `packages/i18n/src/messages.ts` in three languages, and its line into `apps/web/src/components/error-notice.tsx`. No test sees yet that one is missing. `request-invalid`, `medicine-twice`, `wrong-hours` and `key-used` have none and show the general text; `confirm-first` needs none, because the app then asks for the passkey.
-- `detail` is for developers and MUST NOT contain a name, code, phone number or medicine.
-- One answer for all reasons where a difference would tell something: wrong, used and expired codes look the same.
-- When the database refuses, `apps/api/src/app/errors/problem.filter.ts` turns the name of the rule into a code. Extend its table. Never read the text of an error elsewhere.
+## Security Headers, Body Limits & Caching (`NFR-SEC-10`, `NFR-SEC-11`, `SAD §13.8`)
+
+- `apps/api/src/create-app.ts` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` (`apps/api/src/app/http/headers.ts`), and `Content-Security-Policy`.
+- **Target production hardening (WS-1 / Issue 60):** eliminate `style-src 'self' 'unsafe-inline'` (currently needed for Mantine dynamic styles & scroll lock), restrict `frame-ancestors 'none'` outside `settings.demo`, add `Cross-Origin-Opener-Policy: same-origin` and `Permissions-Policy`, and raise `bodyLimit` from `16 KiB` to `>= 64 KiB` so valid `newPasskey` attestations (`<= 24 KiB` in `packages/contracts/src/identity.ts`) are never truncated.
+
+## RFC 9457 Problem Details (`apps/api/src/app/errors/problem.filter.ts`)
+
+Every `4xx`/`5xx` HTTP error MUST return `Content-Type: application/problem+json` and `Cache-Control: no-store`:
+
+```json
+{
+  "type": "https://dawa.example/problems/wrong-state",
+  "title": "wrong-state",
+  "status": 409,
+  "code": "wrong-state",
+  "detail": "This reservation is not waiting",
+  "instance": "urn:uuid:0194..."
+}
+```
+
+- `code` and HTTP `status` MUST come from `ERRORS` in `apps/api/src/shared-kernel/domain-error.ts`. New user-facing codes MUST also add messages in `packages/i18n/src/messages.ts` (`ckb`, `ar`, `en`) and mappings in `apps/web/src/components/error-notice.tsx` (only internal/fallback codes such as `request-invalid`, `medicine-twice`, `wrong-hours`, `key-used`, and `confirm-first` intentionally omit dedicated error notices).
+- `detail` is developer diagnostics only and MUST NOT contain personal names, pickup/invitation codes, phone numbers, medicine names, coordinates, or raw SQL. Unknown/unexpected errors and `RangeError`/`TypeError` return `500 unexpected` without leaking internal causes.
+- Invalid, expired, and already-used invitation/pickup/OTP codes MUST return one indistinguishable error response (`code-unknown` / `invitation-invalid`) so callers learn nothing.
+- Validation failures SHOULD return RFC 6901 `errors: [{ pointer, detail }]` without echoing rejected field values.
+- `ProblemFilter` `RULES` MUST map every PostgreSQL invariant/constraint prefix (`INV-*`, `FR-*`, `NFR-PERF-06`) so concurrency rejections map to 4xx instead of `500`.
+
+## Idempotency (`@Once()`, `apps/api/src/app/commands/repeats.ts`)
+
+- Every state-changing `POST` MUST carry `@Once()` (expecting a UUID v4 in `idempotency-key` from `packages/contracts/src/command.ts`), or document its security/secret reason in `apps/api/src/__tests__/repeats.spec.ts` (e.g., invitation issuance or pickup-code lookup).
+- `Repeats.once()` inserts `(accountId, key, fingerprint)` inside the same PostgreSQL transaction (`kernel.command`, 24h TTL cleaned by `RepeatsClock`):
+  - Same key + same fingerprint → returns cached response without re-running work.
+  - Same key + different route/body fingerprint → throws `422 key-used`.
+  - Rolled-back transaction → key row rolls back so the client can safely retry.
+- Fingerprinting SHOULD use RFC 8785 canonical JSON serialization rather than key-order-sensitive `JSON.stringify([address, body])`.
+
+## Authentication, Origins & Access Control (`ADR-0009`, `ADR-0025`, `SRS §5.13`)
+
+- Sessions use `@nestjs/authentication` opaque random tokens stored hashed in `identity.session` and delivered in `__Host-dawa_sid` (`Secure; HttpOnly; SameSite=Lax; Path=/`).
+- Production requires 3 distinct `https://` origins (`PATIENT_ORIGIN`, `STAFF_ORIGIN`, `ADMIN_ORIGIN`) under `PASSKEY_DOMAIN`, validated fail-closed in `apps/api/src/app/config/settings.ts`.
+- Every route MUST use `@Allow('<capability>')` or `@Public()`. `apps/api/src/app/access/permissions.ts` is the single RBAC policy matrix matching `docs/SRS.md` §5.13.
+- Extract caller identity only from `@PatientId()`, `@ActingMember()`, or `@Me()`.
+- Destructive admin actions and credential/access changes (invitations, staff roles, new devices, passkeys) MUST enforce `@RecentlyConfirmed()` (`<= 15 min`, `NFR-SEC-13`; pending Issue 71 decision on invitation withdrawal).
+- Session idle/absolute lifetimes MUST match `NFR-SEC-10`: Patient `P-29` (30d) / 180d; Staff 12h / 7d; Admin & Researcher 30m / 12h.
+
+## Live Updates (SSE + `LISTEN/NOTIFY`, `ADR-0012`) & Logging (`ADR-0019`)
+
+- `apps/api/src/app/live/live.service.ts` emits ID/topic-only notifications (`changed <topic>`); browsers refetch authorised endpoints. `dawa_heartbeat` runs every 15s and fails `/health/ready` (`apps/api/src/app/health/readiness.ts`) if silent `> 60s` (`NFR-OBS-03`).
+- **Target SSE hardening (WS-1):** enforce `<= 3` streams/session, per-instance connection cap, idle timeout, `retry` hint before SIGTERM close, and session-scoped sign-out events (`sessionId`, not `accountId`).
+- Structured Pino JSON logs allowlist ONLY `apps/api/src/app/logging/log-line.ts` fields (`module`, `correlationId`, `method`, `route`, `status`, `durationMs`, `err`, `msg`). Always log errors via `failureOf(err)` and keep `msg` free of names, codes, phones, medicines, coordinates, and pharmacy IDs (`NFR-OBS-06`).

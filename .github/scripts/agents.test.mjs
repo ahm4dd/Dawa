@@ -1,7 +1,7 @@
 // Proves that `agents.mjs check` still finds each fault. Run with `node --test`.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -18,7 +18,8 @@ function copy(t) {
     encoding: 'utf8',
   })
   for (const file of files.split('\n').filter(Boolean)) {
-    cpSync(join(ROOT, file), join(folder, file), { force: true })
+    const src = join(ROOT, file)
+    if (existsSync(src)) cpSync(src, join(folder, file), { force: true })
   }
   execFileSync('git', ['init', '-q'], { cwd: folder })
   return folder
@@ -55,8 +56,27 @@ const faults = {
     },
     /seen by one tool only/u,
   ],
+  'stale .geminiignore': [
+    (folder) => writeFileSync(join(folder, '.geminiignore'), '# stale\n'),
+    /\.geminiignore is old/u,
+  ],
+  'stale .claude/settings.json': [
+    (folder) => writeFileSync(join(folder, '.claude/settings.json'), '{}\n'),
+    /\.claude\/settings\.json is old/u,
+  ],
+  'drifted .claude/skills/': [
+    (folder) => {
+      mkdirSync(join(folder, '.claude/skills/extra'), { recursive: true })
+      writeFileSync(join(folder, '.claude/skills/extra/SKILL.md'), '# extra\n')
+    },
+    /\.claude\/skills\/ differs from \.agents\/skills\//u,
+  ],
+  'AGENTS.override.md on disk': [
+    (folder) => writeFileSync(join(folder, 'AGENTS.override.md'), '# override\n'),
+    /AGENTS\.override\.md replaces every rule/u,
+  ],
   'too many words': [
-    (folder) => appendFileSync(join(folder, RULE), 'word '.repeat(12_000)),
+    (folder) => appendFileSync(join(folder, RULE), 'word '.repeat(25_000)),
     /All rules together have/u,
   ],
 }

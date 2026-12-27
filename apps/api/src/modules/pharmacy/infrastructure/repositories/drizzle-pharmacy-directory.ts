@@ -3,7 +3,7 @@ import { pharmacy, pharmacyCard, pharmacyIsActive } from '@dawa/database/pharmac
 import { Injectable } from '@nestjs/common'
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 
-import { isPaused } from '@/modules/pharmacy/domain/pause.js'
+import { isPaused } from '@/modules/pharmacy/domain/policies/pause.js'
 
 import type {
   KnownPharmacy,

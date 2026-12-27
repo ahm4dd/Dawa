@@ -11,7 +11,7 @@ import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type { RegisteredPharmacy } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
-import type { Decision, Licence } from '@/modules/pharmacy/domain/licence.js'
+import type { Decision, Licence } from '@/modules/pharmacy/domain/policies/licence.js'
 
 /** What an administrator asks for. The new licence says by itself how long it lasts. */
 export type AskedDecision =

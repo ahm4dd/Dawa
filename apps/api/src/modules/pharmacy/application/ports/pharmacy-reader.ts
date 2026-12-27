@@ -1,6 +1,6 @@
 import type { PharmacyCard } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
-import type { Licence, Standing } from '@/modules/pharmacy/domain/licence.js'
-import type { Pause } from '@/modules/pharmacy/domain/pause.js'
+import type { Licence, Standing } from '@/modules/pharmacy/domain/policies/licence.js'
+import type { Pause } from '@/modules/pharmacy/domain/policies/pause.js'
 
 /** What an administrator sees. */
 export interface RegisteredPharmacy extends Standing {
