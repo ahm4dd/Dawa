@@ -185,6 +185,15 @@ describe('happeningsOf', () => {
       ).toBe('r offers')
     })
 
+    it('FR-REQ-042 the end of the time stands before what happened after it', () => {
+      const activity = {
+        request: { ...three, offers: [offer(2, 1, 'b')], expiresAt: at(6) },
+        reservations: [{ ...held('v', 1, 'a'), setAsideAt: at(8) }],
+        ended: [],
+      }
+      expect(tell(activity).slice(-2)).toEqual(['ended bc', 'ready 1 a'])
+    })
+
     it('one answer of a pharmacy is one event, in the order of the patient', () => {
       const answered = { ...three, offers: [offer(2, 1, 'c', 'a')] }
       expect(tell({ request: answered, reservations: [], ended: [] })).toEqual([

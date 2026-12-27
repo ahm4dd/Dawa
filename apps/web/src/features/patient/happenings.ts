@@ -78,17 +78,20 @@ export function happeningsOf(activity: Activity): Happening[] {
     if ('endedAt' in one) tell(one.state, one.endedAt)
     else tell('collected', one.collectedAt)
   }
+  const steps = stepsOf(activity)
+  const last = steps.find((step) => isLast(step))
+  const about = order.filter((_, index) => steps[index] === last)
+  // Not always the newest: what is reserved goes on after the time of the request. A request that
+  // got more time can end again (FR-REQ-045).
+  if (last === 'ended') {
+    const at = request.expiresAt
+    add({ key: `${request.id} ended ${at}`, kind: last, at }, about)
+  }
   const timed = [...all.values()].toSorted(
     (one, two) => Date.parse(one.at ?? '') - Date.parse(two.at ?? ''),
   )
-  const steps = stepsOf(activity)
-  const last = steps.find((step) => isLast(step))
-  if (!last) return timed
-  const at = last === 'ended' ? request.expiresAt : null
-  const lineIds = order.filter((_, index) => steps[index] === last)
-  // A request that got more time can end again (FR-REQ-045).
-  const key = `${request.id} ${last}${at === null ? '' : ` ${at}`}`
-  return [...timed, { key, kind: last, at, lineIds }]
+  if (!last || last === 'ended') return timed
+  return [...timed, { key: `${request.id} ${last}`, kind: last, at: null, lineIds: about }]
 }
 
 /**
