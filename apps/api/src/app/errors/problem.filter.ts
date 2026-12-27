@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { Catch, HttpException, Logger } from '@nestjs/common'
 
 import { ActingContext } from '@/app/audit/acting.js'
+import { failureOf } from '@/app/logging/failure.js'
 import { DomainError, ERRORS } from '@/shared-kernel/domain-error.js'
 
 import type { Problem } from '@dawa/contracts'
@@ -20,15 +21,17 @@ export class ProblemFilter implements ExceptionFilter {
 
   catch(error: unknown, host: ArgumentsHost): void {
     // The same number as in the audit record, if the request came that far.
-    const instance = `urn:uuid:${this.context.current()?.correlationId ?? randomUUID()}`
+    const correlationId = this.context.current()?.correlationId ?? randomUUID()
     const known = describe(error)
     // The cause of an unexpected error stays in the log and never reaches the browser.
-    if (known.status >= 500) this.#logger.error(instance, reason(error))
+    if (known.status >= 500) {
+      this.#logger.error({ msg: 'Unexpected error', correlationId, err: failureOf(error) })
+    }
     const body: Problem = {
       type: `https://dawa.example/problems/${known.code}`,
       title: known.code,
       ...known,
-      instance,
+      instance: `urn:uuid:${correlationId}`,
     }
     void host
       .switchToHttp()
@@ -70,12 +73,6 @@ function ruleBroken(error: Error): (typeof RULES)[keyof typeof RULES] | undefine
   const { message } = error.cause instanceof Error ? error.cause : error
   const [name = ''] = message.split(':')
   return name in RULES ? RULES[name as keyof typeof RULES] : undefined
-}
-
-/** The database driver's own error, not the wrapper, whose text contains the query values. */
-function reason(error: unknown): string | undefined {
-  if (!(error instanceof Error)) return String(error)
-  return error.cause instanceof Error ? error.cause.stack : error.stack
 }
 
 /** Fastify puts the status on its own errors, for example for malformed JSON. */

@@ -30,6 +30,8 @@ const environment = z.object({
   PASSKEY_DOMAIN: optional,
   /** How many proxies stand before the server. Without it, everybody has the proxy's address. */
   TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).optional(),
+  /** `info` also writes a line for each answered request. */
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).optional(),
 })
 
 /** Each group of people has its own address, so that their cookies never meet (ADR-0009). */
@@ -51,6 +53,9 @@ export class Settings {
   readonly origins: Origins
   readonly passkeyDomain: string
   readonly trustedProxies: number
+  readonly logLevel: 'debug' | 'info' | 'warn' | 'error'
+  /** Where the log goes. Without it, to the standard output. */
+  readonly logTo: { write: (line: string) => void } | undefined
 
   constructor(
     values: Pick<Settings, 'host' | 'port' | 'databaseUrl' | 'dataDir'> &
@@ -68,6 +73,8 @@ export class Settings {
     this.origins = values.origins ?? { patient: local, staff: local, admin: local }
     this.passkeyDomain = values.passkeyDomain ?? 'localhost'
     this.trustedProxies = values.trustedProxies ?? 0
+    this.logLevel = values.logLevel ?? (this.production ? 'info' : 'warn')
+    this.logTo = values.logTo
   }
 
   originOf(kind: AccountKind): string {
@@ -127,6 +134,7 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings {
       demo ||
       (!production && (read.SAMPLE_PHARMACIES ?? (read.DATABASE_URL ? 'off' : 'on')) === 'on'),
     ...(origins && PASSKEY_DOMAIN && { origins, passkeyDomain: PASSKEY_DOMAIN }),
+    ...(read.LOG_LEVEL && { logLevel: read.LOG_LEVEL }),
     ...(read.TRUSTED_PROXIES !== undefined && { trustedProxies: read.TRUSTED_PROXIES }),
   })
 }

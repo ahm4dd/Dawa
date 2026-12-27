@@ -1,5 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common'
 
+import { failureOf } from '@/app/logging/failure.js'
+
 import type { BeforeApplicationShutdown, OnApplicationBootstrap } from '@nestjs/common'
 
 const EVERY_MS = 10_000
@@ -38,7 +40,8 @@ export abstract class Clock implements OnApplicationBootstrap, BeforeApplication
     try {
       await this.round()
     } catch (error) {
-      this.logger.error('This round has failed. The next one tries again', error)
+      const msg = 'This round has failed. The next one tries again'
+      this.logger.error({ msg, err: failureOf(error) })
     }
     if (this.#timer) this.#plan()
   }

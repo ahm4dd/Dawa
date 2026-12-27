@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.5 (draft for supervisor review) |
+| Version | 0.5.6 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2026-12-27 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -37,6 +37,7 @@
 | 0.5.3 | 2026-12-27 | A. E. Tariq | Several medicines in one request: place of a line, reference, and when an offer was first shown (§10.2, §10.3); a request follows from its reservations (§9.5) |
 | 0.5.4 | 2026-12-27 | A. E. Tariq | Folders of a module and of the repository as they are, policies in one place, and why the pharmacy may be locked before a reservation (§7.4, §10.5, §17.1). No decision changes |
 | 0.5.5 | 2026-12-27 | A. E. Tariq | The server checks its answers always, and not only in tests (§11.1) |
+| 0.5.6 | 2026-12-27 | A. E. Tariq | §20.1 says what the logs do not have yet. No decision changes |
 
 ### How to read this document
 
@@ -2194,6 +2195,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Registration of a pharmacy (FR-PHA-001, 008, FR-ADM-002) | `pnpm pharmacy` registers, checks, renews, suspends and ends (SRS F.2). It does not yet record the legal name, the trade names, the owner's syndicate number or the location. There is no `PENDING_CHANGE`: the command that changes a licence is itself the new check. A refused pharmacy registers again as a new one instead of going back to `PENDING`. The administrator who registered a pharmacy cannot approve it (FR-ADM-003), but the names are only typed, and whether an administrator also works there is not known | 1 |
 | Suspension (FR-ADM-004) | Ends reservations and hides offers at once. Patients are told when a page is open or when they open one, not by push (issue 44). If ending the reservations keeps failing, only the log says so. Retries after a deadlock are logged, not counted (§10.5) | 2 |
 | Catalogue (FR-CAT-001, 008) | National master list with search in the database (ADR-0024). Brands and Arabic and Kurdish names come from public registers and wait for a pharmacist (ADR-0027). Prescription status, cold-chain mark, pack size and many brands are missing, because no source has them | 1 |
+| Logs (NFR-OBS-01, §16.5) | JSON with `time, level, service, actor, module, msg, err, durationMs` and `correlationId`, which is a random number and becomes the trace ID with tracing. No `role` and `version` yet, because there is one process and no release. The key for the pseudonym is new with each start and is not stored | 5 |
 | Parameters (FR-ADM-020…022, §10.7) | Changed with `pnpm parameters` (SRS F.2). `P-29`, `P-36` and the limits of NFR-SEC-10 are constants until the sign-in steps, `P-42` until pickup codes change. Values that are not whole numbers and feature flags (FR-ADM-030) are missing | 2 |
 | Deadlines | Requests end on time. The deadlines of reservations are stored, not acted on (issue 54) | 3 |
 | Pickup code (INV-15) | Stored as plain text; wrong codes are not limited (`P-27`) | 3 |

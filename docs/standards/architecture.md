@@ -57,6 +57,13 @@ async close(@PatientId() patientId: string, @Param('requestId', ID) requestId: s
 
 A test fails when a route has no `@Answers`, except live streams and the routes under "Not there yet". Another one fails when a route reads something that has no shape.
 
+## What the log may hold
+
+The log is JSON, one line each. Every line has a correlation ID, which is also in the audit record and in the error answer, and the person only as a pseudonym that changes with each start of the server. `LOG_LEVEL=info` also writes a line for each answered request; production does this by itself.
+
+- Write `this.logger.error({ msg, err: failureOf(error) })`. The text of a query error repeats the values, and `failureOf` leaves them out.
+- A field that is not in the list of `app/logging/logging.module.ts` is dropped. **`msg` is not checked,** so never put a name, a medicine, a pharmacy, an ID or a code into it.
+
 ## Different from the reference projects on purpose
 
 - **No event bus in memory.** After a crash the event would be lost (SAD §7.5).
