@@ -53,6 +53,8 @@ export class Settings {
   readonly origins: Origins
   readonly passkeyDomain: string
   readonly trustedProxies: number
+  /** Not in a command for the terminal: it ends when it is done, also in the middle of a job. */
+  readonly doesJobs: boolean
   readonly logLevel: 'debug' | 'info' | 'warn' | 'error'
   /** Where the log goes. Without it, to the standard output. */
   readonly logTo: { write: (line: string) => void } | undefined
@@ -73,6 +75,7 @@ export class Settings {
     this.origins = values.origins ?? { patient: local, staff: local, admin: local }
     this.passkeyDomain = values.passkeyDomain ?? 'localhost'
     this.trustedProxies = values.trustedProxies ?? 0
+    this.doesJobs = values.doesJobs ?? true
     this.logLevel = values.logLevel ?? (this.production ? 'info' : 'warn')
     this.logTo = values.logTo
   }
