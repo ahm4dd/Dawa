@@ -313,6 +313,7 @@ describe('INV-09 controlled and recalled medicines', () => {
     async (change) => {
       const patient = new Patient(server)
       const waiting = await patient.ask(insulin)
+      await patient.longAgo()
       const offered = await patient.ask(insulin)
       await one.answer('available')
       await rows(
