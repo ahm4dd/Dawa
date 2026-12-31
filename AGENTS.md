@@ -11,7 +11,7 @@ You are operating inside a clinical/healthcare and privacy-sensitive platform re
 
 When two documents disagree, the higher one wins. **Stop and report the conflict** in the pull request — never pick silently.
 
-1. **Requirements & Scope:** [`docs/SRS.md`](docs/SRS.md) (`SRS-DAWA` v0.6.7) — functional requirements (`FR-*`), non-functional requirements (`NFR-*`), invariants (`INV-01`–`INV-31`), parameters (`P-*`), state models (§7.3), permission matrix (§5.13), and release stages (Appendix F).
+1. **Requirements & Scope:** [`docs/SRS.md`](docs/SRS.md) (`SRS-DAWA` v0.6.8) — functional requirements (`FR-*`), non-functional requirements (`NFR-*`), invariants (`INV-01`–`INV-31`), parameters (`P-*`), state models (§7.3), permission matrix (§5.13), and release stages (Appendix F).
 2. **Decisions:** [`docs/adr/`](docs/adr/README.md) (`ADR-0001`–`ADR-0028`) — binding architectural decisions (`ADR-0001` Accepted; `ADR-0002`–`ADR-0028` Proposed working defaults pending supervisor review per `G1-01`).
 3. **Architecture:** [`docs/SAD.md`](docs/SAD.md) (`SAD-DAWA`) — bounded contexts, runtime flows, physical data model, concurrency & lock order (§10.5), security (ASVS 5.0.0 L2, §13), privacy (§14), observability (§18), and delivery phases (§20).
 4. **Agent Rules & Guides:** this file, [`.agents/rules/`](.agents/README.md) (`00`–`08`), and [`docs/standards/`](docs/standards/architecture.md) (`architecture.md`, `contributing.md`, `design.md`).

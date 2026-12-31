@@ -6,6 +6,7 @@ const PATHS = {
   settings:
     'M4 7.5h7M17 7.5h3M4 16.5h3M13 16.5h7M14 5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM10 14a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z',
   requests: 'M4 13.5 6.5 5h11L20 13.5V19H4zM4 13.5h4.5l1.5 2.5h4l1.5-2.5H20',
+  prescription: 'M6.5 3.5h7.5l4 4v13H6.5zM14 3.5v4h4M9.5 12h5M9.5 15.5h5',
   reserved: 'M7 4h10v16.5l-5-4-5 4z',
   pharmacy: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
   people:

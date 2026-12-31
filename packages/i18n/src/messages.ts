@@ -398,6 +398,16 @@ export const messages = {
     ckb: 'هێز و جۆرەکە هەڵبژێرە',
     ar: 'اختر التركيز والشكل',
   },
+  'ask.emergency': {
+    en: 'Not for emergencies. If you need help now, go to a hospital.',
+    ckb: 'بۆ باری فریاکەوتن نییە. ئەگەر ئێستا پێویستت بە یارمەتییە، بچۆ نەخۆشخانە.',
+    ar: 'ليس للحالات الطارئة. إن احتجت إلى مساعدة الآن، فاذهب إلى المستشفى.',
+  },
+  'ask.prescription': {
+    en: 'If a medicine needs a prescription, bring a valid one when you collect. Asking here does not replace it.',
+    ckb: 'ئەگەر دەرمانێک پێویستی بە ڕەچەتە بوو، لە کاتی وەرگرتندا ڕەچەتەیەکی دروست بهێنە. داواکردن لێرە جێی ناگرێتەوە.',
+    ar: 'إذا كان الدواء يحتاج إلى وصفة طبية، فأحضر وصفة سارية عند الاستلام. الطلب هنا لا يغني عنها.',
+  },
   'medicine.prescription': {
     en: 'We do not know yet whether this medicine needs a prescription. If it does, bring it with you.',
     ckb: 'هێشتا نازانین ئایا ئەم دەرمانە پێویستی بە ڕەچەتە هەیە. ئەگەر هەیبوو، لەگەڵ خۆت بیهێنە.',

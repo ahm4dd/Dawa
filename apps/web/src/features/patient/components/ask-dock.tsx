@@ -8,6 +8,7 @@ import { Notice } from '@/components/notice'
 import { Quantity } from '@/components/quantity'
 import { Stepper } from '@/components/stepper'
 import { AskError } from '@/features/patient/components/ask-error'
+import { BEFORE_ASKING, BeforeAsking } from '@/features/patient/components/before-asking'
 import { useAsk, useLimits } from '@/features/patient/hooks/use-patient'
 import { questionOf, useWanted, withWanted } from '@/features/patient/lib/wanted'
 import { useTexts } from '@/lib/i18n'
@@ -127,6 +128,7 @@ function Dock({ medicine, isOpen, onClose, onAsked, onListed, onGone }: DockProp
             ))}
           </div>
         )}
+        {isList ? null : <BeforeAsking />}
         <AskError error={ask.error} />
         {isFull ? <Notice>{t('list.full', { most: mostLines })}</Notice> : null}
         {isList ? (
@@ -138,6 +140,7 @@ function Dock({ medicine, isOpen, onClose, onAsked, onListed, onGone }: DockProp
             size="xl"
             fullWidth
             loading={ask.isPending}
+            aria-describedby={BEFORE_ASKING}
             onClick={() =>
               ask.mutate(questionOf([{ medicine, packs }]), { onSuccess: ({ id }) => onAsked(id) })
             }

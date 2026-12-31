@@ -10,7 +10,7 @@
 | Date | 2026-12-28 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.6.7 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.6.8 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -104,7 +104,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.6.7 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.6.8 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -1909,7 +1909,7 @@ The single database is the dominant risk to the target (R-02). With a provider-m
 
 ### 16.1 Error model
 
-A broken rule is a `DomainError` with a code, such as `already-reserved` or `wrong-state`. A global filter maps it to RFC 9457 problem types with an HTTP status and a stable code. The web app turns the code into a text (ADR-0014). `docs/guides/errors.md` has all codes, and a test compares it with the code. Data for a more helpful message, such as a limit or the time when a quota ends, comes with the quotas (issue 51). The same error codes drive Telegram callback answers ("This request has closed", "Already answered by a colleague"). Unknown errors become a generic problem with the correlation ID; the user sees what to do next (NFR-USE-04).
+A broken rule is a `DomainError` with a code, such as `already-reserved` or `wrong-state`. A global filter maps it to RFC 9457 problem types with an HTTP status and a stable code. The web app turns the code into a text (ADR-0014). `docs/guides/errors.md` has all codes, and a test compares it with the code. A refusal by a limit also says when it ends, and which request is in the way. The same error codes drive Telegram callback answers ("This request has closed", "Already answered by a colleague"). Unknown errors become a generic problem with the correlation ID; the user sees what to do next (NFR-USE-04).
 
 ### 16.2 Internationalisation and localisation
 
@@ -2446,7 +2446,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.6.7, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.6.8, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.
