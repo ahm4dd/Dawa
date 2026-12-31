@@ -18,6 +18,7 @@ import { DatabaseModule } from './database/database.module.js'
 import { ProblemFilter } from './errors/problem.filter.js'
 import { HealthModule } from './health/health.module.js'
 import { HttpModule } from './http/http.module.js'
+import { JobsModule } from './jobs/jobs.module.js'
 import { LimitsModule } from './limits/limits.module.js'
 import { LiveModule } from './live/live.module.js'
 import { LoggingModule } from './logging/logging.module.js'
@@ -47,6 +48,7 @@ export class AppModule {
         LiveModule,
         HealthModule,
         CommandsModule,
+        JobsModule,
         AdministrationModule,
         CatalogueModule,
         PharmacyModule,

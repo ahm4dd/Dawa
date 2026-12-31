@@ -139,6 +139,13 @@ export default {
       to: { path: SIGN_IN },
     },
     {
+      name: 'job-package-in-one-place',
+      severity: 'error',
+      comment: 'Only app/jobs/ adds jobs, always in the transaction of the change (ADR-0005).',
+      from: { path: '^src/', pathNot: '^src/app/jobs/' },
+      to: { path: pkg('pg-boss') },
+    },
+    {
       name: 'contracts-only-in-interface',
       severity: 'error',
       comment: 'The shape of the web API must not reach into the rules.',

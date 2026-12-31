@@ -67,6 +67,8 @@ catalog:
   '@electric-sql/pglite': ^0.6.0
   pg: ^8.23.1
   '@types/pg': ^8.23.1
+  # Jobs (ADR-0005). Exact: it changes its own tables, so read what is new before an update.
+  pg-boss: 12.43.0
 
   # Web
   react: ^19.3.1
