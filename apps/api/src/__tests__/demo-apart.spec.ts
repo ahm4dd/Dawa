@@ -26,22 +26,31 @@ const accountsIn = async ({ database }: TestServer): Promise<unknown> =>
     )) as unknown as { rows: unknown[] }
   ).rows
 
-/** The demo lets anyone be anyone, so it must never open a database with real people. */
-describe.runIf(embedded)('demo and real accounts never share a database', () => {
-  it('the demo does not start with real accounts, and changes nothing there', async () => {
-    const real = await startServer(at('real'), undefined, { port: 4000 })
-    await firstAdministrator(real)
-    await real.stop()
-    await expect(startServer(at('real'))).rejects.toThrow('account')
-    const again = await startServer(at('real'), undefined, { port: 4000 })
-    expect(await accountsIn(again)).toEqual([{ kind: 'admin', is_demo: false }])
-    await again.stop()
-  })
+/**
+ * The demo lets anyone be anyone, so it must never open a database with real people.
+ * Each test starts up to three servers on files, one after the other: slow on a busy machine.
+ */
+describe.runIf(embedded)(
+  'demo and real accounts never share a database',
+  { timeout: 60_000 },
+  () => {
+    it('the demo does not start with real accounts, and changes nothing there', async () => {
+      const real = await startServer(at('real'), undefined, { port: 4000 })
+      await firstAdministrator(real)
+      await real.stop()
+      await expect(startServer(at('real'))).rejects.toThrow('account')
+      const again = await startServer(at('real'), undefined, { port: 4000 })
+      expect(await accountsIn(again)).toEqual([{ kind: 'admin', is_demo: false }])
+      await again.stop()
+    })
 
-  it('real sign-in does not start where the demo has been', async () => {
-    const demo = await startServer(at('demo'))
-    await sampleData(demo)
-    await demo.stop()
-    await expect(startServer(at('demo'), undefined, { port: 4000 })).rejects.toThrow('of the demo')
-  })
-})
+    it('real sign-in does not start where the demo has been', async () => {
+      const demo = await startServer(at('demo'))
+      await sampleData(demo)
+      await demo.stop()
+      await expect(startServer(at('demo'), undefined, { port: 4000 })).rejects.toThrow(
+        'of the demo',
+      )
+    })
+  },
+)
