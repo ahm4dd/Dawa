@@ -121,6 +121,8 @@ test('FR-RES-024 one pack is not promised twice', async ({ browser }) => {
   await button(patient, 'en', 'patient.ask').click()
   await tab(one, 'Requests').click()
   await button(one, 'en', 'staff.available').click()
+  // If this ever fails again, it says on which side: the answer, or the news of it.
+  await expect(button(one, 'en', 'staff.available')).toHaveCount(0)
   await reserve(patient, 'en')
   await tab(one, 'Reserved').click()
   await expect(one.getByText('Already set aside for others: 1 pack')).toBeVisible()
