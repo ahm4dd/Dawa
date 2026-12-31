@@ -53,7 +53,7 @@ export class DrizzleReservationRepository implements ReservationRepository {
   }
 
   async countActive(patientId: string): Promise<number> {
-    return this.database.current.$count(
+    return this.database.inTransaction.$count(
       reservation,
       and(
         eq(reservation.patientId, patientId),

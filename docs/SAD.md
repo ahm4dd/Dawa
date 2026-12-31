@@ -758,6 +758,8 @@ sequenceDiagram
     W->>DB: record delivery {sent, message_id}
 ```
 
+The picture shows the plan. As long as Trust & Safety has no table of its own, Discovery itself asks the `abuse-policy` rules about quotas in this transaction, and there is no worker, no push and no Telegram (§7.1).
+
 If E is empty, the transaction stops before the state change and the request stays `DRAFT` without counting against quotas (FR-REQ-024). Neither the dashboard nor Web Push depends on Telegram, so an outage or block never hides a broadcast (FR-NOT-010, NFR-REL-04). NFR-PERF-01 is measured from submission to the commit, and to the last send call of each channel; §15.4.2 analyses the Telegram part at peak.
 
 ### 9.3 Answering a broadcast (UC-16, FD-4)

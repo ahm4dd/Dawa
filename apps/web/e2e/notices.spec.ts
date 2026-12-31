@@ -100,3 +100,38 @@ test('on the smallest phone an error does not push the counter off the screen', 
     await expect(part).toBeInViewport({ ratio: 1 })
   }
 })
+
+for (const language of languages) {
+  test(`on a phone held sideways the chosen medicine stays in sight: ${language}`, async ({
+    browser,
+  }) => {
+    const patient = await open(browser, '/patient', language, {
+      viewport: { width: 740, height: 360 },
+    })
+    const row = await pick(patient, 'Salbutamol')
+    await shot(patient, `${language}-notices-6-sideways`)
+    await expectToFit(patient)
+    const medicine = await row.boundingBox()
+    const counter = await patient.locator('.dock__content').boundingBox()
+    expect(medicine?.y).toBeGreaterThanOrEqual(0)
+    expect((medicine?.y ?? 0) + (medicine?.height ?? 0)).toBeLessThanOrEqual(counter?.y ?? 0)
+  })
+}
+
+test('NFR-ACC-01 in a low and narrow window, as with four times the size, all of it can be used', async ({
+  browser,
+}) => {
+  const patient = await open(browser, '/patient', 'en', { viewport: { width: 320, height: 256 } })
+  await pick(patient, 'Salbutamol')
+  for (const name of ['Close', 'More packs', 'Ask pharmacies', 'Add another medicine']) {
+    const control = patient.locator('.dock').getByRole('button', { name, exact: true })
+    await control.scrollIntoViewIfNeeded()
+    await expect(control).toBeInViewport({ ratio: 1 })
+  }
+  // It may scroll down, and never sideways.
+  const isTooWide = await patient
+    .locator('.dock__content')
+    .evaluate(({ scrollWidth, clientWidth }) => scrollWidth > clientWidth)
+  expect(isTooWide).toBe(false)
+  await shot(patient, 'en-notices-7-narrow')
+})

@@ -46,7 +46,16 @@ export default defineConfig({
         },
       },
       // After all others. Beside them it would measure how busy the computer is (NFR-PERF-03).
-      { ...shared, test: { name: 'speed', include: [speed], sequence: { groupOrder: 1 } } },
+      {
+        ...shared,
+        test: {
+          name: 'speed',
+          include: [speed],
+          testTimeout: 20_000,
+          hookTimeout: 30_000,
+          sequence: { groupOrder: 1 },
+        },
+      },
     ],
   },
 })

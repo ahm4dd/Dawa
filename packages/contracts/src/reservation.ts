@@ -6,7 +6,8 @@ import { z } from './zod.ts'
 /** Some or all of the medicines that one pharmacy has offered (FR-RES-001). */
 export const reserveBody = z.strictObject({
   requestId: z.uuid(),
-  pharmacyId: z.uuid(),
+  /** In small letters, as in the name under which the page of the pharmacy listens. */
+  pharmacyId: z.uuid().toLowerCase(),
   lineIds,
   /**
    * Where the offer is not what the patient asked for: what the pharmacist has chosen for a typed
