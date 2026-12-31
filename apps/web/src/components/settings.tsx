@@ -8,6 +8,7 @@ import { useTexts } from '@/lib/i18n'
 
 import { AccountSettings } from './account/account-settings'
 import { Icon } from './icon'
+import { InstallRow } from './install-row'
 import { LanguageMenu } from './language-menu'
 import { Sheet } from './sheet'
 import { SoundSwitch } from './sound-switch'
@@ -66,6 +67,7 @@ export function Settings({ steps, soundHint }: SettingsProps): ReactNode {
         />
       </div>
       <div className="rows">
+        <InstallRow />
         {steps ? (
           <button type="button" className="row" onClick={() => setIsHowOpen(true)}>
             <span className="row__label">{t('settings.how')}</span>

@@ -14,6 +14,7 @@ import { createRoot } from 'react-dom/client'
 import { router } from '@/app/router'
 import { ApiError } from '@/lib/api'
 import { startI18n } from '@/lib/i18n'
+import { followInstall } from '@/lib/install'
 import { followOtherTabs, SESSION_KEY } from '@/lib/session'
 import { theme } from '@/theme/theme'
 
@@ -41,6 +42,7 @@ addEventListener('vite:preloadError', () => {
   location.reload()
 })
 
+followInstall()
 await startI18n()
 followOtherTabs()
 
