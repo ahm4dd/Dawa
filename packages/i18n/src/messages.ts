@@ -1730,6 +1730,28 @@ export const messages = {
     ckb: 'هەڵەیەک ڕوویدا. تکایە دووبارە هەوڵ بدەرەوە.',
     ar: 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
   },
+  'crash.title': {
+    en: 'This page does not work right now',
+    ckb: 'ئەم پەڕەیە ئێستا کار ناکات',
+    ar: 'هذه الصفحة لا تعمل الآن',
+  },
+  'crash.text': {
+    en: 'The mistake is ours, not yours. Load the page again.',
+    ckb: 'هەڵەکە لە ئێمەوەیە، نەک لە تۆ. پەڕەکە دووبارە بار بکەرەوە.',
+    ar: 'الخطأ منا وليس منك. أعد تحميل الصفحة.',
+  },
+  'crash.offline': {
+    en: 'There is no connection. As soon as it is back, you can load the page again.',
+    ckb: 'پەیوەندی نییە. هەر کە گەڕایەوە، دەتوانیت پەڕەکە دووبارە بار بکەیتەوە.',
+    ar: 'لا يوجد اتصال. حالما يعود، يمكنك إعادة تحميل الصفحة.',
+  },
+  'crash.back': {
+    en: 'The connection is back. Load the page again.',
+    ckb: 'پەیوەندی گەڕایەوە. پەڕەکە دووبارە بار بکەرەوە.',
+    ar: 'عاد الاتصال. أعد تحميل الصفحة.',
+  },
+  'crash.again': { en: 'Load again', ckb: 'دووبارە بارکردنەوە', ar: 'إعادة التحميل' },
+  'crash.start': { en: 'To the start', ckb: 'بۆ سەرەتا', ar: 'إلى البداية' },
   'error.invalid': {
     en: 'This was not accepted. Check what you entered and try again.',
     ckb: 'ئەمە وەرنەگیرا. ئەوەی نووسیوتە بپشکنە و دووبارە هەوڵ بدەرەوە.',

@@ -18,18 +18,31 @@ import { isDemo } from '@/lib/demo-actor'
 import { useTexts } from '@/lib/i18n'
 import { CurrentPerson, homeOf, usePerson, useSession } from '@/lib/session'
 
+import { CrashedApp, CrashedPage } from './crashed-page'
 import { StartPage } from './start-page'
 
 import type { AccountKind } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
+/**
+ * Without a connection, `main.tsx` lets a missing file pass as nothing. Said as an error here, the
+ * router asks for it again when the page is opened the next time.
+ */
+const whole =
+  <Part,>(load: () => Promise<Part>) =>
+  async (): Promise<Part> => {
+    const part = await load()
+    if (!part) throw new Error('A part of the app could not be loaded')
+    return part
+  }
+
 /** Each role is loaded when it is opened, so that a phone gets only what it needs (NFR-PERF-05). */
-const accountPart = async () => import('@/features/account')
-const adminPart = async () => import('@/features/admin')
-const demoPart = async () => import('@/features/demo')
-const patientPart = async () => import('@/features/patient')
-const patientLater = async () => (await patientPart()).laterPages()
-const pharmacyPart = async () => import('@/features/pharmacy')
+const accountPart = whole(async () => import('@/features/account'))
+const adminPart = whole(async () => import('@/features/admin'))
+const demoPart = whole(async () => import('@/features/demo'))
+const patientPart = whole(async () => import('@/features/patient'))
+const patientLater = whole(async () => (await patientPart()).laterPages())
+const pharmacyPart = whole(async () => import('@/features/pharmacy'))
 const PatientApp = lazy(async () => ({ default: (await patientPart()).PatientApp }))
 const AdminApp = lazy(async () => ({ default: (await adminPart()).AdminApp }))
 const SignInPage = lazy(async () => ({ default: (await accountPart()).SignInPage }))
@@ -38,6 +51,7 @@ const PharmacyApp = lazy(async () => ({ default: (await pharmacyPart()).Pharmacy
 
 const root = createRootRoute({
   component: Root,
+  errorComponent: CrashedApp,
   notFoundComponent: () => <Navigate to="/" />,
 })
 
@@ -76,27 +90,39 @@ function Only({ kind, children }: { readonly kind: AccountKind; readonly childre
   return use(CurrentPerson)?.kind === kind ? children : <Navigate to="/" replace />
 }
 
-const start = createRoute({ getParentRoute: () => root, path: '/', component: FirstPage })
+const start = createRoute({
+  getParentRoute: () => root,
+  path: '/',
+  component: FirstPage,
+  errorComponent: CrashedApp,
+})
 const join = createRoute({
   getParentRoute: () => root,
   path: '/join',
+  errorComponent: CrashedApp,
   component: lazyRouteComponent(accountPart, 'JoinPage'),
 })
 const demo = createRoute({
   getParentRoute: () => root,
   path: '/demo',
+  errorComponent: CrashedApp,
   component: () => (isDemo() ? <DemoPage /> : <Navigate to="/" replace />),
 })
 
 const sources = createRoute({
   getParentRoute: () => root,
   path: '/sources',
-  component: lazyRouteComponent(async () => import('./sources-page'), 'SourcesPage'),
+  errorComponent: CrashedApp,
+  component: lazyRouteComponent(
+    whole(async () => import('./sources-page')),
+    'SourcesPage',
+  ),
 })
 
 const patient = createRoute({
   getParentRoute: () => root,
   path: '/patient',
+  errorComponent: CrashedApp,
   component: () => (
     <Only kind="patient">
       <PatientApp />
@@ -149,6 +175,7 @@ const patientPages = [
 const pharmacy = createRoute({
   getParentRoute: () => root,
   path: '/pharmacy/$number',
+  errorComponent: CrashedApp,
   component: () => (
     <Only kind="staff">
       <PharmacyByNumber />
@@ -189,6 +216,7 @@ function PharmacyByNumber(): ReactNode {
 const admin = createRoute({
   getParentRoute: () => root,
   path: '/admin',
+  errorComponent: CrashedApp,
   component: () => (
     <Only kind="admin">
       <AdminApp />
@@ -239,6 +267,8 @@ export const router = createRouter({
     pharmacy.addChildren(pharmacyPages),
   ]),
   scrollRestoration: true,
+  // Inside the pages of a role, so the tabs stay usable.
+  defaultErrorComponent: CrashedPage,
 })
 
 declare module '@tanstack/react-router' {
