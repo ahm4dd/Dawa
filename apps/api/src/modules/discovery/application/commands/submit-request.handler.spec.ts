@@ -20,13 +20,17 @@ import type {
   NewRequest,
   RequestRepository,
 } from '@/modules/discovery/application/ports/request.repository.js'
+import type { WantedMedicine } from '@/modules/discovery/domain/aggregates/request.js'
+import type { History } from '@dawa/abuse-policy'
 
 function makeHandler({
   openImpl,
   offered = true,
   kind = 'free',
   askable = ['pharmacy-1', 'pharmacy-2'],
+  history = {},
 }: {
+  readonly history?: Partial<History>
   readonly openImpl?: (input: NewRequest) => Promise<string | undefined>
   readonly offered?: boolean
   readonly kind?: TypedNameKind
@@ -36,9 +40,12 @@ function makeHandler({
   const live = fakeLiveNews()
   const locked: string[] = []
   const requests = {
-    lockTypedNames: async (patientId: string) => {
+    lockPatient: async (patientId: string) => {
       locked.push(patientId)
     },
+    historyOf: async () => ({ requests: [], notCollected: [], ...history }),
+    keysOf: async (wanted: readonly WantedMedicine[]) =>
+      wanted.map((each) => ('medicineId' in each ? each.medicineId : each.typed.name)),
     open: async (input: NewRequest) => {
       opened.push(input)
       if (openImpl) return openImpl(input)
@@ -102,16 +109,11 @@ describe('FR-REQ-001 SubmitRequestHandler', () => {
     ).rejects.toMatchObject({ code: 'not-found' })
   })
 
-  it('FR-REQ-017 asks for a typed name, and takes the lock that counts them', async () => {
+  it('FR-REQ-017 asks for a typed name', async () => {
     const typed = { name: 'Zorvaqil', strength: null, form: null }
-    const { handler, opened, locked } = makeHandler()
+    const { handler, opened } = makeHandler()
     await handler.execute('patient-1', [{ typed, packs: 1 }])
     expect(opened[0]?.wanted).toEqual([{ typed, packs: 1 }])
-    expect(locked).toEqual(['patient-1'])
-
-    const { handler: listed, locked: none } = makeHandler()
-    await listed.execute('patient-1', [{ medicineId: 'med-1', packs: 1 }])
-    expect(none).toEqual([])
   })
 
   it.each([
@@ -125,6 +127,21 @@ describe('FR-REQ-001 SubmitRequestHandler', () => {
     await expect(refusal).rejects.toMatchObject({ code })
     // The name says something about a patient, so no detail repeats it.
     await expect(refusal).rejects.not.toThrow(/zorvaqil/iu)
+    expect(opened).toEqual([])
+    expect(live.published).toEqual([])
+  })
+
+  it('FR-ABU-003 locks the patient, and says when the same is possible again', async () => {
+    const submittedAt = new Date('2027-01-09T11:50:00.000Z')
+    const requests = [{ id: 'request-0', submittedAt, isOpen: false, medicines: ['med-1'] }]
+    const { handler, opened, live, locked } = makeHandler({ history: { requests } })
+    await expect(
+      handler.execute('patient-1', [{ medicineId: 'med-1', packs: 1 }]),
+    ).rejects.toMatchObject({
+      code: 'asked-already',
+      help: { until: new Date('2027-01-09T12:20:00.000Z'), requestId: 'request-0' },
+    })
+    expect(locked).toEqual(['patient-1'])
     expect(opened).toEqual([])
     expect(live.published).toEqual([])
   })

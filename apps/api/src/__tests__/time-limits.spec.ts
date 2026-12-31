@@ -198,6 +198,7 @@ describe('FR-REQ-045 more time after a failed hold', () => {
 
 it('NFR-PERF-06 reserving in the last moment and the end never both win', async () => {
   for (let round = 0; round < 12; round += 1) {
+    patient = new Patient(server)
     const requestId = await patient.ask(medicine)
     await one.answer('available')
     const body = await patient.reserveBody(requestId, one)

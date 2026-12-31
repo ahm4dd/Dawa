@@ -21,6 +21,8 @@ export abstract class ReservationRepository {
   abstract create(reservation: NewReservation): Promise<string | undefined>
   /** Whether one of them waits for the patient or has been collected (INV-04). */
   abstract isAnyHeld(requestLineIds: readonly string[]): Promise<boolean>
+  /** How many wait for this patient or for a pharmacy, and still have time (FR-RES-012). */
+  abstract countActive(patientId: string): Promise<number>
   /** Locks nothing: the request comes first (SAD §10.5). */
   abstract requestOf(reservationId: string, owner: Owner): Promise<string | undefined>
   /** Locks it. Only for whoever holds the lock of its request, so better use `ReservationLock`. */

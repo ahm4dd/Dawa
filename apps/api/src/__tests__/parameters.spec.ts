@@ -299,6 +299,7 @@ describe('INV-06 QS-16 FR-ADM-021 a change while something runs', () => {
     await set('P-66', 0)
     await one.decline(await reserveLate(patient, old, one), 'other')
     expect(await reopened(old)).toBe(1)
+    await patient.longAgo()
     const later = await patient.ask(medicine)
     await one.answer('available')
     await one.decline(await reserveLate(patient, later, one), 'other')

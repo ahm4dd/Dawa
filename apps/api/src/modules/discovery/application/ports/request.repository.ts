@@ -1,4 +1,5 @@
 import type { Request, WantedMedicine } from '@/modules/discovery/domain/aggregates/request.js'
+import type { History } from '@dawa/abuse-policy'
 
 export interface NewRequest {
   readonly patientId: string
@@ -22,10 +23,14 @@ export interface EndedRequest {
  */
 export abstract class RequestRepository {
   /**
-   * Before the pharmacies are locked (SAD §10.5). Two requests of one patient at the same moment must
-   * not have more typed names together than `P-68`.
+   * One command after the other for one patient, or two at the same moment would both find room under
+   * a limit. After the medicines, and before requests, reservations and pharmacies (SAD §10.5).
    */
-  abstract lockTypedNames(patientId: string): Promise<void>
+  abstract lockPatient(patientId: string): Promise<void>
+  /** What this patient has asked for and not collected. Read it after `lockPatient`. */
+  abstract historyOf(patientId: string): Promise<History>
+  /** The medicines of a question in the words of the history. */
+  abstract keysOf(wanted: readonly WantedMedicine[]): Promise<string[]>
   /** Creates the request, sends it to the pharmacies and opens it. Undefined if the reference is taken. */
   abstract open(request: NewRequest): Promise<string | undefined>
   /**

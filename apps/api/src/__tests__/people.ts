@@ -97,6 +97,13 @@ export class Patient extends Caller {
   tryToAskTyped = async (typed: Partial<TypedName> & { name: string }): Promise<Response> =>
     this.send('/v1/requests', askingTyped(typed))
 
+  /** Whatever was asked before does not count for the limits any more (FR-ABU-001 to 004). */
+  longAgo = async (): Promise<void> => {
+    await this.server.database.current.execute(sql`
+      UPDATE discovery.request SET submitted_at = submitted_at - interval '8 days'
+      WHERE patient_id = ${this.id}`)
+  }
+
   requests = async () => this.get('/v1/requests', patientRequestList)
 
   /**
@@ -285,7 +292,7 @@ export class Pharmacy extends Caller {
   }
 }
 
-const askingTyped = (typed: Partial<TypedName> & { name: string }, packs = 1): AskBody => ({
+export const askingTyped = (typed: Partial<TypedName> & { name: string }, packs = 1): AskBody => ({
   lines: [{ typed: { strength: null, form: null, ...typed }, packs }],
 })
 

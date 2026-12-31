@@ -182,11 +182,14 @@ describe('typing a name', () => {
   })
 
   it('P-68 not more than two in a day, also not at the same moment', async () => {
+    await patient.close(await patient.askTyped({ name: 'Zorvn' }))
     const tries = await Promise.all(
       ['Zorva', 'Zorvb', 'Zorvc', 'Zorvd'].map(async (name) => patient.tryToAskTyped({ name })),
     )
-    expect(tries.map(({ status }) => status).toSorted()).toEqual([201, 201, 429, 429])
-    const [old] = await patient.requests()
+    expect(tries.map(({ status }) => status).toSorted()).toEqual([201, 429, 429, 429])
+    const [newest, old] = await patient.requests()
+    // Only the names are counted here, and not the open requests.
+    await patient.close(newest?.id ?? '')
     await age(old?.id ?? '', 2)
     await patient.askTyped({ name: NAME })
     // Another patient has a count of their own, and a listed medicine does not count.

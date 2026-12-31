@@ -467,9 +467,9 @@ export const messages = {
   'list.change': { en: 'Change my list', ckb: 'لیستەکەم بگۆڕە', ar: 'عدّل قائمتي' },
   'list.remove': { en: 'Remove', ckb: 'لایببە', ar: 'إزالة' },
   'list.leftOut': {
-    en: '{count, plural, one {# medicine is} other {# medicines are}} not in the list, because nobody can ask for it any more.',
-    ckb: '{count} دەرمان لە لیستەکەدا نییە، چونکە چیتر ناتوانرێت پرسیاری بکرێت.',
-    ar: 'أدوية ليست في القائمة لأنه لم يعد السؤال عنها ممكنًا: {count}',
+    en: '{count, plural, one {# medicine} other {# medicines}} of the earlier request could not be copied to the list.',
+    ckb: '{count} دەرمانی داواکارییەکەی پێشوو نەتوانرا بخرێتە لیستەکەوە.',
+    ar: 'أدوية من الطلب السابق تعذّر نقلها إلى القائمة: {count}',
   },
   'list.full': {
     en: 'One request can have {most, plural, one {# medicine} other {# medicines}}. For more, ask again after this one.',
@@ -787,6 +787,16 @@ export const messages = {
     en: 'Ask for this again',
     ckb: 'دووبارە پرسیاری ئەمە بکە',
     ar: 'اسأل عنه مرة أخرى',
+  },
+  'patient.openEarlier': {
+    en: 'Open that request',
+    ckb: 'ئەو داواکارییە بکەرەوە',
+    ar: 'افتح ذلك الطلب',
+  },
+  'patient.openAll': {
+    en: 'See my requests',
+    ckb: 'داواکارییەکانم ببینە',
+    ar: 'اعرض طلباتي',
   },
   'patient.sameGone': {
     en: 'This can no longer be asked for.',
@@ -1627,6 +1637,36 @@ export const messages = {
     en: 'This medicine is in the list. Choose it there, so that every pharmacy knows exactly what you mean.',
     ckb: 'ئەم دەرمانە لە لیستەکەدا هەیە. لەوێ هەڵیبژێرە، بۆ ئەوەی هەموو دەرمانخانەیەک ڕێک بزانێت مەبەستت چییە.',
     ar: 'هذا الدواء موجود في القائمة. اختره منها لتعرف كل صيدلية ما تقصده تمامًا.',
+  },
+  'error.askingPaused': {
+    en: 'Several times you did not collect medicines that were set aside for you. So you cannot ask for new ones for some days.',
+    ckb: 'چەند جارێک ئەو دەرمانانەت وەرنەگرتووە کە بۆت دانرابوون. بۆیە چەند ڕۆژێک ناتوانیت داوای نوێ بکەیت.',
+    ar: 'لم تستلم عدة مرات أدوية حُجزت لك. لذلك لا يمكنك تقديم طلبات جديدة لبضعة أيام.',
+  },
+  'error.askedAlready': {
+    en: 'You have just asked for exactly these medicines.',
+    ckb: 'تازە داوای ڕێک هەمان ئەم دەرمانانەت کردووە.',
+    ar: 'لقد طلبت هذه الأدوية نفسها قبل قليل.',
+  },
+  'error.tooManyOpen': {
+    en: 'You cannot have more open requests at the same time. Close one, or wait until one is over.',
+    ckb: 'ناتوانیت لە هەمان کاتدا داواکاری کراوەی زیاترت هەبێت. یەکێکیان دابخە، یان چاوەڕێ بکە تا یەکێکیان تەواو دەبێت.',
+    ar: 'لا يمكنك أن يكون لديك المزيد من الطلبات المفتوحة في الوقت نفسه. أغلق أحدها أو انتظر حتى ينتهي.',
+  },
+  'error.tooManyReserved': {
+    en: 'You cannot have more reservations at the same time. Collect or cancel one first.',
+    ckb: 'ناتوانیت لە هەمان کاتدا دەرمانی زیاترت بۆ دابنرێت. سەرەتا یەکێکیان وەربگرە یان هەڵیبوەشێنەوە.',
+    ar: 'لا يمكنك الحصول على المزيد من الحجوزات في الوقت نفسه. استلم أحدها أو ألغه أولًا.',
+  },
+  'error.tooManyRequests': {
+    en: 'You have asked for as much as is possible in such a short time.',
+    ckb: 'ئەوەندەت داوا کردووە کە لەم ماوە کورتەدا دەکرێت.',
+    ar: 'لقد طلبت أقصى ما يمكن طلبه في هذه المدة القصيرة.',
+  },
+  'error.until': {
+    en: 'You can try again from {when}.',
+    ckb: 'لە {when} ەوە دەتوانیت دووبارە هەوڵ بدەیتەوە.',
+    ar: 'يمكنك المحاولة مرة أخرى ابتداءً من {when}.',
   },
   'error.tooManyNames': {
     en: 'You can ask with only a few typed names in one day. Try again tomorrow, or choose from the list.',

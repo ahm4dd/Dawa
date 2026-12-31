@@ -5,7 +5,7 @@ import { DomainError, ERRORS } from '@/shared-kernel/domain-error.js'
 import type { Problem } from '@dawa/contracts'
 import type { FastifyReply } from 'fastify'
 
-type Known = Pick<Problem, 'status' | 'code' | 'detail'>
+type Known = Pick<Problem, 'status' | 'code' | 'detail' | 'until' | 'requestId'>
 
 /** Every error as an RFC 9457 problem (SAD §11.1). All codes are in docs/guides/errors.md. */
 export function toProblem(error: unknown, correlationId: string): Problem {
@@ -19,12 +19,24 @@ export function toProblem(error: unknown, correlationId: string): Problem {
 }
 
 export function sendProblem(reply: FastifyReply, problem: Problem): void {
+  if (problem.status === 429 && problem.until) {
+    const seconds = Math.ceil((Date.parse(problem.until) - Date.now()) / 1000)
+    void reply.header('retry-after', Math.max(seconds, 1))
+  }
   void reply.status(problem.status).type('application/problem+json').send(problem)
 }
 
 function describe(error: unknown): Known {
   if (error instanceof DomainError) {
-    return { status: ERRORS[error.code], code: error.code, detail: error.message }
+    const { code, message, help } = error
+    const { until, requestId } = help
+    return {
+      status: ERRORS[code],
+      code,
+      detail: message,
+      ...(until && { until: until.toISOString() }),
+      ...(requestId && { requestId }),
+    }
   }
   // Something else happened between the check and the write, and the database refused.
   const rule = error instanceof Error ? ruleBroken(error) : undefined
@@ -45,6 +57,8 @@ export const RULES = {
   'INV-16': 'owner-needed',
   'INV-21': 'pharmacy-not-active',
   'INV-28': 'not-offered',
+  'INV-29 requests': 'too-many-open',
+  'INV-29 reservations': 'too-many-reserved',
   'FR-ACC-025': 'invitation-invalid',
   'FR-PHA-036': 'forbidden',
   'FR-REQ-003': 'medicine-twice',

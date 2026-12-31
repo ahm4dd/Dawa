@@ -15,6 +15,7 @@ export const problemCode = z.enum([
   'forbidden',
   'confirm-first',
   'adults-only',
+  'asking-paused',
   'wrong-address',
   'not-found',
   'code-unknown',
@@ -28,10 +29,14 @@ export const problemCode = z.enum([
   'offer-changed',
   'owner-exists',
   'owner-needed',
+  'asked-already',
+  'too-many-open',
+  'too-many-reserved',
   'pharmacy-closed',
   'pharmacy-not-active',
   'wrong-state',
   'key-used',
+  'too-many-requests',
   'too-many-tries',
   'too-many-typed-names',
   'unexpected',
@@ -46,5 +51,9 @@ export const problem = z.object({
   code: problemCode,
   detail: z.string().optional(),
   instance: z.string(),
+  /** The same wish is refused until then. Without it, more than time stands against it. */
+  until: z.iso.datetime().optional(),
+  /** The caller's own request that is there already. */
+  requestId: z.uuid().optional(),
 })
 export type Problem = z.infer<typeof problem>

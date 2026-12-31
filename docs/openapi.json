@@ -4501,6 +4501,14 @@
           },
           "instance": {
             "type": "string"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -4528,6 +4536,7 @@
           "forbidden",
           "confirm-first",
           "adults-only",
+          "asking-paused",
           "wrong-address",
           "not-found",
           "code-unknown",
@@ -4541,10 +4550,14 @@
           "offer-changed",
           "owner-exists",
           "owner-needed",
+          "asked-already",
+          "too-many-open",
+          "too-many-reserved",
           "pharmacy-closed",
           "pharmacy-not-active",
           "wrong-state",
           "key-used",
+          "too-many-requests",
           "too-many-tries",
           "too-many-typed-names",
           "unexpected"

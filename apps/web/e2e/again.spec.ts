@@ -57,6 +57,20 @@ for (const language of languages) {
     await expect(row.getByRole('status')).toContainText(text('packs.count', { packs: 2 }))
     await expect(patient.locator('main .notice')).toHaveCount(0)
     await shot(patient, `${language}-again-2-list`)
+    // Exactly the same is refused for half an hour, with the way to the earlier request.
+    await button(text('patient.ask')).click()
+    const refused = patient.getByRole('alert')
+    await expect(refused).toContainText(text('error.askedAlready'))
+    await expect(refused).toContainText(/\d\d:\d\d/u)
+    await shot(patient, `${language}-again-3-refused`)
+    const earlier = patient.getByRole('link', { name: text('patient.openEarlier') })
+    await expect(earlier).toHaveAttribute('href', new URL(first).pathname)
+
+    // With another medicine it is a new question.
+    await patient.getByRole('link', { name: text('list.another') }).click()
+    await pick(patient, 'Metformin')
+    await button(text('list.add')).click()
+    await expect(row).toHaveCount(2)
     await button(text('patient.ask')).click()
     await expect(patient.locator('.answers')).toBeVisible()
     expect(patient.url()).not.toBe(first)
@@ -111,7 +125,7 @@ test('FR-REQ-015 says how many medicines are not in the new list', async ({ brow
   await again.click()
   await expect(patient.getByText(text('list.leftOut', { count: 1 }))).toBeVisible()
   await expect(patient.locator('main .row--tall')).toHaveCount(1)
-  await shot(patient, 'en-again-3-left-out')
+  await shot(patient, 'en-again-4-left-out')
 })
 
 test('FR-REQ-015 keeps the number of packs while the limits are on their way', async ({

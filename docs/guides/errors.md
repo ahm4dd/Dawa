@@ -13,6 +13,8 @@ Every refusal is a problem (RFC 9457, ADR-0014) with the type `application/probl
 | `type`, `title` | The code again: as an address, and as it is |
 | `detail` | English, for developers. Never shown, and never with a name, a code, a phone number or a medicine |
 | `instance` | A number for this one answer. If the request came as far as our own code, the log and the audit record have the same number |
+| `until` | Only sometimes: the same wish is refused until then. It is the end of the last rule that refuses. Without it, more than time stands against the wish. A 429 says it in `Retry-After` too |
+| `requestId` | Only sometimes: the person's own request that is there already. Never one of somebody else |
 
 The server does not know the language of the person. It sends the code, and the web app has the texts (`apps/web/src/lib/error-texts.ts` and `packages/i18n/src/messages.ts`).
 
@@ -38,6 +40,7 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `confirm-first` | 403 | The step needs a passkey from the last minutes | `app` | Nothing was confirmed. Please try again. |
 | `adults-only` | 403 | A patient who joins has not said that they are 18 or over | `identity` | Only people of 18 or older can take part. |
 | `wrong-address` | 403 | The account belongs to the address of another group, for example staff at the address of patients (ADR-0009) | `identity` | This account belongs to another address of Dawa. Open the link of your invitation. |
+| `asking-paused` | 403 | The patient did not collect `P-10a` reservations in 30 days, so there is a pause of `P-10b` days (FR-ABU-020) | `discovery` | Several times you did not collect medicines that were set aside for you. So you cannot ask for new ones for some days. |
 | `not-found` | 404 | The address does not exist, or the thing does not exist for this person. A request of somebody else looks the same as none | `app` `administration` `catalogue` `discovery` `identity` `pharmacy` `reservation` | This has already changed. The page now shows the newest state. |
 | `code-unknown` | 404 | No reservation that is set aside here has this pickup code. A wrong code and a wrong state look the same | `reservation` | This code is not right for this pharmacy. Check it with the patient. |
 | `invitation-invalid` | 404 | The invitation is mistyped, used, withdrawn or too old. Always the same answer | `identity` `FR-ACC-025` | This code does not work. It may be mistyped, used or too old. Ask for a new one. |
@@ -50,13 +53,19 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `offer-changed` | 409 | The medicine or the packs that the patient has accepted are not what the pharmacy offers now. Only for an offer that this patient has seen | `discovery` | The pharmacy has changed its answer. Look at the medicine again before you reserve it. |
 | `owner-exists` | 409 | A second owner would join | `pharmacy` | This pharmacy already has an owner. |
 | `owner-needed` | 409 | Staff would join before the owner, or the owner would leave staff behind | `pharmacy` `INV-16` | A pharmacy with staff needs its owner. The owner joins first and leaves last. |
+| `asked-already` | 409 | The patient asked for the same medicines less than `P-08` minutes ago (FR-ABU-003). `requestId` says in which request | `discovery` | You have just asked for exactly these medicines. |
+| `too-many-open` | 409 | The patient has `P-07` open requests (FR-ABU-002, INV-29) | `discovery` `INV-29 requests` | You cannot have more open requests at the same time. Close one, or wait until one is over. |
+| `too-many-reserved` | 409 | The patient has `P-09` active reservations (FR-RES-012, INV-29) | `reservation` `INV-29 reservations` | You cannot have more reservations at the same time. Collect or cancel one first. |
 | `pharmacy-closed` | 409 | The pharmacy is closed at this moment | `discovery` `FR-RSP-025` | This pharmacy has just closed. Choose another one, or ask again when it is open. |
 | `pharmacy-not-active` | 409 | The pharmacy is suspended, or its licence has ended | `discovery` `reservation` `INV-21` | Your pharmacy is not taking part at the moment. |
 | `wrong-state` | 409 | The request, reservation, answer or pharmacy is not in a state that allows this step. Mostly somebody or the time was faster | `NFR-PERF-06` `discovery` `pharmacy` `reservation` | This has already changed. The page now shows the newest state. |
 | `key-used` | 422 | The `Idempotency-Key` was already used for something else. The web app never does this | `app` | This was not sent. Open the page again and repeat it. |
 | `too-many-tries` | 429 | Too many requests from one address. `Retry-After` says when to come back | `app` | Too many attempts. Please wait a few minutes. |
+| `too-many-requests` | 429 | The patient has asked `P-06` times in 24 hours, or for `P-53` different medicines in 7 days (FR-ABU-001, FR-ABU-004) | `discovery` | You have asked for as much as is possible in such a short time. |
 | `too-many-typed-names` | 429 | More typed names in 24 hours than `P-68` allows | `P-68` | You can ask with only a few typed names in one day. Try again tomorrow, or choose from the list. |
 | `unexpected` | 500 | Our mistake. The cause is only in the log, under the number in `instance` | `app` | Something went wrong. Please try again. |
+
+If there is an `until`, the app adds: "You can try again from 14:20."
 
 Two texts can be different in one place. `confirm-first` is normally not seen at all, because the app asks for the passkey and tries again. `wrong-state` says something better where a pharmacy changes its answer: "This answer cannot be changed now."
 

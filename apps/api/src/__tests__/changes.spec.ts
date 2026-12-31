@@ -70,6 +70,7 @@ async function askedAndClosed(person: Patient, count: number): Promise<string[]>
   for (let each = 0; each < count; each += 1) {
     const id = await person.ask(insulin)
     await person.close(id)
+    await person.longAgo()
     ids.unshift(id)
   }
   return ids
@@ -123,6 +124,7 @@ describe('the patient cancels a reservation', () => {
       expect(await refusal(attempt)).toEqual(WRONG_STATE)
     }
 
+    await patient.longAgo()
     const second = await reserved()
     await one.setAside(second.id)
     const [confirmed] = await patient.reservations()
@@ -142,6 +144,7 @@ describe('lists', () => {
     expect((await one.ended()).map(({ id }) => id)).toEqual([second, first])
     expect((await patient.reservations()).map(({ id }) => id)).toEqual([third])
 
+    await patient.longAgo()
     const newer = await patient.ask(insulin)
     await two.answer('available')
     const fourth = await patient.reserve(newer, two)
@@ -157,6 +160,7 @@ describe('lists', () => {
     // Only the second medicine is over: the first one still waits for the patient.
     await patient.close(collecting)
     const waiting = await patient.ask(insulin)
+    await patient.longAgo()
 
     const over = await askedAndClosed(patient, 21)
     expect((await patient.requests()).map(({ id }) => id)).toEqual([
@@ -627,6 +631,7 @@ describe('live updates', () => {
       'three',
     ])
     expect(await heardBy(async () => one.pause(15))).toEqual(['one'])
+    await patient.longAgo()
     expect(await heardBy(async () => patient.ask(insulin))).toEqual(['patient', 'two', 'three'])
     expect(await heardBy(async () => one.resume())).toEqual(['one'])
   })

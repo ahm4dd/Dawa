@@ -20,10 +20,14 @@ Business-rule failures throw `DomainError(code, safeDetail)`. Programmer asserti
 | `forbidden` | 403 | Role/pharmacy mismatch, no member of this pharmacy (`FR-PHA-036`), or self-approval violation (`FR-ADM-003`) |
 | `confirm-first` | 403 | Action needs `@RecentlyConfirmed()` passkey check within 15 min (`NFR-SEC-13`) |
 | `adults-only` | 403 | User did not confirm 18+ requirement (`FR-ACC-009`) |
+| `asking-paused` | 403 | `P-10a` reservations not collected (`FR-ABU-020`) |
 | `wrong-address` | 403 | Request arrived at wrong audience origin (`ADR-0009`) |
 | `not-found` | 404 | Unknown entity or entity not owned by caller |
 | `code-unknown` | 404 | Indistinguishable response for invalid/expired/used pickup code (`INV-15`) |
 | `invitation-invalid` | 404 | Indistinguishable response for invalid/expired/used invitation (`FR-ACC-025`) |
+| `asked-already` | 409 | Same medicines within `P-08` (`FR-ABU-003`) |
+| `too-many-open` | 409 | `P-07` open requests (`FR-ABU-002`, `INV-29`) |
+| `too-many-reserved` | 409 | `P-09` active reservations (`FR-RES-012`, `INV-29`) |
 | `already-answered` | 409 | This pharmacy has answered before, perhaps a moment ago (`INV-05`) |
 | `already-reserved` | 409 | Line already held/collected (`INV-04`), or request has no free lines |
 | `last-passkey` | 409 | Attempt to delete caller's sole remaining passkey |
@@ -35,6 +39,7 @@ Business-rule failures throw `DomainError(code, safeDetail)`. Programmer asserti
 | `pharmacy-not-active` | 409 | Pharmacy not `VERIFIED`, or its licence is over (`INV-21`) |
 | `wrong-state` | 409 | Invalid state transition (`INV-08`), expired broadcast (`INV-07`), or concurrent change |
 | `key-used` | 422 | `idempotency-key` reused with different route or body fingerprint (`@Once()`) |
+| `too-many-requests` | 429 | `P-06` requests in 24 hours or `P-53` medicines in 7 days (`FR-ABU-001`, `FR-ABU-004`) |
 | `too-many-tries` | 429 | Rate-limit / `LimitsGuard` exceeded (`NFR-SEC-06`; `P-27` planned, #56) |
 | `unexpected` | 500 | Unhandled error, `RangeError`, `TypeError` (via `apps/api/src/app/errors/problem.ts`) |
 
@@ -81,15 +86,15 @@ Short forms: the words of `SRS §7.1` decide. *Planned* (with its issue) does no
 | `INV-26` | Request location cell immutable after `OPEN`; radius only grows, in `P-02a` steps, <= `P-02b` times. *Planned* #87 |
 | `INV-27` | All lines of a reservation belong to one request, and its one pharmacy has a current positive response for each for exactly that product (composite FKs + trigger). **Gap:** the database accepts a `patient_id` that is not the request's. Only the code prevents it, so never pass one from outside |
 | `INV-28` ⚡ | Reservations creatable only at `VERIFIED`, open/on-duty pharmacies (`reservation_at_active` with `FOR SHARE`, then `reservation_at_open`; triggers run in the order of their names) |
-| `INV-29` ⚡ | Patient has <= `P-07` requests in `OPEN` or `SATISFIED` (excl. reopened under `FR-REQ-045`) and <= `P-09` active reservations. *Planned* #51 (`patient` `FOR UPDATE`) |
+| `INV-29` ⚡ | Patient has <= `P-07` requests in `OPEN` or `SATISFIED` (excl. reopened under `FR-REQ-045`) and <= `P-09` active reservations (`kernel.lock_patient` + triggers `request_few_open`, `reservation_few_active`) |
 | `INV-30` | Never broadcast a request to a pharmacy where a staff member has the patient's verified phone number. *Planned* #89 (`phone_bidx` exclusion) |
 | `INV-31` | Zero records > `P-19` (90 d), operational or audit, linkable to a patient account, except its own sanctions, consents and accepted terms. *Planned* #62 (retention + daily key destruction) |
 
 ## Configuration Parameters (`apps/api/src/shared-kernel/parameters.ts`, `SRS Appendix B`)
 
-Currently DB-versioned in `PARAMETER_IDS`: `P-03` (request open min), `P-04` (hold min), `P-05` (max lines), `P-11` (visible answers), `P-22` (confirm min), `P-23` (max packs), `P-34` (licence warning days), `P-35` (periods/day), `P-44` (reminder min), `P-63` (reopen min), `P-66` (max reopens), `P-67` (ring-again min).
+DB-versioned today, with their names in `PARAMETER_IDS`: `P-03`–`P-05`, `P-06`–`P-09`, `P-10a`, `P-10b`, `P-11`, `P-22`, `P-23`, `P-34`, `P-35`, `P-44`, `P-53`, `P-63`, `P-66`–`P-69`.
 Hardcoded constants awaiting `administration` migration: `P-29` (30d patient session), `P-36` (invitation hours), `P-42` (6-char pickup code).
-Key Pilot parameters to enforce in WS-3/WS-4: `P-06`/`P-06s` (5 / 2 req/24h), `P-07` (2 open reqs), `P-08` (30m duplicate), `P-09` (3 active res), `P-18a/b/d` (90d history / 30d delete / 2y audit), `P-19` (90d pseudonym purge), `P-27` (5 pickup fails/15m), `P-41` (emergency contact), `P-45` (5 push retries), `P-46` (30s coalesce), `P-53` (15 products/7d), `P-60` (14d telemetry), `P-61` (24h receipt), `P-68`/`P-69`/`P-70` (2 typed/24h, 30d purge, 80/30/30 lengths).
+Still to enforce for the Pilot: `P-06s`, `P-18a/b/d`, `P-19`, `P-27`, `P-41`, `P-45`, `P-46`, `P-60`, `P-61`.
 
 ## Cryptography, Channels, Clinical Safety & Dual Review
 
