@@ -656,47 +656,51 @@
   scroll-margin-block: 84px 456px;
 }
 
-/* A phone held sideways has little height, so the counter becomes one low row. */
-@media (max-height: 430px) {
+/*
+ * A phone held sideways has little height, so the counter becomes low and wide. A window that is also
+ * narrow, as with very large text, has no room for two columns: there the counter scrolls.
+ */
+@media (max-height: 430px) and (min-width: 560px) {
   .tabs,
   .dock {
-    width: min(100% - 28px, 560px);
+    width: min(100% - 28px, 720px);
   }
 
   .dock__content {
-    flex-flow: row wrap;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     align-items: center;
+    gap: 6px 12px;
   }
 
   .dock__content > .cells {
     display: none;
   }
 
-  .dock__content > .before {
-    flex: 1 1 100%;
-    gap: 2px;
-    font-size: 13px;
+  .dock__content > .before,
+  .dock__content > .notice {
+    grid-column: 1 / -1;
   }
 
-  .dock__content > .dock__name {
-    flex: 1 1 100%;
+  .dock__content > .before {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 12px;
+    font-size: 13px;
   }
 
   .dock__name > bdi {
     -webkit-line-clamp: 1;
   }
 
-  .dock__content > .dock__counter {
-    flex: 1 1 250px;
-  }
-
   .dock__content > .mantine-Button-root {
-    flex: 1 1 180px;
+    --button-height-xl: 46px;
     width: auto;
   }
 
   .medicine {
-    scroll-margin-bottom: 110px;
+    /* Together with the `scroll-padding` of the page. */
+    scroll-margin-block: 0 94px;
   }
 }
 

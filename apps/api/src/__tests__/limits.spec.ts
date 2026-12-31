@@ -2,6 +2,7 @@ import { problem } from '@dawa/contracts'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { LiveService } from '@/app/live/live.service.js'
 import { ReservationRepository } from '@/modules/reservation/application/ports/reservation.repository.js'
 
 import { asking, askingTyped, Patient, refusal, sampleData } from './people.js'
@@ -30,6 +31,7 @@ beforeAll(async () => {
   medicines = rows.map(({ id }) => ({ ...(any as Medicine), id }))
 })
 beforeEach(async () => {
+  vi.restoreAllMocks()
   await resetDemo(server.url)
   patient = new Patient(server)
 })
@@ -92,9 +94,11 @@ describe('FR-ABU-002 INV-29 P-07 open requests', () => {
   it('one whose time is over does not count, before the clock has come round', async () => {
     await patient.ask(some(0))
     await patient.ask(some(1))
-    await run(sql`
+    // The clock runs in this server too. What it had ended before would prove nothing.
+    const late = await run(sql`
       UPDATE discovery.request SET submitted_at = now() - interval '2 hours', expires_at = now()
-      WHERE patient_id = ${patient.id}`)
+      WHERE patient_id = ${patient.id} RETURNING state`)
+    expect(late).toEqual([{ state: 'OPEN' }, { state: 'OPEN' }])
     expect((await tryToAsk(2)).status).toBe(201)
   })
 
@@ -190,6 +194,16 @@ const reserving = async (requests: readonly string[]): Promise<Response[]> =>
     requests.flatMap((id) => [0, 1].map(async (place) => patient.tryToReserve(id, one, [place]))),
   )
 
+it('FR-RES-001 a pharmacy hears of a reservation, however its ID was written', async () => {
+  const requestId = await patient.ask(some(0))
+  await one.answer('available')
+  const body = await patient.reserveBody(requestId, one)
+  const publish = vi.spyOn(server.app.get(LiveService), 'publish')
+  const loud = { ...body, pharmacyId: body.pharmacyId.toUpperCase() }
+  expect((await patient.send('/v1/reservations', loud)).status).toBe(201)
+  expect(publish).toHaveBeenCalledExactlyOnceWith([`patient:${patient.id}`, `pharmacy:${one.id}`])
+})
+
 describe('FR-RES-012 INV-29 P-09 reservations at the same time', () => {
   it('three of four at the same moment, and another one after a cancellation', async () => {
     const first = await patient.ask(some(0, 2))
@@ -238,7 +252,70 @@ async function notCollected(days: number, index: number): Promise<void> {
   await earlier('2 days')
 }
 
+/** Which of these reservations count, as the length of their pause. Nothing of it is stored. */
+async function pausesOf(
+  each: readonly { state: string; hours: number; version: number }[],
+): Promise<unknown> {
+  const { database } = server
+  const trial = database.transaction(async () => {
+    // Only a trial, without the triggers: the function has to choose by itself.
+    await run(sql`SET LOCAL session_replication_role = replica`)
+    await run(sql`
+      INSERT INTO admin.parameter_set (version, "values", changes, reason)
+      SELECT 901, "values" || '{"P-10b": 14}', changes, 'Migration 0000' FROM admin.parameter_set
+      ORDER BY version DESC LIMIT 1`)
+    await run(sql`
+      INSERT INTO admin.parameter_set (version, "values", changes, reason)
+      SELECT 902, "values" - 'P-10b', changes, 'Migration 0000' FROM admin.parameter_set
+      ORDER BY version DESC LIMIT 1`)
+    for (const { state, hours, version } of each) {
+      await run(sql`
+        INSERT INTO reservation.reservation
+          (request_id, patient_id, pharmacy_id, state, pickup_code, confirm_by, confirmed_at,
+           expires_at, remind_at, collected_at, ended_at, ended_by, cancel_reason, refusal_reason,
+           param_version)
+        VALUES (gen_random_uuid(), ${patient.id}, gen_random_uuid(), ${state}, 'ABCDEF',
+          now() - interval '3 days', now() - interval '3 days',
+          now() + make_interval(hours => ${hours}),
+          now() + make_interval(hours => ${hours}, mins => -20),
+          CASE WHEN ${state} = 'COLLECTED' THEN now() END,
+          CASE WHEN ${state} NOT IN ('CONFIRMED', 'COLLECTED') THEN now() END,
+          CASE WHEN ${state} = 'NOT_DISPENSED' THEN gen_random_uuid() END,
+          CASE WHEN ${state} = 'CANCELLED_BY_PHARMACY' THEN 'PHARMACY_INACTIVE' END,
+          CASE WHEN ${state} = 'NOT_DISPENSED' THEN 'OTHER' END, ${version})`)
+    }
+    const found = await run(sql`
+      SELECT pause_days FROM reservation.not_collected(${patient.id}::uuid) ORDER BY pause_days`)
+    throw Object.assign(new Error('Only a trial'), { found })
+  })
+  return trial.catch((error: unknown) => {
+    if (!(error instanceof Error && 'found' in error)) throw error
+    return (error.found as { pause_days: number }[]).map((row) => row.pause_days)
+  })
+}
+
 describe('FR-ABU-020 FR-RES-016 medicines that nobody collects', () => {
+  it('INV-06 the pause is as long as it was when the patient reserved, or the standard', async () => {
+    const pauses = await pausesOf([
+      { state: 'EXPIRED', hours: -1, version: 901 },
+      { state: 'EXPIRED', hours: -1, version: 902 },
+    ])
+    expect(pauses).toEqual([7, 14])
+  })
+
+  // One that was never set aside has no end that could be missed (`reservation_reminder_check`).
+  it('only what was set aside and not collected counts', async () => {
+    const others = ['COLLECTED', 'CANCELLED_BY_PATIENT', 'CANCELLED_BY_PHARMACY', 'NOT_DISPENSED']
+    const pauses = await pausesOf([
+      ...others.map((state) => ({ state, hours: -1, version: 901 })),
+      { state: 'CONFIRMED', hours: 1, version: 901 },
+      { state: 'EXPIRED', hours: -24 * 61, version: 901 },
+      // The time is over, and the clock has not come round.
+      { state: 'CONFIRMED', hours: -1, version: 902 },
+    ])
+    expect(pauses).toEqual([7])
+  })
+
   it('the third time in 30 days is a pause of 7 days, and it ends', async () => {
     await notCollected(20, 0)
     await notCollected(10, 1)
