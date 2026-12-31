@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
+import { askAgain } from '@/lib/ask-again'
 import { demoActor, isDemo } from '@/lib/demo-actor'
 import { listenTo } from '@/lib/live-source'
 import { SESSION_KEY } from '@/lib/session'
@@ -55,7 +56,7 @@ export function useLive(topic: LiveTopic | null): Live {
           return
         }
         if (news === 'reset') setRound((value) => value + 1)
-        void client.invalidateQueries()
+        void askAgain(client)
       }),
     [topic, client],
   )

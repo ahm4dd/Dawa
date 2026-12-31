@@ -18,13 +18,13 @@ import { followOtherTabs, SESSION_KEY } from '@/lib/session'
 import { theme } from '@/theme/theme'
 
 /** The server no longer knows this person, or gives them another role: ask who is here. */
-const askAgain = (error: Error): void => {
+const askWhoIsHere = (error: Error): void => {
   if (!(error instanceof ApiError) || !['signed-out', 'forbidden'].includes(error.code)) return
   void queryClient.invalidateQueries({ queryKey: SESSION_KEY })
 }
 const queryClient = new QueryClient({
-  queryCache: new QueryCache({ onError: askAgain }),
-  mutationCache: new MutationCache({ onError: askAgain }),
+  queryCache: new QueryCache({ onError: askWhoIsHere }),
+  mutationCache: new MutationCache({ onError: askWhoIsHere }),
   defaultOptions: {
     queries: {
       retry: (count, error) => count < 1 && !(error instanceof ApiError && error.isFinal),
