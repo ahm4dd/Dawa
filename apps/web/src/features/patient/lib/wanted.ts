@@ -1,6 +1,6 @@
 import { createContext, use } from 'react'
 
-import type { AskBody, Medicine, TypedName } from '@dawa/contracts'
+import type { AskBody, Medicine, RequestLine, TypedName } from '@dawa/contracts'
 
 /** One medicine of the list that the patient is putting together (FR-REQ-001), or a typed name. */
 export type Wanted =
@@ -21,6 +21,26 @@ export const withWanted = (list: readonly Wanted[], next: Wanted): Wanted[] =>
 
 export const without = (list: readonly Wanted[], gone: Wanted): Wanted[] =>
   list.filter((each) => keyOf(each) !== keyOf(gone))
+
+/**
+ * The medicines of an earlier request (FR-REQ-015). Not those whose typed name was deleted, and not
+ * those that are not offered any more. What is in the list already stays, with its number.
+ */
+export function withEarlier(
+  list: readonly Wanted[],
+  lines: readonly RequestLine[],
+  offered: ReadonlySet<string>,
+): { readonly list: Wanted[]; readonly leftOut: number } {
+  const known = new Set(list.map((each) => keyOf(each)))
+  const again = lines.flatMap(({ medicine, typed, packs }): Wanted[] => {
+    if (medicine) return offered.has(medicine.id) ? [{ medicine, packs }] : []
+    return typed ? [{ medicine, typed, packs }] : []
+  })
+  return {
+    list: [...list, ...again.filter((each) => !known.has(keyOf(each)))],
+    leftOut: lines.length - again.length,
+  }
+}
 
 export const questionOf = (list: readonly Wanted[]): AskBody => ({
   lines: list.map(({ medicine, typed, packs }) =>
