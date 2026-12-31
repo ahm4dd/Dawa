@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 
 import { DemoChoice } from '@/modules/demo/application/ports/demo-choice.js'
 import { DemoData } from '@/modules/demo/application/ports/demo-data.js'
+import { WrongCodes } from '@/modules/reservation/index.js'
 import { ActingAs } from '@/shared-kernel/acting-as.js'
 import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
@@ -16,6 +17,7 @@ export class DemoService implements OnApplicationBootstrap {
     private readonly live: LiveNews,
     private readonly choice: DemoChoice,
     private readonly acting: ActingAs,
+    private readonly wrongCodes: WrongCodes,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -37,5 +39,6 @@ export class DemoService implements OnApplicationBootstrap {
       await this.data.deleteActivity()
       await this.live.publishToEveryone('reset')
     })
+    this.wrongCodes.clear()
   }
 }

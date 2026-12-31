@@ -15,6 +15,7 @@ export const PARAMETER_IDS = {
   visibleAnswers: 'P-11',
   confirmMinutes: 'P-22',
   packs: 'P-23',
+  wrongCodes: 'P-27',
   licenceWarningDays: 'P-34',
   periodsPerDay: 'P-35',
   reminderMinutes: 'P-44',

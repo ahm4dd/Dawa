@@ -2215,7 +2215,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Typed names (FR-REQ-017, FR-RSP-014) | The clock of the requests removes the text after `P-69` days, because there is no worker yet. Administrators cannot see typed names or the answer "cannot be asked for here" (FR-CAT-021, issue 84) | 4 |
 | Deadlines (ADR-0006) | Requests and reservations end on time: triggers refuse what is late, and a sweep in the server ends what is over every 10 seconds. The worker and the delayed jobs are missing | 3 |
 | Reservations that end at the pharmacy (FR-RES-020, 022, 023) | Built, with who ended it and why. A cancelled hold is not counted as broken yet, because there are no metrics of a pharmacy (BR-03). The reason of a refusal stands in the reservation and not in the audit record. The patient reads that it was not handed over, but not why | 3 |
-| Pickup code (INV-15) | Stored as plain text; wrong codes are not limited (`P-27`) | 3 |
+| Pickup code (INV-15) | Stored as plain text. Wrong codes are limited (`P-27`), but counted in the memory of the server, so a restart forgets them | 3 |
 
 ### 20.2 What the pilot can do without
 

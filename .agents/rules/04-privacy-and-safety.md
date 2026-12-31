@@ -40,7 +40,7 @@ Business-rule failures throw `DomainError(code, safeDetail)`. Programmer asserti
 | `wrong-state` | 409 | Invalid state transition (`INV-08`), expired broadcast (`INV-07`), or concurrent change |
 | `key-used` | 422 | `idempotency-key` reused with different route or body fingerprint (`@Once()`) |
 | `too-many-requests` | 429 | `P-06` requests in 24 hours or `P-53` medicines in 7 days (`FR-ABU-001`, `FR-ABU-004`) |
-| `too-many-tries` | 429 | Rate-limit / `LimitsGuard` exceeded (`NFR-SEC-06`; `P-27` planned, #56) |
+| `too-many-tries` | 429 | Rate-limit / `LimitsGuard` exceeded (`NFR-SEC-06`), or `P-27` wrong pickup codes |
 | `unexpected` | 500 | Unhandled error, `RangeError`, `TypeError` (via `apps/api/src/app/errors/problem.ts`) |
 
 ## Core State Machines (`SRS §7.3`)
@@ -92,9 +92,9 @@ Short forms: the words of `SRS §7.1` decide. *Planned* (with its issue) does no
 
 ## Configuration Parameters (`apps/api/src/shared-kernel/parameters.ts`, `SRS Appendix B`)
 
-DB-versioned today, with their names in `PARAMETER_IDS`: `P-03`–`P-05`, `P-06`–`P-09`, `P-10a`, `P-10b`, `P-11`, `P-22`, `P-23`, `P-34`, `P-35`, `P-44`, `P-53`, `P-63`, `P-66`–`P-69`.
+DB-versioned today, with their names in `PARAMETER_IDS`: `P-03`–`P-05`, `P-06`–`P-09`, `P-10a`, `P-10b`, `P-11`, `P-22`, `P-23`, `P-27`, `P-34`, `P-35`, `P-44`, `P-53`, `P-63`, `P-66`–`P-69`.
 Hardcoded constants awaiting `administration` migration: `P-29` (30d patient session), `P-36` (invitation hours), `P-42` (6-char pickup code).
-Still to enforce for the Pilot: `P-06s`, `P-18a/b/d`, `P-19`, `P-27`, `P-41`, `P-45`, `P-46`, `P-60`, `P-61`.
+Still to enforce for the Pilot: `P-06s`, `P-18a/b/d`, `P-19`, `P-41`, `P-45`, `P-46`, `P-60`, `P-61`.
 
 ## Cryptography, Channels, Clinical Safety & Dual Review
 

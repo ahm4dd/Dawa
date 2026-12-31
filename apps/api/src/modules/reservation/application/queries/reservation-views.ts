@@ -4,7 +4,6 @@ import { CatalogueService } from '@/modules/catalogue/index.js'
 import { RequestReservations } from '@/modules/discovery/index.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { ReservationReader } from '@/modules/reservation/application/ports/reservation-reader.js'
-import { readPickupCode } from '@/modules/reservation/domain/value-objects/pickup-code.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { known } from '@/shared-kernel/known.js'
 
@@ -89,9 +88,8 @@ export class ReservationViews {
   }
 
   /** Finds the reservation that belongs to a code. The same answer for every kind of wrong code. */
-  async findByCode(pharmacyId: string, typed: string): Promise<PharmacyReservationView> {
-    const code = readPickupCode(typed)
-    const found = code && (await this.reservations.findByCode(pharmacyId, code))
+  async findByCode(pharmacyId: string, code: string): Promise<PharmacyReservationView> {
+    const found = await this.reservations.findByCode(pharmacyId, code)
     const [view] = found ? onShelf(await this.#withMedicines([found])) : []
     if (!view) throw new DomainError('code-unknown', 'No confirmed reservation has this code here')
     return view
