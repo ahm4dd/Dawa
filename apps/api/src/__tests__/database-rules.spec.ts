@@ -6,6 +6,7 @@ import { bySystem, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
 import type { TestServer } from './server.js'
+import type { Medicine } from '@dawa/contracts'
 import type { SQL } from 'drizzle-orm'
 
 // These tests go around the application, straight to the database (SAD §10.3): the
@@ -14,6 +15,7 @@ let server: TestServer
 let one: Pharmacy
 let two: Pharmacy
 let patientId = ''
+let medicine: Medicine
 let requestId: string
 let reservationId: string
 
@@ -22,8 +24,9 @@ beforeAll(async () => {
   const { medicines, pharmacies } = await sampleData(server)
   ;[one, two] = pharmacies
   const patient = new Patient(server)
-  const [medicine] = medicines
-  if (!medicine) throw new Error('No sample medicines')
+  const [first] = medicines
+  if (!first) throw new Error('No sample medicines')
+  medicine = first
   patientId = patient.id
   requestId = await patient.ask(medicine, 2)
   await one.answer('available')
@@ -46,10 +49,10 @@ async function refused(statement: SQL): Promise<string> {
 const change = (table: string, id: string, state: string): SQL =>
   sql`UPDATE ${sql.raw(table)} SET state = ${state} WHERE id = ${id}`
 
-const newReservation = (code: string, pharmacy: Pharmacy): SQL => sql`
+const newReservation = (code: string, pharmacy: Pharmacy, patient = patientId): SQL => sql`
   INSERT INTO reservation.reservation
     (request_id, patient_id, pharmacy_id, pickup_code, confirm_by, param_version)
-  VALUES (${requestId}, ${patientId}, ${pharmacy.id}, ${code}, now(), 1)`
+  VALUES (${requestId}, ${patient}, ${pharmacy.id}, ${code}, now(), 1)`
 
 const lineFrom = (pharmacy: Pharmacy, quantity: number): SQL => sql`
   WITH r AS (${newReservation('ZZZZZZ', two)} RETURNING id)
@@ -135,6 +138,12 @@ describe('rules the database keeps by itself', () => {
   it('INV-27 a reservation takes only what that pharmacy offered', async () => {
     expect(await refused(lineFrom(one, 1))).toContain('INV-27')
     expect(await refused(lineFrom(two, 3))).toContain('INV-27')
+  })
+
+  it('INV-27 a reservation belongs to the patient of its request', async () => {
+    const other = new Patient(server)
+    await other.ask(medicine)
+    expect(await refused(newReservation('YYYYYY', two, other.id))).toContain('inv27_own_request')
   })
 
   it('INV-04 a medicine is held by one reservation, although pharmacy two offered it', async () => {

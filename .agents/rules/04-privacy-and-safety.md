@@ -84,7 +84,7 @@ Short forms: the words of `SRS §7.1` decide. *Planned* (with its issue) does no
 | `INV-24` | No B2B self-offers or self-answers (`CHECK (buyer_pharmacy_id <> seller_pharmacy_id)`). *Planned* #93 |
 | `INV-25` | Request lines immutable after leaving `DRAFT` (trigger). Only exception: the text of a typed name is deleted after `P-69` days |
 | `INV-26` | Request location cell immutable after `OPEN`; radius only grows, in `P-02a` steps, <= `P-02b` times. *Planned* #87 |
-| `INV-27` | All lines of a reservation belong to one request, and its one pharmacy has a current positive response for each for exactly that product (composite FKs + trigger). **Gap:** the database accepts a `patient_id` that is not the request's. Only the code prevents it, so never pass one from outside |
+| `INV-27` | All lines of a reservation belong to one request, and its one pharmacy has a current positive response for each for exactly that product. Its patient is the request's (composite FKs + trigger) |
 | `INV-28` ⚡ | Reservations creatable only at `VERIFIED`, open/on-duty pharmacies (`reservation_at_active` with `FOR SHARE`, then `reservation_at_open`; triggers run in the order of their names) |
 | `INV-29` ⚡ | Patient has <= `P-07` requests in `OPEN` or `SATISFIED` (excl. reopened under `FR-REQ-045`) and <= `P-09` active reservations (`kernel.lock_patient` + triggers `request_few_open`, `reservation_few_active`) |
 | `INV-30` | Never broadcast a request to a pharmacy where a staff member has the patient's verified phone number. *Planned* #89 (`phone_bidx` exclusion) |
