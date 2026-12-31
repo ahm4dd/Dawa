@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { problem } from '@dawa/contracts'
 import { request, requestLine } from '@dawa/database/discovery'
 import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -168,6 +169,16 @@ describe('typing a name', () => {
     for (const each of await Promise.all(refusals)) {
       expect(each).toEqual({ status: 409, code: 'name-listed' })
     }
+  })
+
+  it('FR-REQ-017 says which line is meant, and never the name', async () => {
+    const lines = ['Zorvaqil', medicine.name].map((name) => ({
+      typed: { name, strength: null, form: null },
+      packs: 1,
+    }))
+    const answer = await (await patient.send('/v1/requests', { lines })).text()
+    expect(problem.parse(JSON.parse(answer))).toMatchObject({ code: 'name-listed', line: 1 })
+    expect(answer).not.toContain(medicine.name)
   })
 
   it('FR-REQ-003 the same name twice is refused, however it is written', async () => {

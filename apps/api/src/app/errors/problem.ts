@@ -5,7 +5,7 @@ import { DomainError, ERRORS } from '@/shared-kernel/domain-error.js'
 import type { Problem } from '@dawa/contracts'
 import type { FastifyReply } from 'fastify'
 
-type Known = Pick<Problem, 'status' | 'code' | 'detail' | 'until' | 'requestId'>
+type Known = Pick<Problem, 'status' | 'code' | 'detail' | 'until' | 'requestId' | 'line'>
 
 /** Every error as an RFC 9457 problem (SAD §11.1). All codes are in docs/guides/errors.md. */
 export function toProblem(error: unknown, correlationId: string): Problem {
@@ -29,13 +29,14 @@ export function sendProblem(reply: FastifyReply, problem: Problem): void {
 function describe(error: unknown): Known {
   if (error instanceof DomainError) {
     const { code, message, help } = error
-    const { until, requestId } = help
+    const { until, requestId, line } = help
     return {
       status: ERRORS[code],
       code,
       detail: message,
       ...(until && { until: until.toISOString() }),
       ...(requestId && { requestId }),
+      ...(line !== undefined && { line }),
     }
   }
   // Something else happened between the check and the write, and the database refused.

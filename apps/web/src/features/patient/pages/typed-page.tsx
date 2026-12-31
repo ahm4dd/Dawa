@@ -95,7 +95,11 @@ export function TypedPage(): ReactNode {
         {isList ? null : <BeforeAsking />}
         <AskError error={ask.error} />
         {isListed ? (
-          <Link to="/patient/find" className="quiet-link" onClick={() => change({ text: name })}>
+          <Link
+            to="/patient/find"
+            className="quiet-link"
+            onClick={() => change({ text: name, form: 'all' })}
+          >
             {t('typed.search')}
           </Link>
         ) : null}

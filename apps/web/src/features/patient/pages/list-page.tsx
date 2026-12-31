@@ -11,8 +11,16 @@ import { AskError } from '@/features/patient/components/ask-error'
 import { BEFORE_ASKING, BeforeAsking } from '@/features/patient/components/before-asking'
 import { useAsk } from '@/features/patient/hooks/use-patient'
 import { useFinding } from '@/features/patient/lib/finding'
-import { keyOf, questionOf, useWanted, withWanted, without } from '@/features/patient/lib/wanted'
+import {
+  keyOf,
+  questionOf,
+  stillWanted,
+  useWanted,
+  withWanted,
+  without,
+} from '@/features/patient/lib/wanted'
 import { useMedicines } from '@/hooks/use-medicines'
+import { ApiError } from '@/lib/api'
 import { useTexts } from '@/lib/i18n'
 
 import type { ReactNode } from 'react'
@@ -41,6 +49,11 @@ export function ListPage(): ReactNode {
     ...each,
     packs: Math.min(each.packs, limits?.mostPacks ?? each.packs),
   }))
+  // The question as it was sent. The list may be another one by now.
+  const { line: place, code } = ask.error instanceof ApiError ? ask.error : {}
+  const meant = stillWanted(list, ask.variables, place)
+  // Whoever took it off the list has solved it.
+  const refused = meant === null ? null : ask.error
   return (
     <Page title={t('list.title')} back="/patient/find">
       <p className="soft lead">{t('list.how')}</p>
@@ -75,7 +88,23 @@ export function ListPage(): ReactNode {
         })}
       </div>
       <BeforeAsking />
-      <AskError error={ask.error ?? (limits ? null : noLimits)} />
+      <AskError
+        error={refused ?? (limits ? null : noLimits)}
+        about={meant ? nameOf(meant, t) : undefined}
+      />
+      {meant?.typed && code === 'name-listed' ? (
+        <Link
+          to="/patient/find"
+          className="quiet-link"
+          onClick={() => {
+            // It goes from the list into the search, or it would be refused again.
+            change({ text: meant.typed.name, form: 'all' })
+            setList(without(list, meant))
+          }}
+        >
+          {t('typed.search')}
+        </Link>
+      ) : null}
       <Button
         size="xl"
         fullWidth

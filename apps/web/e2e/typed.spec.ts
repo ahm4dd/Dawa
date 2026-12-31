@@ -253,3 +253,36 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expectContrast(patient)
   })
 }
+
+for (const language of languages) {
+  test(`FR-REQ-017 on the list, an error says which name it means: ${language}`, async ({
+    browser,
+  }) => {
+    const texts = messagesIn(language)
+    const patient = await open(browser, '/patient', language, PHONE)
+    await typeName(patient, language, NAME)
+    await button(patient, language, 'list.another').click()
+    await typeName(patient, language, `${NAME} 2`)
+    // This one is in the list, and only the server knows it.
+    await patient.getByLabel(texts['typed.name']).fill('Salbutamol')
+    await button(patient, language, 'list.add').click()
+    await button(patient, language, 'patient.ask').click()
+    const alert = patient.getByRole('alert')
+    await expect(alert).toContainText('Salbutamol')
+    await expect(alert).toContainText(texts['error.nameListed'])
+    await atRest(patient)
+    await expectToFit(patient)
+    await expectContrast(patient)
+    await patient.screenshot({
+      path: `${SCREENSHOTS}/${language}-typed-list-error.png`,
+      fullPage: true,
+    })
+    // Searching takes it off the list, or it would be refused again.
+    await patient.getByRole('link', { name: texts['typed.search'], exact: true }).click()
+    await expect(patient.locator('.finder input')).toHaveValue('Salbutamol')
+    await expect(patient.locator('.result').first()).toContainText('Salbutamol')
+    await patient.goBack()
+    await expect(patient.locator('.wanted')).toHaveCount(1)
+    await expect(patient.getByRole('alert')).toHaveCount(0)
+  })
+}
