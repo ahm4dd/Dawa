@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { CatalogueService } from '@/modules/catalogue/index.js'
-import { chosenIn } from '@/modules/discovery/application/commands/chosen-medicines.js'
+import { chosenIn, offeredIn } from '@/modules/discovery/application/commands/chosen-medicines.js'
 import { AnswerRepository } from '@/modules/discovery/application/ports/answer.repository.js'
 import {
   assertAcceptsAnswers,
@@ -30,7 +30,9 @@ export class RespondToBroadcastHandler {
   async execute(member: Member, broadcastId: string, given: readonly GivenAnswer[]): Promise<void> {
     const { pharmacyId } = member
     await this.transactions.run(async () => {
-      const areOffered = await this.catalogue.lockOffered(chosenIn(given))
+      const before = await this.answers.findAsked({ broadcastId }, pharmacyId)
+      if (!before) throw new DomainError('not-found', 'This pharmacy was not asked')
+      const areOffered = await this.catalogue.lockOffered(chosenIn(given), offeredIn(before, given))
       const asked = await this.answers.shareAsked(broadcastId, pharmacyId)
       if (!asked) throw new DomainError('not-found', 'This pharmacy was not asked')
       assertAcceptsAnswers(asked)

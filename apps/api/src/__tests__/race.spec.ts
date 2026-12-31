@@ -1,5 +1,6 @@
 import { setTimeout } from 'node:timers/promises'
 
+import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { Patient, refusal, sampleData } from './people.js'
@@ -8,6 +9,7 @@ import { startServer } from './server.js'
 import type { Pharmacy } from './people.js'
 import type { TestServer } from './server.js'
 import type { Medicine } from '@dawa/contracts'
+import type { SQL } from 'drizzle-orm'
 
 let server: TestServer
 let medicines: Medicine[]
@@ -23,6 +25,13 @@ beforeAll(async () => {
   ;[pharmacy] = sample.pharmacies
 })
 afterAll(async () => server.stop())
+
+const run = async (query: SQL): Promise<unknown[]> =>
+  ((await server.database.current.execute(query)) as unknown as { rows: unknown[] }).rows
+/** The transactions that wait for another one right now. */
+const stopped = async (): Promise<unknown[]> =>
+  run(sql`SELECT 1 AS one FROM pg_stat_activity
+    WHERE datname = current_database() AND wait_event_type = 'Lock'`)
 
 /** Sends the same kind of call many times at once and counts the results. */
 async function atOnce(times: number, send: (index: number) => Promise<Response>) {
@@ -332,4 +341,32 @@ describe('at the same moment', () => {
     expect(result).toEqual({ accepted: 20, reasons: new Set() })
     expect(await patient.requests()).toMatchObject([{ progress: { answered: 1 } }])
   })
+
+  // The embedded database has one connection, so nothing can happen in between there.
+  it.runIf(process.env['TEST_DATABASE_URL']).each(['answers', 'changes its answer'])(
+    'SAD 10.5 whoever blocks a medicine can go on while a pharmacy %s',
+    async (what) => {
+      const patient = new Patient(server)
+      const requestId = await patient.ask(medicine)
+      const isChange = what !== 'answers'
+      if (isChange) await pharmacy.answer('unavailable')
+      const [path, body] = isChange
+        ? [await pharmacy.changePath(), await pharmacy.changeBody('available')]
+        : [await pharmacy.answerPath(), await pharmacy.answerBody('available')]
+      const { promise: locked, resolve: isLocked } = Promise.withResolvers<void>()
+      const { promise: waiting, resolve: goOn } = Promise.withResolvers<void>()
+      const blocking = server.database.transaction(async () => {
+        await run(sql`SELECT id FROM catalogue.product WHERE id = ${medicine.id} FOR UPDATE`)
+        isLocked()
+        await waiting
+        // The answer waits for the medicine, and must not hold the request meanwhile.
+        await run(sql`SELECT id FROM discovery.request WHERE id = ${requestId} FOR UPDATE NOWAIT`)
+      })
+      await locked
+      const answer = pharmacy.send(path, body)
+      await expect.poll(stopped, { timeout: 5000 }).toHaveLength(1).finally(goOn)
+      await blocking
+      expect((await answer).ok).toBe(true)
+    },
+  )
 })
