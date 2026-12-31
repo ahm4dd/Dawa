@@ -220,6 +220,10 @@ jobs:
       # Without --fully-parallel only whole files would be divided. Each part still runs one
       # test at a time, because every test resets the one demo.
       - run: pnpm test:browser --fully-parallel --shard=${{ matrix.part }}/4
+      # All people and pharmacies in there are invented.
+      - name: What one page of each failed test showed
+        if: failure()
+        run: find apps/web/test-results -name error-context.md -exec cat {} +
       - name: Keep screenshots and traces
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
