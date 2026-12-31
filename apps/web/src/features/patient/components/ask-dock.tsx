@@ -84,9 +84,15 @@ function Dock({ medicine, isOpen, onClose, onAsked, onListed, onGone }: DockProp
   const { mostPacks: most, mostLines } = useLimits()
   const { list, setList } = useWanted()
   const listed = list.find((each) => each.medicine?.id === medicine.id)
-  const [wanted, setWanted] = useState<number>()
+  // It belongs to one medicine. Nobody has chosen a number yet for the next one.
+  const [counted, setCounted] = useState<{ readonly id: string; readonly packs: number }>()
+  const wanted = counted?.id === medicine.id ? counted.packs : undefined
   // The limit may become lower while somebody counts.
   const packs = Math.min(wanted ?? listed?.packs ?? 1, most)
+  // The same is true for an error: the question before may have been for another medicine.
+  const isAsked = ask.variables?.lines.some(
+    (line) => 'medicineId' in line && line.medicineId === medicine.id,
+  )
   const isList = list.length > 0
   const isFull = !listed && list.length >= mostLines
   const addToList = (): void => {
@@ -117,7 +123,11 @@ function Dock({ medicine, isOpen, onClose, onAsked, onListed, onGone }: DockProp
           <div role="status">
             <Quantity packs={packs} size={52} />
           </div>
-          <Stepper packs={packs} most={most} onChange={setWanted} />
+          <Stepper
+            packs={packs}
+            most={most}
+            onChange={(next) => setCounted({ id: medicine.id, packs: next })}
+          />
         </div>
         {most > MOST_CELLS ? null : (
           <div className="cells" aria-hidden="true">
@@ -129,7 +139,7 @@ function Dock({ medicine, isOpen, onClose, onAsked, onListed, onGone }: DockProp
           </div>
         )}
         {isList ? null : <BeforeAsking />}
-        <AskError error={ask.error} />
+        <AskError error={isAsked ? ask.error : null} />
         {isFull ? <Notice>{t('list.full', { most: mostLines })}</Notice> : null}
         {isList ? (
           <Button size="xl" fullWidth disabled={isFull} onClick={addToList}>

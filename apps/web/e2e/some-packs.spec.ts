@@ -123,3 +123,27 @@ test('FR-RSP-002 one of two medicines in part', async ({ browser }) => {
   await expect(card.getByText('Salbutamol')).toBeVisible()
   await expect(card.getByText(/metformin/iu)).toBeVisible()
 })
+
+test('FR-REQ-002 every medicine is counted for itself', async ({ browser }) => {
+  const patient = await open(browser, '/patient', 'en', PHONE)
+  await pick(patient, 'Salbutamol')
+  const packs = patient.locator('.dock').getByRole('status')
+  await patient.getByRole('button', { name: 'More packs', exact: true }).click()
+  await expect(packs).toContainText('2 packs')
+  // Another strength, while the counter is open.
+  await patient.getByRole('radio').nth(1).press('Space')
+  await expect(packs).toContainText('1 pack')
+  await expect(packs).not.toContainText('packs')
+
+  // The same for an error: only this one was asked for a moment ago.
+  const ask = patient.getByRole('button', { name: 'Ask pharmacies', exact: true })
+  await ask.click()
+  await expect(patient).toHaveURL(/activity/u)
+  await patient.goto('/patient')
+  await pick(patient, 'Salbutamol')
+  await patient.getByRole('radio').nth(1).press('Space')
+  await ask.click()
+  await expect(patient.getByRole('alert')).toBeVisible()
+  await patient.getByRole('radio').nth(0).press('Space')
+  await expect(patient.getByRole('alert')).toHaveCount(0)
+})
