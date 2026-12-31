@@ -27,7 +27,7 @@ If you find a contradiction between any two documents, **stop, report it, and as
 - **Stage-first (`Appendix F`):** Verify whether a feature belongs to Pilot Gate (`G1-06`: 168 FRs with F.3/F.4 reductions), `CR-35` Public Launch (219 FRs), or `B2B-OFF` (36 FRs, switched off until `D-11`). MUST NOT build **Later or optional** items (9 FRs).
 - **Test-first:** Red → Green → Refactor. Write a failing test named after its rule (`INV-xx`, `FR-*`) before implementing a fix or rule, then break the code once on purpose to confirm the test catches regressions.
 - **Pure-domain & port-isolated:** Keep business rules in pure TypeScript `domain/` and isolate DB, clocks, randomness, push gateways, and live events behind ports.
-- **Module & feature isolation:** Backend modules communicate only through `index.ts` facades and (planned, `ADR-0005`) `pg-boss` transactional jobs; frontend features never cross-import.
+- **Module & feature isolation:** Backend modules communicate only through `index.ts` facades and jobs in the same transaction (port `Jobs`, `ADR-0005`); frontend features never cross-import.
 - **Privacy & safety by default:** Anonymity (`INV-03`, `INV-20`), anti-enumeration (`INV-11`), controlled-substance blocking (`INV-09`), idempotency (`@Once()`), RBAC (`@Allow()`), and allowlisted logging (`NFR-OBS-06`) are part of "done", never follow-up work.
 - **Mechanical over manual (`ADR-0028`):** Whatever a linter, TypeScript type, dependency-cruiser rule, PostgreSQL trigger, or CI test can enforce belongs there first.
 

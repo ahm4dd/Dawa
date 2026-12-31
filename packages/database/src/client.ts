@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 import * as schema from './schema/index.ts'
 
+import type { PGlite } from '@electric-sql/pglite'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 
 const newestMigrations = fileURLToPath(new URL('../migrations', import.meta.url))
@@ -38,10 +39,14 @@ function badMoment(error: unknown): string | undefined {
   return BAD_MOMENTS.has(cause.code) ? String(cause.code) : undefined
 }
 
+/** For a package that brings its own SQL and its own transactions, such as the one for jobs. */
+export type Source = { readonly embedded: PGlite } | { readonly url: string }
+
 /** What differs between the two databases. */
 interface Connection {
   readonly kind: 'embedded' | 'postgresql'
   readonly root: Executor
+  readonly source: Source
   readonly listen: (handlers: Handlers) => Promise<StopListening>
   readonly close: () => Promise<void>
 }
@@ -63,6 +68,10 @@ export class Database {
     this.#connection = connection
     this.#onBegin = onBegin
     this.#onRetry = onRetry
+  }
+
+  get source(): Source {
+    return this.#connection.source
   }
 
   /** The transaction this code runs in, or the plain connection outside one. */
@@ -154,6 +163,7 @@ async function openEmbedded(
   return {
     kind: 'embedded',
     root,
+    source: { embedded: client },
     async listen(handlers) {
       const stops = await Promise.all(
         Object.entries(handlers).map(async ([channel, handler]) => client.listen(channel, handler)),
@@ -180,6 +190,7 @@ async function connectToServer(url: string, migrationsFolder: string): Promise<C
   return {
     kind: 'postgresql',
     root,
+    source: { url },
     async listen(handlers) {
       const client = new pg.Client({ connectionString: url })
       await client.connect()

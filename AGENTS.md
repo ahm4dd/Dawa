@@ -18,7 +18,7 @@ When two documents disagree, the higher one wins. **Stop and report the conflict
 5. **Audit & Backlog:** [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md) — baseline gap analysis, P0/P1/P2 defect register, and sequenced Workstreams `WS-0`–`WS-6`. The register is a list of claims about one day; Part 5 says which of them hold.
 6. **Local reference copies:** `scmp401-2026-team-sigma/` and `nestjs-boilerplate/` (gitignored). Read for structural patterns; never import from them or copy defaults that conflict with §4.
 
-> **Current state:** `apps/api` (8 modules: `discovery`, `reservation`, `pharmacy`, `catalogue`, `identity`, `administration`, `audit`, `demo`), `apps/web`, `packages/{abuse-policy,contracts,database,i18n,medicines}`, 23 SQL migrations (`0000`–`0022`), and `docs/openapi.json` exist. Missing for Pilot (`G1-06`): `notification`, `trust`, `research`, `pg-boss` / `ROLE=worker`, PWA/offline storage, least-privilege DB roles, and closing P0/P1 bugs and remaining Issue 105 debt in [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md).
+> **Current state:** `apps/api` (8 modules: `discovery`, `reservation`, `pharmacy`, `catalogue`, `identity`, `administration`, `audit`, `demo`), `apps/web`, `packages/{abuse-policy,contracts,database,i18n,medicines}`, 23 SQL migrations (`0000`–`0022`), and `docs/openapi.json` exist. Missing for Pilot (`G1-06`): `notification`, `trust`, `research`, `ROLE=worker`, PWA/offline storage, least-privilege DB roles, and closing P0/P1 bugs and remaining Issue 105 debt in [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md).
 
 ---
 
@@ -67,7 +67,7 @@ Agent configuration is generated, never hand-edited:
 5. **No real people until ethics approval (`G1-02`).** Only invented pharmacies, patients, and requests in code, tests, screenshots, and demos.
 6. **Appendix F is the scope (`G1-06`, `CR-35`).** Pilot Gate `G1-06` covers 168 FRs (with F.3/F.4 reductions); `CR-35` covers 255 FRs (with B2B switched off until `D-11`). Never build the 9 **Later or optional** FRs (Telegram, GTIN barcode, device fingerprints).
 7. **Trilingual RTL support (`NFR-LOC-01`…`05`).** Every user-facing string exists in Kurdish (`ckb`), Arabic (`ar`), and English (`en`) in `packages/i18n/src/messages.ts` with ICU plurals, CSS logical properties, and `<bdi>` isolation.
-8. **Pure domain & strict module boundaries (`FF-01`).** `domain/` is plain TypeScript; modules communicate only through `index.ts` facades and, once it is built, `pg-boss` transactional jobs; schema ownership and context-map direction are enforced by `pnpm deps`.
+8. **Pure domain & strict module boundaries (`FF-01`).** `domain/` is plain TypeScript; modules communicate only through `index.ts` facades and jobs in the same transaction (port `Jobs`); schema ownership and context-map direction are enforced by `pnpm deps`.
 9. **Strict contracts & zero-PII observability (`NFR-OBS-06`).** API shapes live in `packages/contracts/src/` (`z.strictObject`), validated in and out (`@Answers`); errors are `DomainError` (or `RangeError`/`TypeError` for internal/DB corruption) → RFC 9457; logs allowlist only `apps/api/src/app/logging/log-line.ts` fields.
 10. **Secrets & browser storage discipline (`ADR-0013`, `NFR-REL-07`).** Never commit secrets or read `.agents/ignore` targets; never persist patient, request, medicine, or auth data in `localStorage`/`sessionStorage` (offline active reservation uses IndexedDB only).
 
@@ -83,7 +83,7 @@ Do not "fix" Dawa back toward `nestjs-boilerplate` or `scmp401-2026-team-sigma` 
 | Ports & DI | Interface + `Symbol('TOKEN')` | Abstract class (port + Nest DI key in one, `SAD §7.4`) |
 | Use cases | Multi-method `application/services/` | Single-use-case command handler in `application/commands/` |
 | HTTP layer | `presentation/` folder | `interface/` folder (`SAD §7.4`) |
-| Async & audit | In-memory events or outbox poller | Trigger-written audit (`ADR-0016`) + `pg-boss` tx jobs (`ADR-0005`, planned); **no in-memory event bus** |
+| Async & audit | In-memory events or outbox poller | Trigger-written audit (`ADR-0016`) + `pg-boss` jobs in the same transaction (`ADR-0005`); **no in-memory event bus** |
 | Infrastructure | PostgreSQL + Redis | PostgreSQL 18 only (`ADR-0004`); no Redis in R1 (`UNLOGGED` table for throttles planned; in memory today) |
 | Auth & sessions | JWT + Passport or double-submit CSRF | `@nestjs/authentication` opaque `__Host-dawa_sid` cookies + 3 origins + Fetch Metadata JSON CSRF (`ADR-0009`, `ADR-0025`) |
 | Idempotency | `X-Idempotency-Key`, `409` mismatch | `idempotency-key` header (`@Once()`), `kernel.command`, `422 key-used` (`packages/contracts/src/command.ts`) |
