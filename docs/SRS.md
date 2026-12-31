@@ -7,9 +7,9 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.6.8 (draft for supervisor review) |
+| Version | 0.6.9 (draft for supervisor review) |
 | Status | Draft |
-| Date | 2026-12-31 |
+| Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
 | Standards followed | I. Sommerville, *Software Engineering* (10th ed.), Ch. 4 — SRS structure; ISO/IEC/IEEE 29148:2018 — SRS content and requirement quality; ISO/IEC 25010 — quality model for non-functional requirements |
@@ -42,6 +42,7 @@
 | 0.6.6 | 2026-12-27 | A. E. Tariq | A pharmacy can cancel what it has set aside, and record that it was not handed over (FR-RES-020, FR-RES-022, FR-RES-023). No requirement changes; F.3 updated |
 | 0.6.7 | 2026-12-28 | A. E. Tariq | Reservations end on time, and the patient is reminded (FR-RES-010, 011, 014, 015, FR-REQ-041, 042, 045). No requirement changes; F.3 updated |
 | 0.6.8 | 2026-12-31 | A. E. Tariq | The limits against misuse, and the notices before asking (FR-ABU-001, FR-ABU-003, FR-ABU-020, FR-RES-016, FR-REQ-016, DR-03, DR-12), and the limit of wrong pickup codes (FR-RES-021). No requirement changes; F.3 updated |
+| 0.6.9 | 2027-01-01 | A. E. Tariq | The pickup code is also a QR code, which staff scan with the camera of their device (FR-RES-005, FR-RES-011, FR-RES-018, IF-HW-02). No requirement changes; the prototype table of F.3 updated |
 
 ### Approval
 
@@ -2104,7 +2105,8 @@ The prototype reduces these further:
 | FR-NOT-016 | Notice and sound on an open page, repeated every `P-67` minutes until the reservation is set aside or refused. A browser allows sound only after the page was touched once; until then the page says that it is silent |
 | FR-NOT-020 | Notice and sound on an open page only, for a positive answer, an answer that is taken back, set aside, refused, collected, when no pharmacy has the medicine, and when the time of the request is over. A new notice about a request replaces the older one instead of waiting `P-46` seconds. The time to collect is announced `P-44` minutes before its end. A pharmacy without the medicine is counted and never named (FR-RSP-009) |
 | FR-RSP-021 | Invented address, and a phone number that nobody can dial. The opening hours of the coming week with holidays and night duty. No distance, map link or prescription status |
-| FR-RES-011 | Status, pharmacy details, code and the time that is left; no QR code of the pickup code |
+| FR-RES-005, FR-RES-018 | Typed, or scanned as a QR code. No bot command |
+| FR-RES-011 | Status, pharmacy details, code with its QR code, and the time that is left. The QR code holds only the pickup code |
 | FR-RES-019 | The full reserved quantity is collected |
 
 ### F.4 Quality requirements in the pilot

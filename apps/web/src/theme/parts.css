@@ -1084,6 +1084,13 @@ ul.rows {
   line-height: 1;
 }
 
+/* White around the squares, also in the dark: a scanner needs that. */
+.ticket__bottom > svg {
+  display: block;
+  margin: 0 auto 14px;
+  border-radius: 14px;
+}
+
 .ticket__until {
   margin-block-start: 12px;
 }
@@ -1130,6 +1137,14 @@ ul.rows {
 
 .pickup .card {
   padding: 14px;
+}
+
+.scan {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 24px;
+  background: var(--well);
+  object-fit: cover;
 }
 
 /* Official names can be long. They scroll behind the button, which always stays in reach. */

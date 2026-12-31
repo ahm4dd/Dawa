@@ -10,6 +10,7 @@ import { Notice } from '@/components/notice'
 import { OpeningState } from '@/components/opening'
 import { Page } from '@/components/page'
 import { PharmacyFacts } from '@/components/pharmacy-facts'
+import { QrCode } from '@/components/qr-code'
 import { Quantity } from '@/components/quantity'
 import { Reference } from '@/components/reference'
 import { Ring } from '@/components/ring'
@@ -88,9 +89,14 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
   const over = free.find((step) => isOver(step))
   const canChoose = steps.includes('choose')
   useNewsAtTop(steps.join(' '))
+  // At the counter only the code matters, and nobody should have to scroll for it.
+  const hasCode = reservations.some(({ state }) => state === 'confirmed')
   return (
     <>
-      <Asked activity={activity} />
+      <p className="soft lead">
+        <Reference reference={request.reference} />
+      </p>
+      {hasCode ? null : <Asked activity={activity} />}
       {doNotGoTo(activity).map(({ id, number, why, lineIds }) => (
         <Notice key={id} kind="problem">
           {t(DO_NOT_GO_TEXTS[why], { pharmacy: t('pharmacy.name', { number }) })}
@@ -120,6 +126,7 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
             }
           />
         ))}
+      {hasCode ? <Asked activity={activity} /> : null}
       {over ? (
         <div className="empty">
           <Icon name={over === 'closed' ? 'close' : 'activity'} size={44} />
@@ -149,50 +156,44 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
 function Asked({ activity }: { readonly activity: Activity }): ReactNode {
   const { t } = useTexts()
   const now = useNow()
-  const { lines, reference } = activity.request
+  const { lines } = activity.request
+  if (lines.length === 1) {
+    return lines.map((line) => {
+      const packs = packsOf(activity, line)
+      return (
+        <div key={line.id} className="card card--line">
+          <LineName line={line}>
+            {packs < line.packs ? (
+              <strong>{t('packs.of', { packs, all: line.packs })}</strong>
+            ) : null}
+          </LineName>
+          <Quantity packs={packs} size={34} />
+        </div>
+      )
+    })
+  }
   return (
-    <>
-      <p className="soft lead">
-        <Reference reference={reference} />
-      </p>
-      {lines.length === 1 ? (
-        lines.map((line) => {
-          const packs = packsOf(activity, line)
-          return (
-            <div key={line.id} className="card card--line">
-              <LineName line={line}>
-                {packs < line.packs ? (
-                  <strong>{t('packs.of', { packs, all: line.packs })}</strong>
-                ) : null}
-              </LineName>
-              <Quantity packs={packs} size={34} />
-            </div>
-          )
-        })
-      ) : (
-        <ul className="rows">
-          {lines.map((line) => {
-            const { id } = line
-            const packs = packsOf(activity, line)
-            const step = lineStep(activity, id)
-            return (
-              <li key={id} className="row">
-                <LineName line={line} size={52}>
-                  <span className="soft">
-                    {packs < line.packs
-                      ? t('packs.of', { packs, all: line.packs })
-                      : t('packs.count', { packs })}
-                  </span>
-                  <span className="entry__status" data-step={step}>
-                    {describeStep(activity, step, [line], now, t)}
-                  </span>
-                </LineName>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </>
+    <ul className="rows">
+      {lines.map((line) => {
+        const { id } = line
+        const packs = packsOf(activity, line)
+        const step = lineStep(activity, id)
+        return (
+          <li key={id} className="row">
+            <LineName line={line} size={52}>
+              <span className="soft">
+                {packs < line.packs
+                  ? t('packs.of', { packs, all: line.packs })
+                  : t('packs.count', { packs })}
+              </span>
+              <span className="entry__status" data-step={step}>
+                {describeStep(activity, step, [line], now, t)}
+              </span>
+            </LineName>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -405,6 +406,7 @@ function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
                   <span key={index}>{letter}</span>
                 ))}
               </div>
+              {pickupCode ? <QrCode text={pickupCode} label={t('patient.qr')} width={150} /> : null}
               <p>{t('patient.show')}</p>
               {endsAt ? (
                 <p className="ticket__until">

@@ -643,9 +643,14 @@ export const messages = {
   },
   'patient.code': { en: 'Your pickup code', ckb: 'کۆدی وەرگرتنت', ar: 'رمز الاستلام' },
   'patient.show': {
-    en: 'Tell the pharmacist this code.',
-    ckb: 'ئەم کۆدە بە دەرمانسازەکە بڵێ.',
-    ar: 'أخبر الصيدلي بهذا الرمز.',
+    en: 'Show the pharmacist this code, or say it.',
+    ckb: 'ئەم کۆدە پیشانی دەرمانسازەکە بدە، یان پێی بڵێ.',
+    ar: 'أرِ الصيدلي هذا الرمز، أو قله له.',
+  },
+  'patient.qr': {
+    en: 'The pickup code as a QR code',
+    ckb: 'کۆدی وەرگرتن وەک کۆدی QR',
+    ar: 'رمز الاستلام على شكل رمز QR',
   },
   'patient.collected': { en: 'Collected', ckb: 'وەرگیرا', ar: 'تم الاستلام' },
   'patient.cancel': { en: 'Cancel reservation', ckb: 'هەڵوەشاندنەوەی دانان', ar: 'إلغاء الحجز' },
@@ -1051,6 +1056,29 @@ export const messages = {
   'staff.pickup': { en: 'Pickup', ckb: 'وەرگرتن', ar: 'الاستلام' },
   'staff.pharmacy': { en: 'Pharmacy', ckb: 'دەرمانخانە', ar: 'الصيدلية' },
   'staff.code': { en: 'Code from the patient', ckb: 'کۆدی نەخۆشەکە', ar: 'رمز المريض' },
+  'staff.scan': { en: 'Scan the code', ckb: 'سکانکردنی کۆدەکە', ar: 'مسح الرمز' },
+  'staff.type': { en: 'Type the code', ckb: 'نووسینی کۆدەکە', ar: 'كتابة الرمز' },
+  'staff.camera': { en: 'Picture of the camera', ckb: 'وێنەی کامێراکە', ar: 'صورة الكاميرا' },
+  'staff.scanHint': {
+    en: 'Hold the patient’s QR code in front of the camera.',
+    ckb: 'کۆدی QRی نەخۆشەکە بخە بەردەم کامێراکە.',
+    ar: 'ضع رمز QR الخاص بالمريض أمام الكاميرا.',
+  },
+  'staff.scanOther': {
+    en: 'This is not a pickup code. Look for the code of the patient.',
+    ckb: 'ئەمە کۆدی وەرگرتن نییە. کۆدی نەخۆشەکە بخە بەردەمی.',
+    ar: 'هذا ليس رمز استلام. ضع رمز المريض أمام الكاميرا.',
+  },
+  'staff.scanRefused': {
+    en: 'The browser does not allow the camera. Allow it in its settings, or type the code.',
+    ckb: 'وێبگەڕەکە ڕێگە بە کامێرا نادات. لە ڕێکخستنەکانیدا ڕێگەی پێ بدە، یان کۆدەکە بنووسە.',
+    ar: 'المتصفح لا يسمح باستخدام الكاميرا. اسمح بها في إعداداته، أو اكتب الرمز.',
+  },
+  'staff.scanBroken': {
+    en: 'The camera does not work here. Type the code.',
+    ckb: 'کامێراکە لێرە کار ناکات. کۆدەکە بنووسە.',
+    ar: 'الكاميرا لا تعمل هنا. اكتب الرمز.',
+  },
   'staff.codeHint': {
     en: 'The code is checked after the sixth character.',
     ckb: 'دوای پیتی شەشەم، کۆدەکە خۆی دەپشکنرێت.',

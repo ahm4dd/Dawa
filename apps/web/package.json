@@ -19,6 +19,8 @@
     "@mantine/hooks": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
+    "@zxing/browser": "catalog:",
+    "@zxing/library": "catalog:",
     "i18next": "catalog:",
     "i18next-icu": "catalog:",
     "intl-messageformat": "catalog:",
