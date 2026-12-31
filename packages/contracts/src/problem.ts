@@ -55,5 +55,7 @@ export const problem = z.object({
   until: z.iso.datetime().optional(),
   /** The caller's own request that is there already. */
   requestId: z.uuid().optional(),
+  /** Which line of the question it is about, from 0. */
+  line: z.int().min(0).optional(),
 })
 export type Problem = z.infer<typeof problem>

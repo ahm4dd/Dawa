@@ -48,6 +48,18 @@ export const questionOf = (list: readonly Wanted[]): AskBody => ({
   ),
 })
 
+/** What stood at that place of a question. Null if it is not in the list any more. */
+export function stillWanted(
+  list: readonly Wanted[],
+  question: AskBody | undefined,
+  place: number | undefined,
+): Wanted | null | undefined {
+  const asked = place === undefined ? undefined : question?.lines[place]
+  if (!asked) return undefined
+  const key = 'typed' in asked ? keyOf({ medicine: null, ...asked }) : asked.medicineId
+  return list.find((each) => keyOf(each) === key) ?? null
+}
+
 interface WantedState {
   readonly list: readonly Wanted[]
   readonly setList: (list: readonly Wanted[]) => void

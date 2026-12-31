@@ -18,15 +18,21 @@ export const wholeText = ({ name, strength, form }: TypedName): string =>
 /** What the list says about it. */
 type Known = 'controlled' | 'nearly-controlled' | 'listed' | 'free'
 
-/** The database refuses the first one too, and what is not the name of a medicine at all. */
-export function assertCanBeTyped(kind: Known): void {
+/**
+ * The database refuses the first one too, and what is not the name of a medicine at all. `line` says
+ * where in the question it stands.
+ */
+export function assertCanBeTyped(kind: Known, line: number): void {
   // No detail says which name it was: details are for developers, and may be written down.
   if (kind === 'controlled') {
-    throw new DomainError('name-controlled', 'This medicine cannot be asked for here')
+    throw new DomainError('name-controlled', 'This medicine cannot be asked for here', { line })
   }
   if (kind === 'nearly-controlled') {
-    throw new DomainError('name-nearly-controlled', 'Nearly the name of a controlled medicine')
+    throw new DomainError('name-nearly-controlled', 'Nearly the name of a controlled medicine', {
+      line,
+    })
   }
-  if (kind === 'listed')
-    throw new DomainError('name-listed', 'A medicine of the list has this name')
+  if (kind === 'listed') {
+    throw new DomainError('name-listed', 'A medicine of the list has this name', { line })
+  }
 }

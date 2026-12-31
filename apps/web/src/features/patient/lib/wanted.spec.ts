@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { questionOf, withEarlier, without, withWanted } from './wanted'
+import { questionOf, stillWanted, withEarlier, without, withWanted } from './wanted'
 
 const wanted = (id: string, packs: number) => ({
   medicine: { id, name: '', strength: '', form: 'tablet' as const, officialForm: '', route: '' },
@@ -28,6 +28,28 @@ it('FR-REQ-017 a typed name has one row, however its letters are written', () =>
       { medicineId: 'a', packs: 1 },
       { typed: { name: 'Zorvaqil', strength: '20 mg', form: null }, packs: 1 },
     ],
+  })
+})
+
+describe('FR-REQ-017 which line of the question an error means', () => {
+  const list = [typed('Zorvaqil', 1), wanted('a', 1), typed('Salbutamol', 2)]
+  const question = questionOf(list)
+
+  it('finds a name and a medicine of the list, also at the first place', () => {
+    expect(stillWanted(list, question, 0)).toBe(list[0])
+    expect(stillWanted(list, question, 1)).toBe(list[1])
+  })
+
+  it('finds it after other rows have gone and the number is another one', () => {
+    const now = [typed('Salbutamol', 5)]
+    expect(stillWanted(now, question, 2)).toBe(now[0])
+  })
+
+  it('tells what was taken off the list from what no line was named for', () => {
+    expect(stillWanted([], question, 2)).toBeNull()
+    expect(stillWanted(list, question, undefined)).toBeUndefined()
+    expect(stillWanted(list, question, 9)).toBeUndefined()
+    expect(stillWanted(list, undefined, 0)).toBeUndefined()
   })
 })
 

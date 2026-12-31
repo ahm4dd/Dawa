@@ -15,6 +15,7 @@ Every refusal is a problem (RFC 9457, ADR-0014) with the type `application/probl
 | `instance` | A number for this one answer. If the request came as far as our own code, the log and the audit record have the same number |
 | `until` | Only sometimes: the same wish is refused until then. It is the end of the last rule that refuses. Without it, more than time stands against the wish. A 429 says it in `Retry-After` too |
 | `requestId` | Only sometimes: the person's own request that is there already. Never one of somebody else |
+| `line` | Only sometimes: which line of the question it is about, counted from 0. The name itself stands nowhere |
 
 The server does not know the language of the person. It sends the code, and the web app has the texts (`apps/web/src/lib/error-texts.ts` and `packages/i18n/src/messages.ts`).
 

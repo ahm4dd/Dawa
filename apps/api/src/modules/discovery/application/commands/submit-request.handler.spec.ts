@@ -124,7 +124,7 @@ describe('FR-REQ-001 SubmitRequestHandler', () => {
     const { handler, opened, live } = makeHandler({ kind })
     const typed = { name: 'Zorvaqil', strength: null, form: null }
     const refusal = handler.execute('patient-1', [{ typed, packs: 1 }])
-    await expect(refusal).rejects.toMatchObject({ code })
+    await expect(refusal).rejects.toMatchObject({ code, help: { line: 0 } })
     // The name says something about a patient, so no detail repeats it.
     await expect(refusal).rejects.not.toThrow(/zorvaqil/iu)
     expect(opened).toEqual([])

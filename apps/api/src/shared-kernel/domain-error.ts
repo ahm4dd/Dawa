@@ -41,12 +41,14 @@ export const ERRORS = {
 
 export type ErrorCode = keyof typeof ERRORS
 
-/** What helps the person who was refused. Both are only about the person's own requests. */
+/** What helps the person who was refused. All of it is only about the person's own requests. */
 export interface Help {
   /** The same wish is refused until then. */
   readonly until?: Date
   /** The request that this person has already. */
   readonly requestId?: string
+  /** Which line of the question it is about, from 0. */
+  readonly line?: number
 }
 
 /** A broken business rule. The HTTP layer turns it into an RFC 9457 problem. */

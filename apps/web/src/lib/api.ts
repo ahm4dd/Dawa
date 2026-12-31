@@ -17,13 +17,16 @@ export class ApiError extends Error {
   readonly until: string | undefined
   /** The request that the person has already. */
   readonly requestId: string | undefined
+  /** Which line of the question it is about, from 0. */
+  readonly line: number | undefined
 
-  constructor(code: string, help: Pick<Problem, 'until' | 'requestId'> = {}) {
+  constructor(code: string, help: Pick<Problem, 'until' | 'requestId' | 'line'> = {}) {
     super(code)
     this.name = 'ApiError'
     this.code = code
     this.until = help.until
     this.requestId = help.requestId
+    this.line = help.line
   }
 
   /** Asking again would give the same answer. */

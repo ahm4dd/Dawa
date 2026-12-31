@@ -84,9 +84,9 @@ export class SubmitRequestHandler {
     if (!(await this.catalogue.lockOffered(listed))) {
       throw new DomainError('not-found', 'This medicine is not in the list')
     }
-    for (const each of wanted) {
+    for (const [line, each] of wanted.entries()) {
       if ('medicineId' in each) continue
-      assertCanBeTyped(await this.typedNames.kindOf(each.typed.name, wholeText(each.typed)))
+      assertCanBeTyped(await this.typedNames.kindOf(each.typed.name, wholeText(each.typed)), line)
     }
   }
 
