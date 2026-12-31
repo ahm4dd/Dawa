@@ -41,6 +41,8 @@ async function listenTo(page: Page): Promise<() => Promise<number>> {
 
 async function heightOf(each: Locator): Promise<number | undefined> {
   await expect(each).toBeVisible()
+  // While it springs into place, it is larger for a moment.
+  await atRest(each.page())
   return (await each.boundingBox())?.height
 }
 
@@ -294,7 +296,8 @@ test('a very long medicine name does not make what floats large', async ({ brows
   await patient.getByRole('button', { name: 'Ask pharmacies' }).click()
   await one.getByRole('button', { name: 'Available', exact: true }).click()
   await patient.getByRole('button', { name: 'Reserve' }).click()
-  expect(await heightOf(one.locator('.alert__about'))).toBeLessThan(100)
+  // At most two lines for what happened, two for the name and one for the packs.
+  expect(await heightOf(one.locator('.alert__about'))).toBeLessThan(115)
   // The bar comes when the notice has gone.
   await one.getByRole('button', { name: 'Close' }).click()
   expect(await heightOf(one.locator('.running'))).toBeLessThan(100)

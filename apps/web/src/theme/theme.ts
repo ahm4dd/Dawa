@@ -11,7 +11,7 @@ const accent: MantineColorsTuple = [
   '#1fc97a',
   '#12a663',
   '#0a8f54',
-  '#067a48',
+  '#056e41',
   '#056039',
   '#04452a',
 ]
