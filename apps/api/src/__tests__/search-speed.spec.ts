@@ -54,17 +54,18 @@ describe.runIf(process.env['TEST_DATABASE_URL'])('NFR-PERF-03 search', () => {
   }, 60_000)
   afterAll(async () => server.stop())
 
-  /** The time in which 95% of the answers came. */
-  async function time(paths: readonly string[]): Promise<number> {
-    const times: number[] = []
+  /** What came too late. Nothing if 95% of the answers came in time. */
+  async function tooSlow(paths: readonly string[]): Promise<string[]> {
+    const times: { readonly path: string; readonly ms: number }[] = []
     for (const path of Array.from({ length: TIMES }, () => paths).flat()) {
       const start = performance.now()
       const response = await fetch(`${server.url}/v1/medicines${path}`, asAdministrator)
       await response.text()
       expect(response.status).toBe(200)
-      times.push(performance.now() - start)
+      times.push({ path: decodeURIComponent(path), ms: Math.round(performance.now() - start) })
     }
-    return times.toSorted((a, b) => a - b)[Math.floor(times.length * 0.95)] ?? Infinity
+    const late = times.filter(({ ms }) => ms >= MOST_MS).toSorted((a, b) => b.ms - a.ms)
+    return late.length < times.length * 0.05 ? [] : late.map(({ path, ms }) => `${path}: ${ms} ms`)
   }
   const stored = async (query: ReturnType<typeof sql>): Promise<Record<string, unknown>[]> =>
     ((await server.database.current.execute(query)) as { rows: Record<string, unknown>[] }).rows
@@ -73,7 +74,7 @@ describe.runIf(process.env['TEST_DATABASE_URL'])('NFR-PERF-03 search', () => {
     const [count] = await stored(sql`SELECT count(*)::int AS all FROM catalogue.product`)
     expect(count?.['all']).toBeGreaterThan(19_000)
     const paths = TEXTS.map((text) => `?${new URLSearchParams({ text })}`)
-    expect(await time(paths)).toBeLessThan(MOST_MS)
+    expect(await tooSlow(paths)).toEqual([])
   }, 60_000)
 
   it('opens 95% of the pages of a medicine in 300 ms', async () => {
@@ -81,6 +82,6 @@ describe.runIf(process.env['TEST_DATABASE_URL'])('NFR-PERF-03 search', () => {
       SELECT min(id::text) AS id FROM catalogue.product
       WHERE NOT controlled AND status = 'active'
       GROUP BY family ORDER BY count(*) DESC LIMIT 10`)
-    expect(await time(largest.map(({ id }) => `/${String(id)}`))).toBeLessThan(MOST_MS)
+    expect(await tooSlow(largest.map(({ id }) => `/${String(id)}`))).toEqual([])
   }, 60_000)
 })
