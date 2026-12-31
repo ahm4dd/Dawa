@@ -7,9 +7,9 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.6.7 (draft for supervisor review) |
+| Version | 0.6.8 (draft for supervisor review) |
 | Status | Draft |
-| Date | 2026-12-28 |
+| Date | 2026-12-31 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
 | Standards followed | I. Sommerville, *Software Engineering* (10th ed.), Ch. 4 — SRS structure; ISO/IEC/IEEE 29148:2018 — SRS content and requirement quality; ISO/IEC 25010 — quality model for non-functional requirements |
@@ -41,6 +41,7 @@
 | 0.6.5 | 2026-12-27 | A. E. Tariq | A pharmacy can answer with only some of the packs (`PARTIAL`, FR-RSP-002). No requirement changes; F.3 updated |
 | 0.6.6 | 2026-12-27 | A. E. Tariq | A pharmacy can cancel what it has set aside, and record that it was not handed over (FR-RES-020, FR-RES-022, FR-RES-023). No requirement changes; F.3 updated |
 | 0.6.7 | 2026-12-28 | A. E. Tariq | Reservations end on time, and the patient is reminded (FR-RES-010, 011, 014, 015, FR-REQ-041, 042, 045). No requirement changes; F.3 updated |
+| 0.6.8 | 2026-12-31 | A. E. Tariq | The limits against misuse, and the notices before asking (FR-ABU-001, FR-ABU-003, FR-ABU-020, FR-RES-016, FR-REQ-016, DR-03, DR-12). No requirement changes; F.3 updated |
 
 ### Approval
 
@@ -2090,6 +2091,7 @@ The prototype reduces these further:
 | FR-RES-016, FR-ABU-020 | There is no separate no-show record: the expired reservations themselves are counted. The pause stops new requests; medicines of a request that is open already can still be reserved. Nobody can lift the pause of one patient yet |
 | FR-ABU-001 | One limit for all patients. `P-06s` waits for accounts with a phone number (issue 89) |
 | FR-ABU-003 | The same set of medicines and typed names, whatever the number of packs, also when the earlier request is closed. The patient gets the way to that request, but cannot open it again |
+| FR-REQ-016, FR-ADM-024, DR-03, DR-12 | Both notices stand above every button that asks, and the emergency notice on the first page too. They name no number, because none is confirmed (TBD-11, needed before the pilot: issue 52), and administrators cannot change them. The prescription notice is the same for every medicine, because the list does not say which ones need one (issue 46) |
 | FR-REQ-045 | The `P-63` minutes count from the moment when the hold failed. If the server was away for longer than that, the request is closed instead of opened again |
 | FR-REQ-024 | If every pharmacy is closed or paused, the request is refused with a message that does not say why, and nothing is stored |
 | FR-REQ-040 | Close only, and only while a medicine is not reserved; what is reserved stays reserved, and the patient can cancel each reservation. Every pharmacy that was asked sees the same "closed" mark, as FR-REQ-043 asks |

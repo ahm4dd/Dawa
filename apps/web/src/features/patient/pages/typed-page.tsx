@@ -8,6 +8,7 @@ import { Page } from '@/components/page'
 import { Quantity } from '@/components/quantity'
 import { Stepper } from '@/components/stepper'
 import { AskError } from '@/features/patient/components/ask-error'
+import { BEFORE_ASKING, BeforeAsking } from '@/features/patient/components/before-asking'
 import { useAsk, useLimits } from '@/features/patient/hooks/use-patient'
 import { useFinding } from '@/features/patient/lib/finding'
 import { questionOf, useWanted, withWanted } from '@/features/patient/lib/wanted'
@@ -91,6 +92,7 @@ export function TypedPage(): ReactNode {
           </span>
           <Stepper packs={packs} most={mostPacks} onChange={setWanted} />
         </div>
+        {isList ? null : <BeforeAsking />}
         <AskError error={ask.error} />
         {isListed ? (
           <Link to="/patient/find" className="quiet-link" onClick={() => change({ text: name })}>
@@ -103,6 +105,7 @@ export function TypedPage(): ReactNode {
           size="xl"
           fullWidth
           loading={ask.isPending}
+          aria-describedby={isList ? undefined : BEFORE_ASKING}
           disabled={name.length < 2 || isFull}
         >
           {t(isList ? 'list.add' : 'patient.ask')}

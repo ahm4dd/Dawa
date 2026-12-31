@@ -8,6 +8,7 @@ import { Page } from '@/components/page'
 import { Quantity } from '@/components/quantity'
 import { Stepper } from '@/components/stepper'
 import { AskError } from '@/features/patient/components/ask-error'
+import { BEFORE_ASKING, BeforeAsking } from '@/features/patient/components/before-asking'
 import { useAsk } from '@/features/patient/hooks/use-patient'
 import { useFinding } from '@/features/patient/lib/finding'
 import { keyOf, questionOf, useWanted, withWanted, without } from '@/features/patient/lib/wanted'
@@ -73,11 +74,13 @@ export function ListPage(): ReactNode {
           )
         })}
       </div>
+      <BeforeAsking />
       <AskError error={ask.error ?? (limits ? null : noLimits)} />
       <Button
         size="xl"
         fullWidth
         loading={ask.isPending}
+        aria-describedby={BEFORE_ASKING}
         disabled={!limits || list.length > limits.mostLines}
         onClick={() =>
           ask.mutate(questionOf(lines), {

@@ -94,6 +94,7 @@ function BeforeTyping(): ReactNode {
   const { opened, change } = useFinding()
   return (
     <>
+      <Notice role="none">{t('ask.emergency')}</Notice>
       <div className="empty">
         <Icon name="find" size={44} />
         <p>{t('find.how')}</p>

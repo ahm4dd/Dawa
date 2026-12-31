@@ -549,7 +549,6 @@
 /* ---------- Pack counter ---------- */
 
 .dock {
-  padding: 12px;
   border-radius: 38px;
 }
 
@@ -566,6 +565,10 @@
   flex: none;
   flex-direction: column;
   gap: 12px;
+  /* With an error it can need more than a small phone has. */
+  max-height: calc(100dvh - 28px);
+  padding: 12px;
+  overflow-y: auto;
   transition: opacity 0.24s 0.08s;
 }
 
@@ -604,6 +607,29 @@
   -webkit-line-clamp: 1;
 }
 
+/* Above every button that asks. Small, so that the button stays on the screen. */
+.before {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.before > li {
+  display: flex;
+  gap: 8px;
+}
+
+.before .icon {
+  flex: none;
+  margin-block-start: 1px;
+}
+
 .dock__counter {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -623,11 +649,11 @@
 
 /* Always, or the end of the list would jump when the counter goes. */
 .frame:has(.medicine) {
-  padding-bottom: 356px;
+  padding-bottom: 470px;
 }
 
 .medicine {
-  scroll-margin-block: 84px 342px;
+  scroll-margin-block: 84px 456px;
 }
 
 /* A phone held sideways has little height, so the counter becomes one low row. */
@@ -644,6 +670,12 @@
 
   .dock__content > .cells {
     display: none;
+  }
+
+  .dock__content > .before {
+    flex: 1 1 100%;
+    gap: 2px;
+    font-size: 13px;
   }
 
   .dock__content > .dock__name {
