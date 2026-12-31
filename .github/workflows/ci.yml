@@ -76,7 +76,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Pull requests that change only documents skip the code jobs. A skipped job counts as passed.
+      # Pull requests that change only documents skip the code jobs. Tests compare the guides with the code. A skipped job counts as passed.
       - id: diff
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -84,7 +84,7 @@ jobs:
           code=true
           if git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null &&
             git diff --quiet "$BASE_SHA...HEAD" \
-              -- apps packages '*.json' '*.yaml' '*.config.ts' .nvmrc .github/workflows/ci.yml; then
+              -- apps packages docs/guides '*.json' '*.yaml' '*.config.ts' .nvmrc .github/workflows/ci.yml; then
             code=false
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"

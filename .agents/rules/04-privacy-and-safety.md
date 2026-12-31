@@ -45,7 +45,7 @@ Business-rule failures throw `DomainError(code, safeDetail)`. Programmer asserti
 
 ## Core State Machines (`SRS §7.3`)
 
-The tables in `SRS §7.3` decide; the database allows only the rows of `kernel.allowed_transition`.
+The tables in `SRS §7.3` decide; the database allows only the rows of `kernel.allowed_transition`. Read `docs/guides/states.md` before you change a state or a clock.
 
 - **Request:** `DRAFT → OPEN ↔ SATISFIED`. When its time is over: `OPEN`/`SATISFIED → HOLDING` while a reservation is active, `→ CLOSED` if it was ever reserved, `OPEN → EXPIRED` if never. `HOLDING → OPEN` via `FR-REQ-045` up to `P-66` times, otherwise `→ CLOSED`. From `OPEN`, `SATISFIED` or `HOLDING` the patient **closes** (`→ CLOSED`, reservations stay) or **cancels** (`→ CANCELLED`, reservations are cancelled too): two different ends. Today only `OPEN → CLOSED` by the patient exists (F.3); `CANCELLED` is planned.
 - **Response (per line × pharmacy):** `AVAILABLE` | `PARTIAL` | `UNAVAILABLE` and, for typed names, `ALTERNATIVE` | `UNLISTED` | `NOT_ASKABLE`; `ALTERNATIVE` for a listed medicine (#50) planned. No row means no answer. Amended via `superseded_at` + new row under `INV-07`. A *first* answer is also accepted while the request is `SATISFIED` (`FR-REQ-044`), a change is not (`FR-RSP-011`). Open question for the authors: that refusal, while the broadcast still looks open, tells a pharmacy that the medicine was reserved elsewhere, which `FR-REQ-043` wants to prevent. Do not solve it in code.
