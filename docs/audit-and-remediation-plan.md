@@ -69,7 +69,7 @@
 | `research` | **Yes (Critical)** | **Absent** — no `research` schema/module, no opt-in/withdrawal consent (`FR-RSH-001`..`004`), no pseudonymised CSV/JSON export + manifest (`FR-RSH-010`..`014`) |
 | `redistribution` (B2B) | No (`B2B-OFF`) | Absent — built last per CR-35, switched off until written authority confirmation (`D-11`) |
 | `ROLE=worker` + `pg-boss` | **Yes (`SAD §20.2`)** | **In part** — the queue is there (`app/jobs/`) and runs inside the API; no `ROLE=worker` yet, and 3 in-process `setTimeout(10_000)` loops run inside every API & CLI boot |
-| PWA + Service Worker + Offline | **Yes (`NFR-REL-07`, `NFR-PORT-02`)** | **Absent** — no `vite-plugin-pwa`, no manifest, no Workbox SW, no IndexedDB active reservation cache |
+| PWA + Service Worker + Offline | **Yes (`NFR-REL-07`, `NFR-PORT-02`)** | **In part** — the manifest and the steps to install are there; no `vite-plugin-pwa`, no Workbox SW, no IndexedDB active reservation cache |
 | Observability (OTel + Sentry) | **Yes (`F.4`, `NFR-OBS-*`)** | **Mostly absent** — allowlisted Pino JSON logs exist, but zero OTel metrics, zero Sentry, zero `/v1/client-reports`, missing `span_id`/`event`/`role`/`version` |
 | `Dockerfile` + Least-Privilege DB Roles | **Yes (`NFR-PORT-04`, `NFR-SEC-09`)** | **Absent** — dev-only `docker-compose.yml`, single table-owner/superuser connection |
 

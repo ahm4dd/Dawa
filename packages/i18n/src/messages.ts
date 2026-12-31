@@ -95,6 +95,38 @@ export const messages = {
     ckb: 'بێ شووشە و بێ جووڵە. بۆ مۆبایلی کۆن یارمەتیدەرە.',
     ar: 'بلا زجاج ولا حركة. قد يفيد في الهواتف القديمة.',
   },
+  'install.title': { en: 'Install Dawa', ckb: 'دامەزراندنی دەوا', ar: 'تثبيت دوا' },
+  'install.apple1': {
+    en: 'Tap the Share button of the browser. On some iPhones it is behind the three dots.',
+    ckb: 'دوگمەی هاوبەشکردنی وێبگەڕەکە دابگرە. لە هەندێک iPhone لە پشت سێ خاڵەکەیە.',
+    ar: 'اضغط زر المشاركة في المتصفح. في بعض أجهزة iPhone تجده خلف النقاط الثلاث.',
+  },
+  'install.apple2': {
+    en: 'Choose “Add to Home Screen”. If you see “Open as Web App”, leave it on. Then tap “Add”.',
+    ckb: '«Add to Home Screen» (إضافة إلى الشاشة الرئيسية) هەڵبژێرە. ئەگەر «Open as Web App»ت بینی، با کراوە بێت. پاشان «Add» دابگرە.',
+    ar: 'اختر «إضافة إلى الشاشة الرئيسية». إن رأيت خيار الفتح كتطبيق ويب (Open as Web App) فاتركه مفعّلًا. ثم اضغط «إضافة».',
+  },
+  'install.other1': {
+    en: 'Open the menu of the browser, usually three dots.',
+    ckb: 'مێنیوی وێبگەڕەکە بکەرەوە، زۆربەی جار سێ خاڵە.',
+    ar: 'افتح قائمة المتصفح، وهي عادةً ثلاث نقاط.',
+  },
+  'install.other2': {
+    en: 'Choose “Install app” or “Add to Home screen”.',
+    ckb: '«Install app» (تثبيت التطبيق) یان «Add to Home screen» (إضافة إلى الشاشة الرئيسية) هەڵبژێرە.',
+    ar: 'اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».',
+  },
+  'install.missing': {
+    en: 'Is this not in the menu? Open this page in Chrome, or on an iPhone in Safari.',
+    ckb: 'ئەمە لە مێنیوەکەدا نییە؟ ئەم پەڕەیە لە Chrome بکەرەوە، لە iPhone لە Safari.',
+    ar: 'لا تجد ذلك في القائمة؟ افتح هذه الصفحة في Chrome، أو في Safari على iPhone.',
+  },
+  'install.last': {
+    en: 'From now on, open Dawa with its new icon.',
+    ckb: 'لەمەودوا دەوا بە ئایکۆنە نوێیەکەی بکەرەوە.',
+    ar: 'من الآن فصاعدًا افتح دوا من أيقونته الجديدة.',
+  },
+
   'settings.how': { en: 'How it works', ckb: 'چۆن کار دەکات', ar: 'كيف يعمل' },
   'settings.role': { en: 'Change role', ckb: 'گۆڕینی ڕۆڵ', ar: 'تغيير الدور' },
 
