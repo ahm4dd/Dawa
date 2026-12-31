@@ -41,7 +41,7 @@
 | 0.6.5 | 2026-12-27 | A. E. Tariq | A pharmacy can answer with only some of the packs (`PARTIAL`, FR-RSP-002). No requirement changes; F.3 updated |
 | 0.6.6 | 2026-12-27 | A. E. Tariq | A pharmacy can cancel what it has set aside, and record that it was not handed over (FR-RES-020, FR-RES-022, FR-RES-023). No requirement changes; F.3 updated |
 | 0.6.7 | 2026-12-28 | A. E. Tariq | Reservations end on time, and the patient is reminded (FR-RES-010, 011, 014, 015, FR-REQ-041, 042, 045). No requirement changes; F.3 updated |
-| 0.6.8 | 2026-12-31 | A. E. Tariq | The limits against misuse, and the notices before asking (FR-ABU-001, FR-ABU-003, FR-ABU-020, FR-RES-016, FR-REQ-016, DR-03, DR-12). No requirement changes; F.3 updated |
+| 0.6.8 | 2026-12-31 | A. E. Tariq | The limits against misuse, and the notices before asking (FR-ABU-001, FR-ABU-003, FR-ABU-020, FR-RES-016, FR-REQ-016, DR-03, DR-12), and the limit of wrong pickup codes (FR-RES-021). No requirement changes; F.3 updated |
 
 ### Approval
 
@@ -2060,6 +2060,7 @@ Each requirement appears once, at the first stage that needs it. Later stages in
 | FR-REQ-020, FR-REQ-022, FR-REQ-024 | No radius and no distance band; expansion is not offered |
 | FR-RSP-021, FR-RSP-022 | No distance; sorted by number of medicines covered, then in the order they arrive |
 | FR-RES-005, FR-RES-018 | Typed code only |
+| FR-RES-021 | Counted in the memory of the server: a restart forgets it. A shared count comes with the table for all limits (SAD §13) |
 | FR-NOT-001, FR-NOT-005 | Dashboard and Web Push only |
 | FR-NOT-020, FR-NOT-021 | Patients see updates on the open page, and by push where their phone allows it. Pushes never name the medicine |
 | FR-ACC-009 | The authors check the age when they hand over the invitation; the user confirms it in the application |

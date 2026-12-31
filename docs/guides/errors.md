@@ -60,7 +60,7 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `pharmacy-not-active` | 409 | The pharmacy is suspended, or its licence has ended | `discovery` `reservation` `INV-21` | Your pharmacy is not taking part at the moment. |
 | `wrong-state` | 409 | The request, reservation, answer or pharmacy is not in a state that allows this step. Mostly somebody or the time was faster | `NFR-PERF-06` `discovery` `pharmacy` `reservation` | This has already changed. The page now shows the newest state. |
 | `key-used` | 422 | The `Idempotency-Key` was already used for something else. The web app never does this | `app` | This was not sent. Open the page again and repeat it. |
-| `too-many-tries` | 429 | Too many requests from one address. `Retry-After` says when to come back | `app` | Too many attempts. Please wait a few minutes. |
+| `too-many-tries` | 429 | Too many requests from one address, or `P-27` wrong pickup codes of one member of staff in 15 minutes (FR-RES-021). `Retry-After` says when to come back | `app`, `reservation` | Too many attempts. Please wait a few minutes. |
 | `too-many-requests` | 429 | The patient has asked `P-06` times in 24 hours, or for `P-53` different medicines in 7 days (FR-ABU-001, FR-ABU-004) | `discovery` | You have asked for as much as is possible in such a short time. |
 | `too-many-typed-names` | 429 | More typed names in 24 hours than `P-68` allows | `P-68` | You can ask with only a few typed names in one day. Try again tomorrow, or choose from the list. |
 | `unexpected` | 500 | Our mistake. The cause is only in the log, under the number in `instance` | `app` | Something went wrong. Please try again. |

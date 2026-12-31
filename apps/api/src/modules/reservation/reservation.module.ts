@@ -13,13 +13,17 @@ import { DeclineReservationHandler } from './application/commands/decline-reserv
 import { EndOverdueReservationHandler } from './application/commands/end-overdue-reservation.handler.js'
 import { FailedHold } from './application/commands/failed-hold.js'
 import { LeaveReservationHandler } from './application/commands/leave-reservation.handler.js'
+import { LookUpCodeHandler } from './application/commands/look-up-code.handler.js'
+import { PickupAttempts } from './application/commands/pickup-attempts.js'
 import { RefuseReservationHandler } from './application/commands/refuse-reservation.handler.js'
 import { ReservationLock } from './application/commands/reservation-lock.js'
 import { ReserveHandler } from './application/commands/reserve.handler.js'
 import { PharmacyReservations } from './application/facades/pharmacy-reservations.js'
 import { ReservationReader } from './application/ports/reservation-reader.js'
 import { ReservationRepository } from './application/ports/reservation.repository.js'
+import { WrongCodes } from './application/ports/wrong-codes.js'
 import { ReservationViews } from './application/queries/reservation-views.js'
+import { MemoryWrongCodes } from './infrastructure/adapters/memory-wrong-codes.js'
 import { DrizzleReservationReader } from './infrastructure/repositories/drizzle-reservation-reader.js'
 import { DrizzleReservationRepository } from './infrastructure/repositories/drizzle-reservation.repository.js'
 import { PatientReservationController } from './interface/controllers/patient-reservation.controller.js'
@@ -44,6 +48,8 @@ import { ReservationClock } from './interface/jobs/reservation-clock.js'
     RefuseReservationHandler,
     LeaveReservationHandler,
     Counter,
+    LookUpCodeHandler,
+    PickupAttempts,
     EndOverdueReservationHandler,
     FailedHold,
     ReservationClock,
@@ -52,8 +58,9 @@ import { ReservationClock } from './interface/jobs/reservation-clock.js'
     ReservationViews,
     { provide: ReservationRepository, useClass: DrizzleReservationRepository },
     { provide: ReservationReader, useClass: DrizzleReservationReader },
+    { provide: WrongCodes, useClass: MemoryWrongCodes },
     { provide: OpenReservations, useExisting: PharmacyReservations },
   ],
-  exports: [OpenReservations],
+  exports: [OpenReservations, WrongCodes],
 })
 export class ReservationModule {}

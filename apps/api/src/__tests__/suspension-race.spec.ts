@@ -5,6 +5,7 @@ import { sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { DecideOnPharmacyHandler } from '@/modules/pharmacy/index.js'
+import { WrongCodes } from '@/modules/reservation/index.js'
 
 import { Patient, refusal, sampleData } from './people.js'
 import { startServer } from './server.js'
@@ -25,6 +26,8 @@ const warned = vi.spyOn(Logger.prototype, 'warn')
 
 beforeAll(async () => {
   server = await startServer()
+  // These tests are about the database. One person collects here more often than FR-RES-021 allows.
+  vi.spyOn(server.app.get(WrongCodes), 'take').mockReturnValue(undefined)
   const sample = await sampleData(server)
   medicine = sample.medicines[0] as Medicine
   ;[one, two] = sample.pharmacies

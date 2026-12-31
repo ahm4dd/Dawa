@@ -66,6 +66,7 @@ const NAMES: Readonly<Record<string, string>> = {
   'P-11': 'answers that a patient sees',
   'P-22': 'time to set a medicine aside',
   'P-23': 'packs per medicine',
+  'P-27': 'wrong pickup codes per member of staff in 15 minutes',
   'P-34': 'warning before a licence ends',
   'P-35': 'opening periods per day',
   'P-44': 'reminder before the time to collect ends',

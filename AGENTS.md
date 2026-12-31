@@ -18,7 +18,7 @@ When two documents disagree, the higher one wins. **Stop and report the conflict
 5. **Audit & Backlog:** [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md) — baseline gap analysis, P0/P1/P2 defect register, and sequenced Workstreams `WS-0`–`WS-6`. The register is a list of claims about one day; Part 5 says which of them hold.
 6. **Local reference copies:** `scmp401-2026-team-sigma/` and `nestjs-boilerplate/` (gitignored). Read for structural patterns; never import from them or copy defaults that conflict with §4.
 
-> **Current state:** `apps/api` (8 modules: `discovery`, `reservation`, `pharmacy`, `catalogue`, `identity`, `administration`, `audit`, `demo`), `apps/web`, `packages/{abuse-policy,contracts,database,i18n,medicines}`, 22 SQL migrations (`0000`–`0021`), and `docs/openapi.json` exist. Missing for Pilot (`G1-06`): `notification`, `trust`, `research`, `pg-boss` / `ROLE=worker`, PWA/offline storage, least-privilege DB roles, and closing P0/P1 bugs and remaining Issue 105 debt in [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md).
+> **Current state:** `apps/api` (8 modules: `discovery`, `reservation`, `pharmacy`, `catalogue`, `identity`, `administration`, `audit`, `demo`), `apps/web`, `packages/{abuse-policy,contracts,database,i18n,medicines}`, 23 SQL migrations (`0000`–`0022`), and `docs/openapi.json` exist. Missing for Pilot (`G1-06`): `notification`, `trust`, `research`, `pg-boss` / `ROLE=worker`, PWA/offline storage, least-privilege DB roles, and closing P0/P1 bugs and remaining Issue 105 debt in [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md).
 
 ---
 
