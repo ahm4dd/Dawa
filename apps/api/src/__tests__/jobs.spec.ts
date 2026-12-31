@@ -5,7 +5,9 @@ import { Database } from '@dawa/database'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { Settings } from '@/app/config/settings.js'
 import { JobQueue } from '@/app/jobs/job-queue.js'
+import { ActingAs } from '@/shared-kernel/acting-as.js'
 
 import { bySystem, createStore, startServer } from './server.js'
 
@@ -21,11 +23,21 @@ let server: TestServer
 let jobs: JobQueue
 const done: string[] = []
 const tries: string[] = []
+const actors = new Set<string>()
 
 /** The real queue, with two kinds of work that only this test has. */
-async function startQueue(): Promise<void> {
-  jobs = new JobQueue(server.app.get(Database))
+async function startQueue(settings?: Partial<Settings>): Promise<void> {
+  const { app } = server
+  const own = new Settings({ ...app.get(Settings), ...settings })
+  jobs = new JobQueue(app.get(Database), app.get(ActingAs), own)
   jobs.register(TEST, { times: 1, seconds: 1 }, async ({ id }) => {
+    // Every real job does this. It must be a new transaction, and not that of the change.
+    const { rows } = (await server.database.transaction(async () =>
+      server.database.inTransaction.execute(
+        sql`SELECT current_setting('dawa.actor_type', true) AS actor`,
+      ),
+    )) as { rows: { actor: string }[] }
+    actors.add(rows[0]?.actor ?? 'nobody')
     done.push(id)
   })
   jobs.register(FAILS, { times: 2, seconds: 1 }, async ({ id }) => {
@@ -113,6 +125,27 @@ describe('NFR-REL-03 work for after a change', () => {
       expect(await rowsOf(id)).toMatchObject([{ state: 'completed' }])
     }, 10_000)
     expect(tries.filter((each) => each === id)).toHaveLength(2)
+  })
+
+  it('INV-14 is done by the system, in a transaction of its own', async () => {
+    const id = randomUUID()
+    await bySystem(server, async () => {
+      await jobs.add(TEST, { id }, { from: new Date(Date.now() + 1000) })
+    })
+    await vi.waitFor(() => expect(done).toContain(id), 5000)
+    expect([...actors]).toEqual(['system'])
+  })
+
+  it('is written down by a command for the terminal, and done by the server', async () => {
+    const id = randomUUID()
+    await jobs.beforeApplicationShutdown()
+    await startQueue({ doesJobs: false })
+    await bySystem(server, async () => jobs.add(TEST, { id }))
+    await setTimeout(2500)
+    expect(done).not.toContain(id)
+    await jobs.beforeApplicationShutdown()
+    await startQueue()
+    await vi.waitFor(() => expect(done).toContain(id), 5000)
   })
 
   it('waits for its time, also over a restart', async () => {

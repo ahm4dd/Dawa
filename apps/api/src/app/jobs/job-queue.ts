@@ -3,7 +3,9 @@ import { Injectable, Logger } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 import { fromDrizzle, fromPglite, PgBoss } from 'pg-boss'
 
+import { Settings } from '@/app/config/settings.js'
 import { failureOf } from '@/app/logging/failure.js'
+import { ActingAs } from '@/shared-kernel/acting-as.js'
 
 import { asError } from './as-error.js'
 
@@ -30,8 +32,8 @@ const LONGEST_WORK_S = 20
 const LONGEST_STOP_MS = 30_000
 const DAY_S = 86_400
 /**
- * A new job is announced. One that waits for its time, or that a dead server had, is not: the worker
- * finds it by looking, and with its own numbers it would only look every 30 seconds.
+ * A new job is announced, and pg-boss sets a timer for one that waits. One that a dead server had is
+ * only found by looking, and with its own numbers that is every 30 seconds.
  */
 const LOOKS = { pollingIntervalSeconds: 2, notifyPollingIntervalSeconds: 2 }
 
@@ -45,7 +47,11 @@ export class JobQueue
   readonly #workers = new Map<string, { readonly work: Work; readonly retries: Retries }>()
   #isStarted = false
 
-  constructor(private readonly database: Database) {
+  constructor(
+    private readonly database: Database,
+    private readonly acting: ActingAs,
+    private readonly settings: Settings,
+  ) {
     const { source } = database
     this.#boss = new PgBoss({
       ...('url' in source
@@ -116,6 +122,7 @@ export class JobQueue
   }
 
   async onApplicationBootstrap(): Promise<void> {
+    if (!this.settings.doesJobs) return
     for (const [name, { work }] of this.#workers) {
       await this.#boss.work<Data>(name, LOOKS, async (jobs) => {
         for (const { data } of jobs) await this.#run(name, work, data)
@@ -137,7 +144,7 @@ export class JobQueue
   }
 
   async #run(name: string, work: Work, data: Data): Promise<void> {
-    const err = await work(data).then(() => null, failureOf)
+    const err = await this.acting.asSystem(async () => work(data)).then(() => null, failureOf)
     if (!err) return
     this.#logger.warn({ msg: `A job has failed: ${name}`, err })
     // The queue stores the whole error, and that of a query repeats the values (NFR-OBS-06).
