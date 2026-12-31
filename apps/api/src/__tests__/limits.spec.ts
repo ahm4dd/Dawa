@@ -153,6 +153,18 @@ describe('FR-ABU-003 P-08 the same medicines again', () => {
     expect((await patient.send('/v1/requests', again)).status).toBe(201)
   })
 
+  it('an ID in capital letters is no other medicine', async () => {
+    const [first] = some(0)
+    if (!first) throw new Error('No samples')
+    const loud = { ...first, id: first.id.toUpperCase() }
+    expect(loud.id).not.toBe(first.id)
+    const twice = await patient.send('/v1/requests', asking([first, loud]))
+    expect(await refusal(twice)).toEqual({ status: 400, code: 'medicine-twice' })
+    await patient.close(await patient.ask(first))
+    const again = await patient.send('/v1/requests', asking(loud))
+    expect(await refused(again)).toBe('409 asked-already 30')
+  })
+
   it('a typed name is the same, however its letters are written', async () => {
     await patient.close(await patient.askTyped({ name: 'Zorvaqil', strength: '20 mg' }))
     const again = askingTyped({ name: 'ZORVAQIL', strength: '20mg' })

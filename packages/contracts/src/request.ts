@@ -5,6 +5,12 @@ import { z } from './zod.ts'
 /** The end of the range of `P-23`. The server knows the limit in force. */
 export const packs = z.int().min(1).max(50)
 
+/**
+ * A medicine of the list. In small letters, as the database writes an ID: two texts of one medicine
+ * must be the same, or a limit could be avoided with capitals (FR-ABU-003).
+ */
+export const medicineId = z.uuid().toLowerCase()
+
 /** The end of the range of `P-05`. The server knows the limit in force. */
 export const MOST_LINES = 10
 
@@ -33,10 +39,7 @@ const typedBody = z.strictObject({
 export const askBody = z.strictObject({
   lines: z
     .array(
-      z.union([
-        z.strictObject({ medicineId: z.uuid(), packs }),
-        z.strictObject({ typed: typedBody, packs }),
-      ]),
+      z.union([z.strictObject({ medicineId, packs }), z.strictObject({ typed: typedBody, packs })]),
     )
     .min(1)
     .max(MOST_LINES),
@@ -147,7 +150,7 @@ const lineAnswer = z.discriminatedUnion('answer', [
     lineId: z.uuid(),
     answer: z.literal('alternative'),
     /** The medicine of the list that the pharmacist takes the typed name for. */
-    medicineId: z.uuid(),
+    medicineId,
     packs,
   }),
 ])

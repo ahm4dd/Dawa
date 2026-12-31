@@ -3344,8 +3344,7 @@
                   "type": "object",
                   "properties": {
                     "medicineId": {
-                      "type": "string",
-                      "format": "uuid"
+                      "$ref": "#/components/schemas/medicineId"
                     },
                     "packs": {
                       "$ref": "#/components/schemas/packs"
@@ -3416,6 +3415,10 @@
           "lines"
         ],
         "additionalProperties": false
+      },
+      "medicineId": {
+        "type": "string",
+        "format": "uuid"
       },
       "packs": {
         "type": "integer",
@@ -4004,8 +4007,7 @@
                 ]
               },
               "medicineId": {
-                "type": "string",
-                "format": "uuid"
+                "$ref": "#/components/schemas/medicineId"
               },
               "packs": {
                 "$ref": "#/components/schemas/packs"
@@ -4047,8 +4049,7 @@
                   "format": "uuid"
                 },
                 "medicineId": {
-                  "type": "string",
-                  "format": "uuid"
+                  "$ref": "#/components/schemas/medicineId"
                 },
                 "packs": {
                   "$ref": "#/components/schemas/packs"
