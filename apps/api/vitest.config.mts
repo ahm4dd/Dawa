@@ -18,6 +18,8 @@ const shared = {
   ],
 }
 
+const speed = 'src/__tests__/search-speed.spec.ts'
+
 export default defineConfig({
   test: {
     coverage: {
@@ -38,10 +40,13 @@ export default defineConfig({
         test: {
           name: 'api',
           include: ['src/__tests__/**/*.spec.ts'],
+          exclude: [speed],
           testTimeout: 20_000,
           hookTimeout: 30_000,
         },
       },
+      // After all others. Beside them it would measure how busy the computer is (NFR-PERF-03).
+      { ...shared, test: { name: 'speed', include: [speed], sequence: { groupOrder: 1 } } },
     ],
   },
 })
