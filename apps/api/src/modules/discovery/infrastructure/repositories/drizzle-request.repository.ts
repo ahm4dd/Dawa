@@ -1,7 +1,7 @@
 import { Database } from '@dawa/database'
 import { broadcast, request, requestLine } from '@dawa/database/discovery'
 import { Injectable } from '@nestjs/common'
-import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
 
 import { Request } from '@/modules/discovery/domain/aggregates/request.js'
 
@@ -12,6 +12,8 @@ import type {
   NewRequest,
   RequestRepository,
 } from '@/modules/discovery/application/ports/request.repository.js'
+import type { WantedMedicine } from '@/modules/discovery/domain/aggregates/request.js'
+import type { History } from '@dawa/abuse-policy'
 
 /** See `Facts`. A draft has no time yet, so it is not over. */
 const facts = {
@@ -22,14 +24,76 @@ const facts = {
   wasReserved: sql<boolean>`discovery.was_reserved(${request.id})`,
 }
 
+/**
+ * One text for each medicine. A typed name that was deleted is like no other. With names of its own:
+ * in a query of one table, Drizzle writes columns without their table.
+ */
+const MEDICINES = sql<string[]>`array(
+  SELECT coalesce(l.product_id::text,
+    CASE WHEN l.typed_name IS NOT NULL THEN catalogue.comparable(
+      concat_ws(' ', l.typed_name, l.typed_strength, l.typed_form)) END,
+    l.id::text)
+  FROM discovery.request_line l WHERE l.request_id = "request"."id")`
+
 @Injectable()
 export class DrizzleRequestRepository implements RequestRepository {
   constructor(private readonly database: Database) {}
 
-  async lockTypedNames(patientId: string): Promise<void> {
-    await this.database.inTransaction.execute(
-      sql`SELECT discovery.lock_typed_names(${patientId}::uuid)`,
-    )
+  async lockPatient(patientId: string): Promise<void> {
+    await this.database.inTransaction.execute(sql`SELECT kernel.lock_patient(${patientId}::uuid)`)
+  }
+
+  async historyOf(patientId: string): Promise<History> {
+    const db = this.database.inTransaction
+    const requests = await db
+      .select({
+        id: request.id,
+        submittedAt: request.submittedAt,
+        // The same as the trigger `request_few_open`.
+        isOpen: sql<boolean>`${request.reopened} = 0 AND ${inArray(request.state, WITH_TIME)}
+          AND ${request.expiresAt} > now()`,
+        medicines: MEDICINES,
+      })
+      .from(request)
+      .where(
+        and(
+          eq(request.patientId, patientId),
+          or(
+            sql`${request.submittedAt} > now() - interval '7 days'`,
+            inArray(request.state, WITH_TIME),
+          ),
+        ),
+      )
+    const notCollected = await db
+      .select({
+        at: sql<Date>`n.at`.mapWith(request.createdAt),
+        pauseDays: sql<number>`n.pause_days`,
+      })
+      .from(sql`reservation.not_collected(${patientId}::uuid) n`)
+    return {
+      requests: requests.flatMap(({ submittedAt, ...each }) =>
+        submittedAt ? [{ ...each, submittedAt }] : [],
+      ),
+      notCollected,
+    }
+  }
+
+  async keysOf(wanted: readonly WantedMedicine[]): Promise<string[]> {
+    const keys: string[] = []
+    // One after the other: they share the one connection of the transaction.
+    for (const each of wanted) {
+      if ('medicineId' in each) {
+        keys.push(each.medicineId)
+        continue
+      }
+      const { name, strength, form } = each.typed
+      const [row] = await this.database.inTransaction.select({ key: sql<string>`typed.key` }).from(
+        sql`catalogue.comparable(
+            concat_ws(' ', ${name}::text, ${strength}::text, ${form}::text)) AS typed(key)`,
+      )
+      keys.push(row?.key ?? name)
+    }
+    return keys
   }
 
   async open({ wanted, pharmacyIds, ...input }: NewRequest): Promise<string | undefined> {

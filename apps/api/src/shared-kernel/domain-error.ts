@@ -13,6 +13,7 @@ export const ERRORS = {
   'forbidden': 403,
   'confirm-first': 403,
   'adults-only': 403,
+  'asking-paused': 403,
   'wrong-address': 403,
   'not-found': 404,
   'code-unknown': 404,
@@ -26,23 +27,37 @@ export const ERRORS = {
   'offer-changed': 409,
   'owner-exists': 409,
   'owner-needed': 409,
+  'asked-already': 409,
+  'too-many-open': 409,
+  'too-many-reserved': 409,
   'pharmacy-closed': 409,
   'pharmacy-not-active': 409,
   'wrong-state': 409,
   'key-used': 422,
   'too-many-typed-names': 429,
+  'too-many-requests': 429,
   'too-many-tries': 429,
 } as const
 
 export type ErrorCode = keyof typeof ERRORS
 
+/** What helps the person who was refused. Both are only about the person's own requests. */
+export interface Help {
+  /** The same wish is refused until then. */
+  readonly until?: Date
+  /** The request that this person has already. */
+  readonly requestId?: string
+}
+
 /** A broken business rule. The HTTP layer turns it into an RFC 9457 problem. */
 export class DomainError extends Error {
   readonly code: ErrorCode
+  readonly help: Help
 
-  constructor(code: ErrorCode, detail: string) {
+  constructor(code: ErrorCode, detail: string, help: Help = {}) {
     super(detail)
     this.name = 'DomainError'
     this.code = code
+    this.help = help
   }
 }

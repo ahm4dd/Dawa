@@ -1,13 +1,13 @@
 import { Button } from '@mantine/core'
 import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 
-import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
 import { Lens } from '@/components/lens'
 import { ExactForm } from '@/components/medicine-name'
 import { Notice } from '@/components/notice'
 import { Quantity } from '@/components/quantity'
 import { Stepper } from '@/components/stepper'
+import { AskError } from '@/features/patient/components/ask-error'
 import { useAsk, useLimits } from '@/features/patient/hooks/use-patient'
 import { questionOf, useWanted, withWanted } from '@/features/patient/lib/wanted'
 import { useTexts } from '@/lib/i18n'
@@ -127,7 +127,7 @@ function Dock({ medicine, isOpen, onClose, onAsked, onListed, onGone }: DockProp
             ))}
           </div>
         )}
-        <ErrorNotice error={ask.error} />
+        <AskError error={ask.error} />
         {isFull ? <Notice>{t('list.full', { most: mostLines })}</Notice> : null}
         {isList ? (
           <Button size="xl" fullWidth disabled={isFull} onClick={addToList}>

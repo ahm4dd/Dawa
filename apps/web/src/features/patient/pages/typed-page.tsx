@@ -3,11 +3,11 @@ import { Button, TextInput } from '@mantine/core'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { ErrorNotice } from '@/components/error-notice'
 import { Notice } from '@/components/notice'
 import { Page } from '@/components/page'
 import { Quantity } from '@/components/quantity'
 import { Stepper } from '@/components/stepper'
+import { AskError } from '@/features/patient/components/ask-error'
 import { useAsk, useLimits } from '@/features/patient/hooks/use-patient'
 import { useFinding } from '@/features/patient/lib/finding'
 import { questionOf, useWanted, withWanted } from '@/features/patient/lib/wanted'
@@ -91,7 +91,7 @@ export function TypedPage(): ReactNode {
           </span>
           <Stepper packs={packs} most={mostPacks} onChange={setWanted} />
         </div>
-        <ErrorNotice error={ask.error} />
+        <AskError error={ask.error} />
         {isListed ? (
           <Link to="/patient/find" className="quiet-link" onClick={() => change({ text: name })}>
             {t('typed.search')}

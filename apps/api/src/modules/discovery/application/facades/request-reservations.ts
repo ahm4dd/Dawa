@@ -58,6 +58,8 @@ export class RequestReservations {
     // of the request is read again below, and the database decides whether they can be reserved.
     const before = await this.answers.offersOf(requestId, pharmacyId, lineIds)
     await this.catalogue.lockOffered([...new Set(before.map(({ productId }) => productId))])
+    // For the limit of reservations at the same time, which the caller checks (FR-RES-012).
+    await this.requests.lockPatient(patientId)
     const request = await this.requests.load(requestId, patientId)
     if (!request) throw new DomainError('not-found', 'This patient has no such request')
     request.assertHasFreeMedicine()

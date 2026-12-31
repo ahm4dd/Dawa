@@ -9,7 +9,7 @@ import {
   pharmacyRequestList,
 } from '@dawa/contracts'
 import { sql } from 'drizzle-orm'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { ActingContext } from '@/app/audit/acting.js'
 import { AuditService } from '@/modules/audit/index.js'
@@ -80,6 +80,14 @@ beforeAll(async () => {
   ownerId = (await owner.person())?.id ?? ''
   patientId = (await patient.person())?.id ?? ''
 })
+/** Otherwise the next test would meet the limit of open requests (FR-ABU-002). */
+afterEach(async () => {
+  await run(sql`
+    UPDATE discovery.request
+    SET submitted_at = submitted_at - interval '2 hours', expires_at = now()
+    WHERE state IN ('OPEN', 'SATISFIED')`)
+  await server.app.get(EndOverdueRequestsHandler).execute()
+})
 afterAll(async () => server.stop())
 
 const base = (): string => `/v1/pharmacies/${pharmacyId}`
@@ -91,6 +99,10 @@ async function medicine(): Promise<Medicine> {
 }
 async function ask(): Promise<string> {
   const body = { lines: [{ medicineId: (await medicine()).id, packs: 1 }] }
+  // Whatever was asked before does not count for the limits any more.
+  await run(sql`
+    UPDATE discovery.request SET submitted_at = submitted_at - interval '8 days'
+    WHERE patient_id = ${patientId}`)
   return (await patient.post('/v1/requests', created, body)).id
 }
 async function answer(): Promise<void> {
@@ -566,8 +578,16 @@ it('the first people of a new day share one key', async () => {
   await run(sql`ALTER TABLE audit.patient_key DISABLE TRIGGER USER`)
   await run(sql`DELETE FROM audit.patient_key`)
   await run(sql`ALTER TABLE audit.patient_key ENABLE TRIGGER USER`)
-  const entries = await added(async () => Promise.all(Array.from({ length: 8 }, ask)))
-  expect(entries).toHaveLength(16)
+  const context = server.app.get(ActingContext)
+  const caller = { params: {}, user: await actor(patientId) }
+  const write = async (): Promise<unknown> =>
+    context.forRequest(caller, async () =>
+      server.database.transaction(async () =>
+        run(sql`SELECT audit.write_event('greeted', 'audit', NULL, NULL)`),
+      ),
+    )
+  const entries = await added(async () => Promise.all(Array.from({ length: 8 }, write)))
+  expect(entries).toHaveLength(8)
   expect(new Set(entries.map(({ actor_id }) => actor_id)).size).toBe(1)
   expect(await run(sql`SELECT day FROM audit.patient_key`)).toHaveLength(1)
 })

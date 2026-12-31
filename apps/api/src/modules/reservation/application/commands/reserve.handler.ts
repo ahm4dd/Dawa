@@ -48,7 +48,11 @@ export class ReserveHandler {
       if (await this.reservations.isAnyHeld(lineIds)) {
         throw new DomainError('already-reserved', 'One of these medicines is already reserved')
       }
-      const { confirmMinutes, version } = await this.parameters.current()
+      const { activeReservations, confirmMinutes, version } = await this.parameters.current()
+      // `takeOffers` has locked the patient, so no second reservation is made in between.
+      if ((await this.reservations.countActive(patientId)) >= activeReservations) {
+        throw new DomainError('too-many-reserved', 'This patient has enough reservations')
+      }
       const id = await this.#createWithFreeCode({
         requestId,
         patientId,

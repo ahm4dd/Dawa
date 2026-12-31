@@ -371,6 +371,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@dawa/abuse-policy':
+        specifier: workspace:*
+        version: link:../../packages/abuse-policy
       '@dawa/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -553,6 +556,15 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+
+  packages/abuse-policy:
+    devDependencies:
+      typescript7:
+        specifier: 'catalog:'
+        version: typescript@7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0))
 
   packages/contracts:
     dependencies:

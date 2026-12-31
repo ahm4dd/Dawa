@@ -13,10 +13,10 @@ Human-facing guide: `docs/standards/architecture.md`. Before adding or refactori
 | `apps/api/` | `@dawa/api` | NestJS 12 + Fastify 5 modular monolith (`api` and planned `worker` role); only package connecting to PostgreSQL |
 | `apps/web/` | `@dawa/web` | React 19 + Vite 8 + Mantine 9 RTL PWA; patient, pharmacy, admin & demo views |
 | `packages/contracts/` | `@dawa/contracts` | Zod v4 (`z.strictObject`) request/response contracts shared by API `interface/` and web |
-| `packages/database/` | `@dawa/database` | Drizzle `pgSchema` tables, PGlite/PG 18 client, reviewed plain SQL migrations (`0000`–`0019` today) |
+| `packages/database/` | `@dawa/database` | Drizzle `pgSchema` tables, PGlite/PG 18 client, reviewed plain SQL migrations (`0000`–`0020` today) |
 | `packages/i18n/` | `@dawa/i18n` | Trilingual (`ckb`, `ar`, `en`) ICU message catalogue |
 | `packages/medicines/` | `@dawa/medicines` | Official KMCA master list, public register brands, controlled/careful substance data |
-| *(Planned WS-4)* | `abuse-policy` | Pure TypeScript quota & anti-probing rules shared by `trust` and `tools/leakage-sim` (`ADR-0017`) |
+| `packages/abuse-policy/` | `@dawa/abuse-policy` | Pure TypeScript limits for asking, called by `discovery` and planned for `tools/leakage-sim` (`ADR-0017`); no clock, no I/O |
 
 - Internal dependencies use `workspace:*`; external dependencies use `catalog:` defined solely in `pnpm-workspace.yaml`.
 - Cross-package imports use the package name (`@dawa/contracts`, `@dawa/database/<schema>`), never relative `../../../packages/...`.
@@ -26,6 +26,7 @@ apps/web  ──► @dawa/contracts ◄── apps/api (interface/ only)
 apps/web  ──► @dawa/i18n
 apps/api  ──► @dawa/database  (infrastructure/ only, per-module schema subpaths)
 apps/api  ──► @dawa/medicines (catalogue infrastructure/ only)
+apps/api  ──► @dawa/abuse-policy (discovery application/ and its types)
 ```
 
 ## Reference Comparison (Deliberate Differences)
@@ -91,7 +92,7 @@ apps/api/src/
 | `audit` | Built | CSV export & `AuditTrail` port; target standard layers, remove `app/` & raw SQL cross-schema query in WS-2 |
 | `demo` | Built (non-prod) | Sample pharmacies/auth only when `samplePharmacies` / `DEMO=on`; hard-blocked in production |
 | `notification` | Planned (WS-4) | Web Push primary (`ADR-0020`), receipts, opening check alerts, discreet patient push (`ChannelGateway` port) |
-| `trust` | Planned (WS-4) | Patient quotas (`INV-29`), duplicate/probing guards, abuse flags/sanctions using `abuse-policy` package |
+| `trust` | Planned (WS-4) | Abuse flags, reports, sanctions. `INV-29` and the limits for asking are in `discovery` and `reservation` already |
 | `research` | Planned (WS-4) | Opt-in/withdrawal study consents + consented pseudonymised exports (`FR-RSH-*`) |
 | `redistribution` | Planned (WS-6) | B2B near-expiry listings, offers, deals (`B2B-OFF` until written `D-11` approval) |
 

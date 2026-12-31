@@ -108,16 +108,17 @@ describe('at the same moment', () => {
     expect(await patient.reservations()).toHaveLength(1)
 
     // Each medicine alone: all three are reserved, each of them once.
-    const second = await patient.ask(medicines.slice(0, 3))
+    const other = new Patient(server)
+    const second = await other.ask(medicines.slice(0, 3))
     for (const every of pharmacies) await every.answer('available')
     const single = await Promise.all(
-      [0, 1, 2].map(async (place) => patient.reserveBody(second, pharmacy, [place])),
+      [0, 1, 2].map(async (place) => other.reserveBody(second, pharmacy, [place])),
     )
     const each = await atOnce(30, async (index) =>
-      patient.send('/v1/reservations', single[index % single.length]),
+      other.send('/v1/reservations', single[index % single.length]),
     )
     expect(each).toEqual({ accepted: 3, reasons: new Set(['already-reserved']) })
-    const held = (await patient.reservations()).filter((own) => own.requestId === second)
+    const held = (await other.reservations()).filter((own) => own.requestId === second)
     expect(new Set(held.flatMap(({ lineIds }) => lineIds)).size).toBe(3)
   })
 

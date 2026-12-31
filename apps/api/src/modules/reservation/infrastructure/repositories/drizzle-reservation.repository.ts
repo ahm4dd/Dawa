@@ -52,6 +52,17 @@ export class DrizzleReservationRepository implements ReservationRepository {
     return held.length > 0
   }
 
+  async countActive(patientId: string): Promise<number> {
+    return this.database.current.$count(
+      reservation,
+      and(
+        eq(reservation.patientId, patientId),
+        inArray(reservation.state, ACTIVE),
+        sql`${ENDS_AT} > now()`,
+      ),
+    )
+  }
+
   async requestOf(reservationId: string, owner: Owner): Promise<string | undefined> {
     const [row] = await this.database.current
       .select({ requestId: reservation.requestId })

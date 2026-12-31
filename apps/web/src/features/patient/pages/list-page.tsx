@@ -1,13 +1,13 @@
 import { Button } from '@mantine/core'
 import { Link, Navigate, useLocation, useNavigate } from '@tanstack/react-router'
 
-import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
 import { LineName, nameOf } from '@/components/line-name'
 import { Notice } from '@/components/notice'
 import { Page } from '@/components/page'
 import { Quantity } from '@/components/quantity'
 import { Stepper } from '@/components/stepper'
+import { AskError } from '@/features/patient/components/ask-error'
 import { useAsk } from '@/features/patient/hooks/use-patient'
 import { useFinding } from '@/features/patient/lib/finding'
 import { keyOf, questionOf, useWanted, withWanted, without } from '@/features/patient/lib/wanted'
@@ -73,7 +73,7 @@ export function ListPage(): ReactNode {
           )
         })}
       </div>
-      <ErrorNotice error={ask.error ?? noLimits} />
+      <AskError error={ask.error ?? (limits ? null : noLimits)} />
       <Button
         size="xl"
         fullWidth

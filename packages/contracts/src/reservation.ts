@@ -1,6 +1,6 @@
 import { medicine } from './medicine.ts'
 import { pharmacyDetails, pharmacyRef } from './pharmacy.ts'
-import { lineIds, MOST_LINES, packs } from './request.ts'
+import { lineIds, medicineId, MOST_LINES, packs } from './request.ts'
 import { z } from './zod.ts'
 
 /** Some or all of the medicines that one pharmacy has offered (FR-RES-001). */
@@ -14,7 +14,7 @@ export const reserveBody = z.strictObject({
    * this, or if the pharmacy has changed it since, nothing is reserved (FR-RES-003).
    */
   accepted: z
-    .array(z.strictObject({ lineId: z.uuid(), medicineId: z.uuid(), packs }))
+    .array(z.strictObject({ lineId: z.uuid(), medicineId, packs }))
     .max(MOST_LINES)
     .default([]),
 })

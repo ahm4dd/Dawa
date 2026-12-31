@@ -29,7 +29,7 @@ Frontend unit, component, and Playwright E2E rules live in `.agents/rules/08-fro
 
 | Layer | What it proves | Where | Tools |
 |---|---|---|---|
-| Domain unit & property | Aggregates, Value Objects, state transitions, mappers, search, abuse-policy (planned) | Colocated `*.spec.ts` beside source | Vitest (+ target `fast-check` property tests, a new dependency) |
+| Domain unit & property | Aggregates, Value Objects, state transitions, mappers, search, abuse-policy | Colocated `*.spec.ts` beside source | Vitest (+ target `fast-check` property tests, a new dependency) |
 | Application handler unit | Command orchestration, port calls, error & lock branching via `new Handler(...fakes)` | Colocated `*.handler.spec.ts` | Vitest + typed fakes, as in `apps/api/src/modules/discovery/application/testing/discovery-fakes.ts` (the five handlers of `discovery` have them; the others follow) |
 | Real-DB API & invariants | HTTP routes, `@Allow` RBAC, Zod contracts, OpenAPI, SQL triggers & migrations | `apps/api/src/__tests__/*.spec.ts` | Vitest + Nest/Fastify + PGlite & PostgreSQL 18 |
 | Concurrency / race (`⚡`) | Parallel transactions paused at the conflict moment | `apps/api/src/__tests__/race.spec.ts` & `suspension-race.spec.ts` | Vitest + PostgreSQL 18 (`TEST_DATABASE_URL`) |
@@ -42,7 +42,7 @@ Frontend unit, component, and Playwright E2E rules live in `.agents/rules/08-fro
 - **Deterministic concurrency tests:** Synchronise parallel transactions at the conflict barrier (never retry in a loop and hope). `an invitation that waits while its sender is signed out is refused` in `apps/api/src/__tests__/sign-in.spec.ts` shows how: it holds the lock, and goes on when PostgreSQL says that the other one waits. Locally, PGlite runs serialised on one connection; run real concurrency suites with `TEST_DATABASE_URL` against PostgreSQL 18 (`docker compose up -d`).
 - **Never fake PostgreSQL for DB invariants:** Fakes/mocks are ONLY for the ports of a handler (`Time`, `Random`, repositories, facades, push/code gateways) in its unit test, and that proves only the order of the steps and the decisions of the handler, never a rule of the database.
 - **System audit context & deterministic inputs:** Direct DB setup in API tests MUST run inside `bySystem(server, ...)` so `INV-14` audit triggers receive an actor. Never rely on random values or wall-clock ordering.
-- **Boundary cases are mandatory** for every limit, as soon as it is built (`P-06`..`P-09` and `P-27` are planned): `P-05` (`5` vs `6` lines), `P-23` (`10` vs `11` packs), `P-11` (`5` vs `6` pharmacies), `P-22` (`confirm_by`), `P-04` (`expires_at`), `P-66` (`3` vs `4` reopens), `P-06`..`P-09`, and `P-27` (`5` vs `6` failed pickup lookups).
+- **Boundary cases are mandatory** for every limit, as soon as it is built (`P-27` is planned): `P-05` (`5` vs `6` lines), `P-23` (`10` vs `11` packs), `P-11` (`5` vs `6` pharmacies), `P-22` (`confirm_by`), `P-04` (`expires_at`), `P-66` (`3` vs `4` reopens), `P-06`..`P-09`, and `P-27` (`5` vs `6` failed pickup lookups).
 - **A refactoring keeps every assertion**, and each test still reaches what it was written for.
 - **No `.skip`, `.only`, or arbitrary sleeps.** Search `apps/web/e2e/` (`accounts-server.mjs`, `licences-server.mjs`) whenever renaming an API/CLI symbol.
 

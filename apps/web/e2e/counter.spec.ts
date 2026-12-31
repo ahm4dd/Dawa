@@ -114,8 +114,9 @@ for (const [reason, verdict, told] of [
 }
 
 test('FR-RES-024 one pack is not promised twice', async ({ browser }) => {
-  const { patient, one } = await setAside(browser, 'en')
-  await tab(patient, 'Find').click()
+  const { one } = await setAside(browser, 'en')
+  // The first patient cannot ask for the same again so soon (FR-ABU-003).
+  const patient = await open(browser, '/patient', 'en', PHONE)
   await pick(patient, 'Salbutamol')
   await button(patient, 'en', 'patient.ask').click()
   await tab(one, 'Requests').click()

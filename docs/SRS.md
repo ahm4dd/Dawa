@@ -2087,7 +2087,9 @@ The prototype reduces these further:
 | FR-CAT-012 | Results are grouped by brand or by content; the page of a medicine shows every strength, form and route. No packs, because the source has none. Lines with the same content form a group only so that they are easier to find: this is not the group of equal medicines of FR-CAT-002, which a pharmacist must confirm |
 | FR-PHA-020…023 | In the demo, whoever has the pharmacy's page open can pause it. With real sign-in only its staff. No bot command |
 | FR-RES-010, FR-RES-014, FR-RES-015 | Notice and sound on an open page only; no push. The reminder comes while the app is open; whoever opens it later sees the time that is left |
-| FR-RES-016 | An expired reservation is stored as such, but not counted yet, because there is no no-show record (issue 51) |
+| FR-RES-016, FR-ABU-020 | There is no separate no-show record: the expired reservations themselves are counted. The pause stops new requests; medicines of a request that is open already can still be reserved. Nobody can lift the pause of one patient yet |
+| FR-ABU-001 | One limit for all patients. `P-06s` waits for accounts with a phone number (issue 89) |
+| FR-ABU-003 | The same set of medicines and typed names, whatever the number of packs, also when the earlier request is closed. The patient gets the way to that request, but cannot open it again |
 | FR-REQ-045 | The `P-63` minutes count from the moment when the hold failed. If the server was away for longer than that, the request is closed instead of opened again |
 | FR-REQ-024 | If every pharmacy is closed or paused, the request is refused with a message that does not say why, and nothing is stored |
 | FR-REQ-040 | Close only, and only while a medicine is not reserved; what is reserved stays reserved, and the patient can cancel each reservation. Every pharmacy that was asked sees the same "closed" mark, as FR-REQ-043 asks |

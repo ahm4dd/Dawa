@@ -3344,8 +3344,7 @@
                   "type": "object",
                   "properties": {
                     "medicineId": {
-                      "type": "string",
-                      "format": "uuid"
+                      "$ref": "#/components/schemas/medicineId"
                     },
                     "packs": {
                       "$ref": "#/components/schemas/packs"
@@ -3416,6 +3415,10 @@
           "lines"
         ],
         "additionalProperties": false
+      },
+      "medicineId": {
+        "type": "string",
+        "format": "uuid"
       },
       "packs": {
         "type": "integer",
@@ -4004,8 +4007,7 @@
                 ]
               },
               "medicineId": {
-                "type": "string",
-                "format": "uuid"
+                "$ref": "#/components/schemas/medicineId"
               },
               "packs": {
                 "$ref": "#/components/schemas/packs"
@@ -4047,8 +4049,7 @@
                   "format": "uuid"
                 },
                 "medicineId": {
-                  "type": "string",
-                  "format": "uuid"
+                  "$ref": "#/components/schemas/medicineId"
                 },
                 "packs": {
                   "$ref": "#/components/schemas/packs"
@@ -4501,6 +4502,14 @@
           },
           "instance": {
             "type": "string"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -4528,6 +4537,7 @@
           "forbidden",
           "confirm-first",
           "adults-only",
+          "asking-paused",
           "wrong-address",
           "not-found",
           "code-unknown",
@@ -4541,10 +4551,14 @@
           "offer-changed",
           "owner-exists",
           "owner-needed",
+          "asked-already",
+          "too-many-open",
+          "too-many-reserved",
           "pharmacy-closed",
           "pharmacy-not-active",
           "wrong-state",
           "key-used",
+          "too-many-requests",
           "too-many-tries",
           "too-many-typed-names",
           "unexpected"

@@ -45,7 +45,7 @@ Every state-changing operation runs inside `Transactions.run()` (`packages/datab
    ```text
    product -> patient -> request -> reservation -> offer -> listing -> pharmacy
    ```
-   When locking multiple rows in the same table, sort IDs ascending (`ORDER BY id` / `.toSorted()`) before `FOR UPDATE` / `FOR SHARE`. **Triggers lock too:** the `inv09_*` triggers take the product `FOR SHARE`, so a handler that writes a line of a request, answer or reservation locks its products first, as `SubmitRequestHandler` does with `lockOffered`. `ReserveHandler` and the two handlers for answers do not yet; together with a recall, which changes products, that can deadlock, so put it in order first.
+   The lock of a patient is `kernel.lock_patient(id)`, an advisory lock: take it after the products and before a request. When locking multiple rows in the same table, sort IDs ascending (`ORDER BY id` / `.toSorted()`) before `FOR UPDATE` / `FOR SHARE`. **Triggers lock too:** the `inv09_*` triggers take the product `FOR SHARE`, so a handler that writes a line of a request, answer or reservation locks its products first, as `SubmitRequestHandler` does with `lockOffered`. `ReserveHandler` and the two handlers for answers do not yet; together with a recall, which changes products, that can deadlock, so put it in order first.
 3. Re-read facts in a **second statement** after acquiring the row lock so commits completed while waiting are seen.
 4. Call aggregate methods (`request.close()`, `reservation.confirm(...)`, `pharmacy.decide(...)`).
 5. Save with a **guarded `UPDATE ... WHERE ... RETURNING`**. When loaded under lock, guard `WHERE state = from.state`; when loaded without a lock (e.g., `pharmacy`), guard ALL decision-bearing columns (`state`, `stateReason`, `licenceNo`, `licenceAuthority`, `licenceExpiresOn`) — never bare timestamps. Zero returned rows after a lock is a bug, because nobody else could change the row: throw an `Error` (→ `500`). Zero rows without a lock means that somebody was faster: `save` returns `false`, and the handler throws `wrong-state`.
@@ -73,7 +73,7 @@ if (saved.length === 0) throw new Error('This reservation was changed without it
 ## Audit Triggers & DB Constraint Mapping (`INV-14`, `ADR-0016`)
 
 - Core stateful tables fire `audit.record` triggers requiring `dawa.actor_type` (`SET LOCAL` in `apps/api/src/app/audit/audit-log.ts`). Missing actor context throws an error and aborts the transaction.
-- A rule that a person can run into in a race gets its `DomainError` code in `RULES` of `apps/api/src/app/errors/problem.ts` (Rule 02 lists the eight of today, and what to do about the others).
+- A rule that a person can run into in a race gets its `DomainError` code in `RULES` of `apps/api/src/app/errors/problem.ts` (Rule 02).
 
 ## Migrations (`FF-05`, `ADR-0008`, `ADR-0023`)
 

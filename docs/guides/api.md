@@ -107,7 +107,7 @@ Write the reason into the list in `apps/api/src/__tests__/repeats.spec.ts`. "The
 
 600 requests in a minute for each network address and each route, because many phones share one address. `@FewTries()` makes that 100 in 15 minutes. The counters are in the memory of the server, so a restart forgets them. The demo has no limits, so a test of them starts a server without the demo.
 
-`Retry-After` on a 429 says in how many seconds to come back.
+`Retry-After` on a 429 says in how many seconds to come back, also for the limits of one patient (`too-many-requests`).
 
 ## Headers
 

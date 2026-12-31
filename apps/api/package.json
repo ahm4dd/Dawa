@@ -15,6 +15,7 @@
     "test:coverage:merge": "pnpm run test:coverage --merge-reports"
   },
   "dependencies": {
+    "@dawa/abuse-policy": "workspace:*",
     "@dawa/contracts": "workspace:*",
     "@dawa/database": "workspace:*",
     "@dawa/medicines": "workspace:*",

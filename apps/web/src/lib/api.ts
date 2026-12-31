@@ -4,6 +4,7 @@ import { noteServerTime } from './clock'
 import { demoHeaders } from './demo-actor'
 import { randomId } from './random-id'
 
+import type { Problem } from '@dawa/contracts'
 import type { ZodType } from 'zod'
 
 /** A newer server may send a code that this page does not know yet. */
@@ -12,11 +13,17 @@ const anyProblem = problem.extend({ code: z.string() })
 /** `code` is a key of the translated error texts; it is never shown itself (NFR-USE-04). */
 export class ApiError extends Error {
   readonly code: string
+  /** The same wish is refused until then. */
+  readonly until: string | undefined
+  /** The request that the person has already. */
+  readonly requestId: string | undefined
 
-  constructor(code: string) {
+  constructor(code: string, help: Pick<Problem, 'until' | 'requestId'> = {}) {
     super(code)
     this.name = 'ApiError'
     this.code = code
+    this.until = help.until
+    this.requestId = help.requestId
   }
 
   /** Asking again would give the same answer. */
@@ -105,5 +112,5 @@ async function call<T>(path: string, shape: ZodType<T>, init: RequestInit): Prom
   const body: unknown = await response.json().catch(() => null)
   if (response.ok) return shape.parse(body)
   const known = anyProblem.safeParse(body)
-  throw new ApiError(known.success ? known.data.code : 'unexpected')
+  throw known.success ? new ApiError(known.data.code, known.data) : new ApiError('unexpected')
 }

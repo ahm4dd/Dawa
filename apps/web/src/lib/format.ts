@@ -27,6 +27,10 @@ export const dayAndMonth = (moment: Date): string => calendar.format(moment)
 
 export const dayAndTime = (iso: string): string => `${dayAndMonth(new Date(iso))} ${time(iso)}`
 
+/** The first full minute from then on: at "14:20" it is really over. */
+export const minuteAfter = (iso: string): string =>
+  new Date(Math.ceil(Date.parse(iso) / 60_000) * 60_000).toISOString()
+
 const isoCalendar = new Intl.DateTimeFormat('en-CA', {
   year: 'numeric',
   month: '2-digit',
