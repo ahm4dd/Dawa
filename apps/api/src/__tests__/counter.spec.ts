@@ -1,5 +1,7 @@
 import { sql } from 'drizzle-orm'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
+import { WrongCodes } from '@/modules/reservation/index.js'
 
 import { memberOf, Patient, refusal, sampleData } from './people.js'
 import { bySystem, startServer } from './server.js'
@@ -26,6 +28,7 @@ beforeAll(async () => {
   medicine = first
   ;[one, two] = pharmacies
 })
+beforeEach(() => server.app.get(WrongCodes).clear())
 afterAll(async () => server.stop())
 
 /** Two pharmacies have it. The first one has set it aside for the patient, who has the code. */
@@ -195,5 +198,49 @@ describe('the database', () => {
     expect(await change(id, sql`${refused}, refusal_reason = 'OTHER', ended_by = ${me}`)).toBe(
       'accepted',
     )
+  })
+})
+
+/** Another one than this, but it looks like a code. */
+const notThis = (code: string): string => (code.startsWith('A') ? 'B' : 'A') + code.slice(1)
+const lookUp = async (pharmacy: Pharmacy, code: string): Promise<Response> =>
+  pharmacy.send(`${pharmacy.path}/pickup-lookup`, { code })
+
+describe('FR-RES-021 P-27 nobody can try codes until one fits', () => {
+  const TOO_MANY = { status: 429, code: 'too-many-tries' }
+  it('after five wrong ones the right one has to wait too, and it says how long', async () => {
+    const { id, code } = await setAside()
+    const wrong = notThis(code)
+    const at = Date.now()
+    expect(await refusal(lookUp(one, wrong))).toEqual(CODE_UNKNOWN)
+    for (const [end, body] of [
+      ['collect', {}],
+      ['refuse', { reason: 'other' }],
+      ['leave', {}],
+    ] as const) {
+      const attempt = one.send(`${one.path}/reservations/${id}/${end}`, { ...body, code: wrong })
+      expect(await refusal(attempt)).toEqual(CODE_UNKNOWN)
+    }
+    // What can never be a code, and the right one, are no wrong ones.
+    expect(await refusal(lookUp(one, 'ABC'))).toEqual(CODE_UNKNOWN)
+    expect((await lookUp(one, code)).status).toBe(200)
+    expect(await refusal(lookUp(one, wrong))).toEqual(CODE_UNKNOWN)
+
+    const refused = await lookUp(one, code)
+    expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(14 * 60)
+    const { until, ...rest } = (await refused.json()) as { until: string }
+    expect(rest).toMatchObject(TOO_MANY)
+    expect(Math.abs(Date.parse(until) - at - 15 * 60_000)).toBeLessThan(20_000)
+    const collect = one.send(`${one.path}/reservations/${id}/collect`, { code })
+    expect(await refusal(collect)).toEqual(TOO_MANY)
+    // Somebody else at another counter goes on.
+    expect(await refusal(lookUp(two, wrong))).toEqual(CODE_UNKNOWN)
+  })
+
+  it('also when many come at the same moment', async () => {
+    const wrong = ['AAAAAA', 'BBBBBB', 'CCCCCC', 'DDDDDD', 'EEEEEE', 'FFFFFF', 'GGGGGG', 'HHHHHH']
+    const refusals = await Promise.all(wrong.map(async (code) => refusal(lookUp(one, code))))
+    expect(refusals.filter(({ code }) => code === 'code-unknown')).toHaveLength(5)
+    expect(refusals.filter(({ code }) => code === 'too-many-tries')).toHaveLength(3)
   })
 })

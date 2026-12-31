@@ -1,7 +1,9 @@
 import { setTimeout } from 'node:timers/promises'
 
 import { sql } from 'drizzle-orm'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+
+import { WrongCodes } from '@/modules/reservation/index.js'
 
 import { Patient, refusal, sampleData } from './people.js'
 import { startServer } from './server.js'
@@ -19,6 +21,8 @@ let pharmacy: Pharmacy
 
 beforeAll(async () => {
   server = await startServer()
+  // These tests are about the database. One person collects here more often than FR-RES-021 allows.
+  vi.spyOn(server.app.get(WrongCodes), 'take').mockReturnValue(undefined)
   const sample = await sampleData(server)
   medicine = sample.medicines[0] as Medicine
   ;({ medicines, pharmacies } = sample)

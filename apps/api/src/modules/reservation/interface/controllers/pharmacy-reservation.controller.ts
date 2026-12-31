@@ -17,6 +17,7 @@ import { CollectReservationHandler } from '@/modules/reservation/application/com
 import { ConfirmReservationHandler } from '@/modules/reservation/application/commands/confirm-reservation.handler.js'
 import { DeclineReservationHandler } from '@/modules/reservation/application/commands/decline-reservation.handler.js'
 import { LeaveReservationHandler } from '@/modules/reservation/application/commands/leave-reservation.handler.js'
+import { LookUpCodeHandler } from '@/modules/reservation/application/commands/look-up-code.handler.js'
 import { RefuseReservationHandler } from '@/modules/reservation/application/commands/refuse-reservation.handler.js'
 import { ReservationViews } from '@/modules/reservation/application/queries/reservation-views.js'
 import { ENDINGS_FOR_PHARMACY } from '@/modules/reservation/interface/mappers/ended-states.js'
@@ -54,6 +55,7 @@ export class PharmacyReservationController {
     private readonly collectReservation: CollectReservationHandler,
     private readonly refuseReservation: RefuseReservationHandler,
     private readonly leaveReservation: LeaveReservationHandler,
+    private readonly lookUpCode: LookUpCodeHandler,
     private readonly views: ReservationViews,
   ) {}
 
@@ -128,10 +130,10 @@ export class PharmacyReservationController {
   @Answers(pickup)
   @HttpCode(200)
   async lookUp(
-    @Param('pharmacyId', ID) pharmacyId: string,
+    @ActingMember() member: Member,
     @Body({ schema: pickupBody }) body: PickupBody,
   ): Promise<Pickup> {
-    const { id, medicines } = await this.views.findByCode(pharmacyId, body.code)
+    const { id, medicines } = await this.lookUpCode.execute(member, body.code)
     return { reservationId: id, medicines: [...medicines] }
   }
 
