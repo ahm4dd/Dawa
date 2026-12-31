@@ -44,8 +44,14 @@ function makeHandler({
   readonly offered?: boolean
 } = {}) {
   const replaced: GivenAnswer[] = []
+  const steps: string[] = []
   const live = fakeLiveNews()
-  const requests = { load: async () => request ?? undefined } as unknown as RequestRepository
+  const requests = {
+    load: async () => {
+      steps.push('lock the request')
+      return request ?? undefined
+    },
+  } as unknown as RequestRepository
   const answers = {
     findAsked: async () => asked ?? undefined,
     isHeldAt: async () => held,
@@ -57,12 +63,12 @@ function makeHandler({
   const handler = new ChangeResponseHandler(
     requests,
     answers,
-    fakeCatalogue(offered),
+    fakeCatalogue(offered, steps),
     fakeDirectory({ active }),
     fakeTransactions(),
     live,
   )
-  return { handler, replaced, live }
+  return { handler, replaced, live, steps }
 }
 
 describe('FR-RSP-011 ChangeResponseHandler', () => {
@@ -72,6 +78,12 @@ describe('FR-RSP-011 ChangeResponseHandler', () => {
 
     expect(replaced).toEqual([{ lineId: 'line-1', status: 'UNAVAILABLE' }])
     expect(live.published).toEqual([['patient:patient-1', 'pharmacy:pharmacy-1']])
+  })
+
+  it('SAD §10.5 locks the medicine that it offers before the request', async () => {
+    const { handler, steps } = makeHandler({ current: 'UNAVAILABLE' })
+    await handler.execute(MEMBER, 'broadcast-1', { lineId: 'line-1', status: 'AVAILABLE' })
+    expect(steps).toEqual(['lock med-1', 'lock the request'])
   })
 
   it('treats repeating the same answer as a no-op without writing or notifying', async () => {

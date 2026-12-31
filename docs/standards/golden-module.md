@@ -6,7 +6,7 @@ When creating or refactoring a backend module in `apps/api/src/modules/`, mirror
 
 - **COPY FROM:** `apps/api/src/modules/discovery/` (canonical golden standard), plus `apps/api/src/modules/reservation/` and `apps/api/src/modules/pharmacy/` (excluding `staff.service.ts` and `staff.controller.ts`).
 - **NEVER COPY FROM (legacy debt tracked in [the remediation plan](../audit-and-remediation-plan.md)):** `apps/api/src/modules/identity/`, `apps/api/src/modules/audit/`, `apps/api/src/modules/pharmacy/application/services/staff.service.ts`, `apps/api/src/modules/pharmacy/interface/controllers/staff.controller.ts`, and `apps/api/src/app/http/input.ts`.
-- **NOT TO COPY from the good modules:** `node:crypto` in `reserve.handler.ts` (use the port `Random`, as `submit-request.handler.ts` does), and locking the request before the products, as it, `respond-to-broadcast.handler.ts` and `change-response.handler.ts` do (Rule 03).
+- **NOT TO COPY from the good modules:** `node:crypto` in `reserve.handler.ts` (use the port `Random`, as `submit-request.handler.ts` does).
 
 ## File-by-file blueprint (`apps/api/src/modules/discovery/`)
 

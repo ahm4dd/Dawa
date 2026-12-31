@@ -41,9 +41,14 @@ function makeHandler({
   readonly offered?: boolean
 } = {}) {
   const recorded: GivenAnswer[][] = []
+  const steps: string[] = []
   const live = fakeLiveNews()
   const answers = {
-    shareAsked: async () => asked ?? undefined,
+    findAsked: async () => asked ?? undefined,
+    shareAsked: async () => {
+      steps.push('lock the request')
+      return asked ?? undefined
+    },
     add: async (_asked: AskedRequest, _member: unknown, given: readonly GivenAnswer[]) => {
       recorded.push([...given])
       return added
@@ -51,12 +56,12 @@ function makeHandler({
   } as unknown as AnswerRepository
   const handler = new RespondToBroadcastHandler(
     answers,
-    fakeCatalogue(offered),
+    fakeCatalogue(offered, steps),
     fakeDirectory({ active }),
     fakeTransactions(),
     live,
   )
-  return { handler, recorded, live }
+  return { handler, recorded, live, steps }
 }
 
 describe('FR-RSP-001 RespondToBroadcastHandler', () => {
@@ -70,6 +75,15 @@ describe('FR-RSP-001 RespondToBroadcastHandler', () => {
 
     expect(recorded).toEqual([given])
     expect(live.published).toEqual([['patient:patient-1', 'pharmacy:pharmacy-1']])
+  })
+
+  it('SAD §10.5 locks the medicines that it offers before the request', async () => {
+    const { handler, steps } = makeHandler()
+    await handler.execute(MEMBER, 'broadcast-1', [
+      { lineId: 'line-1', status: 'UNAVAILABLE' },
+      { lineId: 'line-2', status: 'PARTIAL', packs: 1 },
+    ])
+    expect(steps).toEqual(['lock med-2', 'lock the request'])
   })
 
   it('FR-RSP-010 rejects broadcasts that were not sent to this pharmacy', async () => {

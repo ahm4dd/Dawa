@@ -108,8 +108,16 @@ export class CatalogueService {
     return this.catalogue.cards(medicineIds)
   }
 
-  /** Whether all of these are on offer. If so, that cannot change before the transaction ends. */
-  async lockOffered(medicineIds: readonly string[]): Promise<boolean> {
-    return (await this.catalogue.lockOffered(medicineIds)) === medicineIds.length
+  /**
+   * Whether all of these are on offer. If so, that cannot change before the transaction ends. The
+   * others are locked with them, in one order, but do not count in the answer.
+   */
+  async lockOffered(
+    medicineIds: readonly string[],
+    others: readonly string[] = [],
+  ): Promise<boolean> {
+    const locked = await this.catalogue.lockOffered([...new Set([...medicineIds, ...others])])
+    // PostgreSQL writes an ID in small letters, however it came.
+    return medicineIds.every((id) => locked.has(id.toLowerCase()))
   }
 }

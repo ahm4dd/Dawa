@@ -93,8 +93,14 @@ export const fakeActingAs = (): ActingAs & { readonly counts: { system: number }
   }
 }
 
-export const fakeCatalogue = (offered = true): CatalogueService =>
-  ({ lockOffered: async () => offered }) as unknown as CatalogueService
+/** `steps` remembers what was locked, to compare it with the order of the locks (SAD §10.5). */
+export const fakeCatalogue = (offered = true, steps: string[] = []): CatalogueService =>
+  ({
+    lockOffered: async (medicineIds: readonly string[], others: readonly string[] = []) => {
+      steps.push(`lock ${[...medicineIds, ...others].join(' ')}`.trim())
+      return offered
+    },
+  }) as unknown as CatalogueService
 
 export const fakeTypedNames = (kind: TypedNameKind = 'free'): TypedNames =>
   ({ kindOf: async () => kind }) as unknown as TypedNames

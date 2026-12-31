@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { CatalogueService } from '@/modules/catalogue/index.js'
-import { chosenIn } from '@/modules/discovery/application/commands/chosen-medicines.js'
+import { chosenIn, offeredIn } from '@/modules/discovery/application/commands/chosen-medicines.js'
 import { AnswerRepository } from '@/modules/discovery/application/ports/answer.repository.js'
 import { RequestRepository } from '@/modules/discovery/application/ports/request.repository.js'
 import {
@@ -40,13 +40,15 @@ export class ChangeResponseHandler {
     const { pharmacyId } = member
     const { lineId } = answer
     await this.transactions.run(async () => {
-      const isOffered = await this.catalogue.lockOffered(chosenIn([answer]))
       const asked = await this.answers.findAsked({ broadcastId }, pharmacyId)
-      const request = asked && (await this.requests.load(asked.requestId))
       const line = asked?.lines.find(({ id }) => id === lineId)
-      if (!request || !asked || !line) {
-        throw new DomainError('not-found', 'This pharmacy was not asked')
-      }
+      if (!asked || !line) throw new DomainError('not-found', 'This pharmacy was not asked')
+      const isOffered = await this.catalogue.lockOffered(
+        chosenIn([answer]),
+        offeredIn(asked, [answer]),
+      )
+      const request = await this.requests.load(asked.requestId)
+      if (!request) throw new DomainError('not-found', 'This pharmacy was not asked')
       assertAnswerFits(line, answer)
       if (!isOffered) throw new DomainError('not-found', 'This medicine is not in the list')
       // After the lock, so that no reservation comes in between.
