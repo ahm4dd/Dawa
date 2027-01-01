@@ -9,6 +9,7 @@ import { TabBar } from '@/components/tab-bar'
 import { Beside } from '@/features/pharmacy/components/beside'
 import { PharmacyAlerts } from '@/features/pharmacy/components/pharmacy-alerts'
 import { Pickup } from '@/features/pharmacy/components/pickup'
+import { useAlertTaps } from '@/features/pharmacy/hooks/use-alert-taps'
 import { isToAnswer, useBoard, useReservations } from '@/features/pharmacy/hooks/use-pharmacy'
 import { CurrentPharmacy } from '@/features/pharmacy/lib/current-pharmacy'
 import { useLive } from '@/hooks/use-live'
@@ -19,6 +20,7 @@ import type { ReactNode } from 'react'
 
 export function PharmacyApp({ pharmacy }: { readonly pharmacy: PharmacyRef }): ReactNode {
   const { t } = useTexts()
+  useAlertTaps()
   const { connected, round } = useLive(`pharmacy:${pharmacy.id}`)
   const requests = useBoard(pharmacy.id).data ?? []
   const reservations = useReservations(pharmacy.id).data ?? []

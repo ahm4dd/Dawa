@@ -112,21 +112,37 @@ async function showAndConfirm(message: Partial<AlertMessage>): Promise<void> {
   if (message.token) await sendReceipt(message.token)
 }
 
-/** Shows the page in a window that is open already, if there is one. */
+/** A page that runs answers at once. One that sleeps or is an old version never does. */
+const ANSWERS_WITHIN_MS = 500
+
+/** Whether the pages of a pharmacy are open in this window. Only they listen for taps. */
+const isPharmacy = async (window: WindowClient): Promise<boolean> =>
+  new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel()
+    port1.addEventListener('message', () => resolve(true))
+    port1.start()
+    setTimeout(() => resolve(false), ANSWERS_WITHIN_MS)
+    window.postMessage({ ask: 'pharmacy' }, [port2])
+  })
+
+/**
+ * Asks an open window to go to the page. It is not loaded again, so nothing half-written is lost. Its
+ * address does not help here: some browsers only tell the one with which it was loaded.
+ */
 async function openPage(page: string): Promise<void> {
   const windows = await self.clients.matchAll({ type: 'window' })
-  const isThere = ({ url }: WindowClient): boolean => page === '/' || new URL(url).pathname === page
-  const open = windows.find((each) => isThere(each)) ?? windows[0]
+  const listen = await Promise.all(windows.map(async (window) => isPharmacy(window)))
+  // The first is the one that was used last.
+  const open = windows.find((_, index) => listen[index])
   if (!open) return void (await self.clients.openWindow(page))
-  // To the front first: a browser allows that only for a moment after the tap, and a page can load
-  // for longer. If it refuses, the window still shows the right page.
+  open.postMessage({ page }, [])
+  // If the browser refuses this, the window still shows the right page.
   await open.focus().catch(() => null)
-  if (!isThere(open)) await open.navigate(page)
 }
 
 // A new version has nothing to wait for, because no page depends on it.
 self.addEventListener('install', () => void self.skipWaiting())
-// And it looks after the pages that are open already. Otherwise a tap could not lead them anywhere.
+// And it looks after the pages that are open already. Otherwise a tap would open a second window.
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
 self.addEventListener('push', (event) => event.waitUntil(showAndConfirm(read(event))))
 self.addEventListener('notificationclick', (event) => {

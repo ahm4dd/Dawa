@@ -129,14 +129,14 @@ export const messages = {
     ar: 'تنبيهات على الهاتف المقفل',
   },
   'push.hint': {
-    en: 'Test alerts for now. Alerts for requests follow.',
-    ckb: 'لە ئێستادا تەنها تاقیکردنەوە. ئاگاداری داواکارییەکان دواتر دێت.',
-    ar: 'تنبيهات تجريبية الآن. تنبيهات الطلبات تأتي لاحقًا.',
+    en: 'For new requests and reservations',
+    ckb: 'بۆ داواکاری و دانراوی نوێ',
+    ar: 'للطلبات والحجوزات الجديدة',
   },
-  'push.soon': {
-    en: 'For now, Dawa sends only test alerts. Keep Dawa open so that you do not miss a request.',
-    ckb: 'لە ئێستادا دەوا تەنها ئاگاداری تاقیکردنەوە دەنێرێت. با دەوا کراوە بێت بۆ ئەوەی هیچ داواکارییەک لەدەست نەدەیت.',
-    ar: 'يرسل دوا الآن تنبيهات تجريبية فقط. أبقِ دوا مفتوحًا حتى لا يفوتك أي طلب.',
+  'push.rings': {
+    en: 'With alerts, a device rings for each new request and reservation, also when Dawa is closed. A phone can still miss one, so look into Dawa regularly.',
+    ckb: 'بە ئاگادارکردنەوە، ئامێرەکە بۆ هەر داواکاری و دانراوێکی نوێ زەنگ لێدەدات، تەنانەت کاتێک دەوا داخراوە. هێشتا دەکرێت مۆبایل یەکێکیان لەدەست بدات، بۆیە بەردەوام سەیری دەوا بکە.',
+    ar: 'مع التنبيهات يرن الجهاز لكل طلب أو حجز جديد، حتى عندما يكون دوا مغلقًا. قد يفوت الهاتف أحدها، لذلك تفقّد دوا بانتظام.',
   },
   'push.none': {
     en: 'This server does not send alerts yet.',

@@ -19,7 +19,7 @@ export function AlertDevicesPage(): ReactNode {
       {data ? (
         <>
           <AlertsHere serverKey={data.serverKey} here={data.here} />
-          <p className="soft">{t('push.soon')}</p>
+          <p className="soft">{t('push.rings')}</p>
           <p className="soft">{t('push.private')}</p>
           {data.devices.length > 0 ? (
             <AlertDeviceList devices={data.devices} hereId={data.here?.id} />
