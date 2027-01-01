@@ -7,6 +7,7 @@ import {
   foundMedicines,
   medicine as medicineShape,
   patientEndedReservationList,
+  patientPharmacyList,
   patientRequestList,
   patientReservationList,
   pharmacyEndedReservationList,
@@ -164,6 +165,7 @@ export class Patient extends Caller {
   ended = async (before?: string) =>
     this.get(`/v1/reservations/ended${part(before)}`, patientEndedReservationList)
 
+  pharmacies = async () => this.get('/v1/reservations/pharmacies', patientPharmacyList)
   cancel = async (reservationId: string): Promise<void> => {
     await this.post(`/v1/reservations/${reservationId}/cancel`, {}, done)
   }

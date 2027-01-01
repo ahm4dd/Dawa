@@ -1,7 +1,7 @@
 import { Database } from '@dawa/database'
 import { reservation, reservationLine } from '@dawa/database/reservation'
 import { Injectable } from '@nestjs/common'
-import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, max, or, sql } from 'drizzle-orm'
 
 import type {
   ActiveRow,
@@ -68,6 +68,21 @@ export class DrizzleReservationReader implements ReservationReader {
       .where(and(inArray(reservation.requestId, [...requestIds]), inArray(reservation.state, LIVE)))
       .orderBy(desc(reservation.createdAt))
     return this.#withMedicines(await this.#withLineIds(rows))
+  }
+
+  async pharmaciesOf(patientId: string, days: number): Promise<string[]> {
+    const rows = await this.database.current
+      .select({ pharmacyId: reservation.pharmacyId })
+      .from(reservation)
+      .where(
+        and(
+          eq(reservation.patientId, patientId),
+          sql`${reservation.createdAt} > now() - make_interval(days => ${days}::int)`,
+        ),
+      )
+      .groupBy(reservation.pharmacyId)
+      .orderBy(desc(max(reservation.createdAt)), asc(reservation.pharmacyId))
+    return rows.map(({ pharmacyId }) => pharmacyId)
   }
 
   async listActiveForPharmacy(pharmacyId: string): Promise<ActiveRow[]> {

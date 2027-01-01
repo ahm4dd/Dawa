@@ -278,6 +278,22 @@ export const messages = {
   'patient.activity': { en: 'Activity', ckb: 'چالاکی', ar: 'النشاط' },
   'patient.now': { en: 'Now', ckb: 'ئێستا', ar: 'الآن' },
   'patient.earlier': { en: 'Earlier', ckb: 'پێشتر', ar: 'سابقًا' },
+  'pharmacies.title': { en: 'Your pharmacies', ckb: 'دەرمانخانەکانت', ar: 'صيدلياتك' },
+  'pharmacies.away': {
+    en: 'Does not take part at the moment',
+    ckb: 'لە ئێستادا بەشدار نییە',
+    ar: 'لا تشارك حاليًا',
+  },
+  'pharmacies.notThere': {
+    en: 'This pharmacy does not take part at the moment. You cannot reserve anything there.',
+    ckb: 'ئەم دەرمانخانەیە لە ئێستادا بەشدار نییە و ناتوانێت هیچت بۆ دابنێت.',
+    ar: 'هذه الصيدلية لا تشارك حاليًا. لا يمكنك حجز أي شيء هناك.',
+  },
+  'pharmacies.requests': {
+    en: 'Your requests there',
+    ckb: 'داواکارییەکانت لەوێ',
+    ar: 'طلباتك هناك',
+  },
   'history.title': {
     en: 'All earlier requests',
     ckb: 'هەموو داواکارییەکانی پێشوو',

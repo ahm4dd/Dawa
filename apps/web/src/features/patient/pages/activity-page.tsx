@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon'
 import { Page } from '@/components/page'
 import { Section } from '@/components/section'
 import { Entry } from '@/features/patient/components/entry'
+import { OwnPharmacies } from '@/features/patient/components/own-pharmacies'
 import { useOwnActivity } from '@/features/patient/hooks/use-patient'
 import { isNow } from '@/features/patient/lib/request-state'
 import { useTexts } from '@/lib/i18n'
@@ -62,6 +63,8 @@ export function ActivityPage(): ReactNode {
           </div>
         </Section>
       ) : null}
+      {/* After the requests, or they would push it down. */}
+      {activity.data ? <OwnPharmacies /> : null}
     </Page>
   )
 }

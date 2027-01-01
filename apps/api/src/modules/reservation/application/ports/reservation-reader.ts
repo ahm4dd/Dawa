@@ -79,6 +79,8 @@ export interface OverdueRow {
 export abstract class ReservationReader {
   abstract listForPatient(requestIds: readonly string[]): Promise<PatientRow[]>
   abstract listEndedForPatient(requestIds: readonly string[]): Promise<PatientEndedRow[]>
+  /** The pharmacies where the patient has reserved in the last `days` days, the latest one first. */
+  abstract pharmaciesOf(patientId: string, days: number): Promise<string[]>
   abstract listActiveForPharmacy(pharmacyId: string): Promise<ActiveRow[]>
   abstract listEndedForPharmacy(pharmacyId: string): Promise<OverRow[]>
   /** The longest overdue first. */

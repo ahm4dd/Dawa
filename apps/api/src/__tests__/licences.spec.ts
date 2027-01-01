@@ -358,6 +358,12 @@ describe('FR-ADM-004 FR-PHA-010 a suspension', () => {
       { ended: false, offers: [{ pharmacy: { id: two.id } }] },
     ])
     await patient.reserve(requestId, two)
+    // INV-21: the pharmacy stays in the list of the patient, but it does not look open.
+    expect(await patient.pharmacies()).toMatchObject([
+      { id: two.id, current: { phone: expect.any(String) } },
+      { id: one.id, current: null },
+    ])
+    expect(await patient.read('/v1/reservations/pharmacies')).not.toMatch(/safety|suspend/iu)
     // The patient is told where not to go, but not why.
     expect(await patient.read('/v1/reservations/ended')).not.toMatch(/safety/iu)
     expect(await one.profile()).toMatchObject({ participation: 'suspended', reason: 'safety' })
