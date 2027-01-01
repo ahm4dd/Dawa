@@ -11,6 +11,7 @@ export * from './pharmacy.ts'
 export * from './problem.ts'
 export * from './request.ts'
 export * from './reservation.ts'
+export * from './typed-names.ts'
 export { z } from './zod.ts'
 
 export type { ZodType } from './zod.ts'

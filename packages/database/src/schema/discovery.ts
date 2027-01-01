@@ -33,6 +33,9 @@ export const requestLine = discovery.table('request_line', {
   /** Only with a typed name, and only if the patient knows them. */
   typedStrength: text(),
   typedForm: text(),
+  /** An administrator has looked at the name, and nothing is to do (FR-CAT-021). */
+  typedCheckedAt: time(),
+  typedCheckedBy: uuid(),
   quantity: integer().notNull(),
 })
 

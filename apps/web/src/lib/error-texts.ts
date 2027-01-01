@@ -39,6 +39,7 @@ const SERVER_TEXTS: Record<ProblemCode, MessageKey> = {
   'name-controlled': 'find.controlled',
   'name-nearly-controlled': 'error.nameNearly',
   'name-not-a-medicine': 'error.nameOnly',
+  'name-not-blockable': 'error.notBlockable',
   'name-listed': 'error.nameListed',
   'asking-paused': 'error.askingPaused',
   'asked-already': 'error.askedAlready',

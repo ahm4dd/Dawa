@@ -1684,6 +1684,91 @@ export const messages = {
     ckb: 'دەرمانخانەکان',
     ar: 'الصيدليات',
   },
+  'admin.medicines': {
+    en: 'Medicines',
+    ckb: 'دەرمانەکان',
+    ar: 'الأدوية',
+  },
+  'names.waiting': {
+    en: 'Typed names to check',
+    ckb: 'ناوە نووسراوەکان بۆ پشکنین',
+    ar: 'أسماء مكتوبة للمراجعة',
+  },
+  'names.waitingHint': {
+    en: 'Patients have typed these because the list does not have them. Nobody sees here who it was.',
+    ckb: 'نەخۆشەکان ئەمانەیان نووسیوە چونکە لە لیستەکەدا نین. لێرەدا کەس نابینێت کێ نووسیویەتی.',
+    ar: 'كتب المرضى هذه الأسماء لأنها ليست في القائمة. لا يظهر هنا من كتبها.',
+  },
+  'names.noneWaiting': {
+    en: 'Nothing to check now.',
+    ckb: 'ئێستا هیچ شتێک نییە بۆ پشکنین.',
+    ar: 'لا شيء للمراجعة الآن.',
+  },
+  'names.times': {
+    en: 'Asked for {count, plural, one {# time} other {# times}}',
+    ckb: '{count, plural, one {یەک جار} other {# جار}} داواکراوە',
+    ar: '{count, plural, one {طُلب مرة واحدة} two {طُلب مرتين} few {طُلب # مرات} many {طُلب # مرة} other {طُلب # مرة}}',
+  },
+  'names.reported': {
+    en: 'A pharmacy says: cannot be asked for here',
+    ckb: 'دەرمانخانەیەک دەڵێت: لێرەدا ناتوانرێت داوا بکرێت',
+    ar: 'تقول صيدلية: لا يمكن طلبه هنا',
+  },
+  'names.decide': {
+    en: 'What should happen?',
+    ckb: 'چی بکرێت؟',
+    ar: 'ماذا نفعل؟',
+  },
+  'names.fine': {
+    en: 'Nothing to do',
+    ckb: 'هیچ پێویست ناکات',
+    ar: 'لا حاجة لأي إجراء',
+  },
+  'names.toBlock': {
+    en: 'Or block this name',
+    ckb: 'یان ئەم ناوە قەدەغە بکە',
+    ar: 'أو احظر هذا الاسم',
+  },
+  'names.toBlockHint': {
+    en: 'Write the name alone, without strength and form. From then on nobody can ask for it, however it is written.',
+    ckb: 'تەنها ناوەکە بنووسە، بەبێ هێز و شێوە. لەوە بەدوا کەس ناتوانێت داوای بکات، بە هەر شێوەیەک بنووسرێت.',
+    ar: 'اكتب الاسم وحده دون التركيز والشكل. بعد ذلك لا يستطيع أحد طلبه مهما كانت طريقة كتابته.',
+  },
+  'names.block': {
+    en: 'Block this name',
+    ckb: 'ئەم ناوە قەدەغە بکە',
+    ar: 'حظر هذا الاسم',
+  },
+  'names.blocked': {
+    en: 'Blocked by administrators',
+    ckb: 'لەلایەن بەڕێوەبەرانەوە قەدەغەکراوە',
+    ar: 'محظورة من المديرين',
+  },
+  'names.blockedHint': {
+    en: 'The controlled medicines of the national list are blocked too. They cannot be allowed here.',
+    ckb: 'دەرمانە کۆنترۆڵکراوەکانی لیستی نیشتمانیش قەدەغەن. لێرەدا ناتوانرێت ڕێگەیان پێ بدرێت.',
+    ar: 'أدوية القائمة الوطنية الخاضعة للرقابة محظورة أيضًا، ولا يمكن السماح بها هنا.',
+  },
+  'names.noneBlocked': {
+    en: 'No administrator has blocked a name.',
+    ckb: 'هیچ بەڕێوەبەرێک ناوێکی قەدەغە نەکردووە.',
+    ar: 'لم يحظر أي مدير اسمًا.',
+  },
+  'names.allow': {
+    en: 'Allow this name again?',
+    ckb: 'دووبارە ڕێگە بەم ناوە بدرێت؟',
+    ar: 'السماح بهذا الاسم من جديد؟',
+  },
+  'names.allowText': {
+    en: 'Patients can then type {name} again, and pharmacies are asked for it.',
+    ckb: 'ئەوکات نەخۆشەکان دەتوانن دووبارە {name} بنووسن، و داوا لە دەرمانخانەکان دەکرێت.',
+    ar: 'عندها يستطيع المرضى كتابة {name} من جديد، وتُسأل الصيدليات عنه.',
+  },
+  'names.allowYes': {
+    en: 'Yes, allow it',
+    ckb: 'بەڵێ، ڕێگەی پێ بدە',
+    ar: 'نعم، اسمح به',
+  },
   'limits.title': { en: 'Limits and times', ckb: 'سنوور و کاتەکان', ar: 'الحدود والأوقات' },
   'limits.hint': {
     en: 'How long things take, and how many are allowed',
@@ -2215,6 +2300,11 @@ export const messages = {
     en: 'This is very close to the name of a medicine that cannot be asked for here. Check the spelling, or ask a pharmacist directly.',
     ckb: 'ئەمە زۆر نزیکە لە ناوی دەرمانێک کە لێرەدا ناتوانرێت داوا بکرێت. نووسینەکە بپشکنە، یان ڕاستەوخۆ لە دەرمانسازێک بپرسە.',
     ar: 'هذا قريب جدًا من اسم دواء لا يمكن طلبه هنا. تحقق من الكتابة، أو اسأل صيدليًا مباشرة.',
+  },
+  'error.notBlockable': {
+    en: 'This name cannot be blocked. It is too short, or it also stands in the list, as a medicine or a form. Write the whole name, without strength and form.',
+    ckb: 'ئەم ناوە ناتوانرێت قەدەغە بکرێت. زۆر کورتە، یان لە لیستەکەدا هەیە، وەک دەرمان یان وەک شێوە. ناوەکە بە تەواوی بنووسە، بەبێ هێز و شێوە.',
+    ar: 'لا يمكن حظر هذا الاسم. إما أنه قصير جدًا أو أنه موجود في القائمة كدواء أو كشكل. اكتب الاسم كاملًا دون التركيز والشكل.',
   },
   'error.nameOnly': {
     en: 'Write only the name of the medicine, its strength and its form. Phone numbers, links and unusual signs are not possible.',

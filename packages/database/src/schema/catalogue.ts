@@ -1,7 +1,9 @@
 import { sql } from 'drizzle-orm'
-import { boolean, pgSchema, text, uuid } from 'drizzle-orm/pg-core'
+import { boolean, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 export const catalogue = pgSchema('catalogue')
+
+const time = () => timestamp({ withTimezone: true })
 
 /** `name`, `strength`, `route` and `officialForm` are the words of the source. */
 export const product = catalogue.table('product', {
@@ -52,4 +54,14 @@ export const controlledName = catalogue.table('controlled_name', {
   joined: text()
     .notNull()
     .generatedAlwaysAs(sql`replace(catalogue.comparable(search_key), ' ', '')`),
+  /** It stands in the national list. The import keeps the others (INV-09). */
+  official: boolean().notNull().default(false),
+  written: text(),
+  addedAt: time(),
+  addedBy: uuid(),
+  removedAt: time(),
+  removedBy: uuid(),
+  inForce: boolean()
+    .notNull()
+    .generatedAlwaysAs(sql`official OR (added_at IS NOT NULL AND removed_at IS NULL)`),
 })

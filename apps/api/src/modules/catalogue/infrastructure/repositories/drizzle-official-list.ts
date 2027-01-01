@@ -136,8 +136,14 @@ export class DrizzleOfficialList implements OfficialList {
     const controlled = new Set(readControlledNames().map((name) => wordsOf(name).join(' ')))
     const wanted = sql`SELECT jsonb_array_elements_text(${JSON.stringify([...controlled])}::jsonb)`
     await this.database.current.execute(sql`
-      DELETE FROM catalogue.controlled_name WHERE search_key NOT IN (${wanted})`)
+      DELETE FROM catalogue.controlled_name WHERE added_at IS NULL AND search_key NOT IN (${wanted})`)
+    // What an administrator has blocked, or allowed again, is not for the list to decide.
     await this.database.current.execute(sql`
-      INSERT INTO catalogue.controlled_name (search_key) ${wanted} ON CONFLICT DO NOTHING`)
+      UPDATE catalogue.controlled_name SET official = false
+      WHERE official AND search_key NOT IN (${wanted})`)
+    await this.database.current.execute(sql`
+      INSERT INTO catalogue.controlled_name AS c (search_key, official)
+      SELECT name, true FROM (${wanted}) AS w (name)
+      ON CONFLICT (search_key) DO UPDATE SET official = true WHERE NOT c.official`)
   }
 }

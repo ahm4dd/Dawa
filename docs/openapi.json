@@ -1068,6 +1068,162 @@
         ]
       }
     },
+    "/v1/blocked-names": {
+      "get": {
+        "description": "Needs the permission `catalogue.manage`.",
+        "operationId": "BlockedName.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blockedNames"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "BlockedName"
+        ]
+      }
+    },
+    "/v1/blocked-names/block": {
+      "post": {
+        "description": "Needs the permission `catalogue.manage`.",
+        "operationId": "BlockedName.add",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/blockNameBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "BlockedName"
+        ]
+      }
+    },
+    "/v1/blocked-names/allow": {
+      "post": {
+        "description": "Needs the permission `catalogue.manage`.",
+        "operationId": "BlockedName.remove",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/allowNameBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "BlockedName"
+        ]
+      }
+    },
     "/v1/pharmacies": {
       "get": {
         "description": "Needs the permission `pharmacies.list`.",
@@ -2050,6 +2206,103 @@
         "summary": "",
         "tags": [
           "RequestNumbers"
+        ]
+      }
+    },
+    "/v1/typed-names": {
+      "get": {
+        "description": "Needs the permission `catalogue.manage`.",
+        "operationId": "TypedName.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/typedNamesToCheck"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "TypedName"
+        ]
+      }
+    },
+    "/v1/typed-names/check": {
+      "post": {
+        "description": "Needs the permission `catalogue.manage`.",
+        "operationId": "TypedName.checked",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/checkTypedNameBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "TypedName"
         ]
       }
     },
@@ -3881,6 +4134,63 @@
         ],
         "additionalProperties": false
       },
+      "blockedNames": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/blockedName"
+        }
+      },
+      "blockedName": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "name": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "blockNameBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "allowNameBody": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "additionalProperties": false
+      },
       "pharmacyList": {
         "type": "array",
         "items": {
@@ -4982,6 +5292,72 @@
         ],
         "additionalProperties": false
       },
+      "typedNamesToCheck": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/typedNameToCheck"
+        }
+      },
+      "typedNameToCheck": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "name": {
+            "type": "string"
+          },
+          "strength": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "form": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "times": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "isReported": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "strength",
+          "form",
+          "times",
+          "isReported"
+        ],
+        "additionalProperties": false
+      },
+      "checkTypedNameBody": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "isReported": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "isReported"
+        ],
+        "additionalProperties": false
+      },
       "reserveBody": {
         "type": "object",
         "properties": {
@@ -5876,6 +6252,7 @@
           "already-reserved",
           "last-passkey",
           "name-listed",
+          "name-not-blockable",
           "no-pharmacy-available",
           "not-offered",
           "offer-changed",

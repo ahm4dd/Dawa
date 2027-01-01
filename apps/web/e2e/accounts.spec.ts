@@ -185,6 +185,114 @@ for (const [language, colorScheme] of [
   })
 }
 
+/** As the page does it, without its buttons: how it looks is tested in other files. */
+const sendAs = async ({ page }: Someone, path: string, body: object): Promise<number> =>
+  page.evaluate(
+    async ([to, sent]) => {
+      const headers = {
+        'content-type': 'application/json',
+        'idempotency-key': crypto.randomUUID(),
+      }
+      return (await fetch(to, { method: 'POST', headers, body: sent })).status
+    },
+    [path, JSON.stringify(body)] as const,
+  )
+
+const typeName = async (name: string): Promise<number> =>
+  sendAs(patient, '/v1/requests', {
+    lines: [{ typed: { name, strength: null, form: null }, packs: 1 }],
+  })
+
+/** Invented, so that no list will ever have them. The last one is as long as a name can be. */
+const TYPED = ['Zorvaqil', 'زۆرڤاکیل', `${'Trimozanid '.repeat(6)}Forte`]
+
+test('FR-CAT-021 what a patient types waits for the administrators', async () => {
+  // Two in a day are usual. This story needs one for each language.
+  const version = await admin.page.evaluate(
+    async () => (await (await fetch('/v1/parameters')).json()).version,
+  )
+  const more = { id: 'P-68', value: 3, reason: 'For this story', version }
+  expect(await sendAs(admin, '/v1/parameters/change', more)).toBe(200)
+
+  const typed = TYPED.map((name) => ({ name, strength: '20 mg', form: null }))
+  const lines = typed.map((each) => ({ typed: each, packs: 1 }))
+  expect(await sendAs(patient, '/v1/requests', { lines })).toBe(201)
+  const answers = await assistant.page.evaluate(async () => {
+    const { person } = await (await fetch('/v1/session')).json()
+    const path = `/v1/pharmacies/${person.pharmacies[0].id}/broadcasts`
+    const [newest] = await (await fetch(path)).json()
+    return {
+      path: `${path}/${newest.id}/responses`,
+      lines: newest.lines.map(({ id }: { id: string }) => id),
+    }
+  })
+  const status = await sendAs(assistant, answers.path, {
+    answers: answers.lines.map((lineId: string, place: number) => ({
+      lineId,
+      answer: place === 2 ? 'not-askable' : 'unavailable',
+    })),
+  })
+  expect(status).toBe(200)
+})
+
+for (const [language, colorScheme, place] of [
+  ['ckb', 'light', 1],
+  ['ar', 'dark', 0],
+  ['en', 'light', 2],
+] as const) {
+  test(`FR-CAT-021 INV-09 blocking a typed name, and allowing it again: ${language}`, async ({
+    browser,
+  }) => {
+    const text = textsIn(language)
+    const name = TYPED[place] ?? ''
+    const page = await open(browser, '/admin/people', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await signedIn(),
+    })
+    await tab(page, text('admin.medicines')).click()
+    const waiting = page.getByRole('region', { name: text('names.waiting') })
+    const blocked = page.getByRole('region', { name: text('names.blocked') })
+    // What a pharmacy has reported is the first.
+    await expect(waiting.getByRole('button').first()).toContainText(text('names.reported'))
+    await expect(blocked).toContainText(text('names.noneBlocked'))
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-names-1-list.png`, fullPage: true })
+
+    await waiting.getByRole('button', { name }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByLabel(text('names.toBlock'))).toHaveValue(name)
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-names-2-decide.png` })
+    await sheet.getByRole('button', { name: text('names.block') }).click()
+    await expect(blocked.getByRole('button', { name })).toBeVisible()
+    await expect(waiting.getByRole('button', { name })).toBeHidden()
+    await expect(sheet).toBeHidden()
+    expect(await typeName(name)).toBe(400)
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-names-3-after.png`, fullPage: true })
+
+    await blocked.getByRole('button', { name }).click()
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await sheet.getByRole('button', { name: text('names.allowYes') }).click()
+    await expect(blocked).toContainText(text('names.noneBlocked'))
+
+    await waiting.getByRole('button', { name }).click()
+    await sheet.getByRole('button', { name: text('names.fine') }).click()
+    await expect(waiting.getByRole('button', { name })).toBeHidden()
+    await expect(sheet).toBeHidden()
+    await page.context().close()
+  })
+}
+
 test('CR-39 the owner does not see them while the study runs', async () => {
   await owner.page.goto('/pharmacy/1/settings/numbers')
   await expect(owner.page).toHaveURL(/\/pharmacy\/1\/settings$/u)

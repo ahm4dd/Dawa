@@ -4,6 +4,7 @@ import { CatalogueModule } from '@/modules/catalogue/index.js'
 import { PharmacyModule } from '@/modules/pharmacy/index.js'
 
 import { ChangeResponseHandler } from './application/commands/change-response.handler.js'
+import { CheckTypedNameHandler } from './application/commands/check-typed-name.handler.js'
 import { CloseRequestHandler } from './application/commands/close-request.handler.js'
 import { EndOverdueRequestsHandler } from './application/commands/end-overdue-requests.handler.js'
 import { ForgetTypedNamesHandler } from './application/commands/forget-typed-names.handler.js'
@@ -15,22 +16,31 @@ import { AnswerRepository } from './application/ports/answer.repository.js'
 import { RequestNumbersReader } from './application/ports/request-numbers-reader.js'
 import { RequestReader } from './application/ports/request-reader.js'
 import { RequestRepository } from './application/ports/request.repository.js'
+import { TypedNameReview } from './application/ports/typed-name-review.js'
 import { RequestCounts } from './application/queries/request-counts.js'
 import { RequestViews } from './application/queries/request-views.js'
 import { DrizzleAnswerRepository } from './infrastructure/repositories/drizzle-answer.repository.js'
 import { DrizzleRequestNumbers } from './infrastructure/repositories/drizzle-request-numbers.js'
 import { DrizzleRequestReader } from './infrastructure/repositories/drizzle-request-reader.js'
 import { DrizzleRequestRepository } from './infrastructure/repositories/drizzle-request.repository.js'
+import { DrizzleTypedNameReview } from './infrastructure/repositories/drizzle-typed-name-review.js'
 import { PatientRequestController } from './interface/controllers/patient-request.controller.js'
 import { PharmacyBoardController } from './interface/controllers/pharmacy-board.controller.js'
 import { RequestNumbersController } from './interface/controllers/request-numbers.controller.js'
+import { TypedNameController } from './interface/controllers/typed-name.controller.js'
 import { RequestClock } from './interface/jobs/request-clock.js'
 
 @Module({
   imports: [CatalogueModule, PharmacyModule],
-  controllers: [PatientRequestController, PharmacyBoardController, RequestNumbersController],
+  controllers: [
+    PatientRequestController,
+    PharmacyBoardController,
+    RequestNumbersController,
+    TypedNameController,
+  ],
   providers: [
     SubmitRequestHandler,
+    CheckTypedNameHandler,
     CloseRequestHandler,
     RespondToBroadcastHandler,
     ChangeResponseHandler,
@@ -44,6 +54,7 @@ import { RequestClock } from './interface/jobs/request-clock.js'
     { provide: RequestRepository, useClass: DrizzleRequestRepository },
     { provide: AnswerRepository, useClass: DrizzleAnswerRepository },
     { provide: RequestReader, useClass: DrizzleRequestReader },
+    { provide: TypedNameReview, useClass: DrizzleTypedNameReview },
     { provide: RequestNumbersReader, useClass: DrizzleRequestNumbers },
   ],
   exports: [RequestAlerts, RequestReservations],
