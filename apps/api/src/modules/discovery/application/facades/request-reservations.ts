@@ -122,9 +122,10 @@ export class RequestReservations {
     await this.#openAgain(requestId, since)
   }
 
-  /** The requests that a patient sees. */
-  async shownTo(patientId: string): Promise<string[]> {
-    return this.reader.shownTo(patientId)
+  /** The requests that a patient sees, or the next older ones after `before` (FR-ACC-020). */
+  async shownTo(patientId: string, before?: string): Promise<string[]> {
+    const { historyDays: days } = await this.parameters.current()
+    return this.reader.shownTo(patientId, { days, before })
   }
 
   /** Whoever has a request there sees this pharmacy as it is now. */

@@ -13,6 +13,7 @@ export const PARAMETER_IDS = {
   notCollectedPerMonth: 'P-10a',
   pauseDays: 'P-10b',
   visibleAnswers: 'P-11',
+  historyDays: 'P-18a',
   confirmMinutes: 'P-22',
   packs: 'P-23',
   wrongCodes: 'P-27',

@@ -3,32 +3,23 @@ import { Link } from '@tanstack/react-router'
 
 import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
-import { shownOf } from '@/components/line-name'
-import { ShortNames } from '@/components/medicine-list'
-import { MedicinePicture } from '@/components/medicine-picture'
 import { Page } from '@/components/page'
 import { Section } from '@/components/section'
-import { When } from '@/components/when'
+import { Entry } from '@/features/patient/components/entry'
 import { useOwnActivity } from '@/features/patient/hooks/use-patient'
-import { happeningsOf } from '@/features/patient/lib/happenings'
-import {
-  doNotGoTo,
-  isRunning,
-  packsOf,
-  statusOf,
-  stepOf,
-} from '@/features/patient/lib/request-state'
-import { useNow } from '@/hooks/use-now'
+import { isNow } from '@/features/patient/lib/request-state'
 import { useTexts } from '@/lib/i18n'
 
-import type { Activity } from '@/features/patient/lib/request-state'
 import type { ReactNode } from 'react'
+
+/** So many of the earlier ones stand here. The others have a page with a search. */
+const EARLIER_HERE = 5
 
 export function ActivityPage(): ReactNode {
   const { t } = useTexts()
   const activity = useOwnActivity()
   const all = activity.data ?? []
-  const running = all.filter((each) => doNotGoTo(each).length > 0 || isRunning(stepOf(each)))
+  const running = all.filter((each) => isNow(each))
   const earlier = all.filter((each) => !running.includes(each))
   return (
     <Page title={t('patient.activity')}>
@@ -55,43 +46,22 @@ export function ActivityPage(): ReactNode {
       {earlier.length > 0 ? (
         <Section title={t('patient.earlier')}>
           <div className="rows">
-            {earlier.map((each) => (
+            {earlier.slice(0, EARLIER_HERE).map((each) => (
               <Entry key={each.request.id} activity={each} />
             ))}
+            {earlier.length > EARLIER_HERE ? (
+              <Link to="/patient/activity/earlier" className="row">
+                <Icon name="find" size={28} />
+                <span className="named__text">
+                  <strong>{t('history.title')}</strong>
+                  <span className="soft">{t('history.why')}</span>
+                </span>
+                <Icon name="next" size={20} />
+              </Link>
+            ) : null}
           </div>
         </Section>
       ) : null}
     </Page>
-  )
-}
-
-/** One request: what it is, where it stands, and when something last happened. */
-function Entry({ activity }: { readonly activity: Activity }): ReactNode {
-  const { t } = useTexts()
-  const { id, lines, askedAt } = activity.request
-  const medicines = lines.map((line) => shownOf(line, t))
-  const [first] = lines
-  const { text, step, code } = statusOf(activity, useNow(), t)
-  const last = happeningsOf(activity).findLast(({ at }) => at)
-  return (
-    <Link className="row entry" to="/patient/activity/$requestId" params={{ requestId: id }}>
-      {first ? <MedicinePicture medicine={shownOf(first, t)} size={52} /> : null}
-      <span className="named__text">
-        <strong>
-          <ShortNames medicines={medicines} />
-        </strong>
-        <span className="entry__status" data-step={step}>
-          {text}
-        </span>
-        <span className="soft">
-          {/* Several medicines have different numbers, and the page of the request shows them. */}
-          {first && lines.length === 1
-            ? `${t('packs.count', { packs: packsOf(activity, first) })} · `
-            : null}
-          <When at={last?.at ?? askedAt} />
-        </span>
-      </span>
-      {code ? <bdi className="entry__code">{code}</bdi> : <Icon name="next" size={20} />}
-    </Link>
   )
 }

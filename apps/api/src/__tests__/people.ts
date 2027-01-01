@@ -78,6 +78,8 @@ class Caller {
   }
 }
 
+const part = (before?: string): string => (before === undefined ? '' : `?before=${before}`)
+
 export class Patient extends Caller {
   readonly id: string
 
@@ -104,7 +106,8 @@ export class Patient extends Caller {
       WHERE patient_id = ${this.id}`)
   }
 
-  requests = async () => this.get('/v1/requests', patientRequestList)
+  /** Those of now, or the next older ones after this request. */
+  requests = async (before?: string) => this.get(`/v1/requests${part(before)}`, patientRequestList)
 
   /**
    * Looks at the offers first, because only what was shown can be reserved. Without places it takes
@@ -156,8 +159,10 @@ export class Patient extends Caller {
     await this.post(`/v1/requests/${requestId}/close`, {}, done)
   }
 
-  reservations = async () => this.get('/v1/reservations', patientReservationList)
-  ended = async () => this.get('/v1/reservations/ended', patientEndedReservationList)
+  reservations = async (before?: string) =>
+    this.get(`/v1/reservations${part(before)}`, patientReservationList)
+  ended = async (before?: string) =>
+    this.get(`/v1/reservations/ended${part(before)}`, patientEndedReservationList)
 
   cancel = async (reservationId: string): Promise<void> => {
     await this.post(`/v1/reservations/${reservationId}/cancel`, {}, done)

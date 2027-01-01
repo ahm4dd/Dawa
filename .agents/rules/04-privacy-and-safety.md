@@ -92,9 +92,9 @@ Short forms: the words of `SRS §7.1` decide. *Planned* (with its issue) does no
 
 ## Configuration Parameters (`apps/api/src/shared-kernel/parameters.ts`, `SRS Appendix B`)
 
-DB-versioned today, with their names in `PARAMETER_IDS`: `P-03`–`P-05`, `P-06`–`P-09`, `P-10a`, `P-10b`, `P-11`, `P-22`, `P-23`, `P-27`, `P-34`, `P-35`, `P-44`, `P-53`, `P-63`, `P-66`–`P-69`.
+DB-versioned today, with their names in `PARAMETER_IDS`: `P-03`–`P-05`, `P-06`–`P-09`, `P-10a`, `P-10b`, `P-11`, `P-18a`, `P-22`, `P-23`, `P-27`, `P-34`, `P-35`, `P-44`, `P-53`, `P-63`, `P-66`–`P-69`.
 Hardcoded constants awaiting `administration` migration: `P-29` (30d patient session), `P-36` (invitation hours), `P-42` (6-char pickup code).
-Still to enforce for the Pilot: `P-06s`, `P-18a/b/d`, `P-19`, `P-41`, `P-45`, `P-46`, `P-60`, `P-61`.
+Still to enforce for the Pilot: `P-06s`, `P-18b/d`, `P-19`, `P-41`, `P-45`, `P-46`, `P-60`, `P-61`.
 
 ## Cryptography, Channels, Clinical Safety & Dual Review
 

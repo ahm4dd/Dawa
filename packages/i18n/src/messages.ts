@@ -256,6 +256,42 @@ export const messages = {
   'patient.activity': { en: 'Activity', ckb: 'چالاکی', ar: 'النشاط' },
   'patient.now': { en: 'Now', ckb: 'ئێستا', ar: 'الآن' },
   'patient.earlier': { en: 'Earlier', ckb: 'پێشتر', ar: 'سابقًا' },
+  'history.title': {
+    en: 'All earlier requests',
+    ckb: 'هەموو داواکارییەکانی پێشوو',
+    ar: 'كل الطلبات السابقة',
+  },
+  'history.why': {
+    en: 'Search by medicine or pharmacy',
+    ckb: 'بە دەرمان یان دەرمانخانە بگەڕێ',
+    ar: 'ابحث بالدواء أو الصيدلية',
+  },
+  'history.search': {
+    en: 'Medicine or pharmacy',
+    ckb: 'دەرمان یان دەرمانخانە',
+    ar: 'دواء أو صيدلية',
+  },
+  'history.kind': { en: 'Which requests', ckb: 'کام داواکارییانە', ar: 'أي الطلبات' },
+  'history.all': { en: 'All', ckb: 'هەموو', ar: 'الكل' },
+  'history.collected': { en: 'Collected', ckb: 'وەرگیراو', ar: 'مستلَمة' },
+  'history.not': { en: 'Not collected', ckb: 'وەرنەگیراو', ar: 'غير مستلَمة' },
+  'history.count': {
+    en: '{count, plural, one {# request} other {{count} requests}}',
+    ckb: '{count} داواکاری',
+    ar: 'عدد الطلبات: {count}',
+  },
+  'history.loading': {
+    en: 'Loading older requests…',
+    ckb: 'داواکارییە کۆنەکان بار دەکرێن…',
+    ar: 'يجري تحميل الطلبات الأقدم…',
+  },
+  'history.more': { en: 'Show more', ckb: 'زیاتر پیشان بدە', ar: 'عرض المزيد' },
+  'history.again': { en: 'Try again', ckb: 'دووبارە هەوڵ بدەوە', ar: 'حاول مرة أخرى' },
+  'history.none': {
+    en: 'Nothing found. Medicines of the list are written in Latin letters, for example Paracetamol.',
+    ckb: 'هیچ نەدۆزرایەوە. دەرمانەکانی لیستەکە بە پیتی لاتینی نووسراون، بۆ نموونە Paracetamol.',
+    ar: 'لم يُعثر على شيء. أدوية القائمة مكتوبة بأحرف لاتينية، مثل Paracetamol.',
+  },
   'patient.empty': {
     en: 'You have not asked for a medicine yet.',
     ckb: 'هێشتا پرسیاری هیچ دەرمانێکت نەکردووە.',

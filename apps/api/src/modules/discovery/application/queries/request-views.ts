@@ -76,13 +76,16 @@ export class RequestViews {
     private readonly parameters: Parameters,
   ) {}
 
-  /** Also writes down which offers the patient sees here for the first time. */
-  async listForPatient(patientId: string): Promise<PatientRequestView[]> {
-    const rows = await this.requests.listForPatient(patientId)
-    const [medicines, pharmacies, { visibleAnswers }] = await Promise.all([
+  /**
+   * What runs and the newest of what is over, or the next older ones after `before`. Also writes down
+   * which offers the patient sees here for the first time.
+   */
+  async listForPatient(patientId: string, before?: string): Promise<PatientRequestView[]> {
+    const { visibleAnswers, historyDays: days } = await this.parameters.current()
+    const rows = await this.requests.listForPatient(patientId, { days, before })
+    const [medicines, pharmacies] = await Promise.all([
       this.catalogue.cards(rows.flatMap((row) => medicinesOf(row.lines, row.answers))),
       this.directory.cards(rows.flatMap(({ askedPharmacies }) => askedPharmacies)),
-      this.parameters.current(),
     ])
     const chosen = rows.map((row) => offersOf(row, pharmacies, visibleAnswers))
     const shownNow = await this.requests.markShown(

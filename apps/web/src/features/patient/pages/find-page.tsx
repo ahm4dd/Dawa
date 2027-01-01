@@ -37,6 +37,7 @@ export function FindPage(): ReactNode {
     <Page title={t('patient.choose')}>
       <p className="soft lead">{t('patient.private')}</p>
       <Finder
+        label={t('find.search')}
         text={text}
         onType={(next) =>
           // A filter that nobody sees would hide what is searched next.

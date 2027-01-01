@@ -169,6 +169,10 @@ export function doNotGoTo(activity: Activity): DoNotGo[] {
   return [...places.values()]
 }
 
+/** Something is still to do or to know about it. Everything else is an earlier request. */
+export const isNow = (activity: Activity): boolean =>
+  doNotGoTo(activity).length > 0 || isRunning(stepOf(activity))
+
 /** What these medicines, which all stand at the same step, wait for. */
 export function describeStep(
   activity: Activity,
