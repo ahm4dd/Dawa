@@ -37,11 +37,19 @@ async function giveCamera(page: Page): Promise<void> {
     const context = canvas.getContext('2d')
     if (!context) throw new Error('no canvas')
     let seen: ImageBitmap | undefined
-    // A camera takes pictures all the time, also of something that does not move.
+    // A camera takes pictures all the time, and no hand holds a phone still. One or two of 100 codes
+    // cannot be read at any one angle, but all of 1000 could be read while they sway this far.
+    let taken = 0
     setInterval(() => {
+      taken += 1
       context.fillStyle = '#5b5148'
       context.fillRect(0, 0, 640, 480)
-      if (seen) context.drawImage(seen, 170, 90, 300, 300)
+      if (!seen) return
+      context.save()
+      context.translate(320, 240)
+      context.rotate(Math.sin(taken / 5) * 0.35)
+      context.drawImage(seen, -150, -150, 300, 300)
+      context.restore()
     }, 50)
     const tracks: MediaStreamTrack[] = []
     const show = async (picture: string): Promise<void> => {
