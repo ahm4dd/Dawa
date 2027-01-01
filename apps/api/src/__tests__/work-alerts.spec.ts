@@ -189,7 +189,11 @@ describe('FR-ADM-044 a recall of a medicine that a pharmacy holds', () => {
   it('rings there once, without the medicine, and not where nobody has reserved it', async () => {
     const phone = await phoneOf(one)
     // Twice: one alert is enough for both of them.
-    for (const _ of [1, 2]) await reserveAt(one)
+    for (const _ of [1, 2]) {
+      service.taken.length = 0
+      await reserveAt(one, phone)
+      await alertFor(phone, 2)
+    }
     await vi.waitFor(async () => expect(await stored(phone)).toHaveLength(4), SOON)
     await vi.waitFor(async () => {
       expect((await stored(phone)).every(({ isSent }) => isSent)).toBe(true)

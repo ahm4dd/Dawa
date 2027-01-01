@@ -2129,7 +2129,7 @@ The prototype reduces these further:
 | FR-RSP-021 | Invented address, and a phone number that nobody can dial. The opening hours of the coming week with holidays and night duty. No distance, map link or prescription status |
 | FR-RES-005, FR-RES-018 | Typed, or scanned as a QR code. No bot command |
 | FR-RES-011 | Status, pharmacy details, code with its QR code, and the time that is left. The QR code holds only the pickup code |
-| FR-RES-019 | The full reserved quantity is collected |
+| FR-RES-019 | The full reserved quantity is collected, except of a medicine that stays at the pharmacy because all its packs are recalled (CR-40) |
 
 ### F.4 Quality requirements in the pilot
 

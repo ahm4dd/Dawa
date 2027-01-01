@@ -285,6 +285,10 @@ describe('several medicines stand at different places', () => {
   })
 })
 
+/** Of how many medicines a text is true. */
+const counted = (key: string, values?: Record<string, unknown>): string =>
+  key === 'status.some' ? `${values?.['count']}/${values?.['all']}` : key
+
 it('CR-40 says which medicine stayed at the pharmacy, and which one was collected', () => {
   const NOW = new Date('2027-01-02T09:00:00Z')
   const lines = [line('a'), line('b')]
@@ -297,8 +301,8 @@ it('CR-40 says which medicine stayed at the pharmacy, and which one was collecte
   const activity = { ...stopped(1, { lines, offers: [] }), ended: [], reservations: [reservation] }
   const texts = lines.map((each) => describeStep(activity, 'collected', [each], NOW, asKey))
   expect(texts).toEqual(['recall.keptThere', 'event.collected'])
-  // The request as a whole: something was collected.
-  expect(describeStep(activity, 'collected', lines, NOW, asKey)).toBe('event.collected')
+  // The list of requests says it too: one of two was collected.
+  expect(statusOf(activity, NOW, counted)).toMatchObject({ text: '1/2', step: 'collected' })
 })
 
 it('FR-RSP-002 shows the packs that are reserved, and not those that were asked for', () => {

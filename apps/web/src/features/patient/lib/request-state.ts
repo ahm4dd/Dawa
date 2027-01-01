@@ -234,7 +234,9 @@ export function statusOf(activity: Activity, now: Date, t: Texts['t']): Status {
 export function progressOf(activity: Activity, now: Date, t: Texts['t']): Status {
   const { lines } = activity.request
   const step = stepOf(activity)
-  const there = lines.filter(({ id }) => lineStep(activity, id) === step)
+  // What stayed at the pharmacy was not collected (CR-40).
+  const stayed = (id: string): boolean => activity.reservations.some((each) => isKeptBack(each, id))
+  const there = lines.filter(({ id }) => lineStep(activity, id) === step && !stayed(id))
   // Two reservations stand at two pharmacies, and the text names only one.
   const holder = there[0] && holderOf(activity, there[0].id)
   const meant = holder ? there.filter(({ id }) => holder.lineIds.includes(id)) : there

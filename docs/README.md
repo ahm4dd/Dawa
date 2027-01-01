@@ -24,6 +24,6 @@
 
 **Research-question numbering.** The literature review and SRS use RQ1–RQ5. Chapter 1 consolidates them into SQ1 (= RQ1), SQ2 (= RQ2 + RQ3 + RQ5) and SQ3 (= RQ4).
 
-The SAD realises the SRS. The change requests that came out of the architecture work (SAD §21.6, CR-01…CR-11 in SRS v0.2.0, CR-12 in v0.2.1, CR-13…CR-24 in v0.3.0 and CR-25…CR-27 in v0.4.0, CR-28 in v0.4.1, CR-29 in v0.4.2, CR-30 in v0.4.3, CR-31 in v0.4.4, CR-32 in v0.5.0, CR-33 in v0.5.1, CR-34 in v0.5.2, CR-35…CR-36 in v0.6.0, CR-37…CR-39 in v0.7.0 and CR-40 in v0.7.8) were applied. CR-01…CR-24 still need supervisor approval; the features of the first version (CR-25, CR-27, CR-30…CR-32, CR-35…CR-39) are the authors' choice, and CR-40 is agreed by both authors.
+The SAD realises the SRS. The change requests that came out of the architecture work (SAD §21.6, CR-01…CR-11 in SRS v0.2.0, CR-12 in v0.2.1, CR-13…CR-24 in v0.3.0 and CR-25…CR-27 in v0.4.0, CR-28 in v0.4.1, CR-29 in v0.4.2, CR-30 in v0.4.3, CR-31 in v0.4.4, CR-32 in v0.5.0, CR-33 in v0.5.1, CR-34 in v0.5.2, CR-35…CR-36 in v0.6.0, CR-37…CR-39 in v0.7.0 and CR-40 in v0.7.8) were applied. CR-01…CR-24 still need supervisor approval; the features of the first version (CR-25, CR-27, CR-30…CR-32, CR-35…CR-39) are the authors' choice, and both authors agreed on CR-40, as A. E. Tariq reports.
 
 `Dawa_Software_Architecture_Document.pdf` is a rendered copy of SAD v0.1.0 and is older than `SAD.md`. Re-export it before sharing.

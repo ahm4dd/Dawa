@@ -156,6 +156,8 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
                   // It was recalled while the patient was standing here. Now the page shows it.
                   onError: (error) => {
                     if (error instanceof ApiError && error.code === 'recall-unchecked') {
+                      // A tick was about the recalls of before, and may now mean something else.
+                      setChecked([])
                       lookUp.mutate(code)
                     }
                   },

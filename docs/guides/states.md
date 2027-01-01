@@ -43,7 +43,7 @@ What `endIfOver` does while loading is stored only if the command then succeeds.
 | `PENDING_CONFIRMATION` | `LAPSED` | Nobody reacted within `P-22` | `endIfOver` | `end-overdue-reservation.handler.ts` | `openAgain`; the offer stays |
 | `PENDING_CONFIRMATION` | `CANCELLED_BY_PATIENT` | The patient cancels | `cancel` | `cancel-reservation.handler.ts` | `settle` |
 | `PENDING_CONFIRMATION` | `CANCELLED_BY_PHARMACY` | The pharmacy is suspended or leaves (INV-21) | `stop` | `pharmacy-reservations.ts` | `openAgain` |
-| `CONFIRMED` | `COLLECTED` | The code is right, and the patient takes it | `collect` | `collect-reservation.handler.ts` | `settle` |
+| `CONFIRMED` | `COLLECTED` | The code is right, somebody has checked the packs for every recall in force, not everything is recalled (CR-40), and the patient takes it | `collect` | `collect-reservation.handler.ts` | `settle` |
 | `CONFIRMED` | `NOT_DISPENSED` | The code is right, and the pharmacist decides against it (DR-17). A reason is needed | `refuse` | `refuse-reservation.handler.ts` | `settle` |
 | `CONFIRMED` | `CANCELLED_BY_PATIENT` | The patient cancels, or takes nothing at the counter | `cancel`, `leave` | `cancel-reservation.handler.ts`, `leave-reservation.handler.ts` | `settle` |
 | `CONFIRMED` | `CANCELLED_BY_PHARMACY` | The staff cannot hold it after all, with a reason. Or the pharmacy is suspended or leaves | `callOff`, `stop` | `call-off-reservation.handler.ts`, `pharmacy-reservations.ts` | `openAgain`. After `callOff`, if it is open then, the offer is taken back |

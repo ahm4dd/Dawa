@@ -213,7 +213,9 @@ describe('reserving a part', () => {
       // Every medicine of the reservation, and none that is reserved elsewhere.
       expect(found.medicines).toHaveLength(medicines.length)
       expect(found.medicines).toEqual(
-        expect.arrayContaining(medicines.map((medicine) => ({ medicine, packs: 2 }))),
+        expect.arrayContaining(
+          medicines.map((medicine) => ({ medicine, packs: 2, isKeptBack: false })),
+        ),
       )
       await pharmacy.collect(id, code)
     }

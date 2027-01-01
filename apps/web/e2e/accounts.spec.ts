@@ -314,12 +314,18 @@ const recordRecall = async (name: string, packs: { brand?: string; batch?: strin
     issuedOn: '2026-12-30',
     medicineId: await medicineId(patient, name),
   })
-const endRecalls = async (): Promise<number[]> => {
-  const inForce = await admin.page.evaluate(async () =>
-    (await (await fetch('/v1/recalls')).json())
-      .filter(({ endedAt }: { endedAt: string | null }) => endedAt === null)
-      .map(({ id }: { id: string }) => id),
+interface Recorded {
+  readonly id: string
+  readonly batch: string | null
+  readonly endedAt: string | null
+}
+const endRecalls = async (which: 'all' | 'whole' = 'all'): Promise<number[]> => {
+  const recorded: Recorded[] = await admin.page.evaluate(async () =>
+    (await fetch('/v1/recalls')).json(),
   )
+  const inForce = recorded
+    .filter(({ batch, endedAt }) => endedAt === null && (which === 'all' || batch === null))
+    .map(({ id }) => id)
   return Promise.all(inForce.map(async (id: string) => sendAs(admin, `/v1/recalls/${id}/end`, {})))
 }
 
@@ -580,6 +586,15 @@ test('CR-40 all packs of one are recalled while the patient stands at the counte
   await expectToFit(page)
   await expectContrast(page)
   await page.screenshot({ path: `${SCREENSHOTS}/recall-stays.png` })
+  await page.getByLabel(text('recall.stays')).click()
+  // It ends at this moment, and the recall of one batch stays: nobody has checked the packs for it.
+  expect(await endRecalls('whole')).toEqual([200])
+  await handOver.click()
+  await expect(page.getByLabel(text('recall.checked'))).not.toBeChecked()
+  await expect(handOver).toBeDisabled()
+  await page.getByLabel(text('recall.checked')).click()
+  expect(await recordRecall('Metformin')).toBe(200)
+  await handOver.click()
   await page.getByLabel(text('recall.stays')).click()
   await handOver.click()
   await expect(page.getByText(text('staff.done'))).toBeVisible()
