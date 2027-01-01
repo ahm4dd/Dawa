@@ -4,9 +4,9 @@ import { useState } from 'react'
 
 import { Frame } from '@/components/frame'
 import { Icon } from '@/components/icon'
-import { Section } from '@/components/section'
 import { Sheet } from '@/components/sheet'
 import { TabBar } from '@/components/tab-bar'
+import { Beside } from '@/features/pharmacy/components/beside'
 import { PharmacyAlerts } from '@/features/pharmacy/components/pharmacy-alerts'
 import { Pickup } from '@/features/pharmacy/components/pickup'
 import { isToAnswer, useBoard, useReservations } from '@/features/pharmacy/hooks/use-pharmacy'
@@ -58,11 +58,7 @@ export function PharmacyApp({ pharmacy }: { readonly pharmacy: PharmacyRef }): R
         <Outlet key={round} />
         <PharmacyAlerts />
         {isWide ? (
-          <aside className="card side">
-            <Section title={t('staff.pickup')}>
-              <Pickup key={round} pharmacyId={pharmacy.id} />
-            </Section>
-          </aside>
+          <Beside key={round} pharmacyId={pharmacy.id} />
         ) : (
           <Sheet
             title={t('staff.pickup')}

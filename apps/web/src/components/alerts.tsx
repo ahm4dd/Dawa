@@ -2,6 +2,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { useTexts } from '@/lib/i18n'
+import { isInView, scrollToNews } from '@/lib/news-place'
 import { scrollToTop } from '@/lib/rest'
 import { play } from '@/lib/sound'
 
@@ -21,8 +22,6 @@ const UNFOLDED_MS = 20_000
 const MOST = 5
 /** In a folded deck, the first card and the edges of this many others are seen. */
 const EDGES = 2
-/** At the top of a page, in pixels, what is new can be seen without a notice. */
-const TOP = 120
 
 export interface Alert {
   /** What it is about. A newer notice about the same thing takes the place of the older one. */
@@ -33,6 +32,8 @@ export interface Alert {
   readonly medicines: readonly (ShownMedicine & { readonly packs?: number | undefined })[]
   /** The page that says more. */
   readonly to: string
+  /** That page has a card for it, with `data-news`. Otherwise the news is at its top. */
+  readonly hasCard?: boolean
   /** Pages that show the news by themselves, wherever one has scrolled to. */
   readonly plainOn?: readonly string[]
   /** Too important to leave by itself. Only a person or its page takes it away. */
@@ -49,7 +50,7 @@ interface Shown extends Alert {
 
 interface Alerts {
   readonly shown: readonly Shown[]
-  /** Rings once, and shows the notices unless the person already looks at the place. */
+  /** Rings once, and shows the notices unless the person can see it already. */
   readonly tell: (alerts: readonly Alert[]) => void
   readonly leave: (does: (alert: Shown) => boolean) => void
   readonly remove: (id: number) => void
@@ -81,7 +82,8 @@ export function useAlerts(): Alerts {
       const { pathname } = location
       const fresh = alerts
         .filter(
-          ({ to, plainOn }) => !plainOn?.includes(pathname) && !(pathname === to && scrollY < TOP),
+          ({ key, to, plainOn }) =>
+            !plainOn?.includes(pathname) && !(pathname === to && isInView(key)),
         )
         .slice(0, MOST)
         .map((alert) => {
@@ -197,10 +199,13 @@ function OneAlert({
       <Lens />
       <Link
         to={alert.to}
+        // The router would go to the top again, away from the card.
+        resetScroll={!alert.hasCard}
         className="alert__about"
         onClick={() => {
           onLeave()
-          scrollToTop()
+          if (alert.hasCard) scrollToNews(alert.key)
+          else scrollToTop()
         }}
       >
         {first ? <MedicinePicture medicine={first} size={44} /> : null}

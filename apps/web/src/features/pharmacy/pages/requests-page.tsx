@@ -14,6 +14,7 @@ import { PauseNotice } from '@/features/pharmacy/components/pause'
 import { RequestCard } from '@/features/pharmacy/components/request-card'
 import { isAnswered, isToAnswer, useBoard } from '@/features/pharmacy/hooks/use-pharmacy'
 import { useCurrentPharmacy } from '@/features/pharmacy/lib/current-pharmacy'
+import { mostUrgentFirst } from '@/features/pharmacy/lib/urgent'
 import { useTexts } from '@/lib/i18n'
 
 import type { ReactNode } from 'react'
@@ -23,7 +24,10 @@ export function RequestsPage(): ReactNode {
   const { id, number } = useCurrentPharmacy()
   const requests = useBoard(id)
   const takesPart = useTakesPart(id)
-  const open = requests.data?.filter(isToAnswer) ?? []
+  const open = mostUrgentFirst(
+    requests.data?.filter(isToAnswer) ?? [],
+    ({ answerUntil }) => answerUntil,
+  )
   const answered = requests.data?.filter((each) => isAnswered(each) && !each.closed) ?? []
   const closed = requests.data?.filter(({ closed: over }) => over) ?? []
   return (

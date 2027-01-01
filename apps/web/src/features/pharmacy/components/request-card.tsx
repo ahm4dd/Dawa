@@ -58,7 +58,7 @@ export function RequestCard({ pharmacyId, request }: RequestCardProps): ReactNod
   const [only] = lines
   const Chooser = choosing?.medicine ? ChoosePacks : ChooseMedicine
   return (
-    <article className="card">
+    <article data-news={request.id} className="card">
       <p className="card__head soft">
         <Reference reference={request.reference} />
         <When at={request.askedAt} />

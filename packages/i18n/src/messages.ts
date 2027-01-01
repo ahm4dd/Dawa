@@ -961,6 +961,11 @@ export const messages = {
     ckb: 'پێویستە دابنرێن',
     ar: 'بانتظار وضعها جانبًا',
   },
+  'staff.asideCount': {
+    en: 'To set aside: {count}',
+    ckb: 'پێویستە دابنرێن: {count}',
+    ar: 'بانتظار وضعها جانبًا: {count}',
+  },
   'staff.cannotHold': { en: "Can't hold", ckb: 'ناتوانم دایبنێم', ar: 'لا يمكنني حجزه' },
   'staff.outOfStock': { en: 'Out of stock', ckb: 'نەماوە', ar: 'نفد من المخزون' },
   'staff.notNow': {
