@@ -74,9 +74,9 @@ export function ScanCode({ onCode, onType, onIdle }: ScanCodeProps): ReactNode {
       if (!shown) return
       shown.srcObject = stream
       await shown.play()
-      const { BrowserQRCodeReader } = await import('@zxing/browser')
+      const { TurningReader } = await import('@/features/pharmacy/lib/turning-reader')
       if (isGone) return
-      const reader = new BrowserQRCodeReader(undefined, { delayBetweenScanAttempts: 150 })
+      const reader = new TurningReader(undefined, { delayBetweenScanAttempts: 150 })
       const controls = reader.scan(
         shown,
         (result) => {

@@ -2,6 +2,7 @@ import { mkdir } from 'node:fs/promises'
 
 import { languages } from '@dawa/i18n'
 import { expect } from '@playwright/test'
+import { toBuffer } from 'qrcode'
 
 import {
   atRest,
@@ -37,19 +38,11 @@ async function giveCamera(page: Page): Promise<void> {
     const context = canvas.getContext('2d')
     if (!context) throw new Error('no canvas')
     let seen: ImageBitmap | undefined
-    // A camera takes pictures all the time. This one sways further than a hand does, because one or
-    // two of 100 codes cannot be read at any one angle. What that means at a counter is issue 215.
-    let taken = 0
+    // A camera takes pictures all the time, also of something that does not move.
     setInterval(() => {
-      taken += 1
       context.fillStyle = '#5b5148'
       context.fillRect(0, 0, 640, 480)
-      if (!seen) return
-      context.save()
-      context.translate(320, 240)
-      context.rotate(Math.sin(taken / 5) * 0.35)
-      context.drawImage(seen, -150, -150, 300, 300)
-      context.restore()
+      if (seen) context.drawImage(seen, 170, 90, 300, 300)
     }, 50)
     const tracks: MediaStreamTrack[] = []
     const show = async (picture: string): Promise<void> => {
@@ -65,11 +58,11 @@ async function giveCamera(page: Page): Promise<void> {
   })
 }
 
-async function putBefore(page: Page, thing: Locator): Promise<void> {
-  const picture = (await thing.screenshot()).toString('base64')
+async function putBefore(page: Page, thing: Locator | Buffer): Promise<void> {
+  const picture = 'screenshot' in thing ? await thing.screenshot() : thing
   // The page may fetch only from its own server, so the picture comes from there.
   await page.route('**/before-the-camera.png*', async (route) =>
-    route.fulfill({ contentType: 'image/png', body: Buffer.from(picture, 'base64') }),
+    route.fulfill({ contentType: 'image/png', body: picture }),
   )
   await page.evaluate(
     async (name) => (globalThis as Camera).camera?.show(name),
@@ -152,6 +145,18 @@ test('IF-HW-02 another code is not sent, and typing is always possible', async (
   await expect(one.getByLabel(text('staff.code'))).toBeFocused()
   expect(await states(one)).toEqual(['ended'])
 })
+
+// Found by trying: the reader fails on each of them as long as nothing turns.
+for (const hard of ['NSRY92', 'RG7TFS', '8G8P5B']) {
+  test(`FR-RES-018 a phone that is held still reads ${hard} too`, async ({ browser }) => {
+    const { one, scan } = await atCounter(browser, 'en', 'light')
+    const sent = one.waitForRequest('**/pickup-lookup', { timeout: 8000 })
+    await giveCamera(one)
+    await putBefore(one, await toBuffer(hard, { margin: 2, width: 300 }))
+    await scan.click()
+    expect((await sent).postDataJSON()).toEqual({ code: hard })
+  })
+}
 
 test('IF-HW-02 the camera goes off when nobody uses it', async ({ browser }) => {
   const { text, one, scan } = await atCounter(browser, 'en', 'light')
