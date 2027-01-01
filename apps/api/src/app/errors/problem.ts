@@ -61,6 +61,7 @@ export const RULES = {
   'INV-29 requests': 'too-many-open',
   'INV-29 reservations': 'too-many-reserved',
   'FR-ACC-025': 'invitation-invalid',
+  'FR-ADM-040': 'request-invalid',
   'FR-PHA-036': 'forbidden',
   'FR-REQ-003': 'medicine-twice',
   'FR-REQ-017': 'name-not-a-medicine',

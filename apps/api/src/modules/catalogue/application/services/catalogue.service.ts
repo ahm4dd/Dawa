@@ -91,13 +91,16 @@ export class CatalogueService {
     const [first] = lines
     // The same answer for one that does not exist and one that nobody can ask for (INV-09).
     if (!first) throw new DomainError('not-found', 'No such medicine')
+    const ids = lines.map(({ id }) => id)
+    const recalled = await this.catalogue.recallsOf(ids)
     return {
       title: first.title,
-      otherNames: await this.catalogue.otherNames(lines.map(({ id }) => id)),
+      otherNames: await this.catalogue.otherNames(ids),
       lines: lines
         .toSorted((a, b) => firstAmount(a.strength) - firstAmount(b.strength))
         .map(({ spellings: _, ingredients: __, family: ___, title: ____, brands, ...line }) => ({
           ...line,
+          ...(recalled.has(line.id) && { recalls: recalled.get(line.id) }),
           brands: brands.filter((brand) => !isForChildren(brand)),
         })),
     }

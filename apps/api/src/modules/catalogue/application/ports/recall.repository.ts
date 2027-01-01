@@ -1,0 +1,31 @@
+import type { MedicineCard, RecallNotice } from './catalogue.repository.js'
+
+export interface NewRecall extends RecallNotice {
+  readonly medicineId: string
+  readonly by: string
+  readonly at: Date
+}
+
+export interface StoredRecall extends RecallNotice {
+  readonly id: string
+  readonly medicine: MedicineCard
+  readonly recordedAt: Date
+  readonly endedAt: Date | null
+}
+
+/** What authorities have recalled (FR-ADM-040). The database keeps the medicine in step with it. */
+export abstract class RecallRepository {
+  /** Those in force, and the last ones that have ended. The newest first. */
+  abstract list(): Promise<StoredRecall[]>
+  /**
+   * Waits for everybody who is using the medicine, and comes before every other lock (SAD §10.5).
+   * False if there is no such medicine, or a controlled one, which nobody finds in Dawa (INV-09).
+   */
+  abstract lockMedicine(medicineId: string): Promise<boolean>
+  /** False if the same packs are recalled already. */
+  abstract record(recall: NewRecall): Promise<boolean>
+  /** Which medicine it is about. That never changes. */
+  abstract medicineOf(recallId: string): Promise<string | undefined>
+  /** False if it has ended already. */
+  abstract end(recall: { id: string; by: string; at: Date }): Promise<boolean>
+}

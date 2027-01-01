@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon'
 import { Page } from '@/components/page'
 import { Section } from '@/components/section'
 import { BlockedNames } from '@/features/admin/components/blocked-names'
+import { Recalls } from '@/features/admin/components/recalls'
 import { TypedNameSheet, TypedNameText } from '@/features/admin/components/typed-name-sheet'
 import { useTypedNames } from '@/features/admin/hooks/use-typed-names'
 import { useTexts } from '@/lib/i18n'
@@ -13,7 +14,7 @@ import { useTexts } from '@/lib/i18n'
 import type { TypedNameToCheck } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
-/** What patients have typed because the list does not have it (FR-CAT-021). */
+/** What patients have typed (FR-CAT-021), what is recalled (FR-ADM-040), and what is blocked. */
 export function MedicinesPage(): ReactNode {
   const { t } = useTexts()
   const { data, error } = useTypedNames()
@@ -41,6 +42,7 @@ export function MedicinesPage(): ReactNode {
           </div>
         ) : null}
       </Section>
+      <Recalls />
       <BlockedNames />
       <TypedNameSheet typed={chosen} onClose={() => setChosen(undefined)} />
     </Page>

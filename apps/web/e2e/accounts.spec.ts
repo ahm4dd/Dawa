@@ -293,6 +293,193 @@ for (const [language, colorScheme, place] of [
   })
 }
 
+/** The first exact medicine with this name. */
+const medicineId = async ({ page }: Someone, text: string): Promise<string> =>
+  page.evaluate(
+    async (name) =>
+      (await (await fetch(`/v1/medicines?${new URLSearchParams({ text: name })}`)).json())
+        .medicines[0].id,
+    text,
+  )
+const NOTICE = { brand: null, batch: null, authority: 'Ministry of Health', reference: '12/2027' }
+const recordRecall = async (name: string, packs: { brand?: string; batch?: string } = {}) =>
+  sendAs(admin, '/v1/recalls', {
+    ...NOTICE,
+    ...packs,
+    issuedOn: '2026-12-30',
+    medicineId: await medicineId(patient, name),
+  })
+const endRecalls = async (): Promise<number[]> => {
+  const inForce = await admin.page.evaluate(async () =>
+    (await (await fetch('/v1/recalls')).json())
+      .filter(({ endedAt }: { endedAt: string | null }) => endedAt === null)
+      .map(({ id }: { id: string }) => id),
+  )
+  return Promise.all(inForce.map(async (id: string) => sendAs(admin, `/v1/recalls/${id}/end`, {})))
+}
+
+const LOOKS = [
+  ['ckb', 'light'],
+  ['ar', 'dark'],
+  ['en', 'light'],
+] as const
+
+for (const [language, colorScheme] of LOOKS) {
+  test(`FR-ADM-040 recording a recall, and ending it: ${language}`, async ({ browser }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/admin/medicines', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await signedIn(),
+    })
+    const recalls = page.getByRole('region', { name: text('recall.title') })
+    await expect(recalls).toContainText(text('recall.none'))
+    await recalls.getByRole('button', { name: text('recall.new') }).click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByLabel(text('find.search')).fill('Metformin')
+    await sheet
+      .getByRole('button', { name: /Metformin/u })
+      .first()
+      .click()
+    await sheet.getByRole('radio').first().click()
+    const record = sheet.getByRole('button', { name: text('recall.record') })
+    await sheet.getByLabel(text('recall.authority')).fill('Ministry of Health')
+    await sheet.getByLabel(text('recall.reference')).fill('12/2027')
+    // Nobody has said which packs, and when.
+    await expect(record).toBeDisabled()
+    await sheet.getByRole('button', { name: text('recall.all'), exact: true }).click()
+    await expect(record).toBeDisabled()
+    await sheet.getByLabel(text('recall.date')).fill('2026-12-30')
+    // All packs: a question comes first, and "no" goes back to what was written.
+    await record.click()
+    await expect(sheet.getByRole('button', { name: text('recall.allYes') })).toBeVisible()
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-recall-0-question.png` })
+    await sheet.getByRole('button', { name: text('patient.keep') }).click()
+    await sheet.getByRole('button', { name: text('recall.some'), exact: true }).click()
+    await expect(record).toBeDisabled()
+    await sheet.getByLabel(text('recall.batch')).fill('ab 12')
+    await expect(record).toBeEnabled()
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-recall-1-form.png` })
+    await record.click()
+    await expect(sheet).toBeHidden()
+
+    const entry = recalls.getByRole('button', { name: /AB 12/u })
+    await expect(entry).toContainText(text('recall.somePacks'))
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-recall-2-list.png`, fullPage: true })
+    await entry.click()
+    await expect(sheet).toContainText(text('recall.endSome'))
+    await sheet.getByRole('button', { name: text('recall.endYes') }).click()
+    await expect(recalls).toContainText(text('recall.none'))
+    await expect(recalls.getByText(text('recall.ended'), { exact: true })).toBeVisible()
+    await page.context().close()
+  })
+}
+
+test('FR-ADM-042 two medicines of one request are recalled', async () => {
+  const lines = await Promise.all(
+    ['Metformin', 'Omeprazole'].map(async (name) => ({
+      medicineId: await medicineId(patient, name),
+      packs: 2,
+    })),
+  )
+  // Only some requests can be open at the same time (P-07).
+  const [typed] = await patient.page.evaluate(async () =>
+    (await (await fetch('/v1/requests')).json()).map(({ id }: { id: string }) => id),
+  )
+  expect(await sendAs(patient, `/v1/requests/${typed}/close`, {})).toBe(200)
+  expect(await sendAs(patient, '/v1/requests', { lines })).toBe(201)
+  expect(await recordRecall('Metformin', { brand: 'Zorvaqil', batch: 'AB 12' })).toBe(200)
+  expect(await recordRecall('Omeprazole')).toBe(200)
+})
+
+const stateOfAssistant = async () => assistant.page.context().storageState()
+const stateOfPatient = async () => patient.page.context().storageState()
+
+for (const [language, colorScheme] of LOOKS) {
+  test(`DR-18 the pharmacy is warned before it answers: ${language}`, async ({ browser }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/pharmacy/1/requests', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await stateOfAssistant(),
+    })
+    const card = page.getByRole('article').filter({ hasText: 'Omeprazole' })
+    await expect(card).toContainText(text('recall.checkPacks'))
+    await expect(card).toContainText(text('recall.doNotGive'))
+    // All packs of one are recalled, so nobody can say "we have it" for it, or for all.
+    await expect(card.getByRole('button', { name: text('staff.allAvailable') })).toHaveCount(0)
+    await expect(
+      card.getByRole('button', { name: text('staff.available'), exact: true }),
+    ).toHaveCount(1)
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-recall-3-card.png`, fullPage: true })
+    await page.context().close()
+  })
+}
+
+test('FR-ADM-042 a pharmacy has both, and then all packs of one are recalled', async () => {
+  expect(await endRecalls()).toEqual([200, 200])
+  const answers = await assistant.page.evaluate(async () => {
+    const { person } = await (await fetch('/v1/session')).json()
+    const path = `/v1/pharmacies/${person.pharmacies[0].id}/broadcasts`
+    const [newest] = await (await fetch(path)).json()
+    return {
+      path: `${path}/${newest.id}/responses`,
+      answers: newest.lines.map(({ id }: { id: string }) => ({ lineId: id, answer: 'available' })),
+    }
+  })
+  expect(await sendAs(assistant, answers.path, { answers: answers.answers })).toBe(200)
+  expect(await recordRecall('Omeprazole')).toBe(200)
+})
+
+for (const [language, colorScheme] of LOOKS) {
+  test(`FR-ADM-042 the patient can reserve only the other one: ${language}`, async ({
+    browser,
+  }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/patient', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await stateOfPatient(),
+    })
+    await page
+      .getByRole('link', { name: /Omeprazole|Metformin/u })
+      .first()
+      .click()
+    await expect(page.getByText(text('recall.patient'))).toBeVisible()
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({
+      path: `${SCREENSHOTS}/${language}-recall-4-patient.png`,
+      fullPage: true,
+    })
+    const offer = page.locator('.offer')
+    await expect(offer).toContainText('Metformin')
+    await expect(offer).not.toContainText('Omeprazole')
+    await expect(offer.getByRole('button', { name: text('patient.reserve') })).toBeVisible()
+    // The first is the list of what was asked for. The history below still says what was offered.
+    const gone = page.getByRole('listitem').filter({ hasText: 'Omeprazole' }).first()
+    await expect(gone).not.toContainText(text('pharmacy.name', { number: 1 }))
+    await page.context().close()
+  })
+}
+
+test('FR-ADM-042 the recall is over', async () => {
+  expect(await endRecalls()).toEqual([200])
+})
+
 test('CR-39 the owner does not see them while the study runs', async () => {
   await owner.page.goto('/pharmacy/1/settings/numbers')
   await expect(owner.page).toHaveURL(/\/pharmacy\/1\/settings$/u)

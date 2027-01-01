@@ -27,7 +27,7 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 
 | Code | Status | When | Comes from | What the person reads |
 |---|---|---|---|---|
-| `request-invalid` | 400 | The input does not have the agreed shape, an answer to a request leaves out a medicine, or a parameter is out of its bounds. Also with 413 (too large), 414 (a part of the address is too long) and 415 (not JSON) | `app` `administration` `discovery` | This was not accepted. Check what you entered and try again. |
+| `request-invalid` | 400 | The input does not have the agreed shape, an answer to a request leaves out a medicine, a parameter is out of its bounds, or a recall is from a later day. Also with 413 (too large), 414 (a part of the address is too long) and 415 (not JSON) | `app` `administration` `catalogue` `discovery` `FR-ADM-040` | This was not accepted. Check what you entered and try again. |
 | `too-many-packs` | 400 | More packs of one medicine than `P-23` allows | `discovery` | You cannot ask for that many packs. Choose fewer. |
 | `too-many-medicines` | 400 | More medicines in one request than `P-05` allows | `discovery` | You cannot ask for that many medicines at once. Remove one. |
 | `medicine-twice` | 400 | The same medicine stands in a request twice | `discovery` `FR-REQ-003` | The same medicine is in your list twice. Remove one. |
@@ -50,12 +50,14 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `already-reserved` | 409 | The medicine has an active reservation (INV-04) | `discovery` `reservation` | This has already changed. The page now shows the newest state. |
 | `last-passkey` | 409 | It is the only passkey of the account | `identity` | This is your only key. Add another one first. |
 | `name-listed` | 409 | A typed name is one of the list | `discovery` | This medicine is in the list. Choose it there, so that every pharmacy knows exactly what you mean. |
+| `name-recalled` | 409 | A typed name belongs only to medicines of which all packs are recalled (FR-ADM-042) | `discovery` | This medicine was recalled, so it cannot be asked for now. Ask a pharmacist what you can do. |
 | `name-not-blockable` | 409 | The name that an administrator wants to block has fewer than three letters, or stands in the name of a medicine that everybody can ask for, or in a form or route of the list | `catalogue` | This name cannot be blocked. It is too short, or it also stands in the list, as a medicine or a form. Write the whole name, without strength and form. |
 | `no-pharmacy-available` | 409 | No pharmacy that is open and takes part can be asked | `discovery` `INV-01` | No pharmacy takes new requests at the moment. Please try again later. |
 | `not-offered` | 409 | The pharmacy does not offer this medicine, or no longer | `discovery` `INV-09` `INV-28` | This has already changed. The page now shows the newest state. |
 | `offer-changed` | 409 | The medicine or the packs that the patient has accepted are not what the pharmacy offers now. Only for an offer that this patient has seen | `discovery` | The pharmacy has changed its answer. Look at the medicine again before you reserve it. |
 | `owner-exists` | 409 | A second owner would join | `pharmacy` | This pharmacy already has an owner. |
 | `owner-needed` | 409 | Staff would join before the owner, or the owner would leave staff behind | `pharmacy` `INV-16` | A pharmacy with staff needs its owner. The owner joins first and leaves last. |
+| `recalled-already` | 409 | The same packs of this medicine are recalled already (FR-ADM-040) | `catalogue` | The same packs are recalled already. |
 | `asked-already` | 409 | The patient asked for the same medicines less than `P-08` minutes ago (FR-ABU-003). `requestId` says in which request | `discovery` | You have just asked for exactly these medicines. |
 | `too-many-open` | 409 | The patient has `P-07` open requests (FR-ABU-002, INV-29) | `discovery` `INV-29 requests` | You cannot have more open requests at the same time. Close one, or wait until one is over. |
 | `too-many-reserved` | 409 | The patient has `P-09` active reservations (FR-RES-012, INV-29) | `reservation` `INV-29 reservations` | You cannot have more reservations at the same time. Collect or cancel one first. |

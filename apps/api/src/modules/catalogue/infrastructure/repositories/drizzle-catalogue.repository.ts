@@ -1,7 +1,7 @@
 import { Database } from '@dawa/database'
-import { controlledName, product, productName } from '@dawa/database/catalogue'
+import { controlledName, product, productName, recall } from '@dawa/database/catalogue'
 import { Injectable } from '@nestjs/common'
-import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
 
 import { LONG } from '@/modules/catalogue/domain/policies/search.js'
 
@@ -10,6 +10,7 @@ import type {
   CatalogueRepository,
   MedicineCard,
   OtherName,
+  RecallNotice,
 } from '@/modules/catalogue/application/ports/catalogue.repository.js'
 import type { SQL } from 'drizzle-orm'
 
@@ -22,6 +23,9 @@ const leastSimilarity = (words: readonly string[]): string =>
 
 /** INV-09: the triggers refuse what this would let through. */
 const offered = and(eq(product.status, 'active'), eq(product.controlled, false))
+
+/** Of these medicines, all packs are recalled. */
+const wholly = and(eq(product.status, 'recalled'), eq(product.controlled, false))
 
 const card = {
   id: product.id,
@@ -92,7 +96,7 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
 
   async find(
     words: readonly string[],
-    { form, isSimilarEnough, withBlocked = false }: Parameters<CatalogueRepository['find']>[1],
+    { form, isSimilarEnough, among = 'offered' }: Parameters<CatalogueRepository['find']>[1],
   ): Promise<CatalogueMedicine[]> {
     return this.database.transaction(async () => {
       const database = this.database.current
@@ -105,7 +109,7 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
       }
       return this.#withNames(
         and(
-          withBlocked ? undefined : offered,
+          { offered, recalled: wholly, all: undefined }[among],
           form && eq(product.form, form),
           ...words.map((word) => withWord(word, isSimilarEnough)),
         ),
@@ -165,13 +169,40 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
     return rows.flatMap(({ kind, ...row }) => (kind === 'official' ? [] : [{ ...row, kind }]))
   }
 
+  async recallsOf(medicineIds: readonly string[]): Promise<ReadonlyMap<string, RecallNotice[]>> {
+    if (medicineIds.length === 0) return new Map()
+    const rows = await this.database.current
+      .select({
+        medicineId: recall.productId,
+        brand: recall.brand,
+        batch: recall.batch,
+        authority: recall.authority,
+        reference: recall.reference,
+        issuedOn: recall.issuedOn,
+      })
+      .from(recall)
+      .where(and(isNull(recall.endedAt), inArray(recall.productId, [...medicineIds])))
+      .orderBy(desc(recall.recordedAt), asc(recall.id))
+    const found = new Map<string, RecallNotice[]>()
+    for (const { medicineId, ...notice } of rows) {
+      found.set(medicineId, [...(found.get(medicineId) ?? []), notice])
+    }
+    return found
+  }
+
   async cards(medicineIds: readonly string[]): Promise<ReadonlyMap<string, MedicineCard>> {
     if (medicineIds.length === 0) return new Map()
     const rows = await this.database.current
       .select(card)
       .from(product)
       .where(inArray(product.id, [...new Set(medicineIds)]))
-    return new Map(rows.map((row) => [row.id, row]))
+    const recalled = await this.recallsOf(rows.map(({ id }) => id))
+    return new Map(
+      rows.map((row) => {
+        const recalls = recalled.get(row.id)
+        return [row.id, recalls ? { ...row, recalls } : row]
+      }),
+    )
   }
 
   async lockOffered(medicineIds: readonly string[]): Promise<ReadonlySet<string>> {

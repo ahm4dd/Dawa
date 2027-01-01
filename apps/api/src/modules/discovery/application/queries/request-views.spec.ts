@@ -31,10 +31,14 @@ interface Situation {
   /** Answers that a pharmacy takes back before they can be shown. */
   readonly gone?: readonly string[]
   readonly closed?: boolean
+  readonly recalled?: readonly { brand: string | null; batch: string | null }[]
 }
 
 /** What the patient sees, if ten pharmacies were asked and these answered; and what is noted. */
-async function seen(answers: AnswerRow[], { inactive = [], gone = [], closed }: Situation = {}) {
+async function seen(
+  answers: AnswerRow[],
+  { inactive = [], gone = [], closed, recalled = [] }: Situation = {},
+) {
   const row = {
     id: 'r',
     lines: [{ id: 'l', medicineId: 'm', typed: null, packs: 1 }],
@@ -52,7 +56,9 @@ async function seen(answers: AnswerRow[], { inactive = [], gone = [], closed }: 
         return new Set(all.filter((id) => !gone.includes(id)))
       },
     } as unknown as RequestReader,
-    { cards: async () => new Map([['m', { id: 'm' }]]) } as unknown as CatalogueService,
+    {
+      cards: async () => new Map([['m', { id: 'm', recalls: recalled }]]),
+    } as unknown as CatalogueService,
     {
       cards: async () =>
         new Map(
@@ -128,4 +134,20 @@ it('INV-21 nobody is sent to a pharmacy that does not take part, or waits for it
   const view = await seen([answered(1), answered(2)], { inactive: ['p1', 'p3'] })
   expect(numbers(view.offers)).toEqual([2])
   expect(view).toMatchObject({ asked: 10, answered: 3 })
+})
+
+describe('FR-ADM-042 a medicine that was recalled after the answers', () => {
+  const shown = answered(1, { shownAt: at(1) })
+
+  it('has no offers any more, and the pharmacies have still answered', async () => {
+    const view = await seen([shown, answered(2)], { recalled: [{ brand: null, batch: null }] })
+    expect(view.offers).toEqual([])
+    expect(view.noted).toEqual([])
+    expect(view).toMatchObject({ asked: 10, answered: 2 })
+  })
+
+  it('keeps them if only some packs are recalled', async () => {
+    const view = await seen([shown], { recalled: [{ brand: null, batch: 'B12' }] })
+    expect(numbers(view.offers)).toEqual([1])
+  })
 })

@@ -134,6 +134,7 @@ describe('FR-REQ-001 SubmitRequestHandler', () => {
     ['controlled', 'name-controlled'],
     ['nearly-controlled', 'name-nearly-controlled'],
     ['listed', 'name-listed'],
+    ['recalled', 'name-recalled'],
   ] as const)('INV-09 FR-REQ-017 refuses a name that is %s', async (kind, code) => {
     const { handler, opened, live } = makeHandler({ kind })
     const typed = { name: 'Zorvaqil', strength: null, form: null }

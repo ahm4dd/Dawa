@@ -11,7 +11,7 @@ Tables live in dedicated PostgreSQL schemas under `packages/database/src/schema/
 | `kernel` | `app/` (`app/commands/`); `allowed_transition` belongs to the migrations | `allowed_transition` (`INV-08`), `command` (`@Once()` idempotency keys) |
 | `identity` | `identity` | `account`, `patient_profile`, `acceptance`, `invitation`, `session`, `passkey`, `passkey_challenge` |
 | `pharmacy` | `pharmacy` | `pharmacy`, `staff_membership`, `opening_interval`, `schedule_exception` |
-| `catalogue` | `catalogue` | `product`, `product_name`, `controlled_name` (+ target `recall`, `equivalence_group`) |
+| `catalogue` | `catalogue` | `product`, `product_name`, `controlled_name`, `recall` (+ target `equivalence_group`) |
 | `discovery` | `discovery` | `request`, `request_line`, `broadcast`, `response` |
 | `reservation` | `reservation` | `reservation`, `reservation_line` |
 | `administration` | `administration` | `parameter`, `parameter_set` (schema file `administration.ts`, DB schema `admin`) |

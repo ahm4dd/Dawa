@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { boolean, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, date, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 export const catalogue = pgSchema('catalogue')
 
@@ -64,4 +64,21 @@ export const controlledName = catalogue.table('controlled_name', {
   inForce: boolean()
     .notNull()
     .generatedAlwaysAs(sql`official OR (added_at IS NOT NULL AND removed_at IS NULL)`),
+})
+
+/** What an authority has recalled. Without brand and batch: all packs, and the medicine with them. */
+export const recall = catalogue.table('recall', {
+  id: uuid().primaryKey().defaultRandom(),
+  productId: uuid().notNull(),
+  brand: text(),
+  batch: text(),
+  authority: text().notNull(),
+  reference: text().notNull(),
+  issuedOn: date({ mode: 'string' }).notNull(),
+  recordedAt: time().notNull(),
+  recordedBy: uuid().notNull(),
+  endedAt: time(),
+  endedBy: uuid(),
+  /** What the medicine is again when a recall of all packs ends. The database writes it. */
+  statusBefore: text({ enum: ['active', 'hidden'] }),
 })

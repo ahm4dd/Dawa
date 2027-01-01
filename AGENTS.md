@@ -11,14 +11,14 @@ You are operating inside a clinical/healthcare and privacy-sensitive platform re
 
 When two documents disagree, the higher one wins. **Stop and report the conflict** in the pull request — never pick silently.
 
-1. **Requirements & Scope:** [`docs/SRS.md`](docs/SRS.md) (`SRS-DAWA` v0.7.6) — functional requirements (`FR-*`), non-functional requirements (`NFR-*`), invariants (`INV-01`–`INV-31`), parameters (`P-*`), state models (§7.3), permission matrix (§5.13), and release stages (Appendix F).
+1. **Requirements & Scope:** [`docs/SRS.md`](docs/SRS.md) (`SRS-DAWA` v0.7.7) — functional requirements (`FR-*`), non-functional requirements (`NFR-*`), invariants (`INV-01`–`INV-31`), parameters (`P-*`), state models (§7.3), permission matrix (§5.13), and release stages (Appendix F).
 2. **Decisions:** [`docs/adr/`](docs/adr/README.md) (`ADR-0001`–`ADR-0028`) — binding architectural decisions (`ADR-0001` Accepted; `ADR-0002`–`ADR-0028` Proposed working defaults pending supervisor review per `G1-01`).
 3. **Architecture:** [`docs/SAD.md`](docs/SAD.md) (`SAD-DAWA`) — bounded contexts, runtime flows, physical data model, concurrency & lock order (§10.5), security (ASVS 5.0.0 L2, §13), privacy (§14), observability (§18), and delivery phases (§20).
 4. **Agent Rules & Guides:** this file, [`.agents/rules/`](.agents/README.md) (`00`–`08`), and [`docs/standards/`](docs/standards/architecture.md) (`architecture.md`, `contributing.md`, `design.md`).
 5. **Audit & Backlog:** [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md) — baseline gap analysis, P0/P1/P2 defect register, and sequenced Workstreams `WS-0`–`WS-6`. The register is a list of claims about one day; Part 5 says which of them hold.
 6. **Local reference copies:** `scmp401-2026-team-sigma/` and `nestjs-boilerplate/` (gitignored). Read for structural patterns; never import from them or copy defaults that conflict with §4.
 
-> **Current state:** `apps/api` (9 modules: `discovery`, `reservation`, `pharmacy`, `catalogue`, `identity`, `administration`, `audit`, `notification`, `demo`), `apps/web`, `packages/{abuse-policy,contracts,database,i18n,medicines}`, 29 SQL migrations (`0000`–`0028`), and `docs/openapi.json` exist. Missing for Pilot (`G1-06`): alerts for patients and the check alert at opening time (`notification`), `trust`, `research`, `ROLE=worker`, offline storage, least-privilege DB roles, and closing P0/P1 bugs and remaining Issue 105 debt in [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md).
+> **Current state:** `apps/api` (9 modules: `discovery`, `reservation`, `pharmacy`, `catalogue`, `identity`, `administration`, `audit`, `notification`, `demo`), `apps/web`, `packages/{abuse-policy,contracts,database,i18n,medicines}`, 30 SQL migrations (`0000`–`0029`), and `docs/openapi.json` exist. Missing for Pilot (`G1-06`): alerts for patients and the check alert at opening time (`notification`), `trust`, `research`, `ROLE=worker`, offline storage, least-privilege DB roles, and closing P0/P1 bugs and remaining Issue 105 debt in [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md).
 
 ---
 

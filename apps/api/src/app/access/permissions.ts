@@ -42,6 +42,7 @@ export const PERMISSIONS = {
   'parameters.manage': { administrator: 'yes' },
   /** The list of medicines, and what patients have typed. Staff will suggest (FR-CAT-020). */
   'catalogue.manage': { administrator: 'yes' },
+  'recalls.manage': { administrator: 'yes' },
 } as const satisfies Record<Capability, Partial<Record<Role, Reach>>>
 
 export const CAPABILITIES = Object.keys(PERMISSIONS) as Capability[]

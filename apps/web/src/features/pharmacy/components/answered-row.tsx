@@ -3,9 +3,11 @@ import { useState } from 'react'
 import { ChoiceMenu } from '@/components/choice-menu'
 import { ErrorNotice } from '@/components/error-notice'
 import { LineName, shownOf } from '@/components/line-name'
+import { RecallWarning } from '@/components/recall-warning'
 import { When } from '@/components/when'
 import { useChangeAnswer } from '@/features/pharmacy/hooks/use-pharmacy'
 import { useTexts } from '@/lib/i18n'
+import { isRecalled } from '@/lib/recalls'
 
 import { ChooseMedicine } from './choose-medicine'
 import { ChoosePacks } from './choose-packs'
@@ -72,7 +74,11 @@ function AnsweredLine({ line, askedAt, isFixed, onChange }: AnsweredLineProps): 
   const { id: lineId, medicine, packs, answer, offered } = line
   const isMeant = answer === 'alternative' && offered !== null
   const isSome = answer === 'partial' && offered !== null
-  const choices = medicine ? (packs > 1 ? [LISTED[0], SOME, LISTED[1]] : LISTED) : TYPED
+  const all = medicine ? (packs > 1 ? [LISTED[0], SOME, LISTED[1]] : LISTED) : TYPED
+  // What was said before the recall stays in the menu, so that it shows what the patient was told.
+  const choices = all.filter(
+    ({ value }) => !isRecalled(medicine) || value === 'unavailable' || value === answer,
+  )
   const Chooser = medicine ? ChoosePacks : ChooseMedicine
   return (
     <LineName line={line}>
@@ -80,6 +86,7 @@ function AnsweredLine({ line, askedAt, isFixed, onChange }: AnsweredLineProps): 
         {t('packs.count', { packs })} · <When at={askedAt} />
       </span>
       <Given line={line} />
+      <RecallWarning medicine={offered?.medicine ?? medicine} />
       <span className="verdict" data-good={answer === 'available' || isMeant || isSome}>
         <ChoiceMenu<Answer>
           label={`${t('staff.changeAnswer')}, ${shownOf(line, t).name}`}
