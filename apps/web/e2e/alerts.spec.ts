@@ -182,7 +182,6 @@ test('every page loads, however many tabs are open', async ({ browser }) => {
   }
   // Closing a tab does not end the connection of the others.
   await tabs[0]?.close()
-  await tabs[3]?.goto('/patient/find')
   await ask(tabs[3] as Page, 'Metformin')
   for (const other of [tabs[1], tabs[2], tabs[4]]) {
     await expect((other as Page).getByRole('button', { name: 'Not available' })).toBeVisible()

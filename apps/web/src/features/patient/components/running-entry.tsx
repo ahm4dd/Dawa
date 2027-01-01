@@ -32,7 +32,12 @@ export function RunningEntry({ running }: { readonly running: Running }): ReactN
           <span className="entry__status" data-step={step}>
             {text}
           </span>
-          {until ? <TimeLeft until={until} /> : null}
+          {until ? (
+            // Or a screen reader would say it every minute.
+            <span aria-live="off">
+              <TimeLeft until={until} />
+            </span>
+          ) : null}
         </span>
         <Icon name="next" size={20} />
       </span>

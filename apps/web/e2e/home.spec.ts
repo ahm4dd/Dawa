@@ -33,6 +33,12 @@ const PHONES = [
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
+/** One tab is open, and no other one is marked. */
+async function expectOpen(page: Page, name: string): Promise<void> {
+  await expect(tab(page, name)).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('.tabs [aria-current]')).toHaveCount(1)
+}
+
 async function shot(page: Page, name: string): Promise<void> {
   await atRest(page)
   await expectToFit(page)
@@ -55,11 +61,11 @@ for (const [index, language] of languages.entries()) {
     // Nobody has asked for anything.
     await expect(patient.getByText(text('home.ask'))).toBeVisible()
     await expect(patient.getByText(text('ask.emergency'))).toBeVisible()
-    await expect(tab(patient, text('home.title'))).toHaveAttribute('aria-current', 'page')
+    await expectOpen(patient, text('home.title'))
     await shot(patient, `${language}-home-1-new`)
 
     await patient.getByRole('link', { name: text('patient.title'), exact: true }).click()
-    await expect(tab(patient, text('patient.find'))).toHaveAttribute('aria-current', 'page')
+    await expectOpen(patient, text('patient.find'))
     await pick(patient, 'Salbutamol')
     await patient.getByRole('button', { name: text('patient.ask') }).click()
     await expect(patient).toHaveURL(/\/activity\//u)
@@ -97,6 +103,10 @@ for (const [index, language] of languages.entries()) {
     await one.getByRole('button', { name: text('staff.collected') }).click()
     await expect(patient.getByText(text('home.nothing'))).toBeVisible()
     await expect(now).toHaveCount(0)
+    // Without the sound, somebody has to read it.
+    await expect(patient.locator('.alerts')).toContainText(
+      text('event.collected', { pharmacy: text('pharmacy.name', { number: 1 }) }),
+    )
     await expect(patient.locator('.entry')).toContainText('Salbutamol')
     await shot(patient, `${language}-home-4-done`)
   })
@@ -132,6 +142,28 @@ test('the home tab says by a notice what it does not show: a refusal', async ({ 
   await expect(notices.getByRole('link')).toHaveCount(0)
 })
 
+test('FR-RES-014 the reminder to collect is also read on the home tab', async ({ browser }) => {
+  const text = textsIn('en')
+  const [patient, one] = await Promise.all([
+    open(browser, '/patient/find', 'en', PHONE),
+    open(browser, '/pharmacy/1', 'en'),
+  ])
+  await patient.clock.install()
+  await pick(patient, 'Salbutamol')
+  await button(patient, text('patient.ask')).click()
+  await button(one, text('staff.available')).click()
+  await patient.getByRole('button', { name: text('patient.reserve') }).click()
+  await tab(one, text('staff.reservations')).click()
+  await button(one, text('staff.setAside')).click()
+  await tab(patient, text('home.title')).click()
+  await expect(patient.locator('.now__code')).toBeVisible()
+  const notices = patient.locator('.alerts')
+  await patient.clock.runFor(60_000)
+  await expect(notices).not.toContainText('Collect it soon')
+  await patient.clock.fastForward(100 * 60_000)
+  await expect(notices).toContainText('Collect it soon')
+})
+
 test('a list that was not sent is one tap away', async ({ browser }) => {
   const patient = await open(browser, '/patient/find', 'en', PHONE)
   await pick(patient, 'Salbutamol')
@@ -139,6 +171,7 @@ test('a list that was not sent is one tap away', async ({ browser }) => {
   await tab(patient, 'Home').click()
   await patient.getByRole('link', { name: /^My list/u }).click()
   await expect(patient).toHaveURL(/\/patient\/list$/u)
+  await expectOpen(patient, 'Find')
 })
 
 test('NFR-ACC-01 the home tab fits on the smallest phone', async ({ browser }) => {

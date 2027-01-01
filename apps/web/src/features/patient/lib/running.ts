@@ -33,9 +33,18 @@ const BY_URGENCY = [
   'choose',
   'pending',
   'waiting',
+  'none',
 ] as const satisfies readonly (Step | 'stopped')[]
 
 const NOTHING = { until: null, code: null, canChoose: false } as const
+
+/** A medicine that the pharmacy knows only by its name cannot be reserved (FR-RSP-014). */
+function canReserve(activity: Activity, now: Date): boolean {
+  const offers = openOffers(activity).filter(({ lines }) =>
+    lines.some(({ answer }) => answer !== 'unlisted'),
+  )
+  return offers.length > 0 && !areAllClosed(offers, now)
+}
 
 function partsOf(activity: Activity, now: Date, t: Texts['t']): Running[] {
   const { request, reservations } = activity
@@ -68,7 +77,7 @@ function partsOf(activity: Activity, now: Date, t: Texts['t']): Running[] {
       },
     ]
   })
-  const free = (['choose', 'waiting'] as const).flatMap((step): Running[] => {
+  const free = (['choose', 'waiting', 'none'] as const).flatMap((step): Running[] => {
     const there = lines.filter(({ id }) => isFree(activity, id) && lineStep(activity, id) === step)
     if (there.length === 0) return []
     return [
@@ -79,12 +88,14 @@ function partsOf(activity: Activity, now: Date, t: Texts['t']): Running[] {
         step,
         text: describeStep(activity, step, there, now, t),
         lines: there,
-        until: request.expiresAt,
-        canChoose: step === 'choose' && !areAllClosed(openOffers(activity), now),
+        until: step === 'none' ? null : request.expiresAt,
+        canChoose: step === 'choose' && canReserve(activity, now),
       },
     ]
   })
-  return [...places, ...held, ...free]
+  // What nobody has is only worth a word beside something that still runs.
+  const all = [...places, ...held, ...free]
+  return all.every(({ step }) => step === 'none') ? [] : all
 }
 
 /** Everything that is running, the most urgent first. Nothing for what is over. */

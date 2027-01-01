@@ -23,6 +23,8 @@ export function HomePage(): ReactNode {
   const { t } = useTexts()
   const { data, error, isPending } = useOwnActivity()
   const running = runningOf(data ?? [], useNow(), t)
+  // Where not to go, or what nobody has, leaves only a new question.
+  const isBusy = running.some(({ step }) => step !== 'stopped' && step !== 'none')
   const isIdle = data !== undefined && running.length === 0
   return (
     <Page title={t('home.title')}>
@@ -31,21 +33,23 @@ export function HomePage(): ReactNode {
       <ErrorNotice error={error} />
       {/* Nothing below moves once it stands there. */}
       {isPending ? <Loader aria-label={t('app.loading')} /> : null}
-      {/* First, so that nobody has to scroll for a code. */}
-      {running.length > 0 ? (
-        <Section title={t('patient.now')}>
-          <div className="rows">
-            {running.map((each) => (
-              <RunningEntry key={each.key} running={each} />
-            ))}
-          </div>
-        </Section>
-      ) : null}
+      {/* First, so that nobody has to scroll for a code. A screen reader says only what is new. */}
+      <div className="hint" role="status" aria-atomic="false">
+        {running.length > 0 ? (
+          <Section title={t('patient.now')}>
+            <div className="rows">
+              {running.map((each) => (
+                <RunningEntry key={each.key} running={each} />
+              ))}
+            </div>
+          </Section>
+        ) : null}
+      </div>
       {isPending ? null : (
         <Button
           size="xl"
           // Green is the next step, and while something runs, that is the next step.
-          variant={running.length > 0 ? 'default' : 'filled'}
+          variant={isBusy ? 'default' : 'filled'}
           renderRoot={(props) => <Link to="/patient/find" {...props} />}
         >
           {t('patient.title')}

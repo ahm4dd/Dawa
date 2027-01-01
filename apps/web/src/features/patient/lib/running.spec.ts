@@ -164,6 +164,25 @@ it('does not offer a choice while everybody who has it is closed', () => {
   expect(can).toEqual([false, true])
 })
 
+it('offers no choice where nobody can reserve, because the name is not in the list', () => {
+  const has = offer(1, 'a')
+  const lines = has.lines.map((each) => ({ ...each, answer: 'unlisted' as const }))
+  const only = activityOf('only', { request: { offers: [{ ...has, lines }] } })
+  const [found] = runningOf([only], NOW, (key) => key)
+  expect([found?.step, found?.canChoose]).toEqual(['choose', false])
+})
+
+it('also says what nobody has, if something else of the request is running', () => {
+  const both = { lines: [line('a'), line('b')], progress: { asked: 3, answered: 3 } }
+  const half = activityOf('half', {
+    request: both,
+    reservations: [reserved(1, 'confirmed', 50, 'a')],
+  })
+  expect(shown(half)).toEqual(['half: confirmed CODE1', 'half: none'])
+  // Alone it is not running any more.
+  expect(shown(activityOf('nobody', { request: both }))).toEqual([])
+})
+
 it('shows nothing of what is over', () => {
   expect(shown(collected, closed)).toEqual([])
 })

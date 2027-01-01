@@ -92,8 +92,12 @@ export function PatientAlerts(): ReactNode {
         title: t(HAPPENING_TEXTS[kind], { pharmacy: name }),
         medicines,
         to,
-        // The home tab shows only what still runs, so it does not say what has failed.
-        plainOn: ['/patient/activity', to, ...(tune === 'problem' ? [] : ['/patient'])],
+        // The home tab shows an answer and a code by itself, but not what has failed or is over.
+        plainOn: [
+          '/patient/activity',
+          to,
+          ...(kind === 'offer' || kind === 'ready' ? ['/patient'] : []),
+        ],
       })
     }
     tell([...newest.values()])
@@ -117,7 +121,8 @@ export function PatientAlerts(): ReactNode {
           }),
           medicines: medicinesOf(about, ready, t),
           to,
-          plainOn: ['/patient/activity', '/patient', to],
+          // The lists show until when, but not that it is soon.
+          plainOn: [to],
         }
       }),
     ),

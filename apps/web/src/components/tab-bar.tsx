@@ -12,6 +12,8 @@ export interface Tab {
   readonly to: string
   readonly label: string
   readonly icon: IconName
+  /** Another address that belongs to this tab. */
+  readonly also?: string
   /** How many things wait there. */
   readonly waiting?: number
 }
@@ -33,7 +35,7 @@ export function TabBar({ label, tabs, action }: TabBarProps): ReactNode {
   // The last one, because the address of a home tab is the beginning of all others.
   const open = Math.max(
     0,
-    tabs.findLastIndex(({ to }) => pathname.startsWith(to)),
+    tabs.findLastIndex(({ to, also = to }) => [to, also].some((path) => pathname.startsWith(path))),
   )
   const start = useRef<number>(null)
   const dragged = useRef(false)
@@ -98,6 +100,8 @@ export function TabBar({ label, tabs, action }: TabBarProps): ReactNode {
             to={to}
             className="tabs__tab"
             draggable={false}
+            // Otherwise the link decides itself which tab is open, and a home tab always is.
+            activeOptions={{ exact: true }}
             aria-current={index === open ? 'page' : undefined}
           >
             <span className="tabs__icon">

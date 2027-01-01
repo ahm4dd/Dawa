@@ -64,7 +64,7 @@ export function PatientApp(): ReactNode {
           label={t('patient.title')}
           tabs={[
             { to: '/patient', label: t('home.title'), icon: 'home' },
-            { to: '/patient/find', label: t('patient.find'), icon: 'find' },
+            { to: '/patient/find', label: t('patient.find'), icon: 'find', also: '/patient/list' },
             { to: '/patient/activity', label: t('patient.activity'), icon: 'activity' },
             { to: '/patient/settings', label: t('settings.title'), icon: 'settings' },
           ]}

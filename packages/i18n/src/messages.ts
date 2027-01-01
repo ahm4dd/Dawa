@@ -253,9 +253,9 @@ export const messages = {
 
   'home.title': { en: 'Home', ckb: 'سەرەتا', ar: 'الرئيسية' },
   'home.nothing': {
-    en: 'You have no open requests right now.',
-    ckb: 'ئێستا هیچ داواکارییەکی کراوەت نییە.',
-    ar: 'ليس لديك طلبات مفتوحة الآن.',
+    en: 'Nothing needs your attention right now.',
+    ckb: 'ئێستا هیچ شتێک پێویستی بە سەرنجی تۆ نییە.',
+    ar: 'لا شيء يحتاج إلى انتباهك الآن.',
   },
   'home.how': { en: 'How it works', ckb: 'چۆن کار دەکات', ar: 'كيف يعمل' },
   'home.ask': {
