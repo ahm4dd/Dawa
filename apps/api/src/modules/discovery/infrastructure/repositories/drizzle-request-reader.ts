@@ -3,11 +3,13 @@ import { broadcast, request, response } from '@dawa/database/discovery'
 import { Injectable } from '@nestjs/common'
 import { and, asc, desc, eq, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm'
 
+import { foundLines, hasAnswered } from './found-lines.js'
 import { linesOf } from './request-lines.js'
 import { current, inTime, NOT_OVER, offeredColumns, stateNow, toOffered } from './request-sql.js'
 
 import type {
   BoardRow,
+  EarlierPart,
   HistoryPart,
   PatientRow,
   RequestReader,
@@ -18,14 +20,21 @@ import type { SQL } from 'drizzle-orm'
 const OVER_FOR_PATIENT = 20
 /** And at once of the older ones. Fewer than this means that there are no more. */
 const OLDER_FOR_PATIENT = 50
-/** How many a pharmacy sees of those that are closed. Open ones are always shown. */
-const CLOSED_ON_THE_BOARD = 50
+/**
+ * How many closed ones a pharmacy sees beside the open ones, which are always shown. Older ones are
+ * found with the search (FR-RSP-015). With only the newest, one could vanish as it closes.
+ */
+const CLOSED_ON_THE_BOARD = 5
+const JUST_CLOSED = 50
+/** Of the closed ones that staff look for, at once. Fewer than this means that there are no more. */
+const EARLIER_AT_ONCE = 50
 
 /** A request can be closed while one of its medicines still waits for the patient. */
 const isRunning = sql`(${inArray(stateNow, NOT_OVER)}
   OR discovery.has_active_reservation(${request.id}))`
 /** For a pharmacy, only the time and the patient close a request (FR-REQ-043). */
 const isClosed = sql<boolean>`(NOT ${inTime} OR ${request.closedByPatient})`
+const justNow = sql`${broadcast.answerUntil} > now() - interval '1 hour'`
 
 @Injectable()
 export class DrizzleRequestReader implements RequestReader {
@@ -128,13 +137,61 @@ export class DrizzleRequestReader implements RequestReader {
   // with and without a reservation, so it gives nothing away.
   async listForPharmacy(pharmacyId: string): Promise<BoardRow[]> {
     const db = this.database.current
-    const newestClosed = db
+    const newestClosed = (most: number, isRecent?: SQL) =>
+      db
+        .select({ id: broadcast.id })
+        .from(broadcast)
+        .innerJoin(request, eq(request.id, broadcast.requestId))
+        .where(and(eq(broadcast.pharmacyId, pharmacyId), isClosed, isRecent))
+        .orderBy(desc(broadcast.createdAt), desc(broadcast.id))
+        .limit(most)
+    return this.#board(
+      pharmacyId,
+      and(
+        eq(broadcast.pharmacyId, pharmacyId),
+        or(
+          not(isClosed),
+          inArray(broadcast.id, newestClosed(CLOSED_ON_THE_BOARD)),
+          inArray(broadcast.id, newestClosed(JUST_CLOSED, justNow)),
+        ),
+      ),
+    )
+  }
+
+  async listEarlier(
+    pharmacyId: string,
+    { days, before, answer, found }: EarlierPart,
+  ): Promise<BoardRow[]> {
+    const db = this.database.current
+    const lines = found && foundLines(db, pharmacyId, found)
+    // PostgreSQL compares with its own microseconds. A time in JavaScript has only milliseconds.
+    const place =
+      before === undefined
+        ? undefined
+        : sql`(${broadcast.createdAt}, ${broadcast.id}) < (
+            SELECT b.created_at, b.id FROM ${broadcast} b
+            WHERE b.id = ${before} AND b.pharmacy_id = ${pharmacyId})`
+    const page = (lines ? db.with(lines) : db)
       .select({ id: broadcast.id })
       .from(broadcast)
       .innerJoin(request, eq(request.id, broadcast.requestId))
-      .where(and(eq(broadcast.pharmacyId, pharmacyId), isClosed))
-      .orderBy(desc(broadcast.createdAt))
-      .limit(CLOSED_ON_THE_BOARD)
+      .where(
+        and(
+          eq(broadcast.pharmacyId, pharmacyId),
+          isClosed,
+          sql`${broadcast.createdAt} >= now() - make_interval(days => ${days})`,
+          place,
+          lines && inArray(broadcast.requestId, db.select({ id: lines.requestId }).from(lines)),
+          answer && hasAnswered(db, pharmacyId, answer, lines),
+        ),
+      )
+      .orderBy(desc(broadcast.createdAt), desc(broadcast.id))
+      .limit(EARLIER_AT_ONCE)
+    return this.#board(pharmacyId, inArray(broadcast.id, page))
+  }
+
+  async #board(pharmacyId: string, which: SQL | undefined): Promise<BoardRow[]> {
+    const db = this.database.current
     const rows = await db
       .select({
         id: broadcast.id,
@@ -147,13 +204,8 @@ export class DrizzleRequestReader implements RequestReader {
       })
       .from(broadcast)
       .innerJoin(request, eq(request.id, broadcast.requestId))
-      .where(
-        and(
-          eq(broadcast.pharmacyId, pharmacyId),
-          or(not(isClosed), inArray(broadcast.id, newestClosed)),
-        ),
-      )
-      .orderBy(desc(broadcast.createdAt))
+      .where(which)
+      .orderBy(desc(broadcast.createdAt), desc(broadcast.id))
     const ids = rows.map(({ requestId }) => requestId)
     if (ids.length === 0) return []
     const [lines, answers] = await Promise.all([

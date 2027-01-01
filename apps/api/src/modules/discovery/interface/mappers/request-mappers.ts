@@ -3,10 +3,17 @@ import { toPharmacyDetails } from '@/modules/pharmacy/index.js'
 import type { GivenAnswer } from '@/modules/discovery/application/ports/answer.repository.js'
 import type {
   BoardEntry,
+  EarlierView,
   PatientRequestView,
 } from '@/modules/discovery/application/queries/request-views.js'
 import type { AnswerStatus, GoodNews } from '@/modules/discovery/domain/policies/answers.js'
-import type { Answer, LineAnswer, PatientRequest, PharmacyRequest } from '@dawa/contracts'
+import type {
+  Answer,
+  EarlierRequests,
+  LineAnswer,
+  PatientRequest,
+  PharmacyRequest,
+} from '@dawa/contracts'
 
 const ANSWERS = {
   AVAILABLE: 'available',
@@ -75,6 +82,11 @@ export const toPharmacyRequest = ({
   askedAt: askedAt.toISOString(),
   answerUntil: answerUntil.toISOString(),
   closed,
+})
+
+export const toEarlierRequests = ({ entries, ...view }: EarlierView): EarlierRequests => ({
+  ...view,
+  requests: entries.map((entry) => toPharmacyRequest(entry)),
 })
 
 /** Converts a validated contract answer into the domain/application answer shape. */

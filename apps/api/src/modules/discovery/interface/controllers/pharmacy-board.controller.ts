@@ -1,4 +1,11 @@
-import { answerBody, changeBody, done, pharmacyRequestList } from '@dawa/contracts'
+import {
+  answerBody,
+  changeBody,
+  done,
+  earlierRequests,
+  earlierSearch,
+  pharmacyRequestList,
+} from '@dawa/contracts'
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 
 import { ActingMember, Allow } from '@/app/access/allow.js'
@@ -8,12 +15,20 @@ import { ChangeResponseHandler } from '@/modules/discovery/application/commands/
 import { RespondToBroadcastHandler } from '@/modules/discovery/application/commands/respond-to-broadcast.handler.js'
 import { RequestViews } from '@/modules/discovery/application/queries/request-views.js'
 import {
+  toEarlierRequests,
   toGivenAnswer,
   toPharmacyRequest,
 } from '@/modules/discovery/interface/mappers/request-mappers.js'
 
 import type { Member } from '@/shared-kernel/actor.js'
-import type { AnswerBody, Done, LineAnswer, PharmacyRequest } from '@dawa/contracts'
+import type {
+  AnswerBody,
+  Done,
+  EarlierRequests,
+  EarlierSearch,
+  LineAnswer,
+  PharmacyRequest,
+} from '@dawa/contracts'
 
 @Controller('v1/pharmacies/:pharmacyId/broadcasts')
 @Allow('pharmacy.serve')
@@ -29,6 +44,17 @@ export class PharmacyBoardController {
   async list(@Param('pharmacyId', ID) pharmacyId: string): Promise<PharmacyRequest[]> {
     const entries = await this.views.listForPharmacy(pharmacyId)
     return entries.map((entry) => toPharmacyRequest(entry))
+  }
+
+  /** FR-RSP-015. It only reads. A `POST`, so that what somebody types stands in no address. */
+  @Post('search')
+  @Answers(earlierRequests)
+  @HttpCode(200)
+  async search(
+    @Param('pharmacyId', ID) pharmacyId: string,
+    @Body({ schema: earlierSearch }) body: EarlierSearch,
+  ): Promise<EarlierRequests> {
+    return toEarlierRequests(await this.views.findEarlier(pharmacyId, body))
   }
 
   @Post(':broadcastId/responses')

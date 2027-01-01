@@ -1,4 +1,5 @@
 export { CatalogueModule } from './catalogue.module.js'
+export { MedicineFinder } from './application/queries/medicine-finder.js'
 export { TypedNames } from './application/queries/typed-names.js'
 export type { TypedNameKind } from './application/queries/typed-names.js'
 export { CatalogueService } from './application/services/catalogue.service.js'

@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.19 (draft for supervisor review) |
+| Version | 0.5.20 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -51,6 +51,7 @@
 | 0.5.17 | 2026-12-28 | A. E. Tariq | Reservations end on time (§20.1, ADR-0006). No decision changes |
 | 0.5.18 | 2027-01-01 | A. E. Tariq | A device that gets alerts belongs to the account of the person, not to a membership (§7.1, §11.4, CR-37). CR-38 and CR-39 recorded |
 | 0.5.19 | 2027-01-01 | A. E. Tariq | The first part of Web Push is built: devices of staff, a test alert and its receipt (§11.1, §11.4, §13.4, issue 224). Nothing is sent for requests or reservations yet |
+| 0.5.20 | 2027-01-01 | A. E. Tariq | Staff search the closed requests of their pharmacy (FR-RSP-015, §11.1, issue 221) |
 
 ### How to read this document
 
@@ -1227,7 +1228,7 @@ Main resources (illustrative):
 | `/v1/medicines?text=`, `/v1/medicines/{id}` | search, one medicine with all its strengths | All signed-in |
 | `/v1/requests`, `/{id}/submit`, `/{id}/expand`, `/{id}/close`, `/{id}/cancel`, `/{id}/responses` | create draft, transitions, live responses | Patient (own) |
 | `/v1/reservations`, `/{id}/cancel` | create, cancel, view | Patient (own) |
-| `/v1/pharmacies/{id}/broadcasts`, `/v1/broadcasts/{id}/responses` | live board, answer | Staff (own pharmacy) |
+| `/v1/pharmacies/{id}/broadcasts`, `/v1/broadcasts/{id}/responses`, `/v1/pharmacies/{id}/broadcasts/search` | live board, answer, search of closed requests (a `POST` that only reads: what somebody types stands in no address) | Staff (own pharmacy) |
 | `/v1/pharmacies/{id}/reservations`, `/{rid}/confirm`, `/decline`, `/collect`, `/cancel`, `/not-dispensed`, `/v1/pharmacies/{id}/pickup-lookup` | reservation handling | Staff |
 | `/v1/pharmacies`, `/{id}/profile`, `/hours`, `/exceptions`, `/staff`, `/telegram-links`, `/pause` | onboarding and management | Owner / staff |
 | `/v1/alerts/devices`, `/{id}/test`, `/{id}/remove`, `/v1/alerts/receipts` | add a device, test alert, remove a device, delivery receipt | Patient (own), staff (own) |
@@ -2367,7 +2368,7 @@ These proposals keep the SRS and the architecture consistent. **Status:** CR-01�
 | CR-35 | SRS Appendix F (F.1, F.2), SAD §20 | The complete application is built now: pilot, public launch, and eight features from "later" (FR-ACC-007, FR-ADM-025, FR-CAT-020…022, FR-REQ-013, 014, FR-RES-013). Trading (FR-B2B, FR-ADM-041, 043) is built last and stays switched off (D-11). Reliability tiers (FR-PHA-042) come with trading, which needs them. Telegram, barcode search and device limits stay "later" | Both authors agreed on 2026-12-26, as A. E. Tariq reports. The limits existed so that two people could finish a small pilot in time; the authors chose them and can change them. The launch gates stay: they decide when real people use the system, not what is built |
 | CR-36 | SRS FR-REQ-002, 004, 017 (new), FR-RSP-014 (new), INV-09, INV-25, DR-04, DR-13, NFR-SAF-03, UC-10, H-11 (new), §9.2, §9.4, `P-68`…`P-70` (new), and FR-REQ-003, 010, 015, FR-ABU-003, 004, FR-CAT-021, FR-RES-003, FR-RSP-002, BR-01, INV-03 adjusted; SAD §10.3, §10.8, §13.8, §14.1 | A patient can ask for a medicine that is not in the list by typing its name. It can be reserved only after the pharmacist has chosen a listed product for it and the patient has accepted that (ADR-0026) | The national list has almost no brand names, so a real search often ends with nothing. A. E. Tariq decided it on 2026-12-26. L. B. Taha agrees, as A. E. Tariq reported on 2026-12-27 |
 | CR-37 | SRS FR-NOT-014, FR-PHA-032, §9.2; SAD §7.1, §11.4 | A device that gets alerts belongs to the account of the person. It gets the alerts of every pharmacy at which they work | A browser has one push subscription for each address. With one for each membership, a second pharmacy would take it away from the first, and a person would set up the same phone twice. Agreed by both authors on 2027-01-01, as A. E. Tariq reports |
-| CR-38 | SRS FR-RSP-015 (new), `P-71` (new), §5.13, Appendix F (F.2) | Staff can search the closed requests of their pharmacy for 30 days, by medicine or reference | A patient who comes back names a medicine or a reference, and the board shows only the 50 newest closed requests. 30 days are as long as typed names are kept. Agreed by both authors on 2027-01-01, as A. E. Tariq reports |
+| CR-38 | SRS FR-RSP-015 (new), `P-71` (new), §5.13, Appendix F (F.2) | Staff can search the closed requests of their pharmacy for 30 days, by medicine or reference | A patient who comes back names a medicine or a reference, and the board then showed only the 50 newest closed requests. 30 days are as long as typed names are kept. Agreed by both authors on 2027-01-01, as A. E. Tariq reports |
 | CR-39 | SRS FR-PHA-041, Appendix F | Pharmacies do not see their own numbers while the study runs | SQ2 measures how fast pharmacies answer and how well they keep reservations. Seeing the numbers may change both. Agreed by both authors on 2027-01-01, as A. E. Tariq reports |
 
 ### 21.7 Review record

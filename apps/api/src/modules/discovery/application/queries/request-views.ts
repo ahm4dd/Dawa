@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common'
 
-import { CatalogueService } from '@/modules/catalogue/index.js'
+import { CatalogueService, MedicineFinder } from '@/modules/catalogue/index.js'
 import { RequestReader } from '@/modules/discovery/application/ports/request-reader.js'
 import { isGoodNews, isPositive } from '@/modules/discovery/domain/policies/answers.js'
 import { bestOffers } from '@/modules/discovery/domain/policies/offers.js'
+import { RequestReference } from '@/modules/discovery/domain/value-objects/request-reference.vo.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { known } from '@/shared-kernel/known.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
@@ -12,6 +13,7 @@ import type { MedicineCard } from '@/modules/catalogue/index.js'
 import type {
   AnswerRow,
   BoardRow,
+  EarlierPart,
   LineRow,
   OfferedMedicine,
   PatientRow,
@@ -59,6 +61,13 @@ export interface BoardEntry extends Omit<BoardRow, 'lines'> {
   })[]
 }
 
+export interface EarlierView {
+  readonly entries: readonly BoardEntry[]
+  readonly areSimilar: boolean
+  readonly days: number
+  readonly typedDays: number
+}
+
 type Pharmacies = Awaited<ReturnType<PharmacyDirectory['cards']>>
 
 type GoodAnswer = AnswerRow & { readonly status: GoodNews }
@@ -74,6 +83,7 @@ export class RequestViews {
     private readonly catalogue: CatalogueService,
     private readonly directory: PharmacyDirectory,
     private readonly parameters: Parameters,
+    private readonly finder: MedicineFinder,
   ) {}
 
   /**
@@ -136,7 +146,39 @@ export class RequestViews {
   }
 
   async listForPharmacy(pharmacyId: string): Promise<BoardEntry[]> {
-    const rows = await this.requests.listForPharmacy(pharmacyId)
+    return this.#withCards(await this.requests.listForPharmacy(pharmacyId))
+  }
+
+  /** Closed requests of the last `P-71` days, by medicine or reference (FR-RSP-015). */
+  async findEarlier(
+    pharmacyId: string,
+    {
+      text,
+      ...part
+    }: Pick<EarlierPart, 'answer' | 'before'> & { readonly text?: string | undefined },
+  ): Promise<EarlierView> {
+    const { searchDays: days, typedNameDays: typedDays } = await this.parameters.current()
+    const answer = { areSimilar: false, days, typedDays }
+    if (text === undefined) {
+      const rows = await this.requests.listEarlier(pharmacyId, { ...part, days })
+      return { ...answer, entries: await this.#withCards(rows) }
+    }
+    const { ids, areSimilar } = await this.finder.named(text)
+    const publicRef = RequestReference.fromTyped(text)?.toString() ?? null
+    const look = async (medicineIds: readonly string[], narrowed: Partial<EarlierPart> = {}) =>
+      this.requests.listEarlier(pharmacyId, {
+        ...narrowed,
+        days,
+        found: { medicineIds, typed: text, publicRef },
+      })
+    // A typed name or a reference that fits exactly comes before medicines with a similar name. Every
+    // page looks at the whole list for that, without the filter, so the next one goes on with the same.
+    const isExact = !areSimilar || (await look([])).length > 0
+    const rows = await look(areSimilar && isExact ? [] : ids, part)
+    return { ...answer, entries: await this.#withCards(rows), areSimilar: !isExact }
+  }
+
+  async #withCards(rows: readonly BoardRow[]): Promise<BoardEntry[]> {
     const medicines = await this.catalogue.cards(
       rows.flatMap(({ lines }) => medicinesOf(lines, lines)),
     )

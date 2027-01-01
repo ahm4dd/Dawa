@@ -48,12 +48,17 @@ export abstract class CatalogueRepository {
   /** Which of these simplified words stand in a name of a medicine that everybody can ask for. */
   abstract harmlessWords(words: readonly string[]): Promise<ReadonlySet<string>>
   /**
-   * Medicines that may fit, in the order of their names. Never a controlled one (INV-09). May
-   * contain too many, so the caller ranks them. Names with a mistake only when asked: slower.
+   * Medicines that may fit, in the order of their names. May contain too many, so the caller ranks
+   * them. Names with a mistake only when asked: slower. `withBlocked`: also those that nobody can ask
+   * for. Without it never a controlled one (INV-09).
    */
   abstract find(
     words: readonly string[],
-    options: { readonly form?: Form; readonly isSimilarEnough: boolean },
+    options: {
+      readonly form?: Form
+      readonly isSimilarEnough: boolean
+      readonly withBlocked?: boolean
+    },
   ): Promise<CatalogueMedicine[]>
   /** All lines of the medicine to which this one belongs. Empty if nobody can ask for this one. */
   abstract family(medicineId: string): Promise<CatalogueMedicine[]>

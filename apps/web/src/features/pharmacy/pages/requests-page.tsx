@@ -1,4 +1,5 @@
 import { Loader } from '@mantine/core'
+import { Link } from '@tanstack/react-router'
 
 import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
@@ -77,6 +78,18 @@ export function RequestsPage(): ReactNode {
           </div>
         </Section>
       ) : null}
+      <Link
+        to="/pharmacy/$number/requests/earlier"
+        params={{ number: String(number) }}
+        className="row"
+      >
+        <Icon name="find" size={28} />
+        <span className="named__text">
+          <strong>{t('earlier.title')}</strong>
+          <span className="soft">{t('earlier.why')}</span>
+        </span>
+        <Icon name="next" size={20} />
+      </Link>
     </Page>
   )
 }

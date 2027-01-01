@@ -4,6 +4,7 @@ import {
   KEY_HEADER,
   created,
   done,
+  earlierRequests,
   foundMedicines,
   medicine as medicineShape,
   patientEndedReservationList,
@@ -25,6 +26,7 @@ import type {
   AnswerBody,
   AskBody,
   DeclineBody,
+  EarlierSearch,
   LineAnswer,
   Medicine,
   PauseBody,
@@ -187,6 +189,10 @@ export class Pharmacy extends Caller {
   reservations = async () => this.get(`${this.path}/reservations`, pharmacyReservationList)
   ended = async () => this.get(`${this.path}/reservations/ended`, pharmacyEndedReservationList)
   profile = async () => this.get(`${this.path}/profile`, pharmacyProfile)
+
+  /** Closed requests, by medicine or reference (FR-RSP-015). */
+  search = async (body: EarlierSearch) =>
+    this.post(`${this.path}/broadcasts/search`, body, earlierRequests)
 
   /** One answer for every medicine of a request, or one for each. Without an ID, of the newest. */
   answerBody = async (

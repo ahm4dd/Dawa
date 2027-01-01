@@ -35,6 +35,7 @@ export const DEFAULT_PARAMETERS: ParameterSet = {
   ringAgainMinutes: 2,
   typedNames: 2,
   typedNameDays: 30,
+  searchDays: 30,
 }
 
 export const fakeTransactions = (): Transactions => ({

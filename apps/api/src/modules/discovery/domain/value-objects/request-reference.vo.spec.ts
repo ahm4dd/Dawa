@@ -24,3 +24,13 @@ describe('FR-REQ-011 RequestReference value object', () => {
     }
   })
 })
+
+describe('FR-RSP-015 a reference that somebody types', () => {
+  it.each(['R-7KQ2M', '7KQ2M', 'r-7kq2m', ' r - 7kq2m '])('knows %j', (text) => {
+    expect(RequestReference.fromTyped(text)?.toString()).toBe('R-7KQ2M')
+  })
+
+  it.each(['', 'R-', '7KQ2', '7KQ2MM', 'R-7KQ1M', 'metformin'])('%j is none', (text) => {
+    expect(RequestReference.fromTyped(text)).toBeUndefined()
+  })
+})

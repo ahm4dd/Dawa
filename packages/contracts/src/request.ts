@@ -187,3 +187,29 @@ export const pharmacyRequest = z.strictObject({
 })
 export const pharmacyRequestList = z.array(pharmacyRequest)
 export type PharmacyRequest = z.infer<typeof pharmacyRequest>
+
+/** How a pharmacy has answered. With a text it is about the medicine that was found (FR-RSP-015). */
+export const ownAnswer = z.enum(['had', 'had-not', 'none'])
+export type OwnAnswer = z.infer<typeof ownAnswer>
+
+/** Which closed requests staff look for. In the body, because somebody could type a name. */
+export const earlierSearch = z.strictObject({
+  /** A medicine, or a whole reference with or without "R-". */
+  text: z.string().trim().min(2).max(60).optional(),
+  answer: ownAnswer.optional(),
+  /** The last one that they have. It must be one of this pharmacy. */
+  before: z.uuid().optional(),
+})
+export type EarlierSearch = z.infer<typeof earlierSearch>
+
+export const earlierRequests = z.strictObject({
+  /** At most 50, the newest first. Fewer mean that there are no more. */
+  requests: pharmacyRequestList,
+  /** Nothing has this name, so these are medicines with a similar one. */
+  areSimilar: z.boolean(),
+  /** `P-71`: how far back this looks. */
+  days: z.int(),
+  /** `P-69`: how long names that patients have typed can be found. */
+  typedDays: z.int(),
+})
+export type EarlierRequests = z.infer<typeof earlierRequests>

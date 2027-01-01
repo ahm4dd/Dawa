@@ -2,13 +2,14 @@ import { useState } from 'react'
 
 import { ChoiceMenu } from '@/components/choice-menu'
 import { ErrorNotice } from '@/components/error-notice'
-import { LineName, nameOf, shownOf } from '@/components/line-name'
+import { LineName, shownOf } from '@/components/line-name'
 import { When } from '@/components/when'
 import { useChangeAnswer } from '@/features/pharmacy/hooks/use-pharmacy'
 import { useTexts } from '@/lib/i18n'
 
 import { ChooseMedicine } from './choose-medicine'
 import { ChoosePacks } from './choose-packs'
+import { Given } from './given'
 import { useTakesPart } from './participation'
 
 import type { Answer, LineAnswer, PharmacyRequest } from '@dawa/contracts'
@@ -78,14 +79,7 @@ function AnsweredLine({ line, askedAt, isFixed, onChange }: AnsweredLineProps): 
       <span className="soft">
         {t('packs.count', { packs })} · <When at={askedAt} />
       </span>
-      {isMeant ? (
-        <span className="chosen">
-          <bdi>{nameOf(offered, t)}</bdi> · {t('packs.count', { packs: offered.packs })}
-        </span>
-      ) : null}
-      {isSome ? (
-        <span className="chosen">{t('packs.of', { packs: offered.packs, all: packs })}</span>
-      ) : null}
+      <Given line={line} />
       <span className="verdict" data-good={answer === 'available' || isMeant || isSome}>
         <ChoiceMenu<Answer>
           label={`${t('staff.changeAnswer')}, ${shownOf(line, t).name}`}

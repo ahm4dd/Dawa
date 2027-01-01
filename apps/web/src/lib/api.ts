@@ -48,11 +48,13 @@ export async function post<T>(
   shape: ZodType<T>,
   body: unknown = {},
   headers: Record<string, string> = {},
+  signal?: AbortSignal,
 ): Promise<T> {
   return call(path, shape, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...headers, ...demoHeaders() },
     body: JSON.stringify(body),
+    ...(signal && { signal }),
   })
 }
 

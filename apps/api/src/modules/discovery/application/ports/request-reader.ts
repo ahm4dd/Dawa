@@ -70,6 +70,29 @@ export interface HistoryPart {
   readonly before?: string | undefined
 }
 
+/** FR-RSP-015. `none`: this pharmacy has not answered. */
+export type OwnAnswer = 'had' | 'had-not' | 'none'
+
+/** Which closed requests of a pharmacy. */
+export interface EarlierPart {
+  /** `P-71` */
+  readonly days: number
+  /** About the medicine in `found`, or about any medicine without it. */
+  readonly answer?: OwnAnswer | undefined
+  /** The next older ones after this broadcast. None, if it was not sent to this pharmacy. */
+  readonly before?: string | undefined
+  readonly found?:
+    | {
+        /** Medicines that were asked for, or offered by this pharmacy. */
+        readonly medicineIds: readonly string[]
+        /** Words that must all stand in a typed name. */
+        readonly typed: string
+        /** A whole reference. */
+        readonly publicRef: string | null
+      }
+    | undefined
+}
+
 /**
  * What people see of requests. A list always has everything that still runs, and only the newest of
  * what is over: a code that waits or a question without an answer must not disappear.
@@ -82,6 +105,8 @@ export abstract class RequestReader {
   abstract shownTo(patientId: string, part: HistoryPart): Promise<string[]>
   abstract listForPatient(patientId: string, part: HistoryPart): Promise<PatientRow[]>
   abstract listForPharmacy(pharmacyId: string): Promise<BoardRow[]>
+  /** At most 50, the newest first, and only what is closed on the board (FR-REQ-043). */
+  abstract listEarlier(pharmacyId: string, part: EarlierPart): Promise<BoardRow[]>
   /**
    * Writes down that the patient is shown these offers for the first time. Returns those that still
    * stand: a pharmacy may have taken one back a moment ago.
