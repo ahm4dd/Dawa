@@ -6,8 +6,6 @@ import {
   pharmacyRequestList,
   pharmacyReservationList,
   pickup,
-  requestNumbers,
-  reservationNumbers,
 } from '@dawa/contracts'
 import {
   keepPreviousData,
@@ -107,21 +105,6 @@ export const useProfile = (pharmacyId: string) =>
   useQuery({
     queryKey: ['pharmacy', pharmacyId, 'profile'],
     queryFn: async () => get(`${base(pharmacyId)}/profile`, pharmacyProfile),
-  })
-
-/** Not under 'pharmacy': nobody watches them, so not every request has to count them again. */
-export const useRequestNumbers = (pharmacyId: string) =>
-  useQuery({
-    queryKey: ['pharmacy-numbers', pharmacyId, 'requests'],
-    queryFn: async () => get(`${base(pharmacyId)}/broadcasts/numbers`, requestNumbers),
-    refetchOnMount: 'always',
-  })
-
-export const useReservationNumbers = (pharmacyId: string) =>
-  useQuery({
-    queryKey: ['pharmacy-numbers', pharmacyId, 'reservations'],
-    queryFn: async () => get(`${base(pharmacyId)}/reservations/numbers`, reservationNumbers),
-    refetchOnMount: 'always',
   })
 
 const useRefresh = (pharmacyId: string) => {

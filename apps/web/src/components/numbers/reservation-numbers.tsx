@@ -2,14 +2,14 @@ import { Loader } from '@mantine/core'
 
 import { ErrorNotice } from '@/components/error-notice'
 import { Section } from '@/components/section'
-import { useReservationNumbers } from '@/features/pharmacy/hooks/use-pharmacy'
-import { decided } from '@/features/pharmacy/lib/decided'
+import { useReservationNumbers } from '@/hooks/use-numbers'
+import { decided } from '@/lib/decided'
 import { useTexts } from '@/lib/i18n'
 
 import { NumberRow } from './number-row'
 import { Share } from './share'
 
-import type { Period } from '@/features/pharmacy/lib/period'
+import type { Period } from '@/lib/period'
 import type { ReactNode } from 'react'
 
 const ENDS = ['collected', 'held', 'declined', 'lapsed', 'calledOff', 'otherwise'] as const

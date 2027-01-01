@@ -2026,9 +2026,9 @@ export const messages = {
     ar: '{minutes, plural, one {دقيقة واحدة} two {دقيقتان} few {{minutes} دقائق} other {{minutes} دقيقة}}',
   },
   'numbers.yes': {
-    en: 'Medicines that you could offer',
-    ckb: 'ئەو دەرمانانەی کە توانیتان پێشکەشیان بکەن',
-    ar: 'الأدوية التي استطعتم عرضها',
+    en: 'Medicines that could be offered',
+    ckb: 'ئەو دەرمانانەی کە توانرا پێشکەش بکرێن',
+    ar: 'الأدوية التي أمكن عرضها',
   },
   'numbers.reservations': { en: 'Reservations', ckb: 'دانراوەکان', ar: 'الحجوزات' },
   'numbers.noReservations': {
@@ -2050,19 +2050,30 @@ export const messages = {
     ar: 'لم توضع جانبًا في الوقت المحدد',
   },
   'numbers.calledOff': {
-    en: 'Cancelled by you after you had set it aside',
-    ckb: 'دوای دانان، خۆتان هەڵتانوەشاندووەتەوە',
-    ar: 'ألغيتموها بعد وضعها جانبًا',
+    en: 'Cancelled by the pharmacy after it was set aside',
+    ckb: 'دوای دانان، دەرمانخانە هەڵیوەشاندووەتەوە',
+    ar: 'ألغتها الصيدلية بعد وضعها جانبًا',
   },
   'numbers.otherwise': {
-    en: 'Ended in another way, and does not count against you',
-    ckb: 'بە شێوەیەکی تر کۆتایی هاتووە، و لەسەر ئێوە حیساب ناکرێت',
-    ar: 'انتهت بطريقة أخرى، ولا تُحسب عليكم',
+    en: 'Ended in another way, and does not count against the pharmacy',
+    ckb: 'بە شێوەیەکی تر کۆتایی هاتووە، و لەسەر دەرمانخانە حیساب ناکرێت',
+    ar: 'انتهت بطريقة أخرى، ولا تُحسب على الصيدلية',
   },
   'numbers.unanswered': {
-    en: 'A request that ended before you answered counts as not answered.',
-    ckb: 'داواکارییەک کە پێش وەڵامدانەوەی ئێوە کۆتایی هاتبێت، بە وەڵامنەدراو دادەنرێت.',
-    ar: 'الطلب الذي انتهى قبل أن تجيبوا يُحسب غير مُجاب.',
+    en: 'A request that ended before an answer counts as not answered.',
+    ckb: 'داواکارییەک کە پێش وەڵامدانەوە کۆتایی هاتبێت، بە وەڵامنەدراو دادەنرێت.',
+    ar: 'الطلب الذي انتهى قبل الإجابة يُحسب غير مُجاب.',
+  },
+  'numbers.row': { en: 'Numbers', ckb: 'ژمارەکان', ar: 'الأرقام' },
+  'numbers.rowHint': {
+    en: 'How quickly this pharmacy answers, and what becomes of reservations',
+    ckb: 'ئەم دەرمانخانەیە چەند بە خێرایی وەڵام دەداتەوە، و دانراوەکان چییان لێ دێت',
+    ar: 'سرعة إجابة هذه الصيدلية، وما يحدث للحجوزات',
+  },
+  'numbers.keep': {
+    en: 'While the study runs, pharmacies do not see their numbers. Please do not pass them on.',
+    ckb: 'لە ماوەی توێژینەوەکەدا دەرمانخانەکان ژمارەکانی خۆیان نابینن. تکایە پێیان مەڵێن.',
+    ar: 'لا ترى الصيدليات أرقامها ما دامت الدراسة جارية. يرجى عدم إخبارها بها.',
   },
   'numbers.private': {
     en: 'Only pharmacists and the owner of this pharmacy see this page, and the administrators of Dawa. Patients and other pharmacies never do.',

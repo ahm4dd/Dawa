@@ -155,6 +155,44 @@ test('a patient joins, asks, reserves and collects', async ({ browser }) => {
   await expect(patient.page.locator('.pass, [class*=code]').first()).toBeVisible()
 })
 
+for (const [language, colorScheme] of [
+  ['ckb', 'light'],
+  ['ar', 'dark'],
+  ['en', 'light'],
+] as const) {
+  test(`FR-PHA-041 an administrator sees the numbers of a pharmacy: ${language}`, async ({
+    browser,
+  }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/admin/pharmacies/1', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await signedIn(),
+    })
+    await page.getByRole('link', { name: text('numbers.row') }).click()
+    // What the patient of this story has asked for and reserved.
+    for (const part of ['numbers.requests', 'numbers.reservations'] as const) {
+      await expect(page.getByRole('region', { name: text(part) })).toContainText(
+        text('numbers.ofAll', { part: 1, all: 1 }),
+      )
+    }
+    await expect(page.getByText(text('numbers.keep'))).toBeVisible()
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-admin-numbers.png`, fullPage: true })
+    await page.context().close()
+  })
+}
+
+test('CR-39 the owner does not see them while the study runs', async () => {
+  await owner.page.goto('/pharmacy/1/settings/numbers')
+  await expect(owner.page).toHaveURL(/\/pharmacy\/1\/settings$/u)
+  await owner.page.goto('/admin/pharmacies/1/numbers')
+  await expect(owner.page).toHaveURL(/\/pharmacy\/1\/requests$/u)
+  await owner.page.goto('/pharmacy/1/settings/staff')
+})
+
 test('FR-ACC-006 out and in again, and the pages of others stay closed', async () => {
   await tab(patient.page, 'Settings').click()
   await expect(patient.page.getByText('This device')).toBeVisible()

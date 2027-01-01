@@ -69,6 +69,15 @@ export function PharmacyStaffPage(): ReactNode {
   return (
     <Page title={t('pharmacy.name', { number })} back="/admin/pharmacies">
       <ErrorNotice error={pharmacies.error} />
+      <div className="rows">
+        <Link to="/admin/pharmacies/$number/numbers" params={{ number }} className="row">
+          <span className="row__label">
+            {t('numbers.row')}
+            <small>{t('numbers.rowHint')}</small>
+          </span>
+          <Icon name="next" size={20} />
+        </Link>
+      </div>
       {found ? <TeamSection pharmacy={found} /> : null}
     </Page>
   )
