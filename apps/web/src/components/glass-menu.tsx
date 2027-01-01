@@ -1,5 +1,7 @@
 import { Menu } from '@mantine/core'
 
+import { shieldFrom } from '@/lib/second-tap'
+
 import { Lens } from './lens'
 
 import type { ReactElement, ReactNode } from 'react'
@@ -44,7 +46,7 @@ export function GlassMenu({ target, children }: GlassMenuProps): ReactNode {
       }}
     >
       <Menu.Target>{target}</Menu.Target>
-      <Menu.Dropdown>
+      <Menu.Dropdown onClick={shieldFrom}>
         <Lens />
         <div className="menu__choices">{children}</div>
       </Menu.Dropdown>

@@ -262,3 +262,14 @@
     background: var(--glass-solid);
   }
 }
+
+/* Above everything, also a question that has just opened. See `lib/second-tap.ts`. */
+.shield {
+  position: fixed;
+  z-index: 1000;
+  /* The place of the tap is measured from the left in every language. */
+  top: -32px;
+  left: -32px;
+  width: 64px;
+  height: 64px;
+}

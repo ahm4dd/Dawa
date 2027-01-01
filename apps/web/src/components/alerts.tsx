@@ -146,6 +146,11 @@ export function AlertStack({ shown, leave, remove }: AlertStackProps): ReactNode
             isUnfolded={isUnfolded}
             onFold={() => setIsUnfolded(!isUnfolded)}
             onLeave={() => leave(({ id }) => id === alert.id)}
+            onFollow={() => {
+              // The others would cover what it opens.
+              setIsUnfolded(false)
+              leave(({ id }) => id === alert.id)
+            }}
             onGone={() => remove(alert.id)}
           />
         )
@@ -163,6 +168,8 @@ interface OneAlertProps {
   readonly isUnfolded: boolean
   readonly onFold: () => void
   readonly onLeave: () => void
+  /** The person goes to what it is about. */
+  readonly onFollow: () => void
   readonly onGone: () => void
 }
 
@@ -174,6 +181,7 @@ function OneAlert({
   isUnfolded,
   onFold,
   onLeave,
+  onFollow,
   onGone,
 }: OneAlertProps): ReactNode {
   const { t } = useTexts()
@@ -203,7 +211,7 @@ function OneAlert({
         resetScroll={!alert.hasCard}
         className="alert__about"
         onClick={() => {
-          onLeave()
+          onFollow()
           if (alert.hasCard) scrollToNews(alert.key)
           else scrollToTop()
         }}

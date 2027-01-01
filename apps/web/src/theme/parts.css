@@ -1174,6 +1174,8 @@ ul.rows {
 
 .scan {
   width: 100%;
+  /* In a low window, the button below it must stay in sight. */
+  max-height: max(140px, 38dvh);
   aspect-ratio: 4 / 3;
   border-radius: 24px;
   background: var(--well);
