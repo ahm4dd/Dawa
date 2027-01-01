@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.18 (draft for supervisor review) |
+| Version | 0.5.19 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.7.0 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.7.1 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -50,6 +50,7 @@
 | 0.5.16 | 2026-12-27 | A. E. Tariq | A pharmacy can cancel what it has set aside, and record at the counter that it was not handed over (§20.1). No decision changes |
 | 0.5.17 | 2026-12-28 | A. E. Tariq | Reservations end on time (§20.1, ADR-0006). No decision changes |
 | 0.5.18 | 2027-01-01 | A. E. Tariq | A device that gets alerts belongs to the account of the person, not to a membership (§7.1, §11.4, CR-37). CR-38 and CR-39 recorded |
+| 0.5.19 | 2027-01-01 | A. E. Tariq | The first part of Web Push is built: devices of staff, a test alert and its receipt (§11.1, §11.4, §13.4, issue 224). Nothing is sent for requests or reservations yet |
 
 ### How to read this document
 
@@ -105,7 +106,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.7.0 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.7.1 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -2454,7 +2455,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.7.0, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.7.1, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.

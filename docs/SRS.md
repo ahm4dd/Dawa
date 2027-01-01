@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.7.0 (draft for supervisor review) |
+| Version | 0.7.1 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -44,6 +44,7 @@
 | 0.6.8 | 2026-12-31 | A. E. Tariq | The limits against misuse, and the notices before asking (FR-ABU-001, FR-ABU-003, FR-ABU-020, FR-RES-016, FR-REQ-016, DR-03, DR-12), and the limit of wrong pickup codes (FR-RES-021). No requirement changes; F.3 updated |
 | 0.6.9 | 2027-01-01 | A. E. Tariq | The pickup code is also a QR code, which staff scan with the camera of their device (FR-RES-005, FR-RES-011, FR-RES-018, IF-HW-02). No requirement changes; the prototype table of F.3 updated |
 | 0.7.0 | 2027-01-01 | A. E. Tariq | Three decisions of 2027-01-01, agreed by both authors as A. E. Tariq reports. **Alert devices (CR-37):** a device that gets alerts belongs to the account of the person, not to one pharmacy (FR-NOT-014, FR-PHA-032, §9.2). **Earlier requests (CR-38):** staff can search them for `P-71` days (FR-RSP-015, new). **Numbers of a pharmacy (CR-39):** pharmacies do not see them while the study runs (FR-PHA-041, Appendix F). L. B. Taha also agreed to typed names (CR-36) after version 0.6.0 was written |
+| 0.7.1 | 2027-01-01 | A. E. Tariq | No requirement changed. Appendix F.3 says in which reduced form alerts on a locked phone exist (FR-NOT-001, FR-NOT-011…015, FR-PHA-032) |
 
 ### Approval
 
