@@ -190,8 +190,8 @@ catalogs:
       specifier: ^10.1.10
       version: 10.1.12
     '@fontsource-variable/leraw':
-      specifier: ^5.2.0
-      version: 5.2.1
+      specifier: ^6.0.0
+      version: 6.0.0
     '@infra-x/code-quality':
       specifier: ^0.7.0
       version: 0.7.0
@@ -503,7 +503,7 @@ importers:
         version: link:../../packages/i18n
       '@fontsource-variable/leraw':
         specifier: 'catalog:'
-        version: 5.2.1
+        version: 6.0.0
       '@mantine/core':
         specifier: 'catalog:'
         version: 9.9.2(@mantine/hooks@9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -839,8 +839,8 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@fontsource-variable/leraw@5.2.1':
-    resolution: {integrity: sha512-HXUHjCE2pD6MdAj2p7pZgy/sgxfYGZIytZZiF8oQwVAQrr0hLSjPsAkHjNX8VzVksqt5g8Sjd0QaaZZOuVmpzw==}
+  '@fontsource-variable/leraw@6.0.0':
+    resolution: {integrity: sha512-Tu5zjO1jPRp180BOoXLg85nDQbnCOZdPkiVjd6vze4ZArhY0Rlk2K3t8H3kCo6P4KCFu2aMUsHJZP8NuOToC0g==}
 
   '@formatjs/fast-memoize@3.1.8':
     resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
@@ -4627,7 +4627,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@fontsource-variable/leraw@5.2.1': {}
+  '@fontsource-variable/leraw@6.0.0': {}
 
   '@formatjs/fast-memoize@3.1.8': {}
 
