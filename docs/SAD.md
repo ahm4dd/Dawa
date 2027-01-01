@@ -5,9 +5,9 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.17 (draft for supervisor review) |
+| Version | 0.5.18 (draft for supervisor review) |
 | Status | Draft |
-| Date | 2026-12-28 |
+| Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
 | Realises | `SRS-DAWA` v0.7.0 ([SRS.md](SRS.md)) |
@@ -49,6 +49,7 @@
 | 0.5.15 | 2026-12-27 | A. E. Tariq | A pharmacy can answer with only some of the packs (§10.3, INV-05). No decision changes |
 | 0.5.16 | 2026-12-27 | A. E. Tariq | A pharmacy can cancel what it has set aside, and record at the counter that it was not handed over (§20.1). No decision changes |
 | 0.5.17 | 2026-12-28 | A. E. Tariq | Reservations end on time (§20.1, ADR-0006). No decision changes |
+| 0.5.18 | 2027-01-01 | A. E. Tariq | A device that gets alerts belongs to the account of the person, not to a membership (§7.1, §11.4, CR-37). CR-38 and CR-39 recorded |
 
 ### How to read this document
 
@@ -134,7 +135,7 @@ flowchart LR
     SRS --> SAD["SAD-DAWA<br/>(how, why)"]
     SAD --> ADR["ADR-0001…0028<br/>(one decision each)"]
     SAD --> CODE["Code, schema,<br/>OpenAPI, tests"]
-    SAD -. "CR-01…CR-36" .-> SRS
+    SAD -. "CR-01…CR-39" .-> SRS
     CODE -. "fitness functions<br/>verify" .-> SAD
 ```
 
@@ -1278,7 +1279,7 @@ An `OtpSender` port with one adapter per provider and channel (ADR-0021, TBD-05)
 
 **Staff (primary alert channel, ADR-0020).**
 
-- *Lifetime.* A staff subscription belongs to the account of the person and a device (CR-37), not to a session, because staff sessions end after 12 idle hours and night alerts must still arrive. A browser has one subscription for each address, so a subscription for each pharmacy could not exist. Just before sending, the job asks where the person works now: a person who was removed from a pharmacy gets none of its alerts from that moment. The subscription is removed on sign-out, when the person removes it, and when they work at no pharmacy any more. If the device has no valid session, the alert names no medicine and asks the staff member to sign in (FR-NOT-014).
+- *Lifetime.* A staff subscription belongs to the account of the person and a device (CR-37), not to a session, because staff sessions end after 12 idle hours and night alerts must still arrive. A browser has one subscription for each address, so a subscription for each pharmacy could not exist. Just before sending, the job asks where the person works now: a person who was removed from a pharmacy gets none of its alerts from that moment. The subscription is deleted when the person signs out on that device or removes it, when a device is reported lost and replaced, and when they work at no pharmacy any more. Sessions that end because of time, or because the person was removed from one of several pharmacies, do not delete it. If the device has no valid session, the alert names no medicine and asks the staff member to sign in (FR-NOT-014).
 - *Sending.* Urgency `high`, TTL equal to the time left, and a `Topic` per request so that an update replaces the earlier alert. Sends run as ordinary parallel worker jobs, with reservation alerts in their own queue. No global pacing is needed.
 - *Receipts.* On each push the service worker shows the alert and posts a single-use receipt token to `/v1/push/receipts`. Receipts set `last_confirmed_at` on the target.
 - *Check alert.* At each opening time the worker sends a visible "Alerts are working" notification, because browsers do not permit silent pushes reliably. A target without a receipt for `P-61` hours stops counting as working, the owner is told, and a pharmacy with no working target stops receiving broadcasts (FR-PHA-038).
@@ -2324,7 +2325,7 @@ A lightweight ATAM was carried out by the authors: the business drivers (§2.1) 
 
 ### 21.6 Change requests to the SRS
 
-These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1, CR-29 in SRS v0.4.2, CR-30 in SRS v0.4.3 CR-31 in SRS v0.4.4, CR-32 in SRS v0.5.0, CR-33 in SRS v0.5.1 and CR-34 in SRS v0.5.2 (all 2026-12-26), CR-35 and CR-36 in SRS v0.6.0 (2026-12-27). CR-25, CR-27 and CR-30…CR-32 choose the features of the first version, which the supervisor has left to the authors. Both authors agreed on CR-30, CR-31 and CR-32 on 2026-12-26; for CR-34, CR-35 and CR-36, A. E. Tariq reports that L. B. Taha agrees. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
+These proposals keep the SRS and the architecture consistent. **Status:** CR-01…CR-11 were applied in SRS v0.2.0 (2026-12-23), CR-12 in SRS v0.2.1 (2026-12-24), CR-13…CR-24 in SRS v0.3.0 and CR-25…CR-27 in SRS v0.4.0 (both 2026-12-25), CR-28 in SRS v0.4.1, CR-29 in SRS v0.4.2, CR-30 in SRS v0.4.3 CR-31 in SRS v0.4.4, CR-32 in SRS v0.5.0, CR-33 in SRS v0.5.1 and CR-34 in SRS v0.5.2 (all 2026-12-26), CR-35 and CR-36 in SRS v0.6.0 (2026-12-27), CR-37…CR-39 in SRS v0.7.0 (2027-01-01). CR-25, CR-27 and CR-30…CR-32 choose the features of the first version, which the supervisor has left to the authors. Both authors agreed on CR-30, CR-31 and CR-32 on 2026-12-26; for CR-34…CR-37, A. E. Tariq reports that L. B. Taha agrees. CR-38 and CR-39 are not yet confirmed by L. B. Taha. The authors also choose the pilot length (CR-26), but the matching change to objective O2 is agreed with the supervisor (SRS TBD-15). Supervisor approval is still required for CR-01…CR-24; a rejected CR is reverted by PR with a further SRS version bump (NFR-ORG-08).
 
 | ID | SRS item | Proposed change | Reason |
 |---|---|---|---|
@@ -2365,8 +2366,8 @@ These proposals keep the SRS and the architecture consistent. **Status:** CR-01�
 | CR-35 | SRS Appendix F (F.1, F.2), SAD §20 | The complete application is built now: pilot, public launch, and eight features from "later" (FR-ACC-007, FR-ADM-025, FR-CAT-020…022, FR-REQ-013, 014, FR-RES-013). Trading (FR-B2B, FR-ADM-041, 043) is built last and stays switched off (D-11). Reliability tiers (FR-PHA-042) come with trading, which needs them. Telegram, barcode search and device limits stay "later" | Both authors agreed on 2026-12-26, as A. E. Tariq reports. The limits existed so that two people could finish a small pilot in time; the authors chose them and can change them. The launch gates stay: they decide when real people use the system, not what is built |
 | CR-36 | SRS FR-REQ-002, 004, 017 (new), FR-RSP-014 (new), INV-09, INV-25, DR-04, DR-13, NFR-SAF-03, UC-10, H-11 (new), §9.2, §9.4, `P-68`…`P-70` (new), and FR-REQ-003, 010, 015, FR-ABU-003, 004, FR-CAT-021, FR-RES-003, FR-RSP-002, BR-01, INV-03 adjusted; SAD §10.3, §10.8, §13.8, §14.1 | A patient can ask for a medicine that is not in the list by typing its name. It can be reserved only after the pharmacist has chosen a listed product for it and the patient has accepted that (ADR-0026) | The national list has almost no brand names, so a real search often ends with nothing. A. E. Tariq decided it on 2026-12-26. L. B. Taha agrees, as A. E. Tariq reported on 2026-12-27 |
 | CR-37 | SRS FR-NOT-014, FR-PHA-032, §9.2; SAD §7.1, §11.4 | A device that gets alerts belongs to the account of the person. It gets the alerts of every pharmacy at which they work | A browser has one push subscription for each address. With one for each membership, a second pharmacy would take it away from the first, and a person would set up the same phone twice. Agreed by both authors on 2027-01-01, as A. E. Tariq reports |
-| CR-38 | SRS FR-RSP-015 (new), `P-71` (new), §5.13, Appendix F (F.2) | Staff can search the closed requests of their pharmacy for 30 days, by medicine or reference | A patient who comes back names a medicine or a reference, and the board shows only the 50 newest closed requests. 30 days are as long as typed names are kept. Agreed by both authors on 2027-01-01, as A. E. Tariq reports |
-| CR-39 | SRS FR-PHA-041, Appendix F | Pharmacies do not see their own numbers while the study runs | SQ2 measures how fast pharmacies answer and how well they keep reservations. Seeing the numbers may change both. Agreed by both authors on 2027-01-01, as A. E. Tariq reports |
+| CR-38 | SRS FR-RSP-015 (new), `P-71` (new), §5.13, Appendix F (F.2) | Staff can search the closed requests of their pharmacy for 30 days, by medicine or reference | A patient who comes back names a medicine or a reference, and the board shows only the 50 newest closed requests. 30 days are as long as typed names are kept. A. E. Tariq decided it on 2027-01-01. L. B. Taha has not confirmed it yet |
+| CR-39 | SRS FR-PHA-041, Appendix F | Pharmacies do not see their own numbers while the study runs | SQ2 measures how fast pharmacies answer and how well they keep reservations. Seeing the numbers may change both. A. E. Tariq decided it on 2027-01-01. L. B. Taha has not confirmed it yet |
 
 ### 21.7 Review record
 

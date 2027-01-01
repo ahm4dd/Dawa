@@ -43,7 +43,7 @@
 | 0.6.7 | 2026-12-28 | A. E. Tariq | Reservations end on time, and the patient is reminded (FR-RES-010, 011, 014, 015, FR-REQ-041, 042, 045). No requirement changes; F.3 updated |
 | 0.6.8 | 2026-12-31 | A. E. Tariq | The limits against misuse, and the notices before asking (FR-ABU-001, FR-ABU-003, FR-ABU-020, FR-RES-016, FR-REQ-016, DR-03, DR-12), and the limit of wrong pickup codes (FR-RES-021). No requirement changes; F.3 updated |
 | 0.6.9 | 2027-01-01 | A. E. Tariq | The pickup code is also a QR code, which staff scan with the camera of their device (FR-RES-005, FR-RES-011, FR-RES-018, IF-HW-02). No requirement changes; the prototype table of F.3 updated |
-| 0.7.0 | 2027-01-01 | A. E. Tariq | Three decisions of 2027-01-01, agreed by both authors as A. E. Tariq reports. **Alert devices (CR-37):** a device that gets alerts belongs to the account of the person, not to one pharmacy (FR-NOT-014, FR-PHA-032, §9.2). **Earlier requests (CR-38):** staff can search them for `P-71` days (FR-RSP-015, new). **Numbers of a pharmacy (CR-39):** pharmacies do not see them while the study runs (FR-PHA-041, Appendix F) |
+| 0.7.0 | 2027-01-01 | A. E. Tariq | Three decisions of 2027-01-01. **Alert devices (CR-37), agreed by both authors as A. E. Tariq reports:** a device that gets alerts belongs to the account of the person, not to one pharmacy (FR-NOT-014, FR-PHA-032, §9.2). **Earlier requests (CR-38), decided by A. E. Tariq, not yet confirmed by L. B. Taha:** staff can search them for `P-71` days (FR-RSP-015, new). **Numbers of a pharmacy (CR-39), decided by A. E. Tariq, not yet confirmed by L. B. Taha:** pharmacies do not see them while the study runs (FR-PHA-041, Appendix F) |
 
 ### Approval
 
@@ -816,7 +816,7 @@ Each requirement is atomic, uniquely identified, prioritised (Pri) and has a ver
 | FR-RSP-012 | The system shall keep amended responses as history (superseded versions with timestamps). | S | T |
 | FR-RSP-013 | The system shall notify the patient when a positive or `UNLISTED` response is amended to negative, and remove it from the list. | S | T |
 | FR-RSP-014 | The system shall show staff a typed name marked as typed by the patient and not in the catalogue, and accept for it exactly one of: `ALTERNATIVE`, with a catalogue product that the staff member chooses (active, not controlled, not recalled) and a quantity from 1 to the requested one; `UNLISTED` ("we have it, but it is not in the list"), which asks the patient to phone or visit and cannot be reserved; `UNAVAILABLE`; `NOT_ASKABLE` ("cannot be asked for here"), which counts as not available for this pharmacy, is not shown to the patient as a reason, and is reported to the administrator (FR-CAT-021). `ALTERNATIVE` and `UNLISTED` notify the patient and count towards `P-11`. | M | T |
-| FR-RSP-015 | The system shall let any active staff member search the requests that were sent to their pharmacy in the last `P-71` days and are closed for it, by medicine or by the whole request reference, and filter them by the pharmacy's own answer. Each shows the medicines, the quantities, the reference, the time it was sent and that answer, and nothing about the patient (INV-03). A reference that is unknown, too old, still open or was not sent to this pharmacy gives the same result: nothing found. Nothing says or lets staff conclude that a medicine was reserved elsewhere (FR-REQ-043). | S | T |
+| FR-RSP-015 | The system shall let any active staff member search the requests that were sent to their pharmacy in the last `P-71` days and are closed on its dashboard (FR-REQ-043), by the whole request reference or by medicine: a medicine of the list as in FR-CAT-010, whether the patient asked for it or the pharmacy offered it, or a typed name while its text is kept (`P-69`). They can filter by the pharmacy's own answer: had it, did not have it, or not answered. When they search for a medicine, the filter applies to that medicine. Each result shows the medicines, the quantities, the reference, the time it was sent and that answer, and nothing about the patient (INV-03). No total is shown. A reference that is unknown, too old, still open or was not sent to this pharmacy gives the same result: nothing found. The result depends only on the pharmacy's own answers and on what its dashboard calls closed, never on the state of the request or on a reservation. | S | T |
 | FR-RSP-020 | The system shall show the patient live updates of positive responses without a manual refresh (push or polling ≤ 5 s). | M | T |
 | FR-RSP-021 | The system shall show per pharmacy: trade name, address, distance from cell centre, open-now status and closing time, public phone number, map link, per-line status, alternative product details including prescription status, and price if shared. | M | D |
 | FR-RSP-022 | The system shall sort positive responses by number of lines covered (descending), then by distance (ascending). | M | T |
@@ -1503,7 +1503,7 @@ erDiagram
     PHARMACY ||--o{ OPENING_INTERVAL : "opens during"
     PHARMACY ||--o{ SCHEDULE_EXCEPTION : "has exceptions/duty"
     ACCOUNT ||--o{ NOTIFICATION_TARGET : "gets alerts on"
-    PHARMACY ||--o{ NOTIFICATION_TARGET : "has a Telegram group"
+    PHARMACY ||--o{ NOTIFICATION_TARGET : "has Telegram chats"
     PHARMACY ||--o{ VERIFICATION_CASE : "verified by"
     EQUIVALENCE_GROUP ||--|{ PRODUCT : groups
     PATIENT_PROFILE ||--o{ REQUEST : creates
@@ -1538,7 +1538,7 @@ erDiagram
 |---|---|---|
 | ACCOUNT | id (opaque), kind {patient, staff, admin, researcher}, phone_e164 (encrypted) + blind index, language, state, staff_linked flag, created_at | INV-17 |
 | PHARMACY | id, legal_name, trade_names{ar,ckb,en}, licence_no, licence_expiry, syndicate_no, address, district, location (point), public_phone, state, notification_mode, price_sharing, paused_until | INV-16, INV-18, INV-21 |
-| NOTIFICATION_TARGET | id, account_id (push, personal chat) or pharmacy_id (Telegram group), kind {push, telegram_chat, telegram_group}, endpoint and keys (encrypted), last_confirmed_at, state {active, broken} | FR-NOT-014, FR-NOT-015 |
+| NOTIFICATION_TARGET | id, account_id (push), or pharmacy_id and staff_id (personal chat), or pharmacy_id (Telegram group), kind {push, telegram_chat, telegram_group}, endpoint and keys (encrypted), last_confirmed_at, state {active, broken} | FR-NOT-014, FR-NOT-015 |
 | PRODUCT | id, ingredients[(INN, strength, unit)], dosage_form, route, brand, manufacturer, pack_description, pack_size, rx_status, controlled, cold_chain, nti_flag, gtins[], atc, names/synonyms{ar,ckb,en}, status, equivalence_group_id | INV-09 |
 | REQUEST | id, public_ref, patient_id, h3_cell (resolution `P-21`), cell_centre, radius_km, expansions, reopen_count, state, opened_at, expires_at, urgent, note | INV-25, INV-26, INV-29 |
 | REQUEST_LINE | id, request_id, product_id \| equivalence_group_id \| typed {name, strength, form}, quantity, line_state | INV-04, INV-09, INV-23 |
@@ -1695,7 +1695,7 @@ Chapter 1 consolidates RQ1–RQ5 into three sub-questions. The SQ column gives t
 | UC-13 | FR-RSP-020…026, FR-ABU-010…012, FR-NOT-020 | INV-11 |
 | UC-14 | FR-REQ-030…033 | INV-02, INV-26 |
 | UC-15 | FR-REQ-040…045 | INV-08 |
-| UC-16 / UC-17 | FR-RSP-001…014, FR-NOT-004 | INV-03, 05, 07, 20, 21 |
+| UC-16 / UC-17 | FR-RSP-001…015, FR-NOT-004 | INV-03, 05, 07, 20, 21 |
 | UC-18 | FR-ABU-030…031 | — |
 | UC-20 | FR-RES-001…006, FR-RES-012 | INV-04, 05, 15, 27, 28, 29 |
 | UC-21 | FR-RES-007…010, FR-RES-024, FR-NOT-005, FR-NOT-016 | INV-06 |
@@ -2021,7 +2021,7 @@ Buyer: verified pharmacy · {district} · tier {tier}
 
 **What the pilot switches on.** The pilot uses the reduced forms of F.3 and F.4, even if more is built. What collects more personal data or changes the study (location, phone codes, uploads, trading) needs the agreement of both authors, and the privacy assessment and the ethics approval must cover it. Its requirements then count for gate G1-06. Administration screens only replace the scripts, so they are used as soon as they are ready.
 
-**Numbers of a pharmacy (CR-39).** The page of FR-PHA-041 is built with a switch. For pharmacies it stays off until the last measured week of the study is over, because SQ2 measures how fast they answer and how well they keep reservations, and whoever sees their own numbers may behave differently.
+**Numbers of a pharmacy (CR-39).** The page of FR-PHA-041 is built with a switch. For pharmacies it stays off until the study is over, including the extra weeks of D-13, because SQ2 measures how fast they answer and how well they keep reservations, and whoever sees their own numbers may behave differently.
 
 **Typed names.** Both authors agree to FR-REQ-017 and FR-RSP-014 (CR-36), as A. E. Tariq reports.
 
