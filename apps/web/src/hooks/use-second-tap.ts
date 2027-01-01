@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 
-/** Longer than the time between the two halves of a double tap. */
-const PAUSE_MS = 600
+import { PAUSE_MS } from '@/lib/second-tap'
 
 /**
  * When a button takes the place of another one, the second half of a double tap must not hit it.

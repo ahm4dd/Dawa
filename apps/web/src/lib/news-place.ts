@@ -23,18 +23,29 @@ export function isInView(key: string): boolean {
   return top >= 0 && top + Math.min(height, ENOUGH) <= innerHeight - edge
 }
 
+/** The room that the other notices need at the upper edge, with the edges of those behind. */
+function coveredByNotices(): number {
+  const front = document.querySelector<HTMLElement>('.alert[data-leaving="false"]')
+  const deck = front?.offsetParent
+  return front && deck ? deck.getBoundingClientRect().top + front.offsetHeight + 32 : 0
+}
+
 /** Shows the card, also on a page that is only being opened. Without a card, the top of the page. */
 export function scrollToNews(key: string): void {
   let frames = 0
   const look = (): void => {
     const card = cardOf(key)
-    // A high card would hide its first medicine with 'center'.
-    if (card) card.scrollIntoView({ block: 'start' })
-    else if (frames < MOST_FRAMES) {
+    if (card) {
+      // A high card would hide its first medicine with 'center'.
+      card.scrollIntoView({ block: 'start' })
+      const covered = coveredByNotices() - card.getBoundingClientRect().top
+      if (covered > 0) scrollBy(0, -covered)
+    } else if (frames < MOST_FRAMES) {
       frames += 1
       requestAnimationFrame(look)
     }
   }
   if (!cardOf(key)) scrollToTop()
-  look()
+  // By then the notice that was tapped counts as leaving.
+  requestAnimationFrame(look)
 }
