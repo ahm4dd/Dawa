@@ -134,10 +134,17 @@ export async function expectToFit(page: Page): Promise<void> {
         found.push(`cut off: ${label.textContent}`)
       }
     }
-    // A list hides what reaches over its edge: it was the last letter of a pickup code.
+    // A list hides what reaches over its edge: it was the last letter of a pickup code. What nobody
+    // sees, such as the real checkbox below a switch, may be larger.
     for (const list of document.querySelectorAll('.rows, .card')) {
-      const over = list.scrollWidth - list.clientWidth
-      if (over > 1) found.push(`${over} px cut off: ${list.textContent}`)
+      const edge = list.getBoundingClientRect()
+      for (const part of list.querySelectorAll('*:not(svg *)')) {
+        if (!part.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
+        const { left, right } = part.getBoundingClientRect()
+        const over = Math.round(Math.max(edge.left - left, right - edge.right))
+        if (over > 1)
+          found.push(`${over} px over the edge: <${part.className}> ${part.textContent}`)
+      }
     }
     for (const label of document.querySelectorAll('.tabs__label')) {
       if (label.scrollWidth > label.clientWidth) found.push(`shortened: ${label.textContent}`)
