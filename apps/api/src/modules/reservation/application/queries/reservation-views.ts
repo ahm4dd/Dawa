@@ -52,8 +52,11 @@ export class ReservationViews {
     private readonly requests: RequestReservations,
   ) {}
 
-  async listForPatient(patientId: string): Promise<PatientReservationView[]> {
-    const rows = await this.reservations.listForPatient(await this.requests.shownTo(patientId))
+  /** Of the requests that the patient sees, or of the next older ones after `before`. */
+  async listForPatient(patientId: string, before?: string): Promise<PatientReservationView[]> {
+    const rows = await this.reservations.listForPatient(
+      await this.requests.shownTo(patientId, before),
+    )
     const pharmacies = await this.directory.cards(rows.map(({ pharmacyId }) => pharmacyId))
     return (await this.#withMedicines(rows)).map(({ pharmacyId, ...row }) => ({
       ...row,
@@ -61,8 +64,10 @@ export class ReservationViews {
     }))
   }
 
-  async listEndedForPatient(patientId: string): Promise<PatientEndedView[]> {
-    const rows = await this.reservations.listEndedForPatient(await this.requests.shownTo(patientId))
+  async listEndedForPatient(patientId: string, before?: string): Promise<PatientEndedView[]> {
+    const rows = await this.reservations.listEndedForPatient(
+      await this.requests.shownTo(patientId, before),
+    )
     const pharmacies = await this.directory.cards(rows.map(({ pharmacyId }) => pharmacyId))
     return rows.map(({ pharmacyId, ...row }) => {
       const { id, number } = known(pharmacies, pharmacyId)

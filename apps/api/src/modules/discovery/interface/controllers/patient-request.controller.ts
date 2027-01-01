@@ -1,5 +1,5 @@
-import { askBody, created, done, patientRequestList } from '@dawa/contracts'
-import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
+import { askBody, created, done, historyPart, patientRequestList } from '@dawa/contracts'
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common'
 
 import { Allow, PatientId } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
@@ -9,7 +9,7 @@ import { SubmitRequestHandler } from '@/modules/discovery/application/commands/s
 import { RequestViews } from '@/modules/discovery/application/queries/request-views.js'
 import { toPatientRequest } from '@/modules/discovery/interface/mappers/request-mappers.js'
 
-import type { AskBody, Created, Done, PatientRequest } from '@dawa/contracts'
+import type { AskBody, Created, Done, HistoryPart, PatientRequest } from '@dawa/contracts'
 
 @Controller('v1/requests')
 @Allow('requests.manage')
@@ -32,8 +32,11 @@ export class PatientRequestController {
 
   @Get()
   @Answers(patientRequestList)
-  async list(@PatientId() patientId: string): Promise<PatientRequest[]> {
-    const views = await this.views.listForPatient(patientId)
+  async list(
+    @PatientId() patientId: string,
+    @Query({ schema: historyPart }) { before }: HistoryPart,
+  ): Promise<PatientRequest[]> {
+    const views = await this.views.listForPatient(patientId, before)
     return views.map((view) => toPatientRequest(view))
   }
 

@@ -8,6 +8,7 @@ import { current, inTime, NOT_OVER, offeredColumns, stateNow, toOffered } from '
 
 import type {
   BoardRow,
+  HistoryPart,
   PatientRow,
   RequestReader,
 } from '@/modules/discovery/application/ports/request-reader.js'
@@ -15,6 +16,8 @@ import type { SQL } from 'drizzle-orm'
 
 /** How many a patient sees of those that are over. What still runs is always shown. */
 const OVER_FOR_PATIENT = 20
+/** And at once of the older ones. Fewer than this means that there are no more. */
+const OLDER_FOR_PATIENT = 50
 /** How many a pharmacy sees of those that are closed. Open ones are always shown. */
 const CLOSED_ON_THE_BOARD = 50
 
@@ -28,15 +31,15 @@ const isClosed = sql<boolean>`(NOT ${inTime} OR ${request.closedByPatient})`
 export class DrizzleRequestReader implements RequestReader {
   constructor(private readonly database: Database) {}
 
-  async shownTo(patientId: string): Promise<string[]> {
+  async shownTo(patientId: string, part: HistoryPart): Promise<string[]> {
     const rows = await this.database.current
       .select({ id: request.id })
       .from(request)
-      .where(this.#isShownTo(patientId))
+      .where(this.#partOf(patientId, part))
     return rows.map(({ id }) => id)
   }
 
-  async listForPatient(patientId: string): Promise<PatientRow[]> {
+  async listForPatient(patientId: string, part: HistoryPart): Promise<PatientRow[]> {
     const db = this.database.current
     const rows = await db
       .select({
@@ -49,8 +52,8 @@ export class DrizzleRequestReader implements RequestReader {
         ended: sql<boolean>`${stateNow} IN ('CLOSED', 'EXPIRED') AND NOT ${request.closedByPatient}`,
       })
       .from(request)
-      .where(this.#isShownTo(patientId))
-      .orderBy(desc(request.createdAt))
+      .where(this.#partOf(patientId, part))
+      .orderBy(desc(request.createdAt), desc(request.id))
     const ids = rows.map(({ id }) => id)
     if (ids.length === 0) return []
 
@@ -187,14 +190,35 @@ export class DrizzleRequestReader implements RequestReader {
     return rows.map(({ id }) => id)
   }
 
-  /** Everything that still runs, and the newest of what is over. */
-  #isShownTo(patientId: string): SQL | undefined {
-    const newestOver = this.database.current
+  /**
+   * Newest first, and in the same order for everybody who asks for the same part: everything that still
+   * runs and the newest of what is over, or the next older ones.
+   */
+  #partOf(patientId: string, { days, before }: HistoryPart): SQL {
+    const own = eq(request.patientId, patientId)
+    const isRecent = sql`${request.createdAt} >= now() - make_interval(days => ${days})`
+    const newest = [desc(request.createdAt), desc(request.id)]
+    const db = this.database.current
+    if (before !== undefined) {
+      // PostgreSQL compares with its own microseconds. A time in JavaScript has only milliseconds.
+      const place = db
+        .select({ createdAt: request.createdAt, id: request.id })
+        .from(request)
+        .where(and(eq(request.id, before), own))
+      const older = db
+        .select({ id: request.id })
+        .from(request)
+        .where(and(own, isRecent, sql`(${request.createdAt}, ${request.id}) < (${place})`))
+        .orderBy(...newest)
+        .limit(OLDER_FOR_PATIENT)
+      return inArray(request.id, older)
+    }
+    const newestOver = db
       .select({ id: request.id })
       .from(request)
-      .where(and(eq(request.patientId, patientId), not(isRunning)))
-      .orderBy(desc(request.createdAt))
+      .where(and(own, isRecent, not(isRunning)))
+      .orderBy(...newest)
       .limit(OVER_FOR_PATIENT)
-    return and(eq(request.patientId, patientId), or(isRunning, inArray(request.id, newestOver)))
+    return sql`(${own} AND (${isRunning} OR ${inArray(request.id, newestOver)}))`
   }
 }

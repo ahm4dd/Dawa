@@ -1,11 +1,12 @@
 import {
   created,
   done,
+  historyPart,
   patientEndedReservationList,
   patientReservationList,
   reserveBody,
 } from '@dawa/contracts'
-import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common'
 
 import { Allow, PatientId } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
@@ -19,6 +20,7 @@ import { ENDINGS_FOR_PATIENT } from '@/modules/reservation/interface/mappers/end
 import type {
   Created,
   Done,
+  HistoryPart,
   PatientEndedReservation,
   PatientReservation,
   ReserveBody,
@@ -54,8 +56,11 @@ export class PatientReservationController {
 
   @Get()
   @Answers(patientReservationList)
-  async list(@PatientId() patientId: string): Promise<PatientReservation[]> {
-    const views = await this.views.listForPatient(patientId)
+  async list(
+    @PatientId() patientId: string,
+    @Query({ schema: historyPart }) { before }: HistoryPart,
+  ): Promise<PatientReservation[]> {
+    const views = await this.views.listForPatient(patientId, before)
     return views.map((view) => ({
       id: view.id,
       requestId: view.requestId,
@@ -74,8 +79,11 @@ export class PatientReservationController {
 
   @Get('ended')
   @Answers(patientEndedReservationList)
-  async listEnded(@PatientId() patientId: string): Promise<PatientEndedReservation[]> {
-    const views = await this.views.listEndedForPatient(patientId)
+  async listEnded(
+    @PatientId() patientId: string,
+    @Query({ schema: historyPart }) { before }: HistoryPart,
+  ): Promise<PatientEndedReservation[]> {
+    const views = await this.views.listEndedForPatient(patientId, before)
     return views.map((view) => ({
       id: view.id,
       requestId: view.requestId,

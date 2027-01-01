@@ -47,6 +47,7 @@ const PAGES = [
   '/',
   '/patient/find',
   '/patient/activity',
+  '/patient/activity/earlier',
   '/patient/settings',
   '/pharmacy/1/requests',
   '/pharmacy/1/reserved',

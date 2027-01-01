@@ -59,6 +59,17 @@ export interface BoardRow {
   readonly closed: boolean
 }
 
+/** Which requests of a patient (FR-ACC-020). */
+export interface HistoryPart {
+  /** `P-18a`. What still runs is shown however old it is. */
+  readonly days: number
+  /**
+   * The next older ones after this request, whether they are over or not: that can change between two
+   * calls, and then a request would come without its reservations. None, if it is not their own.
+   */
+  readonly before?: string | undefined
+}
+
 /**
  * What people see of requests. A list always has everything that still runs, and only the newest of
  * what is over: a code that waits or a question without an answer must not disappear.
@@ -68,8 +79,8 @@ export interface BoardRow {
  */
 export abstract class RequestReader {
   /** The IDs of `listForPatient`. */
-  abstract shownTo(patientId: string): Promise<string[]>
-  abstract listForPatient(patientId: string): Promise<PatientRow[]>
+  abstract shownTo(patientId: string, part: HistoryPart): Promise<string[]>
+  abstract listForPatient(patientId: string, part: HistoryPart): Promise<PatientRow[]>
   abstract listForPharmacy(pharmacyId: string): Promise<BoardRow[]>
   /**
    * Writes down that the patient is shown these offers for the first time. Returns those that still

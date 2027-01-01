@@ -6,8 +6,10 @@ import {
   patientRequestList,
   patientReservationList,
 } from '@dawa/contracts'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
+import { withOlder } from '@/features/patient/lib/earlier'
 import { useMedicines } from '@/hooks/use-medicines'
 import { ApiError, command, get } from '@/lib/api'
 
@@ -22,22 +24,56 @@ export const useLimits = (): Pick<FoundMedicines, 'mostPacks' | 'mostLines'> =>
  * Newest first. Each request comes with its reservations, and with those that ended without
  * collection, so that no page shows one without the other.
  */
+const loadActivity = async (before?: string): Promise<Activity[]> => {
+  const part = before === undefined ? '' : `?before=${before}`
+  const [requests, reservations, ended] = await Promise.all([
+    get(`/v1/requests${part}`, patientRequestList),
+    get(`/v1/reservations${part}`, patientReservationList),
+    get(`/v1/reservations/ended${part}`, patientEndedReservationList),
+  ])
+  return requests.map((request) => ({
+    request,
+    reservations: reservations.filter(({ requestId }) => requestId === request.id),
+    ended: ended.filter(({ requestId }) => requestId === request.id),
+  }))
+}
+
 export const useOwnActivity = () =>
-  useQuery({
-    queryKey: ['patient', 'activity'],
-    queryFn: async () => {
-      const [requests, reservations, ended] = await Promise.all([
-        get('/v1/requests', patientRequestList),
-        get('/v1/reservations', patientReservationList),
-        get('/v1/reservations/ended', patientEndedReservationList),
-      ])
-      return requests.map((request): Activity => ({
-        request,
-        reservations: reservations.filter(({ requestId }) => requestId === request.id),
-        ended: ended.filter(({ requestId }) => requestId === request.id),
-      }))
-    },
+  useQuery({ queryKey: ['patient', 'activity'], queryFn: async () => loadActivity() })
+
+/** The server sends at most so many older requests at once. Fewer are the last ones. */
+const OLDER_AT_ONCE = 50
+
+/**
+ * Everything of the last `P-18a` days (FR-ACC-020): what `useOwnActivity` knows, and then all that is
+ * older, part by part. Only asked for where somebody looks for it, and only once: it is not under
+ * 'patient', so news about a request of today does not load months again.
+ */
+export const useAllActivity = ({ isWanted }: { readonly isWanted: boolean }) => {
+  const live = useOwnActivity()
+  // From the newest on, and again after a new request: one that leaves the first list is then here.
+  const newest = live.data?.[0]?.request.id
+  const older = useInfiniteQuery({
+    queryKey: ['earlier', newest],
+    enabled: isWanted && newest !== undefined,
+    staleTime: 'static',
+    initialPageParam: newest,
+    queryFn: async ({ pageParam }) => loadActivity(pageParam),
+    getNextPageParam: (last) => (last.length < OLDER_AT_ONCE ? undefined : last.at(-1)?.request.id),
   })
+  const { hasNextPage, isFetching, isError, fetchNextPage } = older
+  useEffect(() => {
+    if (isWanted && hasNextPage && !isFetching && !isError) void fetchNextPage()
+  }, [isWanted, hasNextPage, isFetching, isError, fetchNextPage])
+  return {
+    all: withOlder(live.data ?? [], older.data?.pages.flat() ?? []),
+    error: live.error ?? older.error,
+    // Nothing is missing any more.
+    isComplete:
+      live.data !== undefined && (newest === undefined || (older.isSuccess && !hasNextPage)),
+    tryAgain: async () => (older.data ? fetchNextPage() : older.refetch()),
+  }
+}
 
 export const useAsk = () => {
   const client = useQueryClient()

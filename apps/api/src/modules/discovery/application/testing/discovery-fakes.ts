@@ -22,6 +22,7 @@ export const DEFAULT_PARAMETERS: ParameterSet = {
   notCollectedPerMonth: 3,
   pauseDays: 7,
   visibleAnswers: 5,
+  historyDays: 90,
   confirmMinutes: 10,
   packs: 10,
   licenceWarningDays: 14,

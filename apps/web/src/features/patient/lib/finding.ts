@@ -1,5 +1,6 @@
 import { createContext, use } from 'react'
 
+import type { EarlierSearch } from './earlier'
 import type { MedicineForm } from '@dawa/contracts'
 
 /** A medicine that was looked at, as the person knows it. */
@@ -19,9 +20,16 @@ export interface Finding {
    * lot about a person, so nothing is stored.
    */
   readonly opened: readonly Opened[]
+  /** What is searched among the earlier requests, for the same reason only for this visit. */
+  readonly earlier: EarlierSearch
 }
 
-export const NOTHING_TYPED: Finding = { text: '', form: 'all', opened: [] }
+export const NOTHING_TYPED: Finding = {
+  text: '',
+  form: 'all',
+  opened: [],
+  earlier: { text: '', kind: 'all' },
+}
 
 const MOST_OPENED = 5
 

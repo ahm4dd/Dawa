@@ -1,5 +1,5 @@
-import { Loader } from '@mantine/core'
-import { Navigate, useParams } from '@tanstack/react-router'
+import { Button, Loader } from '@mantine/core'
+import { Navigate, useLocation, useParams } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 
 import { ErrorNotice } from '@/components/error-notice'
@@ -21,7 +21,7 @@ import { AskAgain } from '@/features/patient/components/ask-again'
 import { CancelReservation, CloseRequest } from '@/features/patient/components/change-mind'
 import { PharmacyOffer } from '@/features/patient/components/pharmacy-offer'
 import { Timeline } from '@/features/patient/components/timeline'
-import { useOwnActivity, useReserve } from '@/features/patient/hooks/use-patient'
+import { useAllActivity, useOwnActivity, useReserve } from '@/features/patient/hooks/use-patient'
 import { acceptedIn } from '@/features/patient/lib/offered'
 import {
   areAllClosed,
@@ -54,15 +54,29 @@ import type { ReactNode } from 'react'
 export function RequestPage(): ReactNode {
   const { t } = useTexts()
   const { requestId } = useParams({ from: '/patient/activity/$requestId' })
-  const activity = useOwnActivity()
-  const found = activity.data?.find(({ request }) => request.id === requestId)
-  // A finished fetch without this request means that the demo was reset.
-  if (activity.data && !found && !activity.isFetching)
-    return <Navigate to="/patient/find" replace />
+  const isInAll = useLocation({ select: ({ state }) => state.isInAll === true })
+  const { data, isFetching } = useOwnActivity()
+  const isNew = data?.some(({ request }) => request.id === requestId) ?? false
+  // Only an older one is looked for among all, and not one that was asked for a moment ago.
+  const isOlder = data !== undefined && !isNew && !isFetching
+  const { all, error, isComplete, tryAgain } = useAllActivity({ isWanted: isOlder })
+  const found = all.find(({ request }) => request.id === requestId)
+  // It is too old, or the demo was reset.
+  if (isOlder && isComplete && !found) return <Navigate to="/patient/find" replace />
   return (
-    <Page title={t('patient.activity')} back="/patient/activity">
-      <ErrorNotice error={activity.error} />
-      {found ? <Progress activity={found} /> : <Loader aria-label={t('app.loading')} />}
+    <Page
+      title={t('patient.activity')}
+      back={isInAll ? '/patient/activity/earlier' : '/patient/activity'}
+      returns={isInAll}
+    >
+      <ErrorNotice error={error} />
+      {error && !found ? (
+        <Button variant="default" size="lg" onClick={() => void tryAgain()}>
+          {t('history.again')}
+        </Button>
+      ) : null}
+      {found ? <Progress activity={found} /> : null}
+      {found || error ? null : <Loader aria-label={t('app.loading')} />}
     </Page>
   )
 }

@@ -79,6 +79,13 @@ export const lineIds = z.array(z.uuid()).min(1).max(MOST_LINES)
 const offeredMedicine = z.strictObject({ medicine, packs })
 export type OfferedMedicine = z.infer<typeof offeredMedicine>
 
+/**
+ * Without it: what runs and the newest of what is over. With it: at most 50 older ones (FR-ACC-020),
+ * and fewer mean that there are no more. It is the ID of a request of the same patient.
+ */
+export const historyPart = z.strictObject({ before: z.uuid().optional() })
+export type HistoryPart = z.infer<typeof historyPart>
+
 /** What the patient sees. Only positive answers name a pharmacy. */
 export const patientRequest = z.strictObject({
   id: z.uuid(),

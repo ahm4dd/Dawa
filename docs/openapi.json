@@ -1508,7 +1508,17 @@
       "get": {
         "description": "Needs the permission `requests.manage`.",
         "operationId": "PatientRequest.list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Done",
@@ -1863,7 +1873,17 @@
       "get": {
         "description": "Needs the permission `requests.manage`.",
         "operationId": "PatientReservation.list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Done",
@@ -1901,7 +1921,17 @@
       "get": {
         "description": "Needs the permission `requests.manage`.",
         "operationId": "PatientReservation.listEnded",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Done",
