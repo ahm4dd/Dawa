@@ -12,7 +12,7 @@ The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY** fo
 
 When two documents disagree, the higher one wins:
 
-1. `docs/SRS.md` (`SRS-DAWA` v0.6.9) — functional/non-functional requirements, invariants (`INV-01`–`INV-31`), parameters (`P-*`), state models (§7.3), permission matrix (§5.13), launch gates (§12.5), and stage plan (Appendix F).
+1. `docs/SRS.md` (`SRS-DAWA` v0.7.0) — functional/non-functional requirements, invariants (`INV-01`–`INV-31`), parameters (`P-*`), state models (§7.3), permission matrix (§5.13), launch gates (§12.5), and stage plan (Appendix F).
 2. `docs/adr/` (`ADR-0001`–`ADR-0028`) — binding architectural decisions (`ADR-0001` Accepted; `ADR-0002`–`ADR-0028` Proposed defaults pending supervisor review per `G1-01`).
 3. `docs/SAD.md` (`SAD-DAWA`) — system architecture, lock order (§10.5), security (§13), privacy (§14), observability (§18), and delivery roadmap (§20).
 4. `AGENTS.md`, `.agents/rules/*`, and `docs/standards/*` — daily engineering rules and guides.
@@ -24,7 +24,7 @@ If you find a contradiction between any two documents, **stop, report it, and as
 ## Core Engineering Principles
 
 - **Library-first:** Reuse existing workspace packages (`packages/contracts/`, `apps/api/src/shared-kernel/`, NestJS, Drizzle, Mantine, `i18next`) before writing bespoke code.
-- **Stage-first (`Appendix F`):** Verify whether a feature belongs to Pilot Gate (`G1-06`: 168 FRs with F.3/F.4 reductions), `CR-35` Public Launch (219 FRs), or `B2B-OFF` (36 FRs, switched off until `D-11`). MUST NOT build **Later or optional** items (9 FRs).
+- **Stage-first (`Appendix F`):** Verify whether a feature belongs to Pilot Gate (`G1-06`: 168 FRs with F.3/F.4 reductions), `CR-35` Public Launch (220 FRs), or `B2B-OFF` (36 FRs, switched off until `D-11`). MUST NOT build **Later or optional** items (9 FRs).
 - **Test-first:** Red → Green → Refactor. Write a failing test named after its rule (`INV-xx`, `FR-*`) before implementing a fix or rule, then break the code once on purpose to confirm the test catches regressions.
 - **Pure-domain & port-isolated:** Keep business rules in pure TypeScript `domain/` and isolate DB, clocks, randomness, push gateways, and live events behind ports.
 - **Module & feature isolation:** Backend modules communicate only through `index.ts` facades and jobs in the same transaction (port `Jobs`, `ADR-0005`); frontend features never cross-import.
