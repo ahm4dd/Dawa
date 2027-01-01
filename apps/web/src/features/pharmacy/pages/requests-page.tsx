@@ -37,7 +37,6 @@ export function RequestsPage(): ReactNode {
       <ParticipationNotice pharmacyId={id} />
       {takesPart ? <PauseNotice pharmacyId={id} /> : null}
       {takesPart ? <ClosedNotice pharmacyId={id} /> : null}
-      <SilenceNotice />
       <ErrorNotice error={requests.error} />
       {requests.isPending ? <Loader aria-label={t('app.loading')} /> : null}
       {takesPart && requests.data?.length === 0 ? (
@@ -56,6 +55,8 @@ export function RequestsPage(): ReactNode {
       {takesPart
         ? open.map((request) => <RequestCard key={request.id} pharmacyId={id} request={request} />)
         : null}
+      {/* Below what waits for a tap, because it leaves after the first touch (issue 234). */}
+      <SilenceNotice />
       {answered.length > 0 ? (
         <Section title={t('staff.answered')}>
           <div className="rows">

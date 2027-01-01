@@ -38,6 +38,8 @@ for (const language of languages) {
     await button(patient, 'patient.ask').click()
 
     // 1. The pharmacist says how many
+    // While it arrives, what is below glides to its new place.
+    await expect(button(one, 'staff.some')).toBeVisible()
     await shot(one, '1-request')
     await button(one, 'staff.some').click()
     const sheet = one.getByRole('dialog')

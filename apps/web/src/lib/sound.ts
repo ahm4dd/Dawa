@@ -1,6 +1,8 @@
 import { useLocalStorage } from '@mantine/hooks'
 import { useSyncExternalStore } from 'react'
 
+import { PAUSE_MS } from './second-tap'
+
 /** When each note starts, in seconds, and its pitch in hertz. Rising is good news. */
 const TUNES = {
   request: [
@@ -41,13 +43,34 @@ const LOUDNESS = globalThis.parent === globalThis.window ? 0.3 : 0.12
 const listeners = new Set<() => void>()
 let context: AudioContext | undefined
 
-const isAllowed = (): boolean => context?.state === 'running'
+let isTouchOver = false
 
-/** Browsers allow sound only after the person has touched the page. */
-export async function allowSound(): Promise<void> {
-  context ??= new AudioContext()
-  await context.resume()
+const isAllowed = (): boolean => context?.state === 'running'
+const isShownAsAllowed = (): boolean => isTouchOver && isAllowed()
+
+const tellPages = (): void => {
   for (const tell of listeners) tell()
+}
+
+/** A phone call can take the sound away, and nobody has touched the page. */
+function listenedTo(audio: AudioContext): AudioContext {
+  audio.addEventListener('statechange', tellPages)
+  return audio
+}
+
+/**
+ * Browsers allow sound only after the person has touched the page. The sound is on at once. The
+ * pages hear of it a moment later: the notice that leaves then moves everything below it, and a
+ * finger that is just tapping there would hit nothing, or something else.
+ */
+export async function allowSound(): Promise<void> {
+  if (!isAllowed()) isTouchOver = false
+  context ??= listenedTo(new AudioContext())
+  await context.resume()
+  setTimeout(() => {
+    isTouchOver = true
+    tellPages()
+  }, PAUSE_MS)
 }
 for (const touch of ['pointerup', 'keydown'] as const) {
   addEventListener(touch, () => {
@@ -92,9 +115,9 @@ export const useSound = (): [boolean, (sound: boolean) => void] => {
   return [sound, setSound]
 }
 
-/** Whether the browser lets this page make a sound. */
+/** Whether the browser lets this page make a sound. Known only when the touch is over. */
 export const useIsSoundAllowed = (): boolean =>
   useSyncExternalStore((tell) => {
     listeners.add(tell)
     return () => listeners.delete(tell)
-  }, isAllowed)
+  }, isShownAsAllowed)
