@@ -54,7 +54,7 @@ import type { ReactNode } from 'react'
 export function RequestPage(): ReactNode {
   const { t } = useTexts()
   const { requestId } = useParams({ from: '/patient/activity/$requestId' })
-  const isInAll = useLocation({ select: ({ state }) => state.isInAll === true })
+  const cameFrom = useLocation({ select: ({ state }) => state.cameFrom })
   const { data, fetchStatus } = useOwnActivity()
   const isNew = data?.some(({ request }) => request.id === requestId) ?? false
   // Only an older one is looked for among all, and not one that was asked for a moment ago. Without a
@@ -67,8 +67,8 @@ export function RequestPage(): ReactNode {
   return (
     <Page
       title={t('patient.activity')}
-      back={isInAll ? '/patient/activity/earlier' : '/patient/activity'}
-      returns={isInAll}
+      back={cameFrom ?? '/patient/activity'}
+      returns={cameFrom !== undefined}
     >
       <ErrorNotice error={error} />
       {error && !found ? (

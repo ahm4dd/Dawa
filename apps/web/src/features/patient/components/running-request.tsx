@@ -25,6 +25,9 @@ interface RunningRequestProps {
   readonly notice: Alert | undefined
 }
 
+/** These pages say it themselves. */
+const SAYS_IT = /^\/patient(\/activity.*|\/)?$/u
+
 /** On every other page, a small bar says how the newest request is doing, or where not to go. */
 export function RunningRequest({ notice }: RunningRequestProps): ReactNode {
   return <Stays>{useRunning(notice)}</Stays>
@@ -40,7 +43,7 @@ function useRunning(notice: Alert | undefined): ReactNode {
   const isHeld = newest?.reservations.some(({ state }) => state !== 'collected')
   const stopped = isHeld ? undefined : all.find((each) => doNotGoTo(each).length > 0)
   const shown = stopped ?? newest
-  if (!shown || pathname.startsWith('/patient/activity')) return null
+  if (!shown || SAYS_IT.test(pathname)) return null
   if (!stopped && !isRunning(stepOf(shown))) return null
   const status = (stopped ? statusOf : progressOf)(shown, now, t)
   if (saysSame(notice, shown, status)) return null

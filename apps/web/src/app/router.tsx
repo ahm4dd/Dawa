@@ -133,7 +133,7 @@ const patientPages = [
   createRoute({
     getParentRoute: () => patient,
     path: '/',
-    component: () => <Navigate to="/patient/find" replace />,
+    component: lazyRouteComponent(patientPart, 'HomePage'),
   }),
   createRoute({
     getParentRoute: () => patient,

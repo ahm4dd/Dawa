@@ -251,6 +251,28 @@ export const messages = {
     ar: 'كل الشاشات ورموز الهواتف',
   },
 
+  'home.title': { en: 'Home', ckb: 'سەرەتا', ar: 'الرئيسية' },
+  'home.nothing': {
+    en: 'You have no open requests right now.',
+    ckb: 'ئێستا هیچ داواکارییەکی کراوەت نییە.',
+    ar: 'ليس لديك طلبات مفتوحة الآن.',
+  },
+  'home.how': { en: 'How it works', ckb: 'چۆن کار دەکات', ar: 'كيف يعمل' },
+  'home.ask': {
+    en: 'Ask for a medicine. Pharmacies see the medicine, not who you are.',
+    ckb: 'پرسیاری دەرمانێک بکە. دەرمانخانەکان دەرمانەکە دەبینن، نازانن تۆ کێیت.',
+    ar: 'اسأل عن دواء. ترى الصيدليات الدواء، ولا تعرف من أنت.',
+  },
+  'home.answer': {
+    en: 'See which pharmacies have it, and reserve it at one of them.',
+    ckb: 'ببینە کام دەرمانخانە هەیەتی، و داوا لە یەکێکیان بکە بۆت دابنێت.',
+    ar: 'اعرف أي الصيدليات يتوفر فيها، واحجزه في إحداها.',
+  },
+  'home.collect': {
+    en: 'The pharmacy sets it aside. Collect it with your code before the time is over.',
+    ckb: 'دەرمانخانەکە بۆت دادەنێت. پێش تەواوبوونی کاتەکە بە کۆدەکەت وەریبگرە.',
+    ar: 'تضعه الصيدلية جانبًا لك. استلمه برمزك قبل انتهاء الوقت.',
+  },
   'patient.title': { en: 'Find a medicine', ckb: 'دۆزینەوەی دەرمان', ar: 'البحث عن دواء' },
   'patient.find': { en: 'Find', ckb: 'گەڕان', ar: 'بحث' },
   'patient.activity': { en: 'Activity', ckb: 'چالاکی', ar: 'النشاط' },

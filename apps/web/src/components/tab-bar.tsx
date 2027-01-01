@@ -30,9 +30,10 @@ const TAP = 8
 export function TabBar({ label, tabs, action }: TabBarProps): ReactNode {
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  // The last one, because the address of a home tab is the beginning of all others.
   const open = Math.max(
     0,
-    tabs.findIndex(({ to }) => pathname.startsWith(to)),
+    tabs.findLastIndex(({ to }) => pathname.startsWith(to)),
   )
   const start = useRef<number>(null)
   const dragged = useRef(false)

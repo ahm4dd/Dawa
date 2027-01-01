@@ -29,7 +29,7 @@ for (const language of languages) {
       await page.screenshot({ path: `${SCREENSHOTS}/${language}-some-${name}.png`, fullPage: true })
     }
     const [patient, one] = await Promise.all([
-      open(browser, '/patient', language, PHONE),
+      open(browser, '/patient/find', language, PHONE),
       open(browser, '/pharmacy/1', language, PHONE),
     ])
     await pick(patient, 'Salbutamol')
@@ -88,7 +88,7 @@ for (const language of languages) {
 
 test('FR-RSP-002 one of two medicines in part', async ({ browser }) => {
   const [patient, one] = await Promise.all([
-    open(browser, '/patient', 'en', PHONE),
+    open(browser, '/patient/find', 'en', PHONE),
     open(browser, '/pharmacy/1', 'en', PHONE),
   ])
   await pick(patient, 'Salbutamol')
@@ -125,7 +125,7 @@ test('FR-RSP-002 one of two medicines in part', async ({ browser }) => {
 })
 
 test('FR-REQ-002 every medicine is counted for itself', async ({ browser }) => {
-  const patient = await open(browser, '/patient', 'en', PHONE)
+  const patient = await open(browser, '/patient/find', 'en', PHONE)
   await pick(patient, 'Salbutamol')
   const packs = patient.locator('.dock').getByRole('status')
   await patient.getByRole('button', { name: 'More packs', exact: true }).click()
@@ -139,7 +139,7 @@ test('FR-REQ-002 every medicine is counted for itself', async ({ browser }) => {
   const ask = patient.getByRole('button', { name: 'Ask pharmacies', exact: true })
   await ask.click()
   await expect(patient).toHaveURL(/activity/u)
-  await patient.goto('/patient')
+  await patient.goto('/patient/find')
   await pick(patient, 'Salbutamol')
   await patient.getByRole('radio').nth(1).press('Space')
   await ask.click()

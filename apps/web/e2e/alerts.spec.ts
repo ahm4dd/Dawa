@@ -55,7 +55,7 @@ test('FR-NOT-016 a reservation is announced, rings, and rings again until it is 
   browser,
 }) => {
   const [patient, one] = await Promise.all([
-    open(browser, '/patient', 'en'),
+    open(browser, '/patient/find', 'en'),
     open(browser, '/pharmacy/1', 'en'),
   ])
   await expect(one.getByText('No requests yet')).toBeVisible()
@@ -95,7 +95,7 @@ test('FR-NOT-020 the patient hears of an answer on every page, and sound can be 
   browser,
 }) => {
   const [patient, one, two] = await Promise.all([
-    open(browser, '/patient', 'en'),
+    open(browser, '/patient/find', 'en'),
     open(browser, '/pharmacy/1', 'en'),
     open(browser, '/pharmacy/2', 'en'),
   ])
@@ -135,7 +135,7 @@ test('FR-NOT-020 the patient hears of an answer on every page, and sound can be 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`NFR-ACC-01 notices and the story are readable: ${colorScheme}`, async ({ browser }) => {
     const [patient, one] = await Promise.all([
-      open(browser, '/patient', 'en', { colorScheme }),
+      open(browser, '/patient/find', 'en', { colorScheme }),
       open(browser, '/pharmacy/1', 'en', { colorScheme }),
     ])
     await ask(patient, 'Metformin')
@@ -163,9 +163,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test('every page loads, however many tabs are open', async ({ browser }) => {
   const first = await open(browser, '/demo', 'en', { viewport: { width: 1440, height: 900 } })
   await expect(
-    first.frameLocator('iframe[title="Patient"]').getByLabel('Search for a medicine'),
+    first.frameLocator('iframe[title="Patient"]').getByRole('link', { name: 'Find a medicine' }),
   ).toBeVisible()
-  const paths = ['/pharmacy/1', '/pharmacy/2', '/pharmacy/3', '/patient', '/pharmacy/1', '/demo']
+  const paths = [
+    '/pharmacy/1',
+    '/pharmacy/2',
+    '/pharmacy/3',
+    '/patient/find',
+    '/pharmacy/1',
+    '/demo',
+  ]
   const tabs: Page[] = []
   for (const path of paths) {
     const other = await first.context().newPage()
@@ -175,6 +182,7 @@ test('every page loads, however many tabs are open', async ({ browser }) => {
   }
   // Closing a tab does not end the connection of the others.
   await tabs[0]?.close()
+  await tabs[3]?.goto('/patient/find')
   await ask(tabs[3] as Page, 'Metformin')
   for (const other of [tabs[1], tabs[2], tabs[4]]) {
     await expect((other as Page).getByRole('button', { name: 'Not available' })).toBeVisible()
@@ -195,8 +203,8 @@ test('a menu shrinks into its button until nothing is left', async ({ browser })
 
 test('several notices form a deck that unfolds, and each can be closed', async ({ browser }) => {
   const [first, second, one] = await Promise.all([
-    open(browser, '/patient', 'en'),
-    open(browser, '/patient', 'en'),
+    open(browser, '/patient/find', 'en'),
+    open(browser, '/patient/find', 'en'),
     open(browser, '/pharmacy/1', 'en'),
   ])
   // What a page finds when it opens is not news.
@@ -247,7 +255,7 @@ test('several notices form a deck that unfolds, and each can be closed', async (
 })
 
 test('the tabs grow into the pack counter and back, as one piece of glass', async ({ browser }) => {
-  const page = await open(browser, '/patient', 'en')
+  const page = await open(browser, '/patient/find', 'en')
   await find(page, 'Salbutamol')
   const chosen = page.getByRole('radio').nth(3)
   const bar = (await page.locator('.tabs__pill').boundingBox())?.height ?? 0
@@ -288,7 +296,7 @@ test('the tabs grow into the pack counter and back, as one piece of glass', asyn
 
 test('a very long medicine name does not make what floats large', async ({ browser }) => {
   const [patient, one] = await Promise.all([
-    open(browser, '/patient', 'en'),
+    open(browser, '/patient/find', 'en'),
     open(browser, '/pharmacy/1', 'en'),
   ])
   await find(patient, 'T-Lysyal')
@@ -312,7 +320,7 @@ for (const language of languages) {
     const text = textsIn(language)
     const PHONE = { viewport: { width: 360, height: 740 } }
     const [patient, one] = await Promise.all([
-      open(browser, '/patient', language, PHONE),
+      open(browser, '/patient/find', language, PHONE),
       open(browser, '/pharmacy/1', language, PHONE),
     ])
     const name = text('pharmacy.name', { number: 1 })

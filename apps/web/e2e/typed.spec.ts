@@ -45,7 +45,7 @@ async function choose(page: Page, language: Language, medicine: string): Promise
 
 const two = async (browser: Browser, language: Language, options: BrowserContextOptions) =>
   Promise.all([
-    open(browser, '/patient', language, options),
+    open(browser, '/patient/find', language, options),
     open(browser, '/pharmacy/1', language, options),
   ])
 
@@ -218,7 +218,7 @@ test('FR-RSP-014 the address stays after the request has ended', async ({ browse
 })
 
 test('INV-09 FR-REQ-017 the page says why a name is refused', async ({ browser }) => {
-  const patient = await open(browser, '/patient', 'en', PHONE)
+  const patient = await open(browser, '/patient/find', 'en', PHONE)
   await typeName(patient, 'en', 'Zorvaqil')
   const name = patient.getByLabel('Name of the medicine')
   for (const [text, says] of [
@@ -259,7 +259,7 @@ for (const language of languages) {
     browser,
   }) => {
     const texts = messagesIn(language)
-    const patient = await open(browser, '/patient', language, PHONE)
+    const patient = await open(browser, '/patient/find', language, PHONE)
     await typeName(patient, language, NAME)
     await button(patient, language, 'list.another').click()
     await typeName(patient, language, `${NAME} 2`)

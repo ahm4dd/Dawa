@@ -44,7 +44,7 @@ async function check(page: Page, name: string): Promise<void> {
 async function reserved(browser: Browser, language: Language) {
   const text = textsIn(language)
   const [patient, one] = await Promise.all([
-    open(browser, '/patient', language, PHONE),
+    open(browser, '/patient/find', language, PHONE),
     open(browser, '/pharmacy/1', language, PHONE),
   ])
   await patient.clock.install()

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 const PATHS = {
+  home: 'M4 11 12 4l8 7v9h-5.5v-5.5h-5V20H4z',
   find: 'M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5 20.5 20.5',
   activity: 'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM12 7.5V12l3 2',
   settings:

@@ -78,7 +78,7 @@ const states = async (page: Page): Promise<string[]> =>
 async function atCounter(browser: Browser, language: Language, colorScheme: 'light' | 'dark') {
   const text = textsIn(language)
   const [patient, one] = await Promise.all([
-    open(browser, '/patient', language, { colorScheme }),
+    open(browser, '/patient/find', language, { colorScheme }),
     open(browser, '/pharmacy/1', language, { colorScheme }),
   ])
   await pick(patient, 'Salbutamol')

@@ -42,7 +42,7 @@ const reserve = async (page: Page, language: Language): Promise<void> =>
 /** Pharmacy 1 has set it aside, and the patient has the code. */
 async function setAside(browser: Browser, language: Language) {
   const [patient, one] = await Promise.all([
-    open(browser, '/patient', language, PHONE),
+    open(browser, '/patient/find', language, PHONE),
     open(browser, '/pharmacy/1', language, PHONE),
   ])
   await pick(patient, 'Salbutamol')
@@ -116,7 +116,7 @@ for (const [reason, verdict, told] of [
 test('FR-RES-024 one pack is not promised twice', async ({ browser }) => {
   const { one } = await setAside(browser, 'en')
   // The first patient cannot ask for the same again so soon (FR-ABU-003).
-  const patient = await open(browser, '/patient', 'en', PHONE)
+  const patient = await open(browser, '/patient/find', 'en', PHONE)
   await pick(patient, 'Salbutamol')
   await button(patient, 'en', 'patient.ask').click()
   await tab(one, 'Requests').click()

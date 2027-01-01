@@ -34,7 +34,7 @@ async function reserved(
   medicine: string,
 ): Promise<Page> {
   const text = textsIn(language)
-  const patient = await open(browser, '/patient', language)
+  const patient = await open(browser, '/patient/find', language)
   await pick(patient, medicine)
   await patient.getByRole('button', { name: text('patient.ask'), exact: true }).click()
   const card = one.locator('main article').filter({ hasText: medicine })
@@ -98,7 +98,7 @@ test('what ends first comes first, and "Reserved" does not show it twice', async
   await expect(side.locator('article').last().getByRole('button').last()).toBeInViewport()
 
   for (const medicine of ['Amoxicillin', 'Ibuprofen']) {
-    const patient = await open(browser, '/patient', 'en')
+    const patient = await open(browser, '/patient/find', 'en')
     await pick(patient, medicine)
     await patient.getByRole('button', { name: text('patient.ask'), exact: true }).click()
     await expect(one.locator('main article').filter({ hasText: medicine })).toBeVisible()
@@ -127,7 +127,7 @@ test('NFR-USE-01 a new request below the edge is announced, and a tap leads to i
   const text = textsIn('en')
   const one = await open(browser, '/pharmacy/1', 'en', PHONE)
   const asks = async (medicine: string): Promise<void> => {
-    const patient = await open(browser, '/patient', 'en')
+    const patient = await open(browser, '/patient/find', 'en')
     await pick(patient, medicine)
     await patient.getByRole('button', { name: text('patient.ask'), exact: true }).click()
     await expect(one.locator('main article').filter({ hasText: medicine })).toHaveCount(1)
@@ -151,7 +151,7 @@ test('NFR-USE-01 a new request below the edge is announced, and a tap leads to i
 
   // Also from another page, which has to open first.
   await tab(one, text('staff.pharmacy')).click()
-  const patient = await open(browser, '/patient', 'en')
+  const patient = await open(browser, '/patient/find', 'en')
   await pick(patient, 'Ibuprofen')
   await patient.getByRole('button', { name: text('patient.ask'), exact: true }).click()
   await notice.first().getByRole('link', { name: 'Ibuprofen' }).click()
@@ -167,7 +167,7 @@ test('NFR-USE-01 a new request below the edge is announced, and a tap leads to i
 test('FR-NOT-020 a notice brings the patient to the top of the request', async ({ browser }) => {
   const text = textsIn('en')
   const [patient, one] = await Promise.all([
-    open(browser, '/patient', 'en', PHONE),
+    open(browser, '/patient/find', 'en', PHONE),
     open(browser, '/pharmacy/1', 'en', PHONE),
   ])
   await pick(patient, 'Salbutamol')

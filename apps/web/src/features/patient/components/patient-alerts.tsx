@@ -92,7 +92,8 @@ export function PatientAlerts(): ReactNode {
         title: t(HAPPENING_TEXTS[kind], { pharmacy: name }),
         medicines,
         to,
-        plainOn: ['/patient/activity', to],
+        // The home tab shows only what still runs, so it does not say what has failed.
+        plainOn: ['/patient/activity', to, ...(tune === 'problem' ? [] : ['/patient'])],
       })
     }
     tell([...newest.values()])
@@ -116,7 +117,7 @@ export function PatientAlerts(): ReactNode {
           }),
           medicines: medicinesOf(about, ready, t),
           to,
-          plainOn: ['/patient/activity', to],
+          plainOn: ['/patient/activity', '/patient', to],
         }
       }),
     ),
