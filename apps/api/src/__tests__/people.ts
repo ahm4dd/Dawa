@@ -14,6 +14,8 @@ import {
   pharmacyEndedReservationList,
   pharmacyList,
   pharmacyProfile,
+  requestNumbers,
+  reservationNumbers,
   pharmacyRequestList,
   pharmacyReservationList,
   pickup,
@@ -189,6 +191,8 @@ export class Pharmacy extends Caller {
   reservations = async () => this.get(`${this.path}/reservations`, pharmacyReservationList)
   ended = async () => this.get(`${this.path}/reservations/ended`, pharmacyEndedReservationList)
   profile = async () => this.get(`${this.path}/profile`, pharmacyProfile)
+  requestNumbers = async () => this.get(`${this.path}/broadcasts/numbers`, requestNumbers)
+  reservationNumbers = async () => this.get(`${this.path}/reservations/numbers`, reservationNumbers)
 
   /** Closed requests, by medicine or reference (FR-RSP-015). */
   search = async (body: EarlierSearch) =>

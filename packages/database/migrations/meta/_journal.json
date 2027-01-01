@@ -190,6 +190,13 @@
       "when": 1798830000000,
       "tag": "0026_alerts_for_work",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798840000000,
+      "tag": "0027_pharmacy_numbers",
+      "breakpoints": true
     }
   ]
 }

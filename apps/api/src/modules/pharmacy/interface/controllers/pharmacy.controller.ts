@@ -3,6 +3,7 @@ import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 
 import { ActingMember, Allow } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
+import { Settings } from '@/app/config/settings.js'
 import { Answers, ID } from '@/app/http/shapes.js'
 import { PausePharmacyHandler } from '@/modules/pharmacy/application/commands/pause-pharmacy.handler.js'
 import { ResumePharmacyHandler } from '@/modules/pharmacy/application/commands/resume-pharmacy.handler.js'
@@ -26,6 +27,7 @@ export class PharmacyController {
     private readonly views: PharmacyViews,
     private readonly pausePharmacy: PausePharmacyHandler,
     private readonly resumePharmacy: ResumePharmacyHandler,
+    private readonly settings: Settings,
   ) {}
 
   @Get()
@@ -48,6 +50,7 @@ export class PharmacyController {
       reason: reason && REASON_NAMES[reason],
       licenceEndsOn,
       ringAgainMinutes,
+      showsNumbers: this.settings.showsOwnNumbers,
     }
   }
 

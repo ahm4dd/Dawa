@@ -12,7 +12,7 @@ The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY** fo
 
 When two documents disagree, the higher one wins:
 
-1. `docs/SRS.md` (`SRS-DAWA` v0.7.2) — functional/non-functional requirements, invariants (`INV-01`–`INV-31`), parameters (`P-*`), state models (§7.3), permission matrix (§5.13), launch gates (§12.5), and stage plan (Appendix F).
+1. `docs/SRS.md` (`SRS-DAWA` v0.7.3) — functional/non-functional requirements, invariants (`INV-01`–`INV-31`), parameters (`P-*`), state models (§7.3), permission matrix (§5.13), launch gates (§12.5), and stage plan (Appendix F).
 2. `docs/adr/` (`ADR-0001`–`ADR-0028`) — binding architectural decisions (`ADR-0001` Accepted; `ADR-0002`–`ADR-0028` Proposed defaults pending supervisor review per `G1-01`).
 3. `docs/SAD.md` (`SAD-DAWA`) — system architecture, lock order (§10.5), security (§13), privacy (§14), observability (§18), and delivery roadmap (§20).
 4. `AGENTS.md`, `.agents/rules/*`, and `docs/standards/*` — daily engineering rules and guides.

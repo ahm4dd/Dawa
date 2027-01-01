@@ -34,6 +34,8 @@ const environment = z.object({
   PUSH_TEST_SERVICE: origin
     .refine((url) => new URL(url).hostname === 'localhost', { error: 'must be on localhost' })
     .optional(),
+  /** Pharmacies see their own numbers. Not before the study is over (SRS CR-39). */
+  OWN_NUMBERS: z.enum(['on', 'off']).default('off'),
   /** `info` also writes a line for each answered request. */
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).optional(),
 })
@@ -65,6 +67,8 @@ export class Settings {
   /** Where the keys for the push services stay. Without it, they end with the server. */
   readonly pushKeysFile: string | undefined
   readonly pushTestService: string | undefined
+  /** Pharmacies see their own numbers (CR-39). Administrators always do. */
+  readonly showsOwnNumbers: boolean
   /** Not in a command for the terminal: it ends when it is done, also in the middle of a job. */
   readonly doesJobs: boolean
   readonly logLevel: 'debug' | 'info' | 'warn' | 'error'
@@ -90,6 +94,7 @@ export class Settings {
     this.sendsAlerts = !this.production
     this.pushKeysFile = values.pushKeysFile
     this.pushTestService = values.pushTestService
+    this.showsOwnNumbers = values.showsOwnNumbers ?? false
     this.doesJobs = values.doesJobs ?? true
     this.logLevel = values.logLevel ?? (this.production ? 'info' : 'warn')
     this.logTo = values.logTo
@@ -151,6 +156,7 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings {
         : (read.DATA_DIR ?? inProject(demo ? '.data/database' : '.data/accounts')),
     demo,
     production,
+    showsOwnNumbers: read.OWN_NUMBERS === 'on',
     samplePharmacies:
       demo ||
       (!production && (read.SAMPLE_PHARMACIES ?? (read.DATABASE_URL ? 'off' : 'on')) === 'on'),

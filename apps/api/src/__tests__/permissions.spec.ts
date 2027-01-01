@@ -33,6 +33,7 @@ const EXPECTED: Record<Capability, Partial<Record<Role, 'all' | 'own'>>> = {
   'live.listen': { patient: 'all', assistant: 'all', pharmacist: 'all', owner: 'all' },
   'pharmacy.serve': { assistant: 'own', pharmacist: 'own', owner: 'own' },
   'pharmacy.pause': { assistant: 'own', pharmacist: 'own', owner: 'own' },
+  'metrics.view': { pharmacist: 'own', owner: 'own', admin: 'all' },
   'staff.manage': { owner: 'own', admin: 'all' },
   'pharmacies.list': { admin: 'all' },
   'people.invite': { admin: 'all' },
@@ -59,7 +60,12 @@ let own = ''
 let foreign = ''
 
 beforeAll(async () => {
-  server = await startServer(undefined, undefined, { port: 4000, trustedProxies: 1 })
+  server = await startServer(undefined, undefined, {
+    port: 4000,
+    trustedProxies: 1,
+    // During the study, `numbers.spec.ts` shows that nobody of a pharmacy may see them.
+    showsOwnNumbers: true,
+  })
   routes = routesOf(server)
   const admin = await firstAdministrator(server)
   const [first, second] = await admin.get('/v1/pharmacies', pharmacyList)

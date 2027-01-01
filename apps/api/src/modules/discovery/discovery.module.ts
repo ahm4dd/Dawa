@@ -12,19 +12,23 @@ import { SubmitRequestHandler } from './application/commands/submit-request.hand
 import { RequestAlerts } from './application/facades/request-alerts.js'
 import { RequestReservations } from './application/facades/request-reservations.js'
 import { AnswerRepository } from './application/ports/answer.repository.js'
+import { RequestNumbersReader } from './application/ports/request-numbers-reader.js'
 import { RequestReader } from './application/ports/request-reader.js'
 import { RequestRepository } from './application/ports/request.repository.js'
+import { RequestCounts } from './application/queries/request-counts.js'
 import { RequestViews } from './application/queries/request-views.js'
 import { DrizzleAnswerRepository } from './infrastructure/repositories/drizzle-answer.repository.js'
+import { DrizzleRequestNumbers } from './infrastructure/repositories/drizzle-request-numbers.js'
 import { DrizzleRequestReader } from './infrastructure/repositories/drizzle-request-reader.js'
 import { DrizzleRequestRepository } from './infrastructure/repositories/drizzle-request.repository.js'
 import { PatientRequestController } from './interface/controllers/patient-request.controller.js'
 import { PharmacyBoardController } from './interface/controllers/pharmacy-board.controller.js'
+import { RequestNumbersController } from './interface/controllers/request-numbers.controller.js'
 import { RequestClock } from './interface/jobs/request-clock.js'
 
 @Module({
   imports: [CatalogueModule, PharmacyModule],
-  controllers: [PatientRequestController, PharmacyBoardController],
+  controllers: [PatientRequestController, PharmacyBoardController, RequestNumbersController],
   providers: [
     SubmitRequestHandler,
     CloseRequestHandler,
@@ -34,11 +38,13 @@ import { RequestClock } from './interface/jobs/request-clock.js'
     ForgetTypedNamesHandler,
     RequestAlerts,
     RequestReservations,
+    RequestCounts,
     RequestViews,
     RequestClock,
     { provide: RequestRepository, useClass: DrizzleRequestRepository },
     { provide: AnswerRepository, useClass: DrizzleAnswerRepository },
     { provide: RequestReader, useClass: DrizzleRequestReader },
+    { provide: RequestNumbersReader, useClass: DrizzleRequestNumbers },
   ],
   exports: [RequestAlerts, RequestReservations],
 })
