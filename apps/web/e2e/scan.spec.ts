@@ -37,8 +37,8 @@ async function giveCamera(page: Page): Promise<void> {
     const context = canvas.getContext('2d')
     if (!context) throw new Error('no canvas')
     let seen: ImageBitmap | undefined
-    // A camera takes pictures all the time, and no hand holds a phone still. One or two of 100 codes
-    // cannot be read at any one angle, but all of 1000 could be read while they sway this far.
+    // A camera takes pictures all the time. This one sways further than a hand does, because one or
+    // two of 100 codes cannot be read at any one angle. What that means at a counter is issue 215.
     let taken = 0
     setInterval(() => {
       taken += 1
