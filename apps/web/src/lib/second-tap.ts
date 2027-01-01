@@ -17,6 +17,8 @@ export function shieldFrom({ clientX, clientY, detail }: Tap): void {
   const shield = document.createElement('div')
   shield.className = 'shield'
   shield.style.translate = `${clientX}px ${clientY}px`
+  // The keyboard stays where it is, such as in a question that has just opened.
+  shield.addEventListener('mousedown', (event) => event.preventDefault())
   document.body.append(shield)
   setTimeout(() => shield.remove(), PAUSE_MS)
 }

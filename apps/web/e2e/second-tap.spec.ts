@@ -53,16 +53,27 @@ test('NFR-USE-06 a fast second tap on a reason does not answer the question', as
   await expect(question).toBeVisible()
   await atRest(one)
   await expect(question).toBeVisible()
+  // The tap that was not taken has not taken the keyboard out of the question either.
+  await expect(question.locator(':focus')).toHaveCount(1)
   // A moment later the same place works again.
   await button(question, text('patient.keep')).click()
   await expect(question).toBeHidden()
+  // A tap between the choices is none, and the menu stays.
+  await button(one, text('staff.cannotKeep')).click()
+  await menuAtRest(one)
+  const menu = await one.getByRole('menu').boundingBox()
+  await one.mouse.click((menu?.x ?? 0) + (menu?.width ?? 0) / 2, (menu?.y ?? 0) + 2)
+  expect(await one.locator('.shield').count()).toBe(0)
+  await one.keyboard.press('Escape')
+  await expect(one.getByRole('menu')).toBeHidden()
   // The keyboard has no second tap.
   await button(one, text('staff.cannotKeep')).press('Enter')
   await menuAtRest(one)
   await one.keyboard.press('ArrowDown')
   await one.keyboard.press('Enter')
+  // At once, because it leaves by itself.
+  expect(await one.locator('.shield').count()).toBe(0)
   await expect(question).toBeVisible()
-  await expect(one.locator('.shield')).toHaveCount(0)
 })
 
 test('FR-NOT-010 the other notices do not cover the card that one has opened', async ({
