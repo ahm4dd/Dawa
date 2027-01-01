@@ -78,6 +78,15 @@ export function AdminSettingsPage(): ReactNode {
   const { t } = useTexts()
   return (
     <Page title={t('settings.title')}>
+      <div className="rows">
+        <Link to="/admin/settings/limits" className="row">
+          <span className="row__label">
+            {t('limits.title')}
+            <small>{t('limits.hint')}</small>
+          </span>
+          <Icon name="next" size={20} />
+        </Link>
+      </div>
       <Administrators />
       <Settings />
     </Page>

@@ -88,7 +88,7 @@ apps/api/src/
 | `pharmacy` | Built | `Pharmacy` aggregate + `commands/*.handler.ts` + `PharmacyViews` (split `StaffService` into handlers in WS-2) |
 | `catalogue` | Built | Pure domain search/brand/amount rules; refactor `CatalogueService` into handlers in WS-2 |
 | `identity` | Built | Passkeys/sessions/invitations; target standard layers, remove `app/` imports & `input.ts` in WS-2 (`NFR-ORG-12` review) |
-| `administration` | Built | Versioned `P-*` parameters; refactor `ParameterService` & add flags/dashboard in WS-2/WS-3 |
+| `administration` | Built | Versioned `P-*` parameters, changed on a page or by command; flags/dashboard in WS-3 |
 | `audit` | Built | CSV export & `AuditTrail` port; target standard layers, remove `app/` & raw SQL cross-schema query in WS-2 |
 | `demo` | Built (non-prod) | Sample pharmacies/auth only when `samplePharmacies` / `DEMO=on`; hard-blocked in production |
 | `notification` | Partly built | Alerts to staff devices by Web Push (`ADR-0020`), no aggregate. Nobody depends on it. Planned: rest of #44 |

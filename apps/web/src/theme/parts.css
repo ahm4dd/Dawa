@@ -1559,3 +1559,15 @@ ul.rows {
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Limits ---------- */
+
+/* The names are long, so the value stands below and not beside them. */
+.limit > strong {
+  display: block;
+  font-size: 20px;
+}
+
+.change__reason {
+  overflow-wrap: anywhere;
+}

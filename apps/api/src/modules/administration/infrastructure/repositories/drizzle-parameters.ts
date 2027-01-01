@@ -8,7 +8,8 @@ import { PARAMETER_IDS } from '@/shared-kernel/parameters.js'
 
 import type {
   NewParameterSet,
-  ParameterRow,
+  ParametersNow,
+  StoredChange,
 } from '@/modules/administration/application/ports/parameter.repository.js'
 import type { ParameterSet, Parameters, ParameterValues } from '@/shared-kernel/parameters.js'
 
@@ -35,10 +36,33 @@ export class DrizzleParameters implements ParameterRepository, Parameters {
     return this.#named(found)
   }
 
-  async list(): Promise<ParameterRow[]> {
-    const { values } = await this.#newest()
+  async now(): Promise<ParametersNow> {
+    const { version, values } = await this.#newest()
     const rows = await this.database.current.select().from(parameter).orderBy(parameter.id)
-    return rows.map((row) => ({ ...row, value: values[row.id] ?? row.standard }))
+    return {
+      version,
+      rows: rows.map((row) => ({ ...row, value: values[row.id] ?? row.standard })),
+    }
+  }
+
+  async history(most: number): Promise<StoredChange[]> {
+    const sets = await this.database.current
+      .select({
+        version: parameterSet.version,
+        at: parameterSet.createdAt,
+        changedBy: parameterSet.changedBy,
+        reason: parameterSet.reason,
+        changes: parameterSet.changes,
+      })
+      .from(parameterSet)
+      .orderBy(desc(parameterSet.version))
+      .limit(most)
+    return sets.map(({ changes, ...set }) => ({
+      ...set,
+      changes: Object.entries(changes)
+        .map(([id, change]) => ({ id, ...change }))
+        .toSorted((one, two) => one.id.localeCompare(two.id, 'en')),
+    }))
   }
 
   async lock(): Promise<void> {
