@@ -44,7 +44,9 @@ for (const language of languages) {
     ).toBeVisible()
 
     // 2 and 3. The request appears by itself, and so do the answers
-    await expect(two.getByText('Salbutamol').first()).toBeVisible()
+    for (const page of [one, two]) {
+      await expect(page.getByText('Salbutamol').first()).toBeVisible()
+    }
     await shot(one, '2-request')
     await one.getByRole('button', { name: text('staff.available'), exact: true }).click()
     await two.getByRole('button', { name: text('staff.unavailable'), exact: true }).click()
