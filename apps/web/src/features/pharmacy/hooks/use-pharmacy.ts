@@ -8,10 +8,17 @@ import {
 } from '@dawa/contracts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { mostUrgentFirst } from '@/features/pharmacy/lib/urgent'
 import { command, get, post } from '@/lib/api'
 
 import type { CounterReason } from '@/features/pharmacy/lib/reasons'
-import type { DeclineBody, LineAnswer, PauseBody, PharmacyRequest } from '@dawa/contracts'
+import type {
+  DeclineBody,
+  LineAnswer,
+  PauseBody,
+  PharmacyRequest,
+  PharmacyReservation,
+} from '@dawa/contracts'
 
 const base = (pharmacyId: string): string => `/v1/pharmacies/${pharmacyId}`
 
@@ -22,6 +29,13 @@ export const isAnswered = ({ lines }: PharmacyRequest): boolean =>
 /** Closed requests need no answer any more. */
 export const isToAnswer = (request: PharmacyRequest): boolean =>
   !isAnswered(request) && !request.closed
+
+/** What still has to be taken from the shelf. */
+export const toSetAside = (reservations: readonly PharmacyReservation[]): PharmacyReservation[] =>
+  mostUrgentFirst(
+    reservations.filter(({ state }) => state === 'pending'),
+    ({ endsAt }) => endsAt,
+  )
 
 export const useBoard = (pharmacyId: string) =>
   useQuery({

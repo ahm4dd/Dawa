@@ -734,8 +734,14 @@
     display: contents;
   }
 
+  /* What it says stands beside the page already. */
   .frame[data-layout='work'] .running {
-    bottom: 24px;
+    display: none;
+  }
+
+  /* So no room is kept for it either, which would push the pickup out of the window. */
+  .frame[data-layout='work']:has([data-shown='true'] > .running) {
+    padding-bottom: 60px;
   }
 
   .frame[data-layout='work'] > .tabs {
@@ -774,14 +780,26 @@
     transform: translateY(calc(var(--at) * 100%));
   }
 
+  /* Scrolls by itself, so that the pickup stays in reach. The padding is room for shadows. */
   .side {
     position: sticky;
-    top: 24px;
-    display: block;
-    margin-top: 24px;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    /* Less the room below the page, so that it fits at the end of the page too. */
+    max-height: calc(100dvh - 60px);
+    margin-inline: -16px;
+    padding: 24px 16px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
   }
 
-  .side > .section {
+  .side > * {
+    flex: none;
+  }
+
+  .side .section {
     margin: 0;
   }
 }

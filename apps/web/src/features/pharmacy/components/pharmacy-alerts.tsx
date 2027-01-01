@@ -67,13 +67,22 @@ export function PharmacyAlerts(): ReactNode {
         tune: 'reserved',
         title: t('news.reserved'),
         to: reserved,
+        hasCard: true,
       })),
     )
 
   const questions = toAnswer?.map(({ id: key, lines }) => ({ id: key, medicines: lines }))
   useNews(newsOf(questions, t), (news) => {
     const to = `/pharmacy/${number}/requests`
-    tell(news.map((each) => ({ ...each, tune: 'request', title: t('news.request'), to })))
+    tell(
+      news.map((each) => ({
+        ...each,
+        tune: 'request',
+        title: t('news.request'),
+        to,
+        hasCard: true,
+      })),
+    )
   })
   useNews(newsOf(toSetAside, t), ring)
   // It takes the place of the notice that asked to set it aside.

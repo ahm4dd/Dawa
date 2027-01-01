@@ -9,7 +9,7 @@ import { Section } from '@/components/section'
 import { CallOff } from '@/features/pharmacy/components/call-off'
 import { ParticipationNotice } from '@/features/pharmacy/components/participation'
 import { ReservationCard } from '@/features/pharmacy/components/reservation-card'
-import { useEnded, useReservations } from '@/features/pharmacy/hooks/use-pharmacy'
+import { toSetAside, useEnded, useReservations } from '@/features/pharmacy/hooks/use-pharmacy'
 import { useCurrentPharmacy } from '@/features/pharmacy/lib/current-pharmacy'
 import { time } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
@@ -33,7 +33,7 @@ export function ReservedPage(): ReactNode {
   const { id, number } = useCurrentPharmacy()
   const reservations = useReservations(id)
   const ended = useEnded(id).data ?? []
-  const pending = reservations.data?.filter(({ state }) => state === 'pending') ?? []
+  const pending = toSetAside(reservations.data ?? [])
   const ready = reservations.data?.filter(({ state }) => state === 'confirmed') ?? []
   return (
     <Page title={t('staff.reservations')}>

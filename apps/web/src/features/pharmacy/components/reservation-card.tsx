@@ -27,7 +27,7 @@ export function ReservationCard({ pharmacyId, reservation }: ReservationCardProp
   const all = useReservations(pharmacyId).data ?? []
   const isBusy = setAside.isPending || decline.isPending
   return (
-    <article className="card">
+    <article className="card" data-news={reservation.id}>
       {/* All of them or none: the patient comes once for everything (FR-RES-001). */}
       {reservation.medicines.map(({ medicine, packs }, index) => {
         // One pack must not be promised twice (FR-RES-024).
