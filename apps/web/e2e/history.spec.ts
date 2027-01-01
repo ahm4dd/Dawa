@@ -118,17 +118,19 @@ interface Asked {
   older: number
   /** Whether that fails. */
   isBroken: boolean
+  /** Whether the first list fails, which everything else begins with. */
+  isLiveBroken: boolean
 }
 
 /** A patient who has asked on each of the last 89 days. The first list has 20 of them. */
 async function withHistory(page: Page): Promise<Asked> {
-  const asked: Asked = { older: 0, isBroken: false }
+  const asked: Asked = { older: 0, isBroken: false, isLiveBroken: false }
   await page.route(/\/v1\/requests(\?|$)/u, async (route) => {
     if (route.request().method() !== 'GET') return route.fallback()
     if (route.request().url().includes('before')) {
       asked.older += 1
       if (asked.isBroken) return route.abort()
-    }
+    } else if (asked.isLiveBroken) return route.abort()
     return route.fulfill({ json: daysIn(route).map((day) => requestOf(day)) })
   })
   await page.route(/\/v1\/reservations(\?|$)/u, async (route) => {
@@ -164,6 +166,11 @@ for (const [index, language] of languages.entries()) {
     await more.click()
     await expect(rows).toHaveCount(89)
     await expect(more).toHaveCount(0)
+    // The way back from one of the last leads to it, and not to the first 50.
+    await rows.nth(85).click()
+    await patient.getByRole('link', { name: text('app.back'), exact: true }).click()
+    await expect(rows).toHaveCount(89)
+    await expect(rows.nth(85)).toBeInViewport()
     const search = patient.getByLabel(text('history.search'), { exact: true })
     expect(await patient.evaluate(() => scrollY)).toBeGreaterThan(1000)
     await search.fill('salbu')
@@ -209,6 +216,34 @@ test('FR-ACC-020 an old request opens by its address, also after a lost connecti
   await expect(patient.getByText(text('patient.collected'), { exact: true })).toBeVisible()
   // One that is not theirs, or too old.
   await patient.goto(`/patient/activity/${idOf(95)}`)
+  await expect(patient).toHaveURL(/\/patient\/find$/u)
+})
+
+test('"Try again" also helps when the first list could not be loaded', async ({ browser }) => {
+  const text = textsIn('en')
+  const patient = await open(browser, '/patient/find', 'en')
+  const asked = await withHistory(patient)
+  asked.isLiveBroken = true
+  await patient.goto('/patient/activity/earlier')
+  const again = patient.getByRole('button', { name: text('history.again') })
+  const all = patient.getByText(text('history.count', { count: 89 }))
+  await again.click()
+  // It leaves while the list is asked for, and comes back when that fails once more.
+  await expect(again).toBeHidden()
+  await expect(again).toBeVisible()
+  asked.isLiveBroken = false
+  await again.click()
+  await expect(all).toBeVisible()
+  // Everything is loaded, and then the list with the newest one fails: that one may be new, so
+  // nobody may say that it does not exist.
+  asked.isLiveBroken = true
+  const failed = patient.waitForEvent('requestfailed')
+  await patient.evaluate((path) => history.pushState({}, '', path), `/patient/activity/${idOf(95)}`)
+  await failed
+  await expect(again).toBeVisible()
+  expect(patient.url()).toContain(idOf(95))
+  asked.isLiveBroken = false
+  await again.click()
   await expect(patient).toHaveURL(/\/patient\/find$/u)
 })
 

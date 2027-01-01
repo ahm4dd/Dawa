@@ -68,10 +68,13 @@ export const useAllActivity = ({ isWanted }: { readonly isWanted: boolean }) => 
   return {
     all: withOlder(live.data ?? [], older.data?.pages.flat() ?? []),
     error: live.error ?? older.error,
-    // Nothing is missing any more.
-    isComplete:
-      live.data !== undefined && (newest === undefined || (older.isSuccess && !hasNextPage)),
-    tryAgain: async () => (older.data ? fetchNextPage() : older.refetch()),
+    // Nothing is missing any more. After a failed reload there is data, but a new one may be missing.
+    isComplete: live.isSuccess && (newest === undefined || (older.isSuccess && !hasNextPage)),
+    tryAgain: async () => {
+      // The older ones begin with the newest of the first list, so that one comes first.
+      if (live.isError) return live.refetch()
+      return older.data ? fetchNextPage() : older.refetch()
+    },
   }
 }
 

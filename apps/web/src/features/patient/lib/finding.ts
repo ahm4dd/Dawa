@@ -1,5 +1,7 @@
 import { createContext, use } from 'react'
 
+import { NOTHING_SEARCHED } from './earlier'
+
 import type { EarlierSearch } from './earlier'
 import type { MedicineForm } from '@dawa/contracts'
 
@@ -28,7 +30,7 @@ export const NOTHING_TYPED: Finding = {
   text: '',
   form: 'all',
   opened: [],
-  earlier: { text: '', kind: 'all' },
+  earlier: NOTHING_SEARCHED,
 }
 
 const MOST_OPENED = 5

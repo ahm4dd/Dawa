@@ -87,8 +87,8 @@ it.each([
   expect(find(text)).toBe(ids)
 })
 
-it.each(['ئۆمێپرازۆل', 'ئومیپرازول', 'کبسوله', 'كَبسولة'])(
-  'NFR-LOC-02 takes letters as the same that a reader takes as the same: "%s"',
+it.each(['ئۆمێپرازۆل', 'ئومیپرازول', 'ميبرازول', 'کبسوله', 'كَبسولة'])(
+  'takes letters as the same that a reader takes as the same: "%s"',
   (text) => {
     expect(find(text)).toBe('c')
   },

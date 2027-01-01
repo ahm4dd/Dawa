@@ -6,7 +6,13 @@ export const EARLIER_KINDS = ['all', 'collected', 'not'] as const
 export interface EarlierSearch {
   readonly text: string
   readonly kind: (typeof EARLIER_KINDS)[number]
+  /** How many are shown, so that the way back leads to the same place. */
+  readonly rows: number
 }
+
+/** More rows than anybody reads at once would only make an old phone slow. */
+export const ROWS_AT_ONCE = 50
+export const NOTHING_SEARCHED: EarlierSearch = { text: '', kind: 'all', rows: ROWS_AT_ONCE }
 
 /** Each request once. The first list is asked for after every change, so it knows more. */
 export function withOlder(live: readonly Activity[], older: readonly Activity[]): Activity[] {
@@ -14,12 +20,19 @@ export function withOlder(live: readonly Activity[], older: readonly Activity[])
   return [...live, ...older.filter(({ request }) => !known.has(request.id))]
 }
 
-/** Letters that keyboards write differently, and that a reader takes for the same. */
+/**
+ * Letters that keyboards write differently, or that an Arabic one does not have, and that a reader
+ * takes for the same. As `catalogue.same_letters` in the database.
+ */
 const SAME_LETTERS = new Map(
   Object.entries({
     ا: 'أإآ',
+    ب: 'پ',
+    ج: 'چ',
+    ز: 'ژ',
+    ف: 'ڤ',
     ي: 'ئىێی',
-    ک: 'ك',
+    ک: 'كگ',
     ه: 'ةەھ',
     و: 'ؤۆ',
     ر: 'ڕ',
@@ -27,6 +40,7 @@ const SAME_LETTERS = new Map(
   }).flatMap(([letter, others]) => [...others].map((other) => [other, letter] as const)),
 )
 
+const OTHERS = new RegExp(`[${[...SAME_LETTERS.keys()].join('')}]`, 'gu')
 const DIGITS = /[٠-٩۰-۹]/gu
 const MARKS = /[\p{Mn}\u0640\u200C\u200D]/gu
 
@@ -34,7 +48,7 @@ const MARKS = /[\p{Mn}\u0640\u200C\u200D]/gu
 function wordsOf(text: string): string[] {
   const simple = text
     .normalize('NFKC')
-    .replaceAll(/[أإآئىێیكةەھؤۆڕڵ]/gu, (letter) => SAME_LETTERS.get(letter) ?? letter)
+    .replaceAll(OTHERS, (letter) => SAME_LETTERS.get(letter) ?? letter)
     .normalize('NFKD')
     .replaceAll(MARKS, '')
     .replaceAll(DIGITS, (digit) => String((digit.codePointAt(0) ?? 0) % 16))
@@ -83,7 +97,7 @@ const isCollected = ({ reservations }: Activity): boolean =>
  */
 export function searched(
   all: readonly Activity[],
-  { text, kind }: EarlierSearch,
+  { text, kind }: Pick<EarlierSearch, 'text' | 'kind'>,
   nameOfPharmacy: (number: number) => string,
 ): Activity[] {
   const wanted = wordsOf(text)

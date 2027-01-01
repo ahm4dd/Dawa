@@ -55,10 +55,11 @@ export function RequestPage(): ReactNode {
   const { t } = useTexts()
   const { requestId } = useParams({ from: '/patient/activity/$requestId' })
   const isInAll = useLocation({ select: ({ state }) => state.isInAll === true })
-  const { data, isFetching } = useOwnActivity()
+  const { data, fetchStatus } = useOwnActivity()
   const isNew = data?.some(({ request }) => request.id === requestId) ?? false
-  // Only an older one is looked for among all, and not one that was asked for a moment ago.
-  const isOlder = data !== undefined && !isNew && !isFetching
+  // Only an older one is looked for among all, and not one that was asked for a moment ago. Without a
+  // connection the list waits, and then it is not idle either.
+  const isOlder = data !== undefined && !isNew && fetchStatus === 'idle'
   const { all, error, isComplete, tryAgain } = useAllActivity({ isWanted: isOlder })
   const found = all.find(({ request }) => request.id === requestId)
   // It is too old, or the demo was reset.
