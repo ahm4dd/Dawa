@@ -3,9 +3,22 @@ import { delivery, target } from '@dawa/database/notification'
 import { Injectable } from '@nestjs/common'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 
-import type { Alerts, ReadyAlert } from '@/modules/notification/application/ports/alerts.js'
+import type { Alerts, ReadyAlert, Work } from '@/modules/notification/application/ports/alerts.js'
 
 const isNotOver = sql`${delivery.expiresAt} > now()`
+
+const KINDS = { request: 'REQUEST', reservation: 'RESERVATION' } as const
+
+/** The database allows exactly these three (`delivery_about`). */
+const aboutOf = (
+  pharmacyId: string | null,
+  requestId: string | null,
+  reservationId: string | null,
+): ReadyAlert['about'] => {
+  if (pharmacyId && requestId) return { kind: 'request', requestId, pharmacyId }
+  if (pharmacyId && reservationId) return { kind: 'reservation', reservationId, pharmacyId }
+  return { kind: 'test' }
+}
 
 @Injectable()
 export class DrizzleAlerts implements Alerts {
@@ -20,6 +33,26 @@ export class DrizzleAlerts implements Alerts {
       .returning({ id: delivery.id })
     if (!row) throw new Error('The alert was not stored')
     return row.id
+  }
+
+  async add(
+    { kind, pharmacyId, ...which }: Work,
+    accountIds: readonly string[],
+    { now, expiresAt, round }: { now: Date; expiresAt: Date; round: number },
+  ): Promise<string[]> {
+    const db = this.database.inTransaction
+    const devices = await db
+      .select({ targetId: target.id })
+      .from(target)
+      .where(and(inArray(target.accountId, [...accountIds]), isNull(target.brokenAt)))
+    if (devices.length === 0) return []
+    const about = { kind: KINDS[kind], pharmacyId, ...which, round, createdAt: now, expiresAt }
+    const added = await db
+      .insert(delivery)
+      .values(devices.map(({ targetId }) => ({ targetId, ...about })))
+      .onConflictDoNothing()
+      .returning({ id: delivery.id })
+    return added.map(({ id }) => id)
   }
 
   async take(alertId: string, receiptHash: string): Promise<ReadyAlert | undefined> {
@@ -38,10 +71,18 @@ export class DrizzleAlerts implements Alerts {
           isNull(target.brokenAt),
         ),
       )
-      .returning({ deviceId: target.id, endpoint, p256dh, auth, expiresAt: delivery.expiresAt })
+      .returning({
+        to: { endpoint, p256dh, auth },
+        deviceId: target.id,
+        accountId: target.accountId,
+        expiresAt: delivery.expiresAt,
+        pharmacyId: delivery.pharmacyId,
+        requestId: delivery.requestId,
+        reservationId: delivery.reservationId,
+      })
     if (!row) return undefined
-    const { deviceId, expiresAt, ...to } = row
-    return { deviceId, to, expiresAt }
+    const { pharmacyId, requestId, reservationId, ...alert } = row
+    return { ...alert, about: aboutOf(pharmacyId, requestId, reservationId) }
   }
 
   async markSent(alertId: string): Promise<void> {

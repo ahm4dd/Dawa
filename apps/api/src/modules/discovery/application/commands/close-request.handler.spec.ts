@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  fakeLiveNews,
-  fakeTransactions,
-  makeRequest,
-} from '@/modules/discovery/application/testing/discovery-fakes.js'
+import { makeRequest } from '@/modules/discovery/application/testing/discovery-fakes.js'
+import { fakeLiveNews, fakeTransactions } from '@/shared-kernel/testing/kernel-fakes.js'
 
 import { CloseRequestHandler } from './close-request.handler.js'
 

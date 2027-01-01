@@ -2,6 +2,7 @@
 /* oxlint-disable unicorn/consistent-function-scoping */
 // The stand-in for a push service is shared with the API tests, which is the only import from there.
 /* oxlint-disable import/no-relative-parent-imports */
+import { randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 
 import { languages } from '@dawa/i18n'
@@ -26,6 +27,25 @@ let service: PushService
 test.beforeAll(async () => {
   await mkdir(SCREENSHOTS, { recursive: true })
   service = await PushService.start(PUSH_PORT)
+})
+// All tests share one demo, and a person has at most ten devices.
+test.afterEach(async ({ baseURL }) => {
+  const devices = `${baseURL}/v1/alerts/devices`
+  const headers = { 'x-demo-as': 'pharmacy:1' }
+  const answer = await fetch(devices, { headers })
+  const list = (await answer.json()) as { devices: { id: string }[] }
+  for (const { id } of list.devices) {
+    const removed = await fetch(`${devices}/${id}/remove`, {
+      method: 'POST',
+      headers: {
+        ...headers,
+        'content-type': 'application/json',
+        'idempotency-key': randomUUID(),
+      },
+      body: '{}',
+    })
+    expect(removed.ok).toBe(true)
+  }
 })
 test.afterAll(async () => service.stop())
 
@@ -100,12 +120,43 @@ async function deliver(page: Page, data: unknown): Promise<void> {
 }
 
 /** What the server has sent to this browser. */
-async function alertFor({ path }: Subscriber): Promise<Taken> {
-  await expect.poll(() => service.at(path).length).toBe(1)
-  return service.at(path)[0] as Taken
+async function alertFor({ path }: Subscriber, count = 1): Promise<Taken> {
+  await expect.poll(() => service.at(path).length).toBe(count)
+  return service.at(path)[count - 1] as Taken
 }
 
-const shown = async (page: Page): Promise<unknown[]> =>
+/** Some patient asks for a medicine, without a page. */
+async function askAsPatient(baseURL = ''): Promise<void> {
+  const headers = {
+    'x-demo-as': `patient:${randomUUID()}`,
+    'content-type': 'application/json',
+    'idempotency-key': randomUUID(),
+  }
+  const found = await fetch(`${baseURL}/v1/medicines?text=insulin%20glargine`, { headers })
+  const { medicines } = (await found.json()) as { medicines: { id: string }[] }
+  const lines = [{ medicineId: medicines[0]?.id, packs: 1 }]
+  const body = JSON.stringify({ lines })
+  const asked = await fetch(`${baseURL}/v1/requests`, { method: 'POST', headers, body })
+  expect(asked.status).toBe(201)
+}
+
+/** A tap on this alert. No test can touch a real one: it belongs to the phone. */
+async function tap(page: Page, title: string): Promise<void> {
+  const [worker] = page.context().serviceWorkers()
+  await worker?.evaluate(async (wanted) => {
+    // The types of a page do not know what a worker has.
+    const { registration, NotificationEvent: Tap } = globalThis as unknown as {
+      registration: ServiceWorkerRegistration
+      NotificationEvent: new (type: string, init: { notification: Notification }) => Event
+    }
+    const all = await registration.getNotifications()
+    const notification = all.find((each) => each.title === wanted)
+    if (!notification) throw new Error('There is no alert')
+    dispatchEvent(new Tap('notificationclick', { notification }))
+  }, title)
+}
+
+const shown = async (page: Page): Promise<Record<string, string>[]> =>
   page.evaluate(async () => {
     const registration = await navigator.serviceWorker.ready
     const all = await registration.getNotifications()
@@ -175,12 +226,52 @@ test('FR-NOT-013 a device that the push service does not know any more gets a ne
   // The one that is broken has not stayed in the list.
   const remove = page.getByRole('button', { name: text('push.remove') })
   expect(await remove.count()).toBe(1)
-  await remove.click()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: text('push.remove') })
-    .click()
-  await expect(page.getByText(text('push.off'))).toBeVisible()
+})
+
+for (const language of languages) {
+  const text = textsIn(language)
+  test(`FR-NOT-001 a request reaches a phone, and a tap opens the right page [${language}]`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const { page, phone } = await openWithPhone(browser, language, baseURL)
+    await page.goto(ALERTS)
+    await page.getByRole('button', { name: text('push.switchOn') }).click()
+    await deliver(page, phone.read(await alertFor(phone)))
+    await expect(page.getByText(text('push.arrived'))).toBeVisible()
+
+    await askAsPatient(baseURL)
+    const words = { lang: language, dir: language === 'en' ? 'ltr' : 'rtl' }
+    const body = text('pharmacy.name', { number: 1 })
+    await deliver(page, phone.read(await alertFor(phone, 2)))
+    await expect
+      .poll(async () => shown(page))
+      .toContainEqual({ ...words, title: text('news.request'), body })
+    await tap(page, text('news.request'))
+    await expect(page).toHaveURL(/\/pharmacy\/1\/requests$/u)
+
+    // Two reservations are one alert, and the newest is on top.
+    for (const token of ['one', 'two']) {
+      await deliver(page, { kind: 'reservation', pharmacy: 1, token })
+    }
+    await expect
+      .poll(async () => (await shown(page)).filter((each) => each.title === text('news.reserved')))
+      .toEqual([{ ...words, title: text('news.reserved'), body }])
+    await tap(page, text('news.reserved'))
+    await expect(page).toHaveURL(/\/pharmacy\/1\/reserved$/u)
+  })
+}
+
+test('an alert cannot lead anywhere else', async ({ browser, baseURL }) => {
+  const { page, phone } = await openWithPhone(browser, 'en', baseURL)
+  const text = textsIn('en')
+  await page.goto(ALERTS)
+  await page.getByRole('button', { name: text('push.switchOn') }).click()
+  await alertFor(phone)
+  await deliver(page, { kind: 'request', pharmacy: '1/../../admin' })
+  await expect
+    .poll(async () => shown(page))
+    .toEqual([{ title: 'Dawa', body: text('push.news'), lang: 'en', dir: 'ltr' }])
 })
 
 test('a second alert of the same kind rings again', async ({ browser, baseURL }) => {
@@ -196,12 +287,6 @@ test('a second alert of the same kind rings again', async ({ browser, baseURL })
     return all.map((each) => [each.tag, Reflect.get(each, 'renotify')])
   })
   expect(rings).toEqual([['test', true]])
-  await page.getByRole('button', { name: text('push.remove') }).click()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: text('push.remove') })
-    .click()
-  await expect(page.getByText(text('push.off'))).toBeVisible()
 })
 
 test('FR-NOT-003 the service worker shows something for an alert that it does not know', async ({
@@ -217,12 +302,6 @@ test('FR-NOT-003 the service worker shows something for an alert that it does no
   await expect
     .poll(async () => shown(page))
     .toEqual([{ title: 'Dawa', body: text('push.news'), lang: 'en', dir: 'ltr' }])
-  await page.getByRole('button', { name: text('push.remove') }).click()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: text('push.remove') })
-    .click()
-  await expect(page.getByText(text('push.off'))).toBeVisible()
 })
 
 test('a browser that blocks alerts says how to allow them', async ({ browser }) => {

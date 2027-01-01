@@ -35,27 +35,60 @@ function read(event: PushEvent): Partial<AlertMessage> {
   }
 }
 
-async function show({ kind }: Partial<AlertMessage>): Promise<void> {
+interface Shown {
+  readonly title: string
+  readonly body: string
+  /** The newest with the same tag takes the place of the one before it. */
+  readonly tag: string
+  /** Where a tap leads. */
+  readonly page: string
+}
+
+const isNumber = (value: unknown): value is number => Number.isSafeInteger(value)
+
+/** What an alert says, and where it leads. Only what is made here: an address never comes from it. */
+function toShow(message: Partial<AlertMessage>, language: Language): Shown {
+  if (message.kind === 'test') {
+    return {
+      title: pushTexts['push.test.title'][language],
+      body: pushTexts['push.test.text'][language],
+      tag: 'test',
+      page: '/',
+    }
+  }
+  if (
+    (message.kind === 'request' || message.kind === 'reservation') &&
+    isNumber(message.pharmacy)
+  ) {
+    const { kind, pharmacy } = message
+    const isRequest = kind === 'request'
+    return {
+      title: pushTexts[isRequest ? 'news.request' : 'news.reserved'][language],
+      body: pushTexts['pharmacy.name'][language].replace('{number}', String(pharmacy)),
+      // Two reservations at one pharmacy are one alert, because one page shows both.
+      tag: `${kind}-${pharmacy}`,
+      page: `/pharmacy/${pharmacy}/${isRequest ? 'requests' : 'reserved'}`,
+    }
+  }
+  // A browser demands that something is shown, also for a kind that only a newer worker knows.
+  return { title: 'Dawa', body: pushTexts['push.news'][language], tag: 'news', page: '/' }
+}
+
+async function show(message: Partial<AlertMessage>): Promise<void> {
   const language = await ownLanguage()
-  const options = {
+  const { title, body, tag, page } = toShow(message, language)
+  await self.registration.showNotification(title, {
+    body,
+    data: { page },
     lang: language,
     dir: language === 'en' ? 'ltr' : 'rtl',
     icon: '/icon-192.png',
-    // The newest of a kind takes the place of the one before it.
-    tag: kind ?? 'news',
-    // And rings like the first one. Without this, a browser changes only the words.
+    tag,
+    // It rings like the first one. Without this, a browser changes only the words.
     renotify: true,
-  } as const
-  // A browser demands that something is shown, also for a kind that only a newer worker knows.
-  await (kind === 'test'
-    ? self.registration.showNotification(pushTexts['push.test.title'][language], {
-        ...options,
-        body: pushTexts['push.test.text'][language],
-      })
-    : self.registration.showNotification('Dawa', {
-        ...options,
-        body: pushTexts['push.news'][language],
-      }))
+    // On a computer it stays until somebody has seen it: a reservation has only a few minutes.
+    requireInteraction: message.kind === 'reservation',
+  } as NotificationOptions)
 }
 
 async function sendReceipt(token: string): Promise<void> {
@@ -79,15 +112,29 @@ async function showAndConfirm(message: Partial<AlertMessage>): Promise<void> {
   if (message.token) await sendReceipt(message.token)
 }
 
-async function openDawa(): Promise<void> {
+/** Shows the page in a window that is open already, if there is one. */
+async function openPage(page: string): Promise<void> {
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-  await (windows[0] ? windows[0].focus() : self.clients.openWindow('/'))
+  const there = windows.find(({ url }) => page === '/' || new URL(url).pathname === page)
+  if (there) return void (await there.focus())
+  const [other] = windows
+  try {
+    // Refused for a window that this worker does not look after.
+    const moved = await other?.navigate(page)
+    if (moved) return void (await moved.focus())
+  } catch {
+    // Then in a new one.
+  }
+  await self.clients.openWindow(page)
 }
 
 // A new version has nothing to wait for, because no page depends on it.
 self.addEventListener('install', () => void self.skipWaiting())
+// And it looks after the pages that are open already. Otherwise a tap could not lead them anywhere.
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
 self.addEventListener('push', (event) => event.waitUntil(showAndConfirm(read(event))))
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  event.waitUntil(openDawa())
+  const { page } = (event.notification.data ?? {}) as { readonly page?: string }
+  event.waitUntil(openPage(page ?? '/'))
 })

@@ -3,9 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   fakeCatalogue,
   fakeDirectory,
-  fakeLiveNews,
-  fakeTransactions,
 } from '@/modules/discovery/application/testing/discovery-fakes.js'
+import { fakeLiveNews, fakeTransactions } from '@/shared-kernel/testing/kernel-fakes.js'
 
 import { RespondToBroadcastHandler } from './respond-to-broadcast.handler.js'
 

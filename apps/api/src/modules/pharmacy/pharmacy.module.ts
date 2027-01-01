@@ -8,6 +8,7 @@ import { PausePharmacyHandler } from './application/commands/pause-pharmacy.hand
 import { RegisterPharmacyHandler } from './application/commands/register-pharmacy.handler.js'
 import { ResumePharmacyHandler } from './application/commands/resume-pharmacy.handler.js'
 import { SuspendExpiredHandler } from './application/commands/suspend-expired.handler.js'
+import { PharmacyAlerts } from './application/facades/pharmacy-alerts.js'
 import { StaffWorkplaces } from './application/facades/staff-workplaces.js'
 import { HoursRepository } from './application/ports/hours.repository.js'
 import { PharmacyDirectory } from './application/ports/pharmacy-directory.js'
@@ -43,6 +44,7 @@ import { LicenceClock } from './interface/jobs/licence-clock.js'
     ResumePharmacyHandler,
     HoursViews,
     PharmacyViews,
+    PharmacyAlerts,
     LicenceClock,
     StaffService,
     { provide: HoursRepository, useClass: DrizzleHoursRepository },
@@ -52,6 +54,6 @@ import { LicenceClock } from './interface/jobs/licence-clock.js'
     { provide: StaffRepository, useClass: DrizzleStaffRepository },
     { provide: Workplaces, useClass: StaffWorkplaces },
   ],
-  exports: [PharmacyDirectory, Workplaces],
+  exports: [PharmacyDirectory, PharmacyAlerts, Workplaces],
 })
 export class PharmacyModule {}

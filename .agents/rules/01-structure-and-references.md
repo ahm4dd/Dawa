@@ -13,7 +13,7 @@ Human-facing guide: `docs/standards/architecture.md`. Before adding or refactori
 | `apps/api/` | `@dawa/api` | NestJS 12 + Fastify 5 modular monolith (`api` and planned `worker` role); only package connecting to PostgreSQL |
 | `apps/web/` | `@dawa/web` | React 19 + Vite 8 + Mantine 9 RTL PWA; patient, pharmacy, admin & demo views |
 | `packages/contracts/` | `@dawa/contracts` | Zod v4 (`z.strictObject`) request/response contracts shared by API `interface/` and web |
-| `packages/database/` | `@dawa/database` | Drizzle `pgSchema` tables, PGlite/PG 18 client, reviewed plain SQL migrations (`0000`–`0025` today) |
+| `packages/database/` | `@dawa/database` | Drizzle `pgSchema` tables, PGlite/PG 18 client, reviewed plain SQL migrations (`0000`–`0026` today) |
 | `packages/i18n/` | `@dawa/i18n` | Trilingual (`ckb`, `ar`, `en`) ICU message catalogue |
 | `packages/medicines/` | `@dawa/medicines` | Official KMCA master list, public register brands, controlled/careful substance data |
 | `packages/abuse-policy/` | `@dawa/abuse-policy` | Pure TypeScript limits for asking, called by `discovery` and planned for `tools/leakage-sim` (`ADR-0017`); no clock, no I/O |
@@ -91,7 +91,7 @@ apps/api/src/
 | `administration` | Built | Versioned `P-*` parameters; refactor `ParameterService` & add flags/dashboard in WS-2/WS-3 |
 | `audit` | Built | CSV export & `AuditTrail` port; target standard layers, remove `app/` & raw SQL cross-schema query in WS-2 |
 | `demo` | Built (non-prod) | Sample pharmacies/auth only when `samplePharmacies` / `DEMO=on`; hard-blocked in production |
-| `notification` | Partly built | Staff devices, test alert and receipt by Web Push (`ADR-0020`), no aggregate. Planned: the rest of #44 |
+| `notification` | Partly built | Alerts to staff devices by Web Push (`ADR-0020`), no aggregate. Nobody depends on it. Planned: rest of #44 |
 | `trust` | Planned (WS-4) | Abuse flags, reports, sanctions. `INV-29` and the limits for asking are in `discovery` and `reservation` already |
 | `research` | Planned (WS-4) | Opt-in/withdrawal study consents + consented pseudonymised exports (`FR-RSH-*`) |
 | `redistribution` | Planned (WS-6) | B2B near-expiry listings, offers, deals (`B2B-OFF` until written `D-11` approval) |

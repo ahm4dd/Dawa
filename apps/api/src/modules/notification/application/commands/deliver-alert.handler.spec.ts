@@ -47,3 +47,37 @@ it('never writes down the text of another error, which could hold an address', a
   await expect(handler.execute('alert')).rejects.toThrow('secret')
   expect(steps.slice(1)).toEqual(['failed unexpected'])
 })
+
+const request = { kind: 'request', requestId: 'request', pharmacyId: 'pharmacy' } as const
+const reservation = {
+  kind: 'reservation',
+  reservationId: 'reservation',
+  pharmacyId: 'pharmacy',
+} as const
+
+it.each([
+  [request, 'send request at 3 token-1 for 120 s'],
+  [reservation, 'send reservation at 3 token-1 for 120 s'],
+])('INV-20 a %o says only what it is, and where', async (about, sent) => {
+  const { handler, steps } = fakeDelivery({ about })
+  await handler.execute('alert')
+  expect(steps).toEqual(['take hash-1', sent, 'sent'])
+})
+
+it.each([
+  ['the request is over', request, { until: undefined }],
+  ['the reservation is decided', reservation, { until: undefined }],
+  ['the pharmacy is closed or paused', request, { takesRequests: false }],
+  ['the person does not work there any more', request, { staff: [] }],
+  ['the person does not work there any more', reservation, { staff: [] }],
+])('FR-NOT-032 when %s, it is written down and not sent', async (_why, about, facts) => {
+  const { handler, steps } = fakeDelivery({ about, facts })
+  await handler.execute('alert')
+  expect(steps).toEqual(['take hash-1', 'failed not needed'])
+})
+
+it('FR-NOT-031 a pause does not hold up a reservation', async () => {
+  const { handler, steps } = fakeDelivery({ about: reservation, facts: { takesRequests: false } })
+  await handler.execute('alert')
+  expect(steps.at(-1)).toBe('sent')
+})

@@ -10,6 +10,8 @@ export interface Job<Data extends IDs> {
 export interface JobOptions {
   /** Not before this time. */
   readonly from?: Date
+  /** How often it is tried again. Without it, as often as its kind says. */
+  readonly retries?: number
 }
 
 /**

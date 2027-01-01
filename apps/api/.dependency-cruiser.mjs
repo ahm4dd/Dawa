@@ -19,9 +19,10 @@ const CONTEXT_MAP = {
   audit: ['identity'],
   catalogue: [],
   pharmacy: ['identity'],
-  notification: ['identity'],
   discovery: ['identity', 'catalogue', 'pharmacy'],
   reservation: ['identity', 'catalogue', 'pharmacy', 'discovery'],
+  // Nobody needs it: what there is to tell arrives as a job.
+  notification: ['identity', 'pharmacy', 'discovery', 'reservation'],
 }
 const tables = (module) => `(^|/)database/src/schema/${module}\\.ts$`
 const NOT_TESTS = '\\.spec\\.ts$'

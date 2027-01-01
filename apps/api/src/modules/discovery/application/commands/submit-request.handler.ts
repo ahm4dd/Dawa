@@ -9,11 +9,14 @@ import { RequestReference } from '@/modules/discovery/domain/value-objects/reque
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
+import { Jobs } from '@/shared-kernel/jobs.js'
 import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 import { Random } from '@/shared-kernel/random.js'
 import { Time } from '@/shared-kernel/time.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
+
+import { REQUEST_SENT } from './request-sent.job.js'
 
 import type { NewRequest } from '@/modules/discovery/application/ports/request.repository.js'
 import type { WantedMedicine } from '@/modules/discovery/domain/aggregates/request.js'
@@ -49,6 +52,7 @@ export class SubmitRequestHandler {
     private readonly parameters: Parameters,
     private readonly time: Time,
     private readonly random: Random,
+    private readonly jobs: Jobs,
   ) {}
 
   async execute(patientId: string, wanted: readonly WantedMedicine[]): Promise<string> {
@@ -71,6 +75,9 @@ export class SubmitRequestHandler {
         expiresAt: minutesAfter(submittedAt, limits.requestOpenMinutes),
         paramVersion: limits.version,
       })
+      for (const pharmacy of pharmacies) {
+        await this.jobs.add(REQUEST_SENT, { requestId: id, pharmacyId: pharmacy.id })
+      }
       await this.live.publish([
         `patient:${patientId}`,
         ...pharmacies.map((pharmacy) => `pharmacy:${pharmacy.id}` as const),

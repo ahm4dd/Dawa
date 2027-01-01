@@ -9,6 +9,7 @@ import { EndOverdueRequestsHandler } from './application/commands/end-overdue-re
 import { ForgetTypedNamesHandler } from './application/commands/forget-typed-names.handler.js'
 import { RespondToBroadcastHandler } from './application/commands/respond-to-broadcast.handler.js'
 import { SubmitRequestHandler } from './application/commands/submit-request.handler.js'
+import { RequestAlerts } from './application/facades/request-alerts.js'
 import { RequestReservations } from './application/facades/request-reservations.js'
 import { AnswerRepository } from './application/ports/answer.repository.js'
 import { RequestReader } from './application/ports/request-reader.js'
@@ -31,6 +32,7 @@ import { RequestClock } from './interface/jobs/request-clock.js'
     ChangeResponseHandler,
     EndOverdueRequestsHandler,
     ForgetTypedNamesHandler,
+    RequestAlerts,
     RequestReservations,
     RequestViews,
     RequestClock,
@@ -38,6 +40,6 @@ import { RequestClock } from './interface/jobs/request-clock.js'
     { provide: AnswerRepository, useClass: DrizzleAnswerRepository },
     { provide: RequestReader, useClass: DrizzleRequestReader },
   ],
-  exports: [RequestReservations],
+  exports: [RequestAlerts, RequestReservations],
 })
 export class DiscoveryModule {}

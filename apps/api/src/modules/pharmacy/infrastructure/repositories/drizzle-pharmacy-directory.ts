@@ -50,6 +50,14 @@ export class DrizzlePharmacyDirectory implements PharmacyDirectory {
       .orderBy(asc(number))
   }
 
+  async isAskable(pharmacyId: string, now: Date): Promise<boolean> {
+    const [row] = await this.database.current
+      .select({ pausedAt, pausedUntil })
+      .from(pharmacy)
+      .where(and(eq(id, pharmacyId), pharmacyIsActive, isOpenNow))
+    return row !== undefined && !isPaused(row, now)
+  }
+
   async isOpen(pharmacyId: string): Promise<boolean> {
     const found = await this.database.current
       .select({ id })

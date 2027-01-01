@@ -7,10 +7,13 @@ import { ReservationRepository } from '@/modules/reservation/application/ports/r
 import { createPickupCode } from '@/modules/reservation/domain/value-objects/pickup-code.js'
 import { minutesAfter } from '@/shared-kernel/deadlines.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
+import { Jobs } from '@/shared-kernel/jobs.js'
 import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 import { Time } from '@/shared-kernel/time.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
+
+import { RESERVATION_MADE } from './reservation-made.job.js'
 
 import type { Accepted } from '@/modules/discovery/index.js'
 import type { NewReservation } from '@/modules/reservation/application/ports/reservation.repository.js'
@@ -27,6 +30,7 @@ export class ReserveHandler {
     private readonly time: Time,
     private readonly transactions: Transactions,
     private readonly live: LiveNews,
+    private readonly jobs: Jobs,
   ) {}
 
   async execute(
@@ -62,6 +66,7 @@ export class ReserveHandler {
         offers,
       })
       await this.requests.settle(requestId)
+      await this.jobs.add(RESERVATION_MADE, { reservationId: id, pharmacyId })
       await this.live.publish([`patient:${patientId}`, `pharmacy:${pharmacyId}`])
       return id
     })

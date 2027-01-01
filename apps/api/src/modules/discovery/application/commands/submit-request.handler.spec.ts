@@ -3,15 +3,18 @@ import { describe, expect, it } from 'vitest'
 import {
   fakeCatalogue,
   fakeDirectory,
+  fakeTypedNames,
+} from '@/modules/discovery/application/testing/discovery-fakes.js'
+import { DomainError } from '@/shared-kernel/domain-error.js'
+import { READABLE } from '@/shared-kernel/readable-code.js'
+import {
+  fakeJobs,
   fakeLiveNews,
   fakeParameters,
   fakeRandom,
   fakeTime,
   fakeTransactions,
-  fakeTypedNames,
-} from '@/modules/discovery/application/testing/discovery-fakes.js'
-import { DomainError } from '@/shared-kernel/domain-error.js'
-import { READABLE } from '@/shared-kernel/readable-code.js'
+} from '@/shared-kernel/testing/kernel-fakes.js'
 
 import { SubmitRequestHandler } from './submit-request.handler.js'
 
@@ -39,6 +42,7 @@ function makeHandler({
   const opened: NewRequest[] = []
   const live = fakeLiveNews()
   const locked: string[] = []
+  const jobs = fakeJobs()
   const requests = {
     lockPatient: async (patientId: string) => {
       locked.push(patientId)
@@ -62,11 +66,21 @@ function makeHandler({
     fakeParameters(),
     fakeTime('2027-01-09T12:00:00.000Z'),
     fakeRandom([0, 1, 2, 3, 4]),
+    jobs,
   )
-  return { handler, opened, live, locked }
+  return { handler, opened, live, locked, jobs }
 }
 
 describe('FR-REQ-001 SubmitRequestHandler', () => {
+  it('FR-NOT-001 each pharmacy that was asked gets its alert, with IDs only', async () => {
+    const { handler, jobs } = makeHandler()
+    await handler.execute('patient-1', [{ medicineId: 'med-1', packs: 2 }])
+    expect(jobs.added).toEqual([
+      { name: 'request-sent', data: { requestId: 'request-1', pharmacyId: 'pharmacy-1' } },
+      { name: 'request-sent', data: { requestId: 'request-1', pharmacyId: 'pharmacy-2' } },
+    ])
+  })
+
   it('opens a request with deterministic reference, deadline, and notifies patient and pharmacies', async () => {
     const { handler, opened, live } = makeHandler()
     const id = await handler.execute('patient-1', [{ medicineId: 'med-1', packs: 2 }])

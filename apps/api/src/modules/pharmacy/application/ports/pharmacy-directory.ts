@@ -31,6 +31,8 @@ export abstract class PharmacyDirectory {
    * transaction ends.
    */
   abstract listAskable(now: Date): Promise<KnownPharmacy[]>
+  /** Whether this pharmacy would get a new request now. It can change at any moment. */
+  abstract isAskable(pharmacyId: string, now: Date): Promise<boolean>
   /**
    * Whether the pharmacy takes part (INV-21). If so, that cannot change before the transaction ends.
    * Comes after every other lock and before the first change (SAD §10.5).

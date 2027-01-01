@@ -1,7 +1,19 @@
 import { Database } from '@dawa/database'
 import { broadcast, request, response } from '@dawa/database/discovery'
 import { Injectable } from '@nestjs/common'
-import { and, asc, desc, eq, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  not,
+  notExists,
+  or,
+  sql,
+} from 'drizzle-orm'
 
 import { foundLines, hasAnswered } from './found-lines.js'
 import { linesOf } from './request-lines.js'
@@ -232,6 +244,28 @@ export class DrizzleRequestReader implements RequestReader {
       .innerJoin(broadcast, eq(broadcast.requestId, request.id))
       .where(and(eq(broadcast.pharmacyId, pharmacyId), inArray(request.state, NOT_OVER)))
     return rows.map(({ patientId }) => patientId)
+  }
+
+  async waitsUntil(requestId: string, pharmacyId: string): Promise<Date | undefined> {
+    const db = this.database.current
+    const ownAnswer = db
+      .select({ id: response.id })
+      .from(response)
+      .where(and(eq(response.requestId, requestId), eq(response.pharmacyId, pharmacyId)))
+    const [row] = await db
+      .select({ until: broadcast.answerUntil })
+      .from(broadcast)
+      .innerJoin(request, eq(request.id, broadcast.requestId))
+      .where(
+        and(
+          eq(broadcast.requestId, requestId),
+          eq(broadcast.pharmacyId, pharmacyId),
+          sql`${stateNow} = 'OPEN'`,
+          inTime,
+          notExists(ownAnswer),
+        ),
+      )
+    return row?.until
   }
 
   async askedPharmacies(requestId: string): Promise<string[]> {

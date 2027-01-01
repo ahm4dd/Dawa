@@ -20,6 +20,7 @@ export const PARAMETER_IDS = {
   licenceWarningDays: 'P-34',
   periodsPerDay: 'P-35',
   reminderMinutes: 'P-44',
+  alertRetries: 'P-45',
   medicinesPerWeek: 'P-53',
   afterFailedHoldMinutes: 'P-63',
   reopenings: 'P-66',

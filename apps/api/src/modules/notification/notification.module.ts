@@ -1,8 +1,15 @@
 import { Module } from '@nestjs/common'
 
 import { Settings } from '@/app/config/settings.js'
+import { DiscoveryModule } from '@/modules/discovery/index.js'
+import { PharmacyModule } from '@/modules/pharmacy/index.js'
+import { ReservationModule } from '@/modules/reservation/index.js'
 
 import { AddDeviceHandler } from './application/commands/add-device.handler.js'
+import { AlertAboutRequestHandler } from './application/commands/alert-about-request.handler.js'
+import { AlertAboutReservationHandler } from './application/commands/alert-about-reservation.handler.js'
+import { AlertNeed } from './application/commands/alert-need.js'
+import { AlertStaff } from './application/commands/alert-staff.js'
 import { ConfirmAlertHandler } from './application/commands/confirm-alert.handler.js'
 import { DeliverAlertHandler } from './application/commands/deliver-alert.handler.js'
 import { RemoveDeviceHandler } from './application/commands/remove-device.handler.js'
@@ -23,12 +30,14 @@ import { DrizzleAlerts } from './infrastructure/repositories/drizzle-alerts.js'
 import { AlertDeviceController } from './interface/controllers/alert-device.controller.js'
 import { AlertReceiptController } from './interface/controllers/alert-receipt.controller.js'
 import { AlertDelivery } from './interface/jobs/alert-delivery.js'
+import { WorkAlerts } from './interface/jobs/work-alerts.js'
 
 /** A push service can ask who we are. Apple refuses `localhost`, so a developer says this. */
 const NOBODY = 'https://dawa.example'
 
 /** Alerts on the devices of people (ADR-0020). */
 @Module({
+  imports: [PharmacyModule, DiscoveryModule, ReservationModule],
   controllers: [AlertDeviceController, AlertReceiptController],
   providers: [
     AddDeviceHandler,
@@ -37,8 +46,13 @@ const NOBODY = 'https://dawa.example'
     DeliverAlertHandler,
     ConfirmAlertHandler,
     TestAlert,
+    AlertNeed,
+    AlertStaff,
+    AlertAboutRequestHandler,
+    AlertAboutReservationHandler,
     AlertDeviceViews,
     AlertDelivery,
+    WorkAlerts,
     { provide: AlertDevices, useClass: DrizzleAlertDevices },
     { provide: Alerts, useClass: DrizzleAlerts },
     { provide: AlertDeviceReader, useClass: DrizzleAlertDeviceReader },

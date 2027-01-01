@@ -77,6 +77,17 @@ describe('NFR-REL-03 work for after a change', () => {
     await vi.waitFor(() => expect(done).toContain(id), { timeout: 1000, interval: 10 })
   })
 
+  it('many that come together do not wait for each other', async () => {
+    const ids = Array.from({ length: 20 }, () => randomUUID())
+    await bySystem(server, async () => {
+      for (const id of ids) await jobs.add(TEST, { id })
+    })
+    await vi.waitFor(() => expect(done).toEqual(expect.arrayContaining(ids)), {
+      timeout: 2000,
+      interval: 10,
+    })
+  })
+
   it('does not exist if the change is undone', async () => {
     const id = randomUUID()
     const undone = bySystem(server, async () => {
