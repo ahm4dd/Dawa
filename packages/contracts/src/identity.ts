@@ -15,6 +15,7 @@ export const capability = z.enum([
   'pharmacies.list',
   'people.invite',
   'parameters.manage',
+  'catalogue.manage',
 ])
 export type Capability = z.infer<typeof capability>
 

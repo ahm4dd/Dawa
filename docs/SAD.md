@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.23 (draft for supervisor review) |
+| Version | 0.5.24 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.7.5 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.7.6 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -55,6 +55,7 @@
 | 0.5.21 | 2027-01-01 | A. E. Tariq | Alerts for requests and reservations on a locked phone (§11.4, issue 228). Notification may ask Pharmacy, Discovery and Reservation, and nobody may ask it (§7.3) |
 | 0.5.22 | 2027-01-01 | A. E. Tariq | The numbers of a pharmacy, switched off during the study (FR-PHA-040, §11.1, CR-39, issue 218) |
 | 0.5.23 | 2027-01-01 | A. E. Tariq | Limits and times are changed on a page (FR-ADM-020…022, §11.1, issue 233) |
+| 0.5.24 | 2027-01-01 | A. E. Tariq | Administrators look at typed names and block them (FR-CAT-021, §10.3, §11.1, §20.1, issue 239) |
 
 ### How to read this document
 
@@ -110,7 +111,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.7.5 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.7.6 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -957,6 +958,7 @@ erDiagram
         int position "UNIQUE (request_id, position)"
         text typed_name "nullable, with typed_strength and typed_form"
         timestamptz typed_deleted_at "nullable"
+        timestamptz typed_checked_at "nullable, with typed_checked_by"
         int quantity "CHECK >= 1"
     }
     BROADCAST {
@@ -1031,7 +1033,7 @@ SRS §7.1 requires the design to name the mechanism for each invariant. The *pri
 | INV-06 deadlines fixed at creation | Deadlines stored as columns at creation with `param_version`; a hold begins at confirmation and takes the values of that moment, while a reopening extends the request and takes the values the request began with; no code path recomputes them (`expires_at` is extended only by FR-REQ-032, FR-REQ-045 and FR-RES-013, which use snapshotted steps) | Unit tests change parameters mid-life and assert unchanged deadlines |
 | INV-07 amend only while open and unreserved | Guarded `UPDATE … WHERE request.state = 'OPEN' AND broadcast.answer_until > now() AND NOT EXISTS (holding reservation_line at this pharmacy)`; amend takes the request row `FOR SHARE`, which conflicts with reservation's `FOR UPDATE` ⚡ | Command validation |
 | INV-08 terminal states final | `BEFORE UPDATE OF state` trigger checks `kernel.allowed_transition(entity, from, to)`; terminal states have no outgoing rows | Domain state machines in `domain/` |
-| INV-09 no controlled products | `BEFORE INSERT` triggers on `request_line`, `response` (alternative, or the product chosen for a typed name), `reservation_line`, `listing`, `wanted_post` call `catalogue.assert_product_allowed()` which reads the product `FOR SHARE` and refuses an empty one. `CHECK`: a request line has exactly one of product, group or typed name (or the mark that its text was deleted). A trigger compares a typed name with the blocked names in three scripts, as whole words, at the beginning of a word and in neighbouring words written together, after `catalogue.same_letters()` and `catalogue.comparable()` have brought both to one spelling, with digits also read as letters (ADR-0026). It also refuses letters of other alphabets, phone numbers, links and handles (FR-REQ-017), and counts `P-68` behind a lock for the patient | Catalogue search never returns controlled products to patients, and answers their names and brands (`catalogue.controlled_name`), anywhere in the text and in three scripts, with "cannot be asked for here"; staff can answer "cannot be asked for here" |
+| INV-09 no controlled products | `BEFORE INSERT` triggers on `request_line`, `response` (alternative, or the product chosen for a typed name), `reservation_line`, `listing`, `wanted_post` call `catalogue.assert_product_allowed()` which reads the product `FOR SHARE` and refuses an empty one. `CHECK`: a request line has exactly one of product, group or typed name (or the mark that its text was deleted). A trigger compares a typed name with the blocked names in three scripts, as whole words, at the beginning of a word and in neighbouring words written together, after `catalogue.same_letters()` and `catalogue.comparable()` have brought both to one spelling, with digits also read as letters (ADR-0026). It also refuses letters of other alphabets, phone numbers, links and handles (FR-REQ-017), and counts `P-68` behind a lock for the patient. `catalogue.controlled_name` holds the names of the national list and those that administrators have blocked. The import changes only its own (`official`) | Catalogue search never returns controlled products to patients, and answers their names and brands (`catalogue.controlled_name`), anywhere in the text and in three scripts, with "cannot be asked for here"; staff can answer "cannot be asked for here" |
 | INV-10 listing shelf life | `CHECK (expiry_date - created_local_date BETWEEN min_shelf_days AND max_shelf_days)` using snapshotted bounds; daily job + guarded update move listings to `EXPIRED` below `P-14` | Marketplace queries filter on `auto_expire_on > today` |
 | INV-11 no stock or holder-set exposure | `response.shown_at` says which offers the patient has seen. A trigger lets only those be reserved, and only of those does the patient hear that they were taken back. `P-11` holds at one time, not over the whole life of a request (issue 92). **By construction**: no endpoint, view or export joins product → set of pharmacies except the patient's own request view (capped at `P-11` in SQL) and research exports | dependency-cruiser rule forbids Redistribution/Catalogue facades from exposing response data; ZAP + manual authorisation test (NFR-SEC-15) |
 | INV-12 listing quantities balance | `CHECK (listed_qty = available_qty + committed_qty + transferred_qty)` and non-negativity checks; all changes are single guarded `UPDATE`s ⚡. Every decrease of `committed_qty` adds the same amount to `available_qty` or `transferred_qty`, whatever the listing's state | Offer state machine; new offers require `state = 'ACTIVE'`, so stock on an ended listing cannot be offered |
@@ -1234,6 +1236,8 @@ Main resources (illustrative):
 | `/v1/pharmacies/{id}/broadcasts`, `/v1/broadcasts/{id}/responses`, `/v1/pharmacies/{id}/broadcasts/search` | live board, answer, search of closed requests (a `POST` that only reads: what somebody types stands in no address) | Staff (own pharmacy) |
 | `/v1/pharmacies/{id}/broadcasts/numbers`, `/v1/pharmacies/{id}/reservations/numbers` | how this pharmacy answers, and what becomes of its reservations, over 7 and 30 days. Two addresses, because each module counts its own tables | Pharmacist and owner of that pharmacy, only with `OWN_NUMBERS=on` (CR-39); administrator |
 | `/v1/parameters`, `/v1/parameters/changes`, `/v1/parameters/change` | limits and times with their ranges, the latest changes, change one | Administrator; a change only with a passkey of the last 15 minutes |
+| `/v1/typed-names`, `/v1/typed-names/check` | what patients have typed, without who and where; nothing is to do | Administrator |
+| `/v1/blocked-names`, `/v1/blocked-names/block`, `/v1/blocked-names/allow` | names that administrators have blocked, beside the national list; block one, allow it again | Administrator; a change only with a passkey of the last 15 minutes |
 | `/v1/pharmacies/{id}/reservations`, `/{rid}/confirm`, `/decline`, `/collect`, `/cancel`, `/not-dispensed`, `/v1/pharmacies/{id}/pickup-lookup` | reservation handling | Staff |
 | `/v1/pharmacies`, `/{id}/profile`, `/hours`, `/exceptions`, `/staff`, `/telegram-links`, `/pause` | onboarding and management | Owner / staff |
 | `/v1/alerts/devices`, `/{id}/test`, `/{id}/remove`, `/v1/alerts/receipts` | add a device, test alert, remove a device, delivery receipt | Patient (own), staff (own) |
@@ -2223,7 +2227,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Security headers (§13.8) | Every answer of the application has the content policy, `nosniff`, `no-referrer` and `no-store`, also a refusal and a live stream; only the files of the web app may be kept. Two answers come from Fastify itself and have none of them: a request that is not valid HTTP (400, 408, 431), and one that arrives while the server closes (503). Both are fixed texts. Missing: `Permissions-Policy`, `Cross-Origin-Opener-Policy`, trusted types and HSTS (issue 60), and a test that fails when the policy is violated. `style-src` still has `'unsafe-inline'`, because Mantine writes three `<style>` elements: the values of the theme, its responsive classes, and a scroll lock when a sheet opens. The lock contains the width of the scroll bar, so no fixed hash fits it. Without it we need the values of the theme in a file, `withGlobalClasses={false}` and our own scroll lock. Scripts must always come from a file | 5 |
 | Parameters (FR-ADM-020…022, §10.7) | Changed on a page of the administrators, or with `pnpm parameters`. Who changes one sends the version they have seen, and is refused if somebody else was faster. `P-29`, `P-36` and the limits of NFR-SEC-10 are constants until the sign-in steps, `P-42` until pickup codes change. Values that are not whole numbers and feature flags (FR-ADM-030) are missing | 2 |
 | Limits against misuse (FR-ABU-*) | The limits for asking and reserving are built, and the pause after `P-10a` reservations that nobody collected. It is computed, not stored, so nobody can lift it for one patient (FR-ABU-040). No reports, flags or `P-06s`, no `P-54`, because no place is known. The refusal of a controlled name comes before the limits and is not counted | 4 |
-| Typed names (FR-REQ-017, FR-RSP-014) | The clock of the requests removes the text after `P-69` days, because there is no worker yet. Administrators cannot see typed names or the answer "cannot be asked for here" (FR-CAT-021, issue 84) | 4 |
+| Typed names (FR-REQ-017, FR-RSP-014) | The clock of the requests removes the text after `P-69` days, because there is no worker yet. Administrators see them, block one or say that nothing is to do. They cannot add or connect a medicine yet (FR-CAT-021, issue 84) | 4 |
 | Installing (ADR-0013) | The web app can be installed, and the settings say how. The service worker shows alerts for staff: tests, requests and reservations (issues 44, 228). Nothing works offline yet (issue 81) | 1 |
 | Jobs (ADR-0005) | pg-boss is there, behind the port `Jobs`: a job is written in the transaction of the change. It runs inside the server, and makes its tables itself when it starts. The worker as a process of its own, and a separate account for making tables, come with issue 60 | 3 |
 | Deadlines (ADR-0006) | Requests and reservations end on time: triggers refuse what is late, and a sweep in the server ends what is over every 10 seconds. The worker and the delayed jobs are missing | 3 |
@@ -2462,7 +2466,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.7.5, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.7.6, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.

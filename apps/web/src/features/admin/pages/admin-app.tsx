@@ -17,6 +17,7 @@ export function AdminApp(): ReactNode {
         tabs={[
           { to: '/admin/people', label: t('admin.people'), icon: 'people' },
           { to: '/admin/pharmacies', label: t('admin.pharmacies'), icon: 'pharmacy' },
+          { to: '/admin/medicines', label: t('admin.medicines'), icon: 'prescription' },
           { to: '/admin/settings', label: t('settings.title'), icon: 'settings' },
         ]}
       />

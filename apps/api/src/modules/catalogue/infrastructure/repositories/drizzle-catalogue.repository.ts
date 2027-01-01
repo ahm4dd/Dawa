@@ -57,6 +57,7 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
     const rows = await this.database.current
       .select({ searchKey: controlledName.searchKey })
       .from(controlledName)
+      .where(eq(controlledName.inForce, true))
     return rows.map(({ searchKey }) => searchKey)
   }
 

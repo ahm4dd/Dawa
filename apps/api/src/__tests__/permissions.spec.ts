@@ -38,6 +38,7 @@ const EXPECTED: Record<Capability, Partial<Record<Role, 'all' | 'own'>>> = {
   'pharmacies.list': { admin: 'all' },
   'people.invite': { admin: 'all' },
   'parameters.manage': { admin: 'all' },
+  'catalogue.manage': { admin: 'all' },
 }
 /** Everything that works without a sign-in. A new one has to be added here on purpose. */
 const PUBLIC = [
