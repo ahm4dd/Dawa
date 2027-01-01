@@ -20,8 +20,12 @@ export class ApiError extends Error {
   /** Which line of the question it is about, from 0. */
   readonly line: number | undefined
 
-  constructor(code: string, help: Pick<Problem, 'until' | 'requestId' | 'line'> = {}) {
-    super(code)
+  constructor(
+    code: string,
+    help: Pick<Problem, 'until' | 'requestId' | 'line'> = {},
+    options?: ErrorOptions,
+  ) {
+    super(code, options)
     this.name = 'ApiError'
     this.code = code
     this.until = help.until

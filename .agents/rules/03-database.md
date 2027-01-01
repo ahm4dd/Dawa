@@ -16,7 +16,8 @@ Tables live in dedicated PostgreSQL schemas under `packages/database/src/schema/
 | `reservation` | `reservation` | `reservation`, `reservation_line` |
 | `administration` | `administration` | `parameter`, `parameter_set` (schema file `administration.ts`, DB schema `admin`) |
 | `audit` | `audit` (`app/audit/` triggers) | `record` (append-only), `patient_key` (daily HMAC keys) |
-| *(Planned WS-4 / WS-6)* | `notification`, `trust`, `research`, `redistribution`, worker | `notify` (push targets & deliveries), `trust` (quotas, flags, sanctions, `UNLOGGED` rate limits), `research` (consents), `b2b` (listings, offers, wanted), `pgboss` |
+| `notification` | `notification` | `target`, `delivery` (DB schema `notify`) |
+| *(Planned WS-4 / WS-6)* | `trust`, `research`, `redistribution`, worker | `trust` (quotas, flags, sanctions, `UNLOGGED` rate limits), `research` (consents), `b2b` (listings, offers, wanted), `pgboss` |
 
 - `own-tables-only` (`apps/api/.dependency-cruiser.mjs`) forbids any module from importing another module's `@dawa/database/<schema>`. Cross-module needs go through `index.ts` facades.
 - Cross-module raw SQL joins are forbidden unless explicitly justified in a reviewed migration. `pnpm deps` does not see SQL text, only a reviewer does. Today: `AuditTrail` reads `identity.account` (to be replaced by a port), and four functions such as `discovery.was_reserved` ask about reservations (reason at the top of `0014`).

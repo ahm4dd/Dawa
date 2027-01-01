@@ -49,4 +49,4 @@ apps/web/src/
 
 - **Zero PII in web storage:** `localStorage` may store UI preferences only (`language`, `appearance`, `sound`, `calm`), and `sessionStorage` the demo-actor selection in `DEMO=on` and the time of the last automatic reload (`apps/web/src/main.tsx`). MUST NOT persist patient profiles, requests, medicines, tokens, or auth state in `localStorage`/`sessionStorage`.
 - **Offline active reservation (`NFR-REL-07`):** Cache the patient's active reservation (pharmacy details, lines, pickup code/QR) solely in IndexedDB via the PWA Service Worker (planned, WS-4; `vite-plugin-pwa` / Workbox are chosen in `ADR-0013`, not installed yet), cleared once ended.
-- **Web Push (`ADR-0020`, WS-4):** Subscribe staff/patient devices via Push API + Service Worker delivery-receipt pings; unauthenticated/lock-screen notifications MUST NOT name medicines (`FR-NOT-021`).
+- **Web Push (`ADR-0020`):** `apps/web/worker/service-worker.ts` shows an alert and sends its receipt (not in `pnpm dev`). Patient devices: #44.

@@ -10,6 +10,7 @@ import { PauseSettings } from '@/features/pharmacy/components/pause'
 import { useProfile } from '@/features/pharmacy/hooks/use-pharmacy'
 import { useCurrentPharmacy, useMay } from '@/features/pharmacy/lib/current-pharmacy'
 import { useTexts } from '@/lib/i18n'
+import { usePerson } from '@/lib/session'
 
 import type { ReactNode } from 'react'
 
@@ -19,6 +20,7 @@ export function PharmacySettingsPage(): ReactNode {
   const profile = useProfile(id)
   const takesPart = useTakesPart(id)
   const isManager = useMay('staff.manage')
+  const getsAlerts = usePerson().may.includes('alerts.manage')
   return (
     <Page title={t('pharmacy.name', { number })}>
       <ErrorNotice error={profile.error} />
@@ -29,8 +31,21 @@ export function PharmacySettingsPage(): ReactNode {
           <PharmacyFacts pharmacy={profile.data} />
         </>
       ) : null}
-      {isManager ? (
-        <div className="rows">
+      <div className="rows">
+        {getsAlerts ? (
+          <Link
+            to="/pharmacy/$number/settings/alerts"
+            params={{ number: String(number) }}
+            className="row"
+          >
+            <span className="row__label">
+              {t('push.title')}
+              <small>{t('push.hint')}</small>
+            </span>
+            <Icon name="next" size={20} />
+          </Link>
+        ) : null}
+        {isManager ? (
           <Link
             to="/pharmacy/$number/settings/staff"
             params={{ number: String(number) }}
@@ -42,8 +57,8 @@ export function PharmacySettingsPage(): ReactNode {
             </span>
             <Icon name="next" size={20} />
           </Link>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       <Settings steps={['how.staff1', 'how.staff2', 'how.staff3']} soundHint="sound.staff" />
     </Page>
   )

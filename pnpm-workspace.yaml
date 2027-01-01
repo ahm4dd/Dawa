@@ -69,6 +69,8 @@ catalog:
   '@types/pg': ^8.23.1
   # Jobs (ADR-0005). Exact: it changes its own tables, so read what is new before an update.
   pg-boss: 12.43.0
+  # Alerts on locked phones (ADR-0020)
+  web-push: ^4.0.0
 
   # Web
   react: ^19.3.1

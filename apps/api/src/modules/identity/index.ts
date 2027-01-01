@@ -3,6 +3,7 @@ export type { InvitationView, IssuedCode } from './application/services/invitati
 export { PeopleService } from './application/services/people.service.js'
 export { Workplaces } from './application/ports/workplaces.js'
 export type { Workplace } from './application/ports/workplaces.js'
+export { describeDevice } from './domain/policies/device.js'
 export { IdentityModule } from './identity.module.js'
 export { Addresses } from './interface/auth/addresses.js'
 export { SHOWN_ROLE, STORED_ROLE, toIssued, toOpenInvitation } from './interface/mappers/shapes.js'

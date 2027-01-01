@@ -1,3 +1,5 @@
+import { pushTexts } from './push.ts'
+
 /**
  * Every text the user sees, in the three languages side by side.
  *
@@ -126,6 +128,118 @@ export const messages = {
     ckb: 'لەمەودوا دەوا بە ئایکۆنە نوێیەکەی بکەرەوە.',
     ar: 'من الآن فصاعدًا افتح دوا من أيقونته الجديدة.',
   },
+
+  'push.title': {
+    en: 'Alerts on a locked phone',
+    ckb: 'ئاگادارکردنەوە لەسەر مۆبایلی داخراو',
+    ar: 'تنبيهات على الهاتف المقفل',
+  },
+  'push.hint': {
+    en: 'Test alerts for now. Alerts for requests follow.',
+    ckb: 'لە ئێستادا تەنها تاقیکردنەوە. ئاگاداری داواکارییەکان دواتر دێت.',
+    ar: 'تنبيهات تجريبية الآن. تنبيهات الطلبات تأتي لاحقًا.',
+  },
+  'push.soon': {
+    en: 'For now, Dawa sends only test alerts. Keep Dawa open so that you do not miss a request.',
+    ckb: 'لە ئێستادا دەوا تەنها ئاگاداری تاقیکردنەوە دەنێرێت. با دەوا کراوە بێت بۆ ئەوەی هیچ داواکارییەک لەدەست نەدەیت.',
+    ar: 'يرسل دوا الآن تنبيهات تجريبية فقط. أبقِ دوا مفتوحًا حتى لا يفوتك أي طلب.',
+  },
+  'push.none': {
+    en: 'This server does not send alerts yet.',
+    ckb: 'ئەم سێرڤەرە هێشتا ئاگادارکردنەوە نانێرێت.',
+    ar: 'هذا الخادم لا يرسل تنبيهات بعد.',
+  },
+  'push.private': {
+    en: 'An alert never names a medicine or a patient. Others can read a locked phone too.',
+    ckb: 'ئاگادارکردنەوە هەرگیز ناوی دەرمان یان نەخۆش ناهێنێت. کەسانی تریش دەتوانن مۆبایلی داخراو بخوێننەوە.',
+    ar: 'لا يذكر التنبيه أبدًا اسم دواء أو مريض. فقد يقرأ آخرون هاتفًا مقفلًا أيضًا.',
+  },
+  'push.switchOn': {
+    en: 'Switch on alerts here',
+    ckb: 'لێرە ئاگادارکردنەوە چالاک بکە',
+    ar: 'تفعيل التنبيهات هنا',
+  },
+  'push.off': {
+    en: 'This device gets no alerts. Dawa asks for permission, and then sends a test alert at once.',
+    ckb: 'ئەم ئامێرە هیچ ئاگادارکردنەوەیەک وەرناگرێت. دەوا داوای مۆڵەت دەکات، پاشان یەکسەر تاقیکردنەوەیەک دەنێرێت.',
+    ar: 'هذا الجهاز لا يتلقى تنبيهات. يطلب دوا الإذن ثم يرسل تنبيهًا تجريبيًا فورًا.',
+  },
+  'push.blocked': {
+    en: 'This browser blocks the alerts of Dawa. Allow notifications for this page in the settings of the browser, and open the page again.',
+    ckb: 'ئەم وێبگەڕە ئاگادارکردنەوەکانی دەوا ڕادەگرێت. لە ڕێکخستنەکانی وێبگەڕەکە ڕێگە بە ئاگادارکردنەوەی ئەم پەڕەیە بدە و دووبارە پەڕەکە بکەرەوە.',
+    ar: 'هذا المتصفح يحظر تنبيهات دوا. اسمح بالإشعارات لهذه الصفحة في إعدادات المتصفح ثم افتح الصفحة من جديد.',
+  },
+  'push.unsupported': {
+    en: 'This browser cannot show alerts. Use an up-to-date Chrome, Edge, Firefox or Safari.',
+    ckb: 'ئەم وێبگەڕە ناتوانێت ئاگادارکردنەوە پیشان بدات. Chrome، Edge، Firefox یان Safari ی نوێ بەکاربهێنە.',
+    ar: 'هذا المتصفح لا يستطيع عرض التنبيهات. استخدم إصدارًا حديثًا من Chrome أو Edge أو Firefox أو Safari.',
+  },
+  'push.apple': {
+    en: 'An iPhone shows alerts only after Dawa is installed. Install it first, and then open Dawa from the Home Screen.',
+    ckb: 'iPhone تەنها دوای دامەزراندنی دەوا ئاگادارکردنەوە پیشان دەدات. سەرەتا دایبمەزرێنە، پاشان دەوا لە شاشەی سەرەکییەوە بکەرەوە.',
+    ar: 'لا يعرض iPhone التنبيهات إلا بعد تثبيت دوا. ثبّته أولًا ثم افتح دوا من الشاشة الرئيسية.',
+  },
+  'push.waiting': {
+    en: 'A test alert is on its way. Lock the phone if you like: it should still ring.',
+    ckb: 'تاقیکردنەوەیەک لە ڕێگایە. ئەگەر دەتەوێت مۆبایلەکە دابخە: دەبێت هەر زەنگ لێ بدات.',
+    ar: 'تنبيه تجريبي في الطريق. أقفل الهاتف إن شئت: يجب أن يرن مع ذلك.',
+  },
+  'push.arrived': {
+    en: 'The test alert has arrived. Alerts work on this device.',
+    ckb: 'ئاگاداری تاقیکردنەوە گەیشت. ئاگادارکردنەوە لەسەر ئەم ئامێرە کار دەکات.',
+    ar: 'وصل التنبيه التجريبي. التنبيهات تعمل على هذا الجهاز.',
+  },
+  'push.failed': {
+    en: 'The test alert could not be sent. Dawa tries it again a few times.',
+    ckb: 'ئاگاداری تاقیکردنەوە نەتوانرا بنێردرێت. دەوا چەند جارێکی تر هەوڵ دەدات.',
+    ar: 'تعذر إرسال التنبيه التجريبي. يحاول دوا مرة أخرى عدة مرات.',
+  },
+  'push.silent': {
+    en: 'No test alert arrived. Check that the phone is online, that it does not silence Dawa, and that saving battery does not stop the browser.',
+    ckb: 'هیچ ئاگاداریی تاقیکردنەوەیەک نەگەیشت. دڵنیابە مۆبایلەکە بە ئینتەرنێتەوە بەستراوە، دەوا بێدەنگ ناکات، و پاشەکەوتکردنی پاتری وێبگەڕەکە ناوەستێنێت.',
+    ar: 'لم يصل أي تنبيه تجريبي. تأكد من أن الهاتف متصل بالإنترنت، وأنه لا يكتم دوا، وأن توفير البطارية لا يوقف المتصفح.',
+  },
+  'push.broken': {
+    en: 'This device gets no alerts any more. Switch them on again.',
+    ckb: 'ئەم ئامێرە چیتر ئاگادارکردنەوە وەرناگرێت. دووبارە چالاکی بکەرەوە.',
+    ar: 'لم يعد هذا الجهاز يتلقى تنبيهات. فعّلها من جديد.',
+  },
+  'push.test': {
+    en: 'Send a test alert',
+    ckb: 'ئاگاداریی تاقیکردنەوە بنێرە',
+    ar: 'إرسال تنبيه تجريبي',
+  },
+  'push.devices': {
+    en: 'Devices that get your alerts',
+    ckb: 'ئەو ئامێرانەی ئاگادارکردنەوەکانت وەردەگرن',
+    ar: 'الأجهزة التي تتلقى تنبيهاتك',
+  },
+  'push.lastArrived': {
+    en: 'Last alert arrived',
+    ckb: 'دوایین ئاگادارکردنەوە گەیشت',
+    ar: 'وصل آخر تنبيه',
+  },
+  'push.neverArrived': {
+    en: 'No alert has arrived yet',
+    ckb: 'هێشتا هیچ ئاگادارکردنەوەیەک نەگەیشتووە',
+    ar: 'لم يصل أي تنبيه بعد',
+  },
+  'push.brokenShort': {
+    en: 'Gets no alerts any more',
+    ckb: 'چیتر ئاگادارکردنەوە وەرناگرێت',
+    ar: 'لم يعد يتلقى تنبيهات',
+  },
+  'push.remove': {
+    en: 'No more alerts on this device',
+    ckb: 'چیتر ئاگادارکردنەوە بۆ ئەم ئامێرە مەنێرە',
+    ar: 'إيقاف التنبيهات على هذا الجهاز',
+  },
+  'push.removeText': {
+    en: 'The device then gets no alerts for any pharmacy. You can switch them on again there.',
+    ckb: 'ئیتر ئەم ئامێرە بۆ هیچ دەرمانخانەیەک ئاگادارکردنەوە وەرناگرێت. دەتوانیت لەوێ دووبارە چالاکی بکەیتەوە.',
+    ar: 'لن يتلقى الجهاز بعدها تنبيهات لأي صيدلية. يمكنك تفعيلها هناك من جديد.',
+  },
+  ...pushTexts,
 
   'settings.how': { en: 'How it works', ckb: 'چۆن کار دەکات', ar: 'كيف يعمل' },
   'settings.role': { en: 'Change role', ckb: 'گۆڕینی ڕۆڵ', ar: 'تغيير الدور' },
@@ -1873,6 +1987,21 @@ export const messages = {
     en: 'These opening hours cannot be saved. Check the times and the dates.',
     ckb: 'ئەم کاتانەی کارکردن پاشەکەوت ناکرێن. کات و ڕۆژەکان بپشکنە.',
     ar: 'لا يمكن حفظ ساعات العمل هذه. تحقق من الأوقات والتواريخ.',
+  },
+  'error.pushUnknown': {
+    en: 'Dawa cannot send alerts to this browser. Try an up-to-date Chrome, Edge, Firefox or Safari.',
+    ckb: 'دەوا ناتوانێت ئاگادارکردنەوە بۆ ئەم وێبگەڕە بنێرێت. Chrome، Edge، Firefox یان Safari ی نوێ تاقی بکەرەوە.',
+    ar: 'لا يستطيع دوا إرسال تنبيهات إلى هذا المتصفح. جرّب إصدارًا حديثًا من Chrome أو Edge أو Firefox أو Safari.',
+  },
+  'error.tooManyDevices': {
+    en: 'You get alerts on too many devices. Remove one that you do not use any more.',
+    ckb: 'لەسەر ئامێری زۆر ئاگادارکردنەوە وەردەگریت. یەکێکیان لاببە کە چیتر بەکاری ناهێنیت.',
+    ar: 'تتلقى التنبيهات على أجهزة كثيرة جدًا. أزل جهازًا لم تعد تستخدمه.',
+  },
+  'error.alertsFailed': {
+    en: 'This browser could not switch on alerts. Check the internet connection and try again.',
+    ckb: 'ئەم وێبگەڕە نەیتوانی ئاگادارکردنەوە چالاک بکات. پەیوەندی ئینتەرنێت بپشکنە و دووبارە هەوڵ بدەرەوە.',
+    ar: 'تعذر على هذا المتصفح تفعيل التنبيهات. تحقق من الاتصال بالإنترنت وحاول مجددًا.',
   },
   'error.keyUsed': {
     en: 'This was not sent. Open the page again and repeat it.',

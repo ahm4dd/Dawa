@@ -2666,6 +2666,259 @@
           "PharmacyReservation"
         ]
       }
+    },
+    "/v1/alerts/devices": {
+      "get": {
+        "description": "Needs the permission `alerts.manage`.",
+        "operationId": "AlertDevice.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/alertDevices"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "AlertDevice"
+        ]
+      },
+      "post": {
+        "description": "Needs the permission `alerts.manage`.",
+        "operationId": "AlertDevice.addDevice",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/newAlertDevice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/created"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "AlertDevice"
+        ]
+      }
+    },
+    "/v1/alerts/devices/{deviceId}/test": {
+      "post": {
+        "description": "Needs the permission `alerts.manage`.",
+        "operationId": "AlertDevice.testDevice",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "AlertDevice"
+        ]
+      }
+    },
+    "/v1/alerts/devices/{deviceId}/remove": {
+      "post": {
+        "description": "Needs the permission `alerts.manage`.",
+        "operationId": "AlertDevice.removeDevice",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "AlertDevice"
+        ]
+      }
+    },
+    "/v1/alerts/receipts": {
+      "post": {
+        "operationId": "AlertReceipt.receive",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/alertReceipt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AlertReceipt"
+        ]
+      }
     }
   },
   "info": {
@@ -4650,6 +4903,135 @@
         ],
         "additionalProperties": false
       },
+      "alertDevices": {
+        "type": "object",
+        "properties": {
+          "serverKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/alertDevice"
+            }
+          }
+        },
+        "required": [
+          "serverKey",
+          "devices"
+        ],
+        "additionalProperties": false
+      },
+      "alertDevice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mark": {
+            "type": "string"
+          },
+          "device": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastArrivedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "works": {
+            "type": "boolean"
+          },
+          "test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/alertTest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "mark",
+          "device",
+          "addedAt",
+          "lastArrivedAt",
+          "works",
+          "test"
+        ],
+        "additionalProperties": false
+      },
+      "alertTest": {
+        "type": "string",
+        "enum": [
+          "waiting",
+          "arrived",
+          "failed",
+          "silent"
+        ]
+      },
+      "newAlertDevice": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 1000,
+            "format": "uri"
+          },
+          "p256dh": {
+            "type": "string",
+            "pattern": "^[\\w-]{87}$"
+          },
+          "auth": {
+            "type": "string",
+            "pattern": "^[\\w-]{22}$"
+          },
+          "serverKey": {
+            "type": "string",
+            "pattern": "^[\\w-]{87}$"
+          }
+        },
+        "required": [
+          "endpoint",
+          "p256dh",
+          "auth",
+          "serverKey"
+        ],
+        "additionalProperties": false
+      },
+      "alertReceipt": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[\\w-]{43}$"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false
+      },
       "problem": {
         "type": "object",
         "properties": {
@@ -4707,6 +5089,7 @@
           "name-nearly-controlled",
           "name-not-a-medicine",
           "wrong-hours",
+          "push-unknown",
           "signed-out",
           "passkey-refused",
           "forbidden",
@@ -4732,6 +5115,7 @@
           "pharmacy-closed",
           "pharmacy-not-active",
           "wrong-state",
+          "too-many-devices",
           "key-used",
           "too-many-requests",
           "too-many-tries",

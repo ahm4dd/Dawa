@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.7.0 (draft for supervisor review) |
+| Version | 0.7.1 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -44,6 +44,7 @@
 | 0.6.8 | 2026-12-31 | A. E. Tariq | The limits against misuse, and the notices before asking (FR-ABU-001, FR-ABU-003, FR-ABU-020, FR-RES-016, FR-REQ-016, DR-03, DR-12), and the limit of wrong pickup codes (FR-RES-021). No requirement changes; F.3 updated |
 | 0.6.9 | 2027-01-01 | A. E. Tariq | The pickup code is also a QR code, which staff scan with the camera of their device (FR-RES-005, FR-RES-011, FR-RES-018, IF-HW-02). No requirement changes; the prototype table of F.3 updated |
 | 0.7.0 | 2027-01-01 | A. E. Tariq | Three decisions of 2027-01-01, agreed by both authors as A. E. Tariq reports. **Alert devices (CR-37):** a device that gets alerts belongs to the account of the person, not to one pharmacy (FR-NOT-014, FR-PHA-032, §9.2). **Earlier requests (CR-38):** staff can search them for `P-71` days (FR-RSP-015, new). **Numbers of a pharmacy (CR-39):** pharmacies do not see them while the study runs (FR-PHA-041, Appendix F). L. B. Taha also agreed to typed names (CR-36) after version 0.6.0 was written |
+| 0.7.1 | 2027-01-01 | A. E. Tariq | No requirement changed. Appendix F.3 says in which reduced form alerts on a locked phone exist (FR-NOT-001, FR-NOT-011…015, FR-PHA-032) |
 
 ### Approval
 
@@ -2109,6 +2110,8 @@ The prototype reduces these further:
 | FR-RSP-022, FR-RSP-024 | No distance. If more than `P-11` pharmacies answer, the order can hide the only one with a certain medicine, or an open one behind closed ones. `P-11` counts the pharmacies shown at one time: when a better offer takes the place of a shown one, the history of the request still names the older pharmacy, so that over time a patient can see more than `P-11` (INV-11). Issue 92 decides both |
 | FR-RES-001 | A pharmacy sets all medicines of a reservation aside, or refuses all of them |
 | FR-RSP-013, FR-RES-009, FR-RES-017, FR-RES-020 | Notice and sound on an open page only; no push. A reservation that a pharmacy cancels is stored with its reason and not counted as broken, because there are no metrics of a pharmacy yet |
+| FR-NOT-001, FR-NOT-011…015 | Staff can switch on alerts for a device, and a test alert shows whether it arrives. Requests and reservations send no alert to a locked phone yet, and there is no check alert at opening time. A test is tried three more times within its two minutes, not `P-45` times, and without regard to a waiting time that the push service asks for. A broken device is shown only to the person it belongs to, not to the owner (issue 44) |
+| FR-PHA-032 | Whoever is removed from a pharmacy is signed out and cannot manage devices any more. A device is not deleted yet, but only tests are sent, and only to the person who asks (issue 44) |
 | FR-NOT-016 | Notice and sound on an open page, repeated every `P-67` minutes until the reservation is set aside or refused. A browser allows sound only after the page was touched once; until then the page says that it is silent |
 | FR-NOT-020 | Notice and sound on an open page only, for a positive answer, an answer that is taken back, set aside, refused, collected, when no pharmacy has the medicine, and when the time of the request is over. A new notice about a request replaces the older one instead of waiting `P-46` seconds. The time to collect is announced `P-44` minutes before its end. A pharmacy without the medicine is counted and never named (FR-RSP-009) |
 | FR-RSP-021 | Invented address, and a phone number that nobody can dial. The opening hours of the coming week with holidays and night duty. No distance, map link or prescription status |

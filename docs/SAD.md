@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.18 (draft for supervisor review) |
+| Version | 0.5.19 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.7.0 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.7.1 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -50,6 +50,7 @@
 | 0.5.16 | 2026-12-27 | A. E. Tariq | A pharmacy can cancel what it has set aside, and record at the counter that it was not handed over (§20.1). No decision changes |
 | 0.5.17 | 2026-12-28 | A. E. Tariq | Reservations end on time (§20.1, ADR-0006). No decision changes |
 | 0.5.18 | 2027-01-01 | A. E. Tariq | A device that gets alerts belongs to the account of the person, not to a membership (§7.1, §11.4, CR-37). CR-38 and CR-39 recorded |
+| 0.5.19 | 2027-01-01 | A. E. Tariq | The first part of Web Push is built: devices of staff, a test alert and its receipt (§11.1, §11.4, §13.4, issue 224). Nothing is sent for requests or reservations yet |
 
 ### How to read this document
 
@@ -105,7 +106,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.7.0 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.7.1 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -1229,7 +1230,7 @@ Main resources (illustrative):
 | `/v1/pharmacies/{id}/broadcasts`, `/v1/broadcasts/{id}/responses` | live board, answer | Staff (own pharmacy) |
 | `/v1/pharmacies/{id}/reservations`, `/{rid}/confirm`, `/decline`, `/collect`, `/cancel`, `/not-dispensed`, `/v1/pharmacies/{id}/pickup-lookup` | reservation handling | Staff |
 | `/v1/pharmacies`, `/{id}/profile`, `/hours`, `/exceptions`, `/staff`, `/telegram-links`, `/pause` | onboarding and management | Owner / staff |
-| `/v1/push/subscriptions`, `/{id}/test`, `/v1/push/receipts` | subscribe a device, test alert, delivery receipt | Patient (own), staff (own) |
+| `/v1/alerts/devices`, `/{id}/test`, `/{id}/remove`, `/v1/alerts/receipts` | add a device, test alert, remove a device, delivery receipt | Patient (own), staff (own) |
 | `/v1/b2b/listings`, `/v1/b2b/offers`, `/v1/b2b/wanted` | marketplace | Pharmacist / Owner |
 | `/v1/admin/*` | verification, catalogue, recalls, parameters, flags, sanctions, audit | Admin (admin origin only) |
 | `/v1/research/*` | consent stats, aggregates, exports | Researcher (admin origin only) |
@@ -1275,13 +1276,13 @@ An `OtpSender` port with one adapter per provider and channel (ADR-0021, TBD-05)
 
 ### 11.4 Web Push (IF-SW-04)
 
-**Common.** VAPID keys are in the secrets manager. Subscriptions are deleted on `404/410` from the push service. Payloads are encrypted end to end to the browser (RFC 8291), so push services cannot read them; content still follows INV-20. A subscription endpoint is a URL supplied by the client, so the server sends only to an allow-list of known push-service hosts (T-26).
+**Common.** VAPID keys are in the secrets manager. On `404/410` from the push service a device is marked broken (FR-NOT-013) until the person switches it on again or removes it. Payloads are encrypted end to end to the browser (RFC 8291), so push services cannot read them; content still follows INV-20. A subscription endpoint is a URL supplied by the client, so the server sends only to an allow-list of known push-service hosts (T-26). **Built so far** (issue 44): staff add and remove devices, and get a test alert with its receipt. Nothing is sent for requests, reservations or opening times yet, and production sends nothing until the addresses and keys are encrypted.
 
 **Staff (primary alert channel, ADR-0020).**
 
 - *Lifetime.* A staff subscription belongs to the account of the person and a device (CR-37), not to a session, because staff sessions end after 12 idle hours and night alerts must still arrive. A browser has one subscription for each address, so a subscription for each pharmacy could not exist. Just before sending, the job asks where the person works now: a person who was removed from a pharmacy gets none of its alerts from that moment. The subscription is deleted when the person signs out on that device or removes it, when a device is reported lost and replaced, and when they work at no pharmacy any more. Sessions that end because of time, or because the person was removed from one of several pharmacies, do not delete it. If the device has no valid session, the alert names no medicine and asks the staff member to sign in (FR-NOT-014).
 - *Sending.* Urgency `high`, TTL equal to the time left, and a `Topic` per request so that an update replaces the earlier alert. Sends run as ordinary parallel worker jobs, with reservation alerts in their own queue. No global pacing is needed.
-- *Receipts.* On each push the service worker shows the alert and posts a single-use receipt token to `/v1/push/receipts`. Receipts set `last_confirmed_at` on the target.
+- *Receipts.* On each push the service worker shows the alert and posts a single-use receipt token to `/v1/alerts/receipts`. The database holds only its SHA-256, and a wrong, used or late token gets the same answer. Receipts set `last_confirmed_at` on the target.
 - *Check alert.* At each opening time the worker sends a visible "Alerts are working" notification, because browsers do not permit silent pushes reliably. A target without a receipt for `P-61` hours stops counting as working, the owner is told, and a pharmacy with no working target stops receiving broadcasts (FR-PHA-038).
 - *Limits.* On iOS, Web Push needs iOS 16.4 or later and a Home Screen install. Some Android phones delay pushes in battery-saving mode, so every pilot device is tested (SRS G1-09).
 
@@ -1514,7 +1515,7 @@ Likelihood (L) and impact (I) are rated H/M/L *after* the listed mitigations; th
 | T-23 | Bot token | **S/I** — token leaked from a log, a repository, or telemetry (Bot API URLs contain the token, and HTTP client spans and error breadcrumbs record URLs) | Secrets manager only; gitleaks in CI and pre-commit; automatic outbound span suppressed for `api.telegram.org` and replaced by a manual span without the URL; breadcrumb scrubbing; CI redaction test with a sentinel token (ADR-0019); rotation runbook (revoke via BotFather, update secret, re-register webhook) | L / H |
 | T-24 | Patient account | **I** — the new holder of a reassigned number sees the previous holder's medicine history | History is unlinked at an OTP sign-in after `P-64` inactive days (FR-ACC-015); history limited to `P-18a` | L / H |
 | T-25 | Account recovery | **S/E** — an attacker talks support into resetting a staff second factor or transferring a pharmacy | Identity check as strict as at enrolment (FR-ACC-019); two administrators and documents for ownership (FR-PHA-039); all sessions revoked; every recovery audited and notified | L / H |
-| T-26 | Web Push sender | **T/I** — a client registers an internal address as its push endpoint, so the server calls it (server-side request forgery) | HTTPS only; exact allow-list of push-service hosts, checked on subscription and on send; no redirects; response bodies ignored | L / M |
+| T-26 | Web Push sender | **T/I** — a client registers an internal address as its push endpoint, so the server calls it (server-side request forgery) | HTTPS only; allow-list of push-service hosts, by exact name or by the fixed ending of a browser maker, checked on subscription and on send; no redirects; response bodies ignored | L / M |
 
 ### 13.5 Abuse cases
 
@@ -2216,7 +2217,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Parameters (FR-ADM-020…022, §10.7) | Changed with `pnpm parameters` (SRS F.2). `P-29`, `P-36` and the limits of NFR-SEC-10 are constants until the sign-in steps, `P-42` until pickup codes change. Values that are not whole numbers and feature flags (FR-ADM-030) are missing | 2 |
 | Limits against misuse (FR-ABU-*) | The limits for asking and reserving are built, and the pause after `P-10a` reservations that nobody collected. It is computed, not stored, so nobody can lift it for one patient (FR-ABU-040). No reports, flags or `P-06s`, no `P-54`, because no place is known. The refusal of a controlled name comes before the limits and is not counted | 4 |
 | Typed names (FR-REQ-017, FR-RSP-014) | The clock of the requests removes the text after `P-69` days, because there is no worker yet. Administrators cannot see typed names or the answer "cannot be asked for here" (FR-CAT-021, issue 84) | 4 |
-| Installing (ADR-0013) | The web app can be installed, and the settings say how. There is no service worker yet, so nothing works offline (issue 81) and no alert reaches a locked phone (issue 44) | 1 |
+| Installing (ADR-0013) | The web app can be installed, and the settings say how. The service worker shows only test alerts for staff (issue 44). Nothing works offline yet (issue 81) | 1 |
 | Jobs (ADR-0005) | pg-boss is there, behind the port `Jobs`: a job is written in the transaction of the change. It runs inside the server, and makes its tables itself when it starts. The worker as a process of its own, and a separate account for making tables, come with issue 60 | 3 |
 | Deadlines (ADR-0006) | Requests and reservations end on time: triggers refuse what is late, and a sweep in the server ends what is over every 10 seconds. The worker and the delayed jobs are missing | 3 |
 | Reservations that end at the pharmacy (FR-RES-020, 022, 023) | Built, with who ended it and why. A cancelled hold is not counted as broken yet, because there are no metrics of a pharmacy (BR-03). The reason of a refusal stands in the reservation and not in the audit record. The patient reads that it was not handed over, but not why | 3 |
@@ -2454,7 +2455,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.7.0, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.7.1, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.
