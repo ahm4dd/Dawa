@@ -1,6 +1,7 @@
-import { Icon } from '@/components/icon'
-import { Lens } from '@/components/lens'
 import { useTexts } from '@/lib/i18n'
+
+import { Icon } from './icon'
+import { Lens } from './lens'
 
 import type { ReactNode } from 'react'
 

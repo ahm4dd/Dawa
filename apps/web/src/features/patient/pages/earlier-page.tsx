@@ -1,10 +1,10 @@
 import { Button, Loader, SegmentedControl } from '@mantine/core'
 
 import { ErrorNotice } from '@/components/error-notice'
+import { Finder } from '@/components/finder'
 import { Icon } from '@/components/icon'
 import { Page } from '@/components/page'
 import { Entry } from '@/features/patient/components/entry'
-import { Finder } from '@/features/patient/components/finder'
 import { useAllActivity } from '@/features/patient/hooks/use-patient'
 import { EARLIER_KINDS, ROWS_AT_ONCE, searched } from '@/features/patient/lib/earlier'
 import { useFinding } from '@/features/patient/lib/finding'

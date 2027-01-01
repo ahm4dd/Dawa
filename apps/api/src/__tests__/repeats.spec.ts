@@ -212,7 +212,10 @@ it('SAD 10.5 every route that changes something is safe, or has a reason not to 
     .filter(({ method, isOnce }) => method !== 'GET' && !isOnce)
     .map(({ name }) => name.replace('POST /v1/', ''))
   const reasons = {
-    'reads only': ['pharmacies/:pharmacyId/pickup-lookup'],
+    'reads only': [
+      'pharmacies/:pharmacyId/broadcasts/search',
+      'pharmacies/:pharmacyId/pickup-lookup',
+    ],
     'only in the demo': ['demo/reset'],
     // The answer is a code, a cookie or a question for one passkey. None may be stored.
     'secret answer': [

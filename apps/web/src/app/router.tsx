@@ -201,6 +201,11 @@ const pharmacyPages = [
   }),
   createRoute({
     getParentRoute: () => pharmacy,
+    path: '/requests/earlier',
+    component: lazyRouteComponent(pharmacyPart, 'EarlierRequestsPage'),
+  }),
+  createRoute({
+    getParentRoute: () => pharmacy,
     path: '/reserved',
     component: lazyRouteComponent(pharmacyPart, 'ReservedPage'),
   }),

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { RequestViews } from './request-views.js'
 
-import type { CatalogueService } from '@/modules/catalogue/index.js'
+import type { CatalogueService, MedicineFinder } from '@/modules/catalogue/index.js'
 import type {
   AnswerRow,
   RequestReader,
@@ -69,6 +69,7 @@ async function seen(answers: AnswerRow[], { inactive = [], gone = [], closed }: 
         ),
     } as unknown as PharmacyDirectory,
     { current: async () => ({ visibleAnswers: 5 }) } as unknown as Parameters,
+    {} as unknown as MedicineFinder,
   )
   const [view] = await views.listForPatient('patient')
   if (!view) throw new Error('Expected a request')

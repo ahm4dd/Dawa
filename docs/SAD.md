@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.19 (draft for supervisor review) |
+| Version | 0.5.20 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -51,6 +51,7 @@
 | 0.5.17 | 2026-12-28 | A. E. Tariq | Reservations end on time (§20.1, ADR-0006). No decision changes |
 | 0.5.18 | 2027-01-01 | A. E. Tariq | A device that gets alerts belongs to the account of the person, not to a membership (§7.1, §11.4, CR-37). CR-38 and CR-39 recorded |
 | 0.5.19 | 2027-01-01 | A. E. Tariq | The first part of Web Push is built: devices of staff, a test alert and its receipt (§11.1, §11.4, §13.4, issue 224). Nothing is sent for requests or reservations yet |
+| 0.5.20 | 2027-01-01 | A. E. Tariq | Staff search the closed requests of their pharmacy (FR-RSP-015, §11.1, issue 221) |
 
 ### How to read this document
 
@@ -1227,7 +1228,7 @@ Main resources (illustrative):
 | `/v1/medicines?text=`, `/v1/medicines/{id}` | search, one medicine with all its strengths | All signed-in |
 | `/v1/requests`, `/{id}/submit`, `/{id}/expand`, `/{id}/close`, `/{id}/cancel`, `/{id}/responses` | create draft, transitions, live responses | Patient (own) |
 | `/v1/reservations`, `/{id}/cancel` | create, cancel, view | Patient (own) |
-| `/v1/pharmacies/{id}/broadcasts`, `/v1/broadcasts/{id}/responses` | live board, answer | Staff (own pharmacy) |
+| `/v1/pharmacies/{id}/broadcasts`, `/v1/broadcasts/{id}/responses`, `/v1/pharmacies/{id}/broadcasts/search` | live board, answer, search of closed requests (a `POST` that only reads: what somebody types stands in no address) | Staff (own pharmacy) |
 | `/v1/pharmacies/{id}/reservations`, `/{rid}/confirm`, `/decline`, `/collect`, `/cancel`, `/not-dispensed`, `/v1/pharmacies/{id}/pickup-lookup` | reservation handling | Staff |
 | `/v1/pharmacies`, `/{id}/profile`, `/hours`, `/exceptions`, `/staff`, `/telegram-links`, `/pause` | onboarding and management | Owner / staff |
 | `/v1/alerts/devices`, `/{id}/test`, `/{id}/remove`, `/v1/alerts/receipts` | add a device, test alert, remove a device, delivery receipt | Patient (own), staff (own) |

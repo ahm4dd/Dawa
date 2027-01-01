@@ -5,6 +5,7 @@ import { Settings } from '@/app/config/settings.js'
 import { CatalogueRepository } from './application/ports/catalogue.repository.js'
 import { ListChoice } from './application/ports/list-choice.js'
 import { OfficialList } from './application/ports/official-list.js'
+import { MedicineFinder } from './application/queries/medicine-finder.js'
 import { TypedNames } from './application/queries/typed-names.js'
 import { CatalogueService } from './application/services/catalogue.service.js'
 import { ListImport } from './application/services/list-import.js'
@@ -17,6 +18,7 @@ import { CatalogueController } from './interface/controllers/catalogue.controlle
   providers: [
     CatalogueService,
     ListImport,
+    MedicineFinder,
     TypedNames,
     { provide: CatalogueRepository, useClass: DrizzleCatalogueRepository },
     {
@@ -28,6 +30,6 @@ import { CatalogueController } from './interface/controllers/catalogue.controlle
     },
     { provide: OfficialList, useClass: DrizzleOfficialList },
   ],
-  exports: [CatalogueService, TypedNames],
+  exports: [CatalogueService, MedicineFinder, TypedNames],
 })
 export class CatalogueModule {}

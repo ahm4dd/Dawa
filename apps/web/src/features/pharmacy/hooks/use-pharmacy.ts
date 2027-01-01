@@ -1,12 +1,19 @@
 import {
   done,
+  earlierRequests,
   pharmacyEndedReservationList,
   pharmacyProfile,
   pharmacyRequestList,
   pharmacyReservationList,
   pickup,
 } from '@dawa/contracts'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { mostUrgentFirst } from '@/features/pharmacy/lib/urgent'
 import { command, get, post } from '@/lib/api'
@@ -14,7 +21,9 @@ import { command, get, post } from '@/lib/api'
 import type { CounterReason } from '@/features/pharmacy/lib/reasons'
 import type {
   DeclineBody,
+  EarlierSearch,
   LineAnswer,
+  OwnAnswer,
   PauseBody,
   PharmacyRequest,
   PharmacyReservation,
@@ -42,6 +51,42 @@ export const useBoard = (pharmacyId: string) =>
     queryKey: ['pharmacy', pharmacyId, 'requests'],
     queryFn: async () => get(`${base(pharmacyId)}/broadcasts`, pharmacyRequestList),
   })
+
+/** What the server takes as a text, and how many it sends at once. Fewer are the last ones. */
+const SHORTEST_SEARCH = 2
+const EARLIER_AT_ONCE = 50
+
+interface Earlier {
+  readonly text: string
+  readonly answer: OwnAnswer | 'all'
+}
+
+/**
+ * Closed requests (FR-RSP-015). Not under 'pharmacy', so that news about a request of today does not
+ * load all of them again.
+ */
+export const useEarlierRequests = (pharmacyId: string, { text, answer }: Earlier) => {
+  const typed = text.trim()
+  const search: EarlierSearch = {
+    ...(typed.length >= SHORTEST_SEARCH && { text: typed }),
+    ...(answer !== 'all' && { answer }),
+  }
+  return useInfiniteQuery({
+    queryKey: ['pharmacy-earlier', pharmacyId, search],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam, signal }) =>
+      post(
+        `${base(pharmacyId)}/broadcasts/search`,
+        earlierRequests,
+        { ...search, ...(pageParam !== undefined && { before: pageParam }) },
+        {},
+        signal,
+      ),
+    getNextPageParam: ({ requests }) =>
+      requests.length < EARLIER_AT_ONCE ? undefined : requests.at(-1)?.id,
+    placeholderData: keepPreviousData,
+  })
+}
 
 export const useReservations = (pharmacyId: string) =>
   useQuery({

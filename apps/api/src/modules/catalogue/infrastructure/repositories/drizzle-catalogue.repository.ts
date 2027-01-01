@@ -8,7 +8,6 @@ import { LONG } from '@/modules/catalogue/domain/policies/search.js'
 import type {
   CatalogueMedicine,
   CatalogueRepository,
-  Form,
   MedicineCard,
   OtherName,
 } from '@/modules/catalogue/application/ports/catalogue.repository.js'
@@ -92,7 +91,7 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
 
   async find(
     words: readonly string[],
-    { form, isSimilarEnough }: { readonly form?: Form; readonly isSimilarEnough: boolean },
+    { form, isSimilarEnough, withBlocked = false }: Parameters<CatalogueRepository['find']>[1],
   ): Promise<CatalogueMedicine[]> {
     return this.database.transaction(async () => {
       const database = this.database.current
@@ -105,6 +104,7 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
       }
       return this.#withNames(
         and(
+          withBlocked ? undefined : offered,
           form && eq(product.form, form),
           ...words.map((word) => withWord(word, isSimilarEnough)),
         ),
@@ -113,16 +113,21 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
   }
 
   async family(medicineId: string): Promise<CatalogueMedicine[]> {
-    return this.#withNames(sql`${product.family} = (
-      SELECT p.family FROM ${product} p
-      WHERE p.id = ${medicineId}::uuid AND p.status = 'active' AND NOT p.controlled)`)
+    return this.#withNames(
+      and(
+        offered,
+        sql`${product.family} = (
+          SELECT p.family FROM ${product} p
+          WHERE p.id = ${medicineId}::uuid AND p.status = 'active' AND NOT p.controlled)`,
+      ),
+    )
   }
 
   async #withNames(which: SQL | undefined): Promise<CatalogueMedicine[]> {
     const rows = await this.database.current
       .select({ ...card, family: product.family, title: product.title })
       .from(product)
-      .where(and(offered, which))
+      .where(which)
       .orderBy(...inOrder)
     const names = Map.groupBy(
       await this.otherNames(rows.map(({ id }) => id)),

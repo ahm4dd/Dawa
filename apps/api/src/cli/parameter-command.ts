@@ -77,6 +77,7 @@ const NAMES: Readonly<Record<string, string>> = {
   'P-67': 'a reservation rings again',
   'P-68': 'typed medicine names per patient and day',
   'P-69': 'how long typed medicine names are kept',
+  'P-71': 'how far back staff can search closed requests',
 }
 
 const show = ({ id, value, standard, least, most, unit, mode }: ParameterRow): string =>

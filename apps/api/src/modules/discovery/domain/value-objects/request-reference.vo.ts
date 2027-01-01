@@ -30,6 +30,15 @@ export class RequestReference {
     return new RequestReference(raw)
   }
 
+  /** What somebody has typed, with or without `R-`. Undefined if it cannot be a whole reference. */
+  static fromTyped(text: string): RequestReference | undefined {
+    const typed = `R-${text
+      .trim()
+      .toUpperCase()
+      .replace(/^R\s*-\s*/u, '')}`
+    return STORED_REFERENCE.test(typed) ? new RequestReference(typed) : undefined
+  }
+
   equals(other: RequestReference): boolean {
     return this.#value === other.#value
   }
