@@ -196,7 +196,15 @@ describe('INV-09 blocking a name', () => {
 
   it('refuses what would also block a medicine of the list, and what is too short', async () => {
     const listed = medicines[0]?.name ?? ''
-    for (const name of [listed, listed.slice(0, 6), 'Ointment', 'eye', 'ab 12', '12345']) {
+    for (const name of [
+      listed,
+      listed.slice(0, 6),
+      'Ointment',
+      'eye',
+      'Ксанакс',
+      'ab 12',
+      '12345',
+    ]) {
       expect(await refusal(block(name))).toEqual(NOT_BLOCKABLE)
     }
     expect(await blocked()).toEqual([])
@@ -218,7 +226,14 @@ describe('INV-09 blocking a name', () => {
       if ((await block(name)).status !== 409) blockable.push(name)
     }
     expect(blockable).toEqual([])
-    expect(await refusal(block('Calcium Carbonate +Magnesium Carbonate'))).toEqual(NOT_BLOCKABLE)
+    // The second is only a title, because the official name is misspelled. The third is a family.
+    for (const name of [
+      'Calcium Carbonate +Magnesium Carbonate',
+      'Insulin Glulisine',
+      'cefalexin',
+    ]) {
+      expect(await refusal(block(name))).toEqual(NOT_BLOCKABLE)
+    }
   })
 
   it('two administrators at the same moment block it once', async () => {

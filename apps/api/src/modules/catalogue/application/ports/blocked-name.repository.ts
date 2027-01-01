@@ -13,6 +13,7 @@ export abstract class BlockedNameRepository {
   /**
    * Whether a medicine that everybody can ask for would be refused because of this name, or a form
    * or route: people type those beside the name, so "tablet" would refuse nearly everything.
+   * Also true if nothing of the name is left to compare, as in an alphabet that nobody can type.
    */
   abstract hitsOffered(key: string): Promise<boolean>
   /** False if no administrator has blocked it, or not any more. */

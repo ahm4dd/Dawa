@@ -40,11 +40,15 @@ export class DrizzleBlockedNames implements BlockedNameRepository {
     // The first condition is quick and lets too many through, the second one is the real rule.
     // `search_key` would not do: it holds a word only once, and a name can repeat one.
     const { rows } = (await this.database.inTransaction.execute(sql`
-      SELECT EXISTS (
+      SELECT (SELECT joined FROM catalogue.controlled_name WHERE search_key = ${key}) = ''
+        OR EXISTS (
         SELECT FROM (
           SELECT n.name FROM catalogue.product_name n
           JOIN catalogue.product p ON p.id = n.product_id
           WHERE p.status = 'active' AND NOT p.controlled
+          -- The search finds and shows these too, and they can differ from every name.
+          UNION SELECT unnest(ARRAY[title, family]) FROM catalogue.product
+          WHERE status = 'active' AND NOT controlled
           UNION SELECT concat_ws(' ', official_form, route) FROM catalogue.product
         ) AS listed (text)
         WHERE strpos(replace(catalogue.comparable(text), ' ', ''),
