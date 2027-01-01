@@ -4,7 +4,7 @@ import {
   fakeActingAs,
   fakeParameters,
   fakeTransactions,
-} from '@/modules/discovery/application/testing/discovery-fakes.js'
+} from '@/shared-kernel/testing/kernel-fakes.js'
 
 import { ForgetTypedNamesHandler } from './forget-typed-names.handler.js'
 

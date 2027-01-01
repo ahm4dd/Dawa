@@ -24,6 +24,8 @@ type Work = (data: Data) => Promise<void>
 export interface Retries {
   readonly times: number
   readonly seconds: number
+  /** How many run at the same time, for work that waits for somebody else. Otherwise one. */
+  readonly atOnce?: number
 }
 
 const LONGEST_WAIT_S = 300
@@ -33,9 +35,14 @@ const LONGEST_STOP_MS = 30_000
 const DAY_S = 86_400
 /**
  * A new job is announced, and pg-boss sets a timer for one that waits. One that a dead server had is
- * only found by looking, and with its own numbers that is every 30 seconds.
+ * only found by looking, and with its own numbers that is every 30 seconds. Whoever has done one job
+ * looks for the next at once. Otherwise, of many that come together, only one is done every 2 seconds.
  */
-const LOOKS = { pollingIntervalSeconds: 2, notifyPollingIntervalSeconds: 2 }
+const LOOKS = {
+  pollingIntervalSeconds: 2,
+  notifyPollingIntervalSeconds: 2,
+  burstWhenBatchFull: true,
+}
 
 /** Jobs in our own database with pg-boss (ADR-0005). It keeps its tables in the schema `pgboss`. */
 @Injectable()
@@ -85,7 +92,7 @@ export class JobQueue
   async add<Known extends Data>(
     job: Job<Known>,
     data: Known,
-    { from }: JobOptions = {},
+    { from, retries }: JobOptions = {},
   ): Promise<void> {
     // The embedded database has one connection. The package would use it to look for the queue, and
     // wait for this transaction for ever.
@@ -97,6 +104,7 @@ export class JobQueue
     const id = await this.#boss.send(job.name, data, {
       db: fromDrizzle({ execute }, sql),
       ...(from && { startAfter: from }),
+      ...(retries !== undefined && { retryLimit: retries }),
     })
     if (id === null) throw new Error(`The queue did not take a job of the kind ${job.name}`)
   }
@@ -123,8 +131,9 @@ export class JobQueue
 
   async onApplicationBootstrap(): Promise<void> {
     if (!this.settings.doesJobs) return
-    for (const [name, { work }] of this.#workers) {
-      await this.#boss.work<Data>(name, LOOKS, async (jobs) => {
+    for (const [name, { work, retries }] of this.#workers) {
+      const options = { ...LOOKS, localConcurrency: retries.atOnce ?? 1 }
+      await this.#boss.work<Data>(name, options, async (jobs) => {
         for (const { data } of jobs) await this.#run(name, work, data)
       })
     }

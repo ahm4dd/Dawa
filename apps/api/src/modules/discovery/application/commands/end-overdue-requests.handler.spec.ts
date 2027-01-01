@@ -4,7 +4,7 @@ import {
   fakeActingAs,
   fakeLiveNews,
   fakeTransactions,
-} from '@/modules/discovery/application/testing/discovery-fakes.js'
+} from '@/shared-kernel/testing/kernel-fakes.js'
 
 import { EndOverdueRequestsHandler } from './end-overdue-requests.handler.js'
 

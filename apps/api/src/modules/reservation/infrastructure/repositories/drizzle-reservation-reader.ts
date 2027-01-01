@@ -70,6 +70,20 @@ export class DrizzleReservationReader implements ReservationReader {
     return this.#withMedicines(await this.#withLineIds(rows))
   }
 
+  async waitsUntil(id: string): Promise<Date | undefined> {
+    const [row] = await this.database.current
+      .select({ until: reservation.confirmBy })
+      .from(reservation)
+      .where(
+        and(
+          eq(reservation.id, id),
+          eq(reservation.state, 'PENDING_CONFIRMATION'),
+          sql`${reservation.confirmBy} > now()`,
+        ),
+      )
+    return row?.until
+  }
+
   async pharmaciesOf(patientId: string, days: number): Promise<string[]> {
     const rows = await this.database.current
       .select({ pharmacyId: reservation.pharmacyId })

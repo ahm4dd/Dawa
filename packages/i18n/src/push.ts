@@ -13,6 +13,18 @@ export const pushTexts = {
     ckb: 'ئەمە تاقیکردنەوەیەکی دەوا بوو. پێویست ناکات هیچ بکەیت.',
     ar: 'كان هذا اختبارًا من دوا. ليس عليك فعل شيء.',
   },
+  // An open page says these too.
+  'news.request': { en: 'New request', ckb: 'داواکاریی نوێ', ar: 'طلب جديد' },
+  'news.reserved': {
+    en: 'Reserved. Please set it aside.',
+    ckb: 'نەخۆشێک داوای کرد. تکایە دایبنێ.',
+    ar: 'تم حجزه. يرجى وضعه جانبًا.',
+  },
+  'pharmacy.name': {
+    en: 'Demo Pharmacy {number}',
+    ckb: 'دەرمانخانەی نموونەیی {number}',
+    ar: 'الصيدلية التجريبية {number}',
+  },
   'push.news': {
     en: 'There is something new. Open Dawa.',
     ckb: 'شتێکی نوێ هەیە. دەوا بکەرەوە.',

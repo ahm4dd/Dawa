@@ -112,6 +112,8 @@ export abstract class RequestReader {
    * stand: a pharmacy may have taken one back a moment ago.
    */
   abstract markShown(answerIds: readonly string[]): Promise<ReadonlySet<string>>
+  /** Until when the pharmacy can answer an open request to which it has not said anything. */
+  abstract waitsUntil(requestId: string, pharmacyId: string): Promise<Date | undefined>
   abstract askedPharmacies(requestId: string): Promise<string[]>
   /** Who has a request that this pharmacy was asked about and that is not over. */
   abstract patientsAskingAt(pharmacyId: string): Promise<string[]>

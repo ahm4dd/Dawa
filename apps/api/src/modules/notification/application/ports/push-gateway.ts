@@ -1,10 +1,13 @@
 import type { PushAddress } from './alert-devices.js'
 
-/** What the device gets. No medicine, and nothing about a patient (INV-20). */
-export interface TestMessage {
-  readonly kind: 'test'
-  readonly token: string
-}
+/** What an alert says. No medicine, and nothing about a patient (INV-20). */
+export type AlertContent =
+  | { readonly kind: 'test' }
+  /** With the number of the pharmacy, because a person can work at two. */
+  | { readonly kind: 'request' | 'reservation'; readonly pharmacy: number }
+
+/** What the device gets. */
+export type PushMessage = AlertContent & { readonly token: string }
 
 /** The push services of the browsers. Never inside a transaction: they can be slow. */
 export abstract class PushGateway {
@@ -15,5 +18,5 @@ export abstract class PushGateway {
    * `gone`: this browser takes no alerts any more. Everything else that goes wrong is a
    * `PushFailure`, and can be tried again.
    */
-  abstract send(to: PushAddress, message: TestMessage, seconds: number): Promise<'taken' | 'gone'>
+  abstract send(to: PushAddress, message: PushMessage, seconds: number): Promise<'taken' | 'gone'>
 }

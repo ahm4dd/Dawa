@@ -64,12 +64,6 @@ export const messages = {
     ckb: 'هەموو ئاگادارکردنەوەکان',
     ar: 'كل الإشعارات',
   },
-  'news.request': { en: 'New request', ckb: 'داواکاریی نوێ', ar: 'طلب جديد' },
-  'news.reserved': {
-    en: 'Reserved. Please set it aside.',
-    ckb: 'نەخۆشێک داوای کرد. تکایە دایبنێ.',
-    ar: 'تم حجزه. يرجى وضعه جانبًا.',
-  },
   'news.lapsed': {
     en: 'Not set aside in time. The patient can choose another pharmacy.',
     ckb: 'لە کاتی دیاریکراودا دانەنرا. نەخۆشەکە دەتوانێت دەرمانخانەیەکی تر هەڵبژێرێت.',
@@ -295,11 +289,6 @@ export const messages = {
     en: '{packs} of {all, plural, one {# pack} other {{all} packs}}',
     ckb: '{packs} لە {all} پاکەت',
     ar: '{packs} من أصل {all, plural, one {علبة واحدة} two {علبتين} few {{all} علب} other {{all} علبة}}',
-  },
-  'pharmacy.name': {
-    en: 'Demo Pharmacy {number}',
-    ckb: 'دەرمانخانەی نموونەیی {number}',
-    ar: 'الصيدلية التجريبية {number}',
   },
 
   'pharmacy.details': { en: 'Details', ckb: 'وردەکاری', ar: 'التفاصيل' },

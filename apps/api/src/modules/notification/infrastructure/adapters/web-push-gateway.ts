@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto'
+
 import { generateRequestDetails } from 'web-push'
 
 import { PushFailure } from '@/modules/notification/application/ports/push-failure.js'
@@ -7,7 +9,7 @@ import type { PushKeys } from './push-keys.js'
 import type { PushAddress } from '@/modules/notification/application/ports/alert-devices.js'
 import type {
   PushGateway,
-  TestMessage,
+  PushMessage,
 } from '@/modules/notification/application/ports/push-gateway.js'
 
 /** Shorter than the longest job. */
@@ -41,7 +43,7 @@ export class WebPushGateway implements PushGateway {
 
   async send(
     { endpoint, p256dh, auth }: PushAddress,
-    message: TestMessage,
+    message: PushMessage,
     seconds: number,
   ): Promise<'taken' | 'gone'> {
     const { keys, contact } = this.#options
@@ -51,7 +53,12 @@ export class WebPushGateway implements PushGateway {
     const { headers, body, method } = generateRequestDetails(
       { endpoint, keys: { p256dh, auth } },
       JSON.stringify(message),
-      { vapidDetails: { subject: contact, ...keys }, TTL: seconds, urgency: 'high' },
+      {
+        vapidDetails: { subject: contact, ...keys },
+        TTL: seconds,
+        urgency: 'high',
+        topic: topicOf(auth, message),
+      },
     )
     const status = await fetch(endpoint, {
       method,
@@ -73,6 +80,17 @@ export class WebPushGateway implements PushGateway {
     if (status < 200 || status > 299) throw new PushFailure(String(status))
     return 'taken'
   }
+}
+
+/**
+ * While a phone is off, a newer alert takes the place of a waiting one with the same topic (RFC 8030).
+ * The service can read a topic, and there are few kinds and pharmacies to try. So the key is the secret
+ * of this browser, which the service does not know. Otherwise it could see who works together.
+ */
+const topicOf = (auth: string, message: PushMessage): string => {
+  const pharmacy = message.kind === 'test' ? '' : message.pharmacy
+  const text = [message.kind, pharmacy].join(' ')
+  return createHmac('sha256', auth).update(text).digest('base64url').slice(0, 32)
 }
 
 /** The message of such an error can repeat the address, so only its kind goes on. */

@@ -83,6 +83,8 @@ export abstract class ReservationReader {
   abstract pharmaciesOf(patientId: string, days: number): Promise<string[]>
   abstract listActiveForPharmacy(pharmacyId: string): Promise<ActiveRow[]>
   abstract listEndedForPharmacy(pharmacyId: string): Promise<OverRow[]>
+  /** Until when it can be set aside, if nobody has decided yet. */
+  abstract waitsUntil(id: string): Promise<Date | undefined>
   /** The longest overdue first. */
   abstract listOverdue(): Promise<OverdueRow[]>
   abstract findByCode(pharmacyId: string, code: string): Promise<ActiveRow | undefined>

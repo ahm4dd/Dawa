@@ -92,15 +92,15 @@ Short forms: the words of `SRS §7.1` decide. *Planned* (with its issue) does no
 
 ## Configuration Parameters (`apps/api/src/shared-kernel/parameters.ts`, `SRS Appendix B`)
 
-DB-versioned today, with their names in `PARAMETER_IDS`: `P-03`–`P-05`, `P-06`–`P-09`, `P-10a`, `P-10b`, `P-11`, `P-18a`, `P-22`, `P-23`, `P-27`, `P-34`, `P-35`, `P-44`, `P-53`, `P-63`, `P-66`–`P-69`, `P-71`.
+DB-versioned today, with their names in `PARAMETER_IDS`: `P-03`–`P-05`, `P-06`–`P-09`, `P-10a`, `P-10b`, `P-11`, `P-18a`, `P-22`, `P-23`, `P-27`, `P-34`, `P-35`, `P-44`, `P-45`, `P-53`, `P-63`, `P-66`–`P-69`, `P-71`.
 Hardcoded constants awaiting `administration` migration: `P-29` (30d patient session), `P-36` (invitation hours), `P-42` (6-char pickup code).
-Still to enforce for the Pilot: `P-06s`, `P-18b/d`, `P-19`, `P-41`, `P-45`, `P-46`, `P-60`, `P-61`.
+Still to enforce for the Pilot: `P-06s`, `P-18b/d`, `P-19`, `P-41`, `P-46`, `P-60`, `P-61`.
 
 ## Cryptography, Channels, Clinical Safety & Dual Review
 
 - **Envelope encryption & blind indexes (`ADR-0015`, `INV-15`; planned, #56, #89):** Encrypt patient phones, Pilot pickup codes, and optional first names with AES-256-GCM using memory-wrapped DEKs and keyed HMAC-SHA256 blind indexes (`_bidx` / `_mac`) — never store plaintext pickup codes in Pilot.
 - **Unlisted typed medicines (`ADR-0026`):** Reject blocked controlled names/brands (Latin, Arabic, Kurdish) and contact patterns (phones, URLs, emails, handles); purge text after `P-69` days; exclude from audit records, logs, push payloads, and research exports.
-- **Web Push (`ADR-0020`; built: test alerts, the rest is #44):** Only to hosts of `push-services.ts` (`T-26`); a push holds a kind and a receipt token, and MUST NEVER name a medicine (`FR-NOT-021`). None in production before #56.
+- **Web Push (`ADR-0020`; built: staff; the rest is #44):** Only to hosts of `push-services.ts` (`T-26`); a push holds a kind, the number of the pharmacy and a receipt token, and MUST NEVER name a medicine (`FR-NOT-021`). None in production before #56.
 - **Secrets:** Secrets (invitations/recovery) sit after `#` in URLs, are shown once, and are stored hashed.
 - **Allowlisted telemetry (`NFR-OBS-06`):** Logs accept only `apps/api/src/app/logging/log-line.ts` fields; never log names, medicines, codes, phones, coordinates/H3, or pharmacy IDs. Another field is dropped, but nothing can see a name inside `msg`: write a fixed text, `this.logger.error({ msg, err: failureOf(error) })`.
 - **Medicines (`ADR-0024`, `ADR-0027`, `NFR-SAF-03`):** Update catalogue strictly via `pnpm medicines:update` and `pnpm medicines:names`; pharmacist verification is mandatory before real-patient exposure; never advise doses or substitutes.

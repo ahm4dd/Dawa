@@ -1,8 +1,16 @@
 import type { PushAddress } from './alert-devices.js'
 
-/** An alert that may go out now. */
+/** Something at a pharmacy that its staff are told about. */
+export type Work =
+  | { readonly kind: 'request'; readonly requestId: string; readonly pharmacyId: string }
+  | { readonly kind: 'reservation'; readonly reservationId: string; readonly pharmacyId: string }
+
+/** An alert that may go out now, if it is still needed. */
 export interface ReadyAlert {
   readonly deviceId: string
+  /** Whose device it is at this moment. */
+  readonly accountId: string
+  readonly about: Work | { readonly kind: 'test' }
   readonly to: PushAddress
   readonly expiresAt: Date
 }
@@ -11,6 +19,15 @@ export interface ReadyAlert {
 export abstract class Alerts {
   /** In the place of the test before it. */
   abstract addTest(deviceId: string, now: Date, expiresAt: Date): Promise<string>
+  /**
+   * One for each working device of these people. Returns only the new ones: a device that has this
+   * alert already, in this round, does not get it again.
+   */
+  abstract add(
+    work: Work,
+    accountIds: readonly string[],
+    when: { readonly now: Date; readonly expiresAt: Date; readonly round: number },
+  ): Promise<string[]>
   /**
    * Gives the alert a new receipt and hands it out. Undefined if there is nothing to send: it has
    * gone out already, its time is over, or the device is broken or gone.

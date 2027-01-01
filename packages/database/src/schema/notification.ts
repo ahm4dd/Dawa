@@ -1,4 +1,4 @@
-import { pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { integer, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 export const notify = pgSchema('notify')
 
@@ -25,7 +25,13 @@ export const target = notify.table('target', {
 export const delivery = notify.table('delivery', {
   id: uuid().primaryKey().defaultRandom(),
   targetId: uuid().notNull(),
-  kind: text({ enum: ['TEST'] }).notNull(),
+  kind: text({ enum: ['TEST', 'REQUEST', 'RESERVATION'] }).notNull(),
+  /** What it is about. All null for a test. */
+  pharmacyId: uuid(),
+  requestId: uuid(),
+  reservationId: uuid(),
+  /** From 1. Only a reservation is announced more than once (FR-NOT-016). */
+  round: integer().notNull().default(1),
   receiptHash: text(),
   createdAt: time().notNull(),
   expiresAt: time().notNull(),

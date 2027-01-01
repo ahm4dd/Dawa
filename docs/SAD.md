@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.20 (draft for supervisor review) |
+| Version | 0.5.21 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.7.1 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.7.2 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -52,6 +52,7 @@
 | 0.5.18 | 2027-01-01 | A. E. Tariq | A device that gets alerts belongs to the account of the person, not to a membership (§7.1, §11.4, CR-37). CR-38 and CR-39 recorded |
 | 0.5.19 | 2027-01-01 | A. E. Tariq | The first part of Web Push is built: devices of staff, a test alert and its receipt (§11.1, §11.4, §13.4, issue 224). Nothing is sent for requests or reservations yet |
 | 0.5.20 | 2027-01-01 | A. E. Tariq | Staff search the closed requests of their pharmacy (FR-RSP-015, §11.1, issue 221) |
+| 0.5.21 | 2027-01-01 | A. E. Tariq | Alerts for requests and reservations on a locked phone (§11.4, issue 228). Notification may ask Pharmacy, Discovery and Reservation, and nobody may ask it (§7.3) |
 
 ### How to read this document
 
@@ -107,7 +108,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.7.1 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.7.2 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -471,12 +472,12 @@ flowchart LR
     TS -- "OHS: policy decisions" --> DIS
     TS -- "OHS" --> RSV
     DIS -- "customer–supplier:<br/>responses, request state" --> RSV
-    BIZ -- "published events (conformist)" --> NOT
+    BIZ -- "jobs with IDs; OHS: is it<br/>still needed, who works there" --> NOT
     BIZ -- "published events" --> RSH
     BIZ -. "DB trigger rows,<br/>same transaction" .-> AUD
 ```
 
-*OHS* = open host service: the upstream module exposes a stable facade that downstream modules call. *Conformist*: Notification and Research accept the upstream event schemas as they are.
+*OHS* = open host service: the upstream module exposes a stable facade that downstream modules call. *Conformist*: Research accepts the upstream event schemas as they are. Notification gets jobs that hold only IDs, and asks the facades `RequestAlerts`, `ReservationAlerts` and `PharmacyAlerts` (§7.3).
 
 **Roles and workplaces.** *Actor and roles* come from Identity, but who works at which pharmacy belongs to Pharmacy. Identity therefore declares a port (`Workplaces`), and Pharmacy implements it, so that the arrow keeps its direction (ADR-0025).
 
@@ -487,10 +488,10 @@ flowchart LR
 These rules are enforced in CI by `dependency-cruiser` (fitness function FF-01, §17.4); a violation fails the build.
 
 1. A module may import another module **only through its public facade** (`modules/<name>/index.ts`), never its `domain/`, `infrastructure/` or schema files.
-2. Dependencies must follow the arrows in §7.2. No cycles. Discovery must not depend on Reservation (Reservation depends on Discovery); Notification depends on no core module (it receives events and message models).
+2. Dependencies must follow the arrows in §7.2. No cycles. Discovery must not depend on Reservation (Reservation depends on Discovery); nobody depends on Notification. It gets jobs with IDs, and asks Pharmacy, Discovery and Reservation through their facades, because right before sending it has to know whether an alert is still needed and who works there now (FR-NOT-032, FR-PHA-032). Message models that arrive with the job would be old by then. When a business module has to know something of Notification, such as whether a pharmacy has a working device (INV-01, FR-PHA-038, planned), Pharmacy declares a port and Notification implements it, as with `OpenReservations`.
 3. `domain/` code imports nothing from NestJS, Drizzle, pg-boss or any I/O library. It is plain TypeScript, unit-testable in milliseconds.
 4. Only a module's own repositories may read or write its schema. Cross-schema **foreign keys** are allowed and encouraged (integrity is a key benefit of one database); cross-schema **queries in code** are not. The tables of each module have their own import path, so CI sees who uses them. A module that shows names or addresses of another one stores only the ID and asks that module for a list of cards in one query (`CatalogueService.cards`, `PharmacyDirectory.cards`). *Only exception:* the demo, which never runs in production, uses all tables.
-5. Notification's channel renderers accept only `*MessageModel` types defined in Notification. These types have no fields for patient identity, phone, name or coordinates (INV-20 by construction, §14.2).
+5. Notification's channel renderers accept only the types `AlertContent` and `PushMessage` defined in Notification (`push-gateway.ts`). They have no fields for patient identity, phone, name or coordinates (INV-20 by construction, §14.2).
 
 ### 7.4 Inside a module: hexagonal structure
 
@@ -1039,7 +1040,7 @@ SRS §7.1 requires the design to name the mechanism for each invariant. The *pri
 | INV-17 patient xor staff | `account.kind` plus composite foreign keys `(account_id, kind)` from `patient_profile` (kind = patient) and `staff_profile` (kind = staff): a row in the wrong profile table cannot exist | `staff_linked` flag set by trigger when a patient's `phone_bidx` matches a staff account |
 | INV-18 licence uniqueness; protected fields | Partial unique index on `licence_no_norm WHERE state NOT IN ('REJECTED','DEACTIVATED')`; trigger blocks direct updates of licence, legal name and location outside the re-verification command (which sets a transaction flag) | Command validation |
 | INV-19 no recalled items in live B2B | Recall insert locks the product first (`FOR NO KEY UPDATE`, §10.5) and withdraws affected listings/offers in the same transaction (FR-ADM-041); `assert_product_allowed()` also checks batch recalls | Daily consistency check job |
-| INV-20 no patient data in third-party messages | **By construction**: renderers accept only `*MessageModel` types with no patient fields; Notification may not import Identity's patient types (FF-01) | Output scanner in the dispatcher rejects any payload matching phone or coordinate patterns and raises an alert |
+| INV-20 no patient data in third-party messages | **By construction**: renderers accept only `AlertContent`, a type with no patient fields; Notification may not import Identity's patient types (FF-01) | Output scanner in the dispatcher rejects any payload matching phone or coordinate patterns and raises an alert |
 | INV-21 only verified pharmacies act | Authorisation policy `requireActivePharmacy`; state-changing SQL joins `pharmacy.state IN ('VERIFIED','PENDING_CHANGE')` in its `WHERE` clause | Suspension or deactivation ends the pharmacy's reservations in the same transaction (§10.5, FR-ADM-004) |
 | INV-22 UTC storage, Baghdad calendar | `timestamptz` only (FF-05); `timezone = 'UTC'` on the role; one calendar in the database (§16.3) | Tests around midnight and month ends |
 | INV-23 positive integer quantities, IQD integers | Column types and `CHECK`s | zod schemas (`int().positive()`) |
@@ -1277,12 +1278,13 @@ An `OtpSender` port with one adapter per provider and channel (ADR-0021, TBD-05)
 
 ### 11.4 Web Push (IF-SW-04)
 
-**Common.** VAPID keys are in the secrets manager. On `404/410` from the push service a device is marked broken (FR-NOT-013) until the person switches it on again or removes it. Payloads are encrypted end to end to the browser (RFC 8291), so push services cannot read them; content still follows INV-20. A subscription endpoint is a URL supplied by the client, so the server sends only to an allow-list of known push-service hosts (T-26). **Built so far** (issue 44): staff add and remove devices, and get a test alert with its receipt. Nothing is sent for requests, reservations or opening times yet, and production sends nothing until the addresses and keys are encrypted.
+**Common.** VAPID keys are in the secrets manager. On `404/410` from the push service a device is marked broken (FR-NOT-013) until the person switches it on again or removes it. Payloads are encrypted end to end to the browser (RFC 8291), so push services cannot read them; content still follows INV-20. A subscription endpoint is a URL supplied by the client, so the server sends only to an allow-list of known push-service hosts (T-26). **Built so far** (issues 44, 228): staff add and remove devices, and get alerts for tests, requests and reservations, each with a receipt. Nothing is sent at opening times or to patients yet, and production sends nothing until the addresses and keys are encrypted.
 
 **Staff (primary alert channel, ADR-0020).**
 
 - *Lifetime.* A staff subscription belongs to the account of the person and a device (CR-37), not to a session, because staff sessions end after 12 idle hours and night alerts must still arrive. A browser has one subscription for each address, so a subscription for each pharmacy could not exist. Just before sending, the job asks where the person works now: a person who was removed from a pharmacy gets none of its alerts from that moment. The subscription is deleted when the person signs out on that device or removes it, when a device is reported lost and replaced, and when they work at no pharmacy any more. Sessions that end because of time, or because the person was removed from one of several pharmacies, do not delete it. If the device has no valid session, the alert names no medicine and asks the staff member to sign in (FR-NOT-014).
-- *Sending.* Urgency `high`, TTL equal to the time left, and a `Topic` per request so that an update replaces the earlier alert. Sends run as ordinary parallel worker jobs, with reservation alerts in their own queue. No global pacing is needed.
+- *Sending.* A new request adds one job for each pharmacy, and a reservation one for its pharmacy, in the same transaction. That job writes one `delivery` for each device of everybody who works there, and adds one job for each. A unique key over what the alert is about, the device and the round makes sure that a job that runs twice writes nothing twice. Only if the server dies between sending and noting it, a phone rings a second time, with the same alert in the same place. Before sending, the last job looks again: a request must be open and not answered, its pharmacy open and not paused, a reservation not decided, and the person must work there. Otherwise the delivery is stored as not needed. A reservation is announced again every `P-67` minutes, and each of these alerts is good until the next one. Urgency is `high`, and the TTL is the time left. The `Topic` is an HMAC of kind and pharmacy: of what waits while a phone is off, only the newest arrives. Its key is the `auth` secret of the browser, which the push service does not know. With a plain hash, the service could try all pharmacies and see who works together. Five sends run at the same time, and reservation alerts have their own queue. No global pacing is needed.
+- *Content.* The kind and the number of the pharmacy, because a person can work at two. No medicine, and nothing about a patient. A tap opens the page of that pharmacy.
 - *Receipts.* On each push the service worker shows the alert and posts a single-use receipt token to `/v1/alerts/receipts`. The database holds only its SHA-256, and a wrong, used or late token gets the same answer. Receipts set `last_confirmed_at` on the target.
 - *Check alert.* At each opening time the worker sends a visible "Alerts are working" notification, because browsers do not permit silent pushes reliably. A target without a receipt for `P-61` hours stops counting as working, the owner is told, and a pharmacy with no working target stops receiving broadcasts (FR-PHA-038).
 - *Limits.* On iOS, Web Push needs iOS 16.4 or later and a Home Screen install. Some Android phones delay pushes in battery-saving mode, so every pilot device is tested (SRS G1-09).
@@ -2032,7 +2034,7 @@ Fitness functions are automated checks that keep the code faithful to this archi
 
 | ID | Check | Protects | Today |
 |---|---|---|---|
-| FF-01 | dependency-cruiser: module boundaries and allowed directions (§7.3); `domain/` imports no framework or I/O; Notification imports no patient types | AP-04, AP-05, INV-20 | In CI (`pnpm deps`), and each rule has a file that breaks it. There is no Notification module yet |
+| FF-01 | dependency-cruiser: module boundaries and allowed directions (§7.3); `domain/` imports no framework or I/O; Notification imports no patient types (not checked yet: it can use the whole `index.ts` of Discovery and Reservation) | AP-04, AP-05, INV-20 | In CI (`pnpm deps`), and each rule has a file that breaks it |
 | FF-02 | Lint: no `sql.raw()` with interpolated values; no `dangerouslySetInnerHTML` | T-14, T-20 | Planned |
 | FF-03 | Test: every route has an authorisation policy or an explicit `@Public()` from an allow-list | QS-10 | In CI (`permissions.spec.ts`) |
 | FF-04 | Script: every `INV-xx` and every Must FR in the SRS appears in at least one test name | NFR-MNT-03 | Planned |
@@ -2218,7 +2220,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Parameters (FR-ADM-020…022, §10.7) | Changed with `pnpm parameters` (SRS F.2). `P-29`, `P-36` and the limits of NFR-SEC-10 are constants until the sign-in steps, `P-42` until pickup codes change. Values that are not whole numbers and feature flags (FR-ADM-030) are missing | 2 |
 | Limits against misuse (FR-ABU-*) | The limits for asking and reserving are built, and the pause after `P-10a` reservations that nobody collected. It is computed, not stored, so nobody can lift it for one patient (FR-ABU-040). No reports, flags or `P-06s`, no `P-54`, because no place is known. The refusal of a controlled name comes before the limits and is not counted | 4 |
 | Typed names (FR-REQ-017, FR-RSP-014) | The clock of the requests removes the text after `P-69` days, because there is no worker yet. Administrators cannot see typed names or the answer "cannot be asked for here" (FR-CAT-021, issue 84) | 4 |
-| Installing (ADR-0013) | The web app can be installed, and the settings say how. The service worker shows only test alerts for staff (issue 44). Nothing works offline yet (issue 81) | 1 |
+| Installing (ADR-0013) | The web app can be installed, and the settings say how. The service worker shows alerts for staff: tests, requests and reservations (issues 44, 228). Nothing works offline yet (issue 81) | 1 |
 | Jobs (ADR-0005) | pg-boss is there, behind the port `Jobs`: a job is written in the transaction of the change. It runs inside the server, and makes its tables itself when it starts. The worker as a process of its own, and a separate account for making tables, come with issue 60 | 3 |
 | Deadlines (ADR-0006) | Requests and reservations end on time: triggers refuse what is late, and a sweep in the server ends what is over every 10 seconds. The worker and the delayed jobs are missing | 3 |
 | Reservations that end at the pharmacy (FR-RES-020, 022, 023) | Built, with who ended it and why. A cancelled hold is not counted as broken yet, because there are no metrics of a pharmacy (BR-03). The reason of a refusal stands in the reservation and not in the audit record. The patient reads that it was not handed over, but not why | 3 |
@@ -2456,7 +2458,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.7.1, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.7.2, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.

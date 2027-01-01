@@ -183,6 +183,13 @@
       "when": 1798821000000,
       "tag": "0025_earlier_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798830000000,
+      "tag": "0026_alerts_for_work",
+      "breakpoints": true
     }
   ]
 }

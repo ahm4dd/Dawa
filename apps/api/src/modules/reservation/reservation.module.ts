@@ -19,6 +19,7 @@ import { RefuseReservationHandler } from './application/commands/refuse-reservat
 import { ReservationLock } from './application/commands/reservation-lock.js'
 import { ReserveHandler } from './application/commands/reserve.handler.js'
 import { PharmacyReservations } from './application/facades/pharmacy-reservations.js'
+import { ReservationAlerts } from './application/facades/reservation-alerts.js'
 import { ReservationReader } from './application/ports/reservation-reader.js'
 import { ReservationRepository } from './application/ports/reservation.repository.js'
 import { WrongCodes } from './application/ports/wrong-codes.js'
@@ -55,12 +56,13 @@ import { ReservationClock } from './interface/jobs/reservation-clock.js'
     ReservationClock,
     ReservationLock,
     PharmacyReservations,
+    ReservationAlerts,
     ReservationViews,
     { provide: ReservationRepository, useClass: DrizzleReservationRepository },
     { provide: ReservationReader, useClass: DrizzleReservationReader },
     { provide: WrongCodes, useClass: MemoryWrongCodes },
     { provide: OpenReservations, useExisting: PharmacyReservations },
   ],
-  exports: [OpenReservations, WrongCodes],
+  exports: [OpenReservations, ReservationAlerts, WrongCodes],
 })
 export class ReservationModule {}
