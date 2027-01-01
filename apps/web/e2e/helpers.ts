@@ -140,10 +140,14 @@ export async function expectToFit(page: Page): Promise<void> {
       const edge = list.getBoundingClientRect()
       for (const part of list.querySelectorAll('*:not(svg *)')) {
         if (!part.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
+        // A <wbr> has no place of its own.
+        if (part.getClientRects().length === 0) continue
         const { left, right } = part.getBoundingClientRect()
         const over = Math.round(Math.max(edge.left - left, right - edge.right))
         if (over > 1)
-          found.push(`${over} px over the edge: <${part.className}> ${part.textContent}`)
+          found.push(
+            `${over} px over the edge: <${part.getAttribute('class')}> ${part.textContent}`,
+          )
       }
     }
     for (const label of document.querySelectorAll('.tabs__label')) {
@@ -170,6 +174,11 @@ export async function expectToFit(page: Page): Promise<void> {
       }
       range.selectNodeContents(walker.currentNode)
       const box = range.getBoundingClientRect()
+      // Letters can also stick out of their own element, whose box then still fits.
+      const list = parent.closest('.rows, .card')?.getBoundingClientRect()
+      const over =
+        list && box.width > 0 ? Math.max(list.left - box.left, box.right - list.right) : 0
+      if (over > 1) found.push(`${Math.round(over)} px over the edge: ${data}`)
       if (box.width > 0 && !isFloating(parent)) pieces.push({ text: data, box, parent })
     }
     // Pictures and signs count too: the fault was a green square on top of its own label.
