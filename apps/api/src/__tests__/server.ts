@@ -8,10 +8,15 @@ import { Database } from '@dawa/database'
 import pg from 'pg'
 
 import { ActingContext } from '@/app/audit/acting.js'
+import { Clock } from '@/app/clock/clock.js'
 import { Settings } from '@/app/config/settings.js'
 import { createApp } from '@/create-app.js'
 
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+
+// The clocks run every 10 seconds, and some tests are longer: a round in the middle of one suspended
+// a pharmacy whose licence had ended only for a moment. Here a clock runs when the test asks for it.
+Clock.prototype.onApplicationBootstrap = () => {}
 
 const serverUrl = process.env['TEST_DATABASE_URL']
 
