@@ -169,6 +169,13 @@
       "when": 1798581846000,
       "tag": "0023_history",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798812100000,
+      "tag": "0024_alert_devices",
+      "breakpoints": true
     }
   ]
 }

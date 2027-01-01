@@ -34,6 +34,23 @@ describe('settings', () => {
     expect(readSettings({ DEMO: 'on' }).dataDir).toMatch(/\/\.data\/database$/u)
   })
 
+  it('ADR-0020 keeps the keys for alerts beside the data, and sends none in production', () => {
+    expect(readSettings({})).toMatchObject({ sendsAlerts: true, pushTestService: undefined })
+    expect(readSettings({}).pushKeysFile).toMatch(/\/\.data\/push-keys\.json$/u)
+    expect(readSettings({ DATA_DIR: 'memory' }).pushKeysFile).toBeUndefined()
+    expect(readSettings(PRODUCTION)).toMatchObject({
+      sendsAlerts: false,
+      pushKeysFile: undefined,
+    })
+  })
+
+  it('T-26 sends alerts to a stand-in only on this computer, and never in production', () => {
+    const test = { PUSH_TEST_SERVICE: 'http://localhost:4177' }
+    expect(readSettings(test).pushTestService).toBe(test.PUSH_TEST_SERVICE)
+    expect(() => readSettings({ PUSH_TEST_SERVICE: 'http://10.0.0.1:80' })).toThrow('localhost')
+    expect(() => readSettings({ ...PRODUCTION, ...test })).toThrow('PUSH_TEST_SERVICE')
+  })
+
   it('can keep the data in memory, for tests', () => {
     expect(readSettings({ DATA_DIR: 'memory' }).dataDir).toBeUndefined()
     expect(readSettings({ DATA_DIR: '/tmp/x' }).dataDir).toBe('/tmp/x')

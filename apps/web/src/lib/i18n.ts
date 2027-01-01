@@ -3,6 +3,8 @@ import i18next from 'i18next'
 import ICU from 'i18next-icu'
 import { initReactI18next, useTranslation } from 'react-i18next'
 
+import { tellWorker } from './worker-language'
+
 import type { Language, MessageKey } from '@dawa/i18n'
 
 const STORAGE_KEY = 'dawa.language'
@@ -31,6 +33,7 @@ export async function startI18n(): Promise<void> {
       interpolation: { escapeValue: false },
     })
   applyToPage(language)
+  void tellWorker(language)
 
   // The demo page shows several screens at once. All of them follow one language choice.
   window.addEventListener('storage', ({ key, newValue }) => {
@@ -55,6 +58,7 @@ export function useTexts(): Texts {
     setLanguage: (language) => {
       localStorage.setItem(STORAGE_KEY, language)
       applyToPage(language)
+      void tellWorker(language)
       void i18n.changeLanguage(language)
     },
   }

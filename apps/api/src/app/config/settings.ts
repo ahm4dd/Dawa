@@ -30,6 +30,10 @@ const environment = z.object({
   PASSKEY_DOMAIN: optional,
   /** How many proxies stand before the server. Without it, everybody has the proxy's address. */
   TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).optional(),
+  /** Takes the place of the push services of the browsers, for the tests. */
+  PUSH_TEST_SERVICE: origin
+    .refine((url) => new URL(url).hostname === 'localhost', { error: 'must be on localhost' })
+    .optional(),
   /** `info` also writes a line for each answered request. */
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).optional(),
 })
@@ -53,6 +57,14 @@ export class Settings {
   readonly origins: Origins
   readonly passkeyDomain: string
   readonly trustedProxies: number
+  /**
+   * Alerts on locked phones. Not in production before the addresses of the devices are encrypted
+   * (SRS §9.2, issue 44).
+   */
+  readonly sendsAlerts: boolean
+  /** Where the keys for the push services stay. Without it, they end with the server. */
+  readonly pushKeysFile: string | undefined
+  readonly pushTestService: string | undefined
   /** Not in a command for the terminal: it ends when it is done, also in the middle of a job. */
   readonly doesJobs: boolean
   readonly logLevel: 'debug' | 'info' | 'warn' | 'error'
@@ -61,7 +73,7 @@ export class Settings {
 
   constructor(
     values: Pick<Settings, 'host' | 'port' | 'databaseUrl' | 'dataDir'> &
-      Partial<Omit<Settings, 'originOf'>>,
+      Partial<Omit<Settings, 'originOf' | 'sendsAlerts'>>,
   ) {
     const local = `http://localhost:${values.port}`
     this.host = values.host
@@ -75,6 +87,9 @@ export class Settings {
     this.origins = values.origins ?? { patient: local, staff: local, admin: local }
     this.passkeyDomain = values.passkeyDomain ?? 'localhost'
     this.trustedProxies = values.trustedProxies ?? 0
+    this.sendsAlerts = !this.production
+    this.pushKeysFile = values.pushKeysFile
+    this.pushTestService = values.pushTestService
     this.doesJobs = values.doesJobs ?? true
     this.logLevel = values.logLevel ?? (this.production ? 'info' : 'warn')
     this.logTo = values.logTo
@@ -107,6 +122,9 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings {
   }
   if (production) {
     if (demo) throw new Error('The demo has no sign-in. It must not run in production.')
+    if (read.PUSH_TEST_SERVICE) {
+      throw new Error('Alerts must not go to a test in production: PUSH_TEST_SERVICE.')
+    }
     if (read.SAMPLE_PHARMACIES === 'on') {
       throw new Error('Invented pharmacies must not be in production: SAMPLE_PHARMACIES.')
     }
@@ -137,6 +155,10 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings {
       demo ||
       (!production && (read.SAMPLE_PHARMACIES ?? (read.DATABASE_URL ? 'off' : 'on')) === 'on'),
     ...(origins && PASSKEY_DOMAIN && { origins, passkeyDomain: PASSKEY_DOMAIN }),
+    // A database somewhere else, or only in memory, belongs to a test.
+    ...(!production &&
+      read.DATA_DIR === undefined && { pushKeysFile: inProject('.data/push-keys.json') }),
+    ...(read.PUSH_TEST_SERVICE && { pushTestService: read.PUSH_TEST_SERVICE }),
     ...(read.LOG_LEVEL && { logLevel: read.LOG_LEVEL }),
     ...(read.TRUSTED_PROXIES !== undefined && { trustedProxies: read.TRUSTED_PROXIES }),
   })

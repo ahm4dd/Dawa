@@ -7,6 +7,8 @@ const OWN_TEXTS = {
   'passkey-stopped': 'error.passkeyStopped',
   'passkey-exists': 'error.passkeyExists',
   'passkey-unsupported': 'error.passkeyUnsupported',
+  'alerts-blocked': 'push.blocked',
+  'alerts-failed': 'error.alertsFailed',
 } as const satisfies Record<string, MessageKey>
 
 /** A new code of the server does not compile until it has a text (docs/guides/errors.md). */
@@ -46,6 +48,8 @@ const SERVER_TEXTS: Record<ProblemCode, MessageKey> = {
   'too-many-typed-names': 'error.tooManyNames',
   'offer-changed': 'error.offerChanged',
   'wrong-hours': 'error.hours',
+  'push-unknown': 'error.pushUnknown',
+  'too-many-devices': 'error.tooManyDevices',
   'key-used': 'error.keyUsed',
   // The app asks for the passkey by itself. The person sees this only if that did not help.
   'confirm-first': 'error.passkeyStopped',

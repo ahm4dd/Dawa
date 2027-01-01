@@ -64,7 +64,7 @@
 | `reservation` | Yes | Partial — reserve, confirm, decline, cancel, pharmacy cancel, `NOT_DISPENSED`, deadlines (`LAPSED`/`EXPIRED`) with reminder, plaintext pickup lookup/collect built; missing partial collect, encrypted/HMAC codes, `P-27` lookup throttle |
 | `administration` | Yes | Minimal CLI-only integer params (11 of ~70 Appendix B params); missing feature flags (`FR-ADM-030`), emergency text `P-41`, recalls (`FR-ADM-040`, `042`, `044`), ops dashboard (`FR-ADM-008`), admin/patient suspension (`FR-ADM-007`) |
 | `audit` | Yes | Partial — append-only triggers + daily HMAC keys + CLI CSV export; missing DB role separation (`FR-AUD-003`/`NFR-SEC-09`), `P-19` key deletion blocked by trigger |
-| `notification` | **Yes (Critical)** | **Absent** — no `notify` schema/module, no Web Push VAPID, no delivery receipts (`FR-NOT-015`), no opening-time check alert, no patient discreet push |
+| `notification` | **Yes (Critical)** | **Partly built** — devices of staff, VAPID Web Push, test alert and receipt exist; no alert for a request or reservation, no opening-time check alert (`FR-NOT-015`), no patient discreet push |
 | `trust` (`packages/abuse-policy`) | **Yes (Critical)** | **Partial** — `packages/abuse-policy` and the limits for asking and reserving built (`P-06`..`P-10b`, `P-53`, `INV-29`); no `trust` schema/module, no `P-06s`, no reports/sanctions (`FR-ABU-021`..`FR-ABU-040`), no TS `tools/leakage-sim` |
 | `research` | **Yes (Critical)** | **Absent** — no `research` schema/module, no opt-in/withdrawal consent (`FR-RSH-001`..`004`), no pseudonymised CSV/JSON export + manifest (`FR-RSH-010`..`014`) |
 | `redistribution` (B2B) | No (`B2B-OFF`) | Absent — built last per CR-35, switched off until written authority confirmation (`D-11`) |

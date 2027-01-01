@@ -214,6 +214,11 @@ const pharmacyPages = [
     path: '/settings/staff',
     component: lazyRouteComponent(pharmacyPart, 'StaffPage'),
   }),
+  createRoute({
+    getParentRoute: () => pharmacy,
+    path: '/settings/alerts',
+    component: lazyRouteComponent(pharmacyPart, 'AlertDevicesPage'),
+  }),
 ] as const
 
 /** Addresses hold the short number, because people may have to type them. */

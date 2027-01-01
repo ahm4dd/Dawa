@@ -6,6 +6,7 @@ export const capability = z.enum([
   'account.manage',
   'medicines.search',
   'requests.manage',
+  'alerts.manage',
   'live.listen',
   'pharmacy.serve',
   'pharmacy.pause',

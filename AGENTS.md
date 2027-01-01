@@ -18,7 +18,7 @@ When two documents disagree, the higher one wins. **Stop and report the conflict
 5. **Audit & Backlog:** [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md) — baseline gap analysis, P0/P1/P2 defect register, and sequenced Workstreams `WS-0`–`WS-6`. The register is a list of claims about one day; Part 5 says which of them hold.
 6. **Local reference copies:** `scmp401-2026-team-sigma/` and `nestjs-boilerplate/` (gitignored). Read for structural patterns; never import from them or copy defaults that conflict with §4.
 
-> **Current state:** `apps/api` (8 modules: `discovery`, `reservation`, `pharmacy`, `catalogue`, `identity`, `administration`, `audit`, `demo`), `apps/web`, `packages/{abuse-policy,contracts,database,i18n,medicines}`, 24 SQL migrations (`0000`–`0023`), and `docs/openapi.json` exist. Missing for Pilot (`G1-06`): `notification`, `trust`, `research`, `ROLE=worker`, service worker and offline storage, least-privilege DB roles, and closing P0/P1 bugs and remaining Issue 105 debt in [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md).
+> **Current state:** `apps/api` (9 modules: `discovery`, `reservation`, `pharmacy`, `catalogue`, `identity`, `administration`, `audit`, `notification`, `demo`), `apps/web`, `packages/{abuse-policy,contracts,database,i18n,medicines}`, 25 SQL migrations (`0000`–`0024`), and `docs/openapi.json` exist. Missing for Pilot (`G1-06`): alerts for requests and reservations (`notification` sends only tests so far), `trust`, `research`, `ROLE=worker`, offline storage, least-privilege DB roles, and closing P0/P1 bugs and remaining Issue 105 debt in [`docs/audit-and-remediation-plan.md`](docs/audit-and-remediation-plan.md).
 
 ---
 
@@ -107,8 +107,8 @@ ConnectedHealth/
 │   │   ├── src/app/                # settings, database, access, audit context, commands, live SSE, logging, errors, health
 │   │   ├── src/cli/                # operator CLIs (invite-administrator, manage-parameters, manage-pharmacies, search-audit)
 │   │   ├── src/shared-kernel/      # cross-module ports, Actor, DomainError, Parameters, Transactions, Time, LiveNews
-│   │   ├── src/modules/<ctx>/      # built: identity, pharmacy, catalogue, discovery, reservation, administration, audit, demo
-│   │   │                           # planned (Pilot WS-4 / R1-L): notification, trust, research, redistribution
+│   │   ├── src/modules/<ctx>/      # built: identity, pharmacy, catalogue, discovery, reservation, administration, audit, notification, demo
+│   │   │                           # planned (Pilot WS-4 / R1-L): trust, research, redistribution
 │   │   ├── src/__tests__/          # real-DB integration, INV-xx, concurrency/race, upgrade & openapi tests
 │   │   └── dependency-fixtures/    # one deliberate violation per .dependency-cruiser.mjs rule
 │   └── web/                        # React 19 + Vite 8 + Mantine 9 RTL (PWA planned) + Playwright e2e/

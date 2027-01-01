@@ -28,6 +28,8 @@ export const PERMISSIONS = {
     administrator: 'yes',
   },
   'requests.manage': { patient: 'yes' },
+  /** The own devices that get alerts. Patients follow with their own alerts (#44). */
+  'alerts.manage': { assistant: 'yes', pharmacist: 'yes', owner: 'yes' },
   'live.listen': { patient: 'yes', assistant: 'yes', pharmacist: 'yes', owner: 'yes' },
   'pharmacy.serve': { assistant: 'pharmacy', pharmacist: 'pharmacy', owner: 'pharmacy' },
   'pharmacy.pause': { assistant: 'pharmacy', pharmacist: 'pharmacy', owner: 'pharmacy' },

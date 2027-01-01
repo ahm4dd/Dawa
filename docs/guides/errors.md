@@ -35,6 +35,7 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `name-nearly-controlled` | 400 | A typed name is nearly the name of a controlled medicine. The person may have mistyped another one (H-11) | `discovery` | This is very close to the name of a medicine that cannot be asked for here. Check the spelling, or ask a pharmacist directly. |
 | `name-not-a-medicine` | 400 | A typed name has a telephone number, a link, letters of other alphabets, or no name in it | `FR-REQ-017` | Write only the name of the medicine, its strength and its form. Phone numbers, links and unusual signs are not possible. |
 | `wrong-hours` | 400 | Opening hours overlap, are too many for one day, or are for a day that is too far away. Only the command `pnpm pharmacy` changes hours today | `pharmacy` | These opening hours cannot be saved. Check the times and the dates. |
+| `push-unknown` | 400 | A browser names an address for its alerts that belongs to no known push service (T-26) | `notification` | Dawa cannot send alerts to this browser. Try an up-to-date Chrome, Edge, Firefox or Safari. |
 | `signed-out` | 401 | Nobody is signed in, or the session has ended | `app` `identity` | You are signed out. Please sign in again. |
 | `passkey-refused` | 401 | The passkey is unknown, was used wrongly, or its question is too old. At sign-in always the same answer | `identity` | This key does not work here. If you have an invitation, use it first. |
 | `forbidden` | 403 | This person has no right to it, or the request comes from another website | `app` `identity` `pharmacy` `shared-kernel` `FR-PHA-036` | You are not allowed to do this. |
@@ -42,7 +43,7 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `adults-only` | 403 | A patient who joins has not said that they are 18 or over | `identity` | Only people of 18 or older can take part. |
 | `wrong-address` | 403 | The account belongs to the address of another group, for example staff at the address of patients (ADR-0009) | `identity` | This account belongs to another address of Dawa. Open the link of your invitation. |
 | `asking-paused` | 403 | The patient did not collect `P-10a` reservations in 30 days, so there is a pause of `P-10b` days (FR-ABU-020) | `discovery` | Several times you did not collect medicines that were set aside for you. So you cannot ask for new ones for some days. |
-| `not-found` | 404 | The address does not exist, or the thing does not exist for this person. A request of somebody else looks the same as none | `app` `administration` `catalogue` `discovery` `identity` `pharmacy` `reservation` | This has already changed. The page now shows the newest state. |
+| `not-found` | 404 | The address does not exist, or the thing does not exist for this person. A request of somebody else looks the same as none | `app` `administration` `catalogue` `discovery` `identity` `notification` `pharmacy` `reservation` | This has already changed. The page now shows the newest state. |
 | `code-unknown` | 404 | No reservation that is set aside here has this pickup code. A wrong code and a wrong state look the same | `reservation` | This code is not right for this pharmacy. Check it with the patient. |
 | `invitation-invalid` | 404 | The invitation is mistyped, used, withdrawn or too old. Always the same answer | `identity` `FR-ACC-025` | This code does not work. It may be mistyped, used or too old. Ask for a new one. |
 | `already-answered` | 409 | A colleague of this pharmacy was faster | `discovery` | This has already changed. The page now shows the newest state. |
@@ -59,7 +60,8 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `too-many-reserved` | 409 | The patient has `P-09` active reservations (FR-RES-012, INV-29) | `reservation` `INV-29 reservations` | You cannot have more reservations at the same time. Collect or cancel one first. |
 | `pharmacy-closed` | 409 | The pharmacy is closed at this moment | `discovery` `FR-RSP-025` | This pharmacy has just closed. Choose another one, or ask again when it is open. |
 | `pharmacy-not-active` | 409 | The pharmacy is suspended, or its licence has ended | `discovery` `reservation` `INV-21` | Your pharmacy is not taking part at the moment. |
-| `wrong-state` | 409 | The request, reservation, answer or pharmacy is not in a state that allows this step. Mostly somebody or the time was faster | `NFR-PERF-06` `discovery` `pharmacy` `reservation` | This has already changed. The page now shows the newest state. |
+| `wrong-state` | 409 | The request, reservation, answer or pharmacy is not in a state that allows this step. Mostly somebody or the time was faster | `NFR-PERF-06` `discovery` `notification` `pharmacy` `reservation` | This has already changed. The page now shows the newest state. |
+| `too-many-devices` | 409 | A person wants alerts on more than 10 devices | `notification` | You get alerts on too many devices. Remove one that you do not use any more. |
 | `key-used` | 422 | The `Idempotency-Key` was already used for something else. The web app never does this | `app` | This was not sent. Open the page again and repeat it. |
 | `too-many-tries` | 429 | Too many requests from one address, or `P-27` wrong pickup codes of one member of staff in 15 minutes (FR-RES-021). `Retry-After` says when to come back | `app`, `reservation` | Too many attempts. Please wait a few minutes. |
 | `too-many-requests` | 429 | The patient has asked `P-06` times in 24 hours, or for `P-53` different medicines in 7 days (FR-ABU-001, FR-ABU-004) | `discovery` | You have asked for as much as is possible in such a short time. |
@@ -80,6 +82,8 @@ They never come from the server.
 | `passkey-stopped` | The person closed the question for the passkey, or it took too long | Nothing was confirmed. Please try again. |
 | `passkey-exists` | The device already has a passkey for this account | This device already has a key for this account. |
 | `passkey-unsupported` | The browser has no passkeys, or refuses to make one | This browser cannot make a key. Set a screen lock and use an up-to-date Chrome or Safari. |
+| `alerts-blocked` | The person or the browser does not allow notifications | This browser blocks the alerts of Dawa. Allow notifications for this page in the settings of the browser, and open the page again. |
+| `alerts-failed` | The browser could not subscribe to its push service | This browser could not switch on alerts. Check the internet connection and try again. |
 
 A code that the app does not know, for example from a newer server, shows the text of `unexpected`.
 

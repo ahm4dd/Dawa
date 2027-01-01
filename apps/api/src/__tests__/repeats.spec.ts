@@ -231,6 +231,8 @@ it('SAD 10.5 every route that changes something is safe, or has a reason not to 
       'session/options',
     ],
     // The second time nothing is left to do. Part of signing in, which both authors read.
+    // A phone sends it by itself, without an account. The second one changes nothing.
+    'used once by its receipt': ['alerts/receipts'],
     'harmless twice': [
       'invitations/:invitationId/withdraw',
       'account/passkeys/:passkeyId/remove',

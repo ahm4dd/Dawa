@@ -7,6 +7,7 @@ import { CatalogueModule } from '@/modules/catalogue/index.js'
 import { DemoModule } from '@/modules/demo/index.js'
 import { DiscoveryModule } from '@/modules/discovery/index.js'
 import { IdentityModule } from '@/modules/identity/index.js'
+import { NotificationModule } from '@/modules/notification/index.js'
 import { PharmacyModule } from '@/modules/pharmacy/index.js'
 import { ReservationModule } from '@/modules/reservation/index.js'
 
@@ -54,6 +55,7 @@ export class AppModule {
         PharmacyModule,
         DiscoveryModule,
         ReservationModule,
+        NotificationModule,
         AuditModule,
         // Invented pharmacies, and in the demo invented people. Never in production, and never
         // over the real pharmacies of a database on a server.

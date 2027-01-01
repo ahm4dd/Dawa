@@ -19,6 +19,7 @@ const CONTEXT_MAP = {
   audit: ['identity'],
   catalogue: [],
   pharmacy: ['identity'],
+  notification: ['identity'],
   discovery: ['identity', 'catalogue', 'pharmacy'],
   reservation: ['identity', 'catalogue', 'pharmacy', 'discovery'],
 }

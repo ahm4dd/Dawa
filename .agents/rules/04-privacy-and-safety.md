@@ -77,7 +77,7 @@ Short forms: the words of `SRS §7.1` decide. *Planned* (with its issue) does no
 | `INV-17` | Account is Patient XOR Staff (`(account_id, kind)` composite FK; `kind` never changes, by trigger). `staff_linked` for a matching phone is planned (#89): patients have no phone number yet |
 | `INV-18` | Licence number belongs to <= 1 pharmacy that is not `REJECTED` or `DEACTIVATED` (partial unique); it changes only after a new check (trigger). The same for legal name and map location: #73 |
 | `INV-19` | Zero open B2B listings/offers/wanted posts on a recalled product or batch. *Planned* #93 (`FOR NO KEY UPDATE` withdrawal + trigger) |
-| `INV-20` | Zero patient ID, contact, or coordinates in third-party channels; the only exception is the number an OTP is sent to. *Planned* #44: no channel exists (typed `*MessageModel` + `FF-01`) |
+| `INV-20` | Zero patient ID, contact, or coordinates in third-party channels; the only exception is the number an OTP is sent to. Web Push, the only channel, carries only an `AlertMessage` |
 | `INV-21` | Only `VERIFIED` pharmacies act, later also `PENDING_CHANGE` (#73). In any other state a pharmacy has zero `PENDING_CONFIRMATION` or `CONFIRMED` reservations (triggers + transactional stop). A licence that is over counts as not verified |
 | `INV-22` | Stored timestamps UTC (`timestamptz`); opening/duty/expiry dates evaluated in `Asia/Baghdad` by functions of the database (`timezone = 'UTC'` on the connection planned) |
 | `INV-23` | Pack quantities positive integers (0 only on collected/transferred); IQD prices non-negative integers (no prices yet, #93) |
@@ -100,7 +100,7 @@ Still to enforce for the Pilot: `P-06s`, `P-18b/d`, `P-19`, `P-41`, `P-45`, `P-4
 
 - **Envelope encryption & blind indexes (`ADR-0015`, `INV-15`; planned, #56, #89):** Encrypt patient phones, Pilot pickup codes, and optional first names with AES-256-GCM using memory-wrapped DEKs and keyed HMAC-SHA256 blind indexes (`_bidx` / `_mac`) — never store plaintext pickup codes in Pilot.
 - **Unlisted typed medicines (`ADR-0026`):** Reject blocked controlled names/brands (Latin, Arabic, Kurdish) and contact patterns (phones, URLs, emails, handles); purge text after `P-69` days; exclude from audit records, logs, push payloads, and research exports.
-- **Web Push (`ADR-0020`; planned, #44):** Enforce SSRF endpoint domain allowlist; lock-screen pushes MUST NEVER name medicines (`FR-NOT-021`).
+- **Web Push (`ADR-0020`; built: test alerts, the rest is #44):** Only to hosts of `push-services.ts` (`T-26`); a push holds a kind and a receipt token, and MUST NEVER name a medicine (`FR-NOT-021`). None in production before #56.
 - **Secrets:** Secrets (invitations/recovery) sit after `#` in URLs, are shown once, and are stored hashed.
 - **Allowlisted telemetry (`NFR-OBS-06`):** Logs accept only `apps/api/src/app/logging/log-line.ts` fields; never log names, medicines, codes, phones, coordinates/H3, or pharmacy IDs. Another field is dropped, but nothing can see a name inside `msg`: write a fixed text, `this.logger.error({ msg, err: failureOf(error) })`.
 - **Medicines (`ADR-0024`, `ADR-0027`, `NFR-SAF-03`):** Update catalogue strictly via `pnpm medicines:update` and `pnpm medicines:names`; pharmacist verification is mandatory before real-patient exposure; never advise doses or substitutes.

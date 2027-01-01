@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-import { DOOR_PORT } from './e2e/ports'
+import { DOOR_PORT, PUSH_PORT } from './e2e/ports'
 
 const DEMO_PORT = 4173
 const ACCOUNTS_PORT = 4174
@@ -45,7 +45,11 @@ export default defineConfig({
         webServer: [
           {
             command: 'node --env-file=../api/demo.env ../api/dist/main.js',
-            env: { PORT: String(DEMO_PORT), DATA_DIR: 'memory' },
+            env: {
+              PORT: String(DEMO_PORT),
+              DATA_DIR: 'memory',
+              PUSH_TEST_SERVICE: at(PUSH_PORT),
+            },
             url: `${at(DEMO_PORT)}/v1/session`,
             reuseExistingServer: false,
           },
