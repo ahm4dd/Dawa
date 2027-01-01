@@ -16,13 +16,14 @@ import type { Medicine, PatientRequest } from '@dawa/contracts'
 let server: TestServer
 let medicines: Medicine[]
 let one: Pharmacy
+let two: Pharmacy
 let patient: Patient
 
 beforeAll(async () => {
   server = await startServer()
   const sample = await sampleData(server)
   medicines = sample.medicines
-  ;[one] = sample.pharmacies
+  ;[one, two] = sample.pharmacies
 })
 beforeEach(async () => {
   await resetDemo(server.url)
@@ -145,5 +146,54 @@ describe('FR-ACC-020 a patient sees the requests of the last P-18a days', () => 
         expect(JSON.parse(await patient.read(`${route}?${query}`))).toMatchObject({ status: 400 })
       }
     }
+  })
+})
+
+/** Reserves at one, gives it back, and reserves at two. */
+async function reserveAtBoth(): Promise<void> {
+  const [medicine] = medicines as [Medicine]
+  const requestId = await patient.ask(medicine)
+  await one.answer('available')
+  await two.answer('available')
+  await patient.cancel(await patient.reserve(requestId, one))
+  await patient.reserve(requestId, two)
+}
+
+/** How many pharmacies the patient sees when the reservation at pharmacy one is that old. */
+async function seenAfter(days: number): Promise<number> {
+  // Without the triggers, because no command can write such a day.
+  await server.database.transaction(async () => {
+    await server.database.current.execute(sql`SET LOCAL session_replication_role = replica`)
+    await server.database.current.execute(sql`
+      UPDATE reservation.reservation SET created_at = now() - make_interval(days => ${days}::int)
+      WHERE patient_id = ${patient.id} AND pharmacy_id = ${one.id}`)
+  })
+  return (await patient.pharmacies()).length
+}
+
+describe('FR-ACC-020 a patient sees the pharmacies where they have reserved', () => {
+  it('the latest one first, with hours and number, and each once', async () => {
+    expect(await patient.pharmacies()).toEqual([])
+    await reserveAtBoth()
+    const found = await patient.pharmacies()
+    expect(found.map(({ id }) => id)).toEqual([two.id, one.id])
+    const [held] = await patient.reservations()
+    const { openings, phone, ...who } = held?.pharmacy ?? {}
+    expect(found[0]).toEqual({ ...who, current: { openings, phone } })
+  })
+
+  it('INV-11 and nobody else sees them, also not who only got an offer there', async () => {
+    await reserveAtBoth()
+    const other = new Patient(server)
+    const [, medicine] = medicines as [Medicine, Medicine]
+    await other.ask(medicine)
+    await one.answer('available')
+    expect(await other.requests()).toMatchObject([{ offers: [{ pharmacy: { id: one.id } }] }])
+    expect(await other.pharmacies()).toEqual([])
+  })
+
+  it('P-18a not one from a day too long ago', async () => {
+    await reserveAtBoth()
+    expect([await seenAfter(89), await seenAfter(91)]).toEqual([2, 1])
   })
 })

@@ -87,6 +87,10 @@ function textsOf(
   ]
 }
 
+/** Whether the patient reserved something there. An offer alone does not count. */
+export const wasAt = ({ reservations, ended }: Activity, pharmacyId: string): boolean =>
+  [...reservations, ...ended].some(({ pharmacy }) => pharmacy.id === pharmacyId)
+
 const isCollected = ({ reservations }: Activity): boolean =>
   reservations.some(({ state }) => state === 'collected')
 

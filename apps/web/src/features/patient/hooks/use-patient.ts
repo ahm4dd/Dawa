@@ -3,6 +3,7 @@ import {
   done,
   medicineDetails,
   patientEndedReservationList,
+  patientPharmacyList,
   patientRequestList,
   patientReservationList,
 } from '@dawa/contracts'
@@ -40,6 +41,13 @@ const loadActivity = async (before?: string): Promise<Activity[]> => {
 
 export const useOwnActivity = () =>
   useQuery({ queryKey: ['patient', 'activity'], queryFn: async () => loadActivity() })
+
+/** Where the patient has reserved in the last `P-18a` days, the latest one first. */
+export const usePharmacies = () =>
+  useQuery({
+    queryKey: ['patient', 'pharmacies'],
+    queryFn: async () => get('/v1/reservations/pharmacies', patientPharmacyList),
+  })
 
 /** The server sends at most so many older requests at once. Fewer are the last ones. */
 const OLDER_AT_ONCE = 50

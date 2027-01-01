@@ -134,6 +134,11 @@ export async function expectToFit(page: Page): Promise<void> {
         found.push(`cut off: ${label.textContent}`)
       }
     }
+    // A list hides what reaches over its edge: it was the last letter of a pickup code.
+    for (const list of document.querySelectorAll('.rows, .card')) {
+      const over = list.scrollWidth - list.clientWidth
+      if (over > 1) found.push(`${over} px cut off: ${list.textContent}`)
+    }
     for (const label of document.querySelectorAll('.tabs__label')) {
       if (label.scrollWidth > label.clientWidth) found.push(`shortened: ${label.textContent}`)
     }

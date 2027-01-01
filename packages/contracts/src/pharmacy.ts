@@ -22,6 +22,16 @@ export const pharmacyDetails = pharmacyRef.extend({
 })
 export type PharmacyDetails = z.infer<typeof pharmacyDetails>
 
+/**
+ * A pharmacy where the patient has reserved in the last `P-18a` days. `current` is null while it does
+ * not take part (INV-21): nobody may be sent there, and why is not said.
+ */
+export const patientPharmacy = pharmacyDetails.omit({ openings: true, phone: true }).extend({
+  current: pharmacyDetails.pick({ openings: true, phone: true }).nullable(),
+})
+export const patientPharmacyList = z.array(patientPharmacy)
+export type PatientPharmacy = z.infer<typeof patientPharmacy>
+
 /** What a pharmacy sees of itself. Patients never get the pause. */
 export const pharmacyProfile = pharmacyDetails.extend({
   /** Null while the pharmacy gets new requests. `until` is null when it is paused until resumed. */

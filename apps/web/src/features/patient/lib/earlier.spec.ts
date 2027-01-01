@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { searched, withOlder } from './earlier'
+import { searched, wasAt, withOlder } from './earlier'
 
 import type { Activity } from './request-state'
 
@@ -56,6 +56,10 @@ const ALL = [
   earlier('c', { typed: 'ئۆمێپرازۆل كبسولة', offers: [[2, 'Omeprazole']] }),
   earlier('d', { typed: null }),
 ]
+/** The requests with a reservation at this pharmacy. */
+const reservedAt = (number: number): string[] =>
+  ALL.filter((each) => wasAt(each, `p${number}`)).map(({ request }) => request.id)
+
 const find = (text: string, kind: 'all' | 'collected' | 'not' = 'all'): string =>
   searched(ALL, { text, kind }, (number) => `Pharmacy ${number}`)
     .map(({ request }) => request.id)
@@ -107,4 +111,8 @@ it('has each request once, as the newest list knows it', () => {
   const all = withOlder([now], ALL)
   expect(all.map(({ request }) => request.id).join('')).toBe('bacd')
   expect(all[0]).toBe(now)
+})
+
+it('knows where something was reserved, collected or not, but not where it was only offered', () => {
+  expect([1, 12, 2].map((number) => reservedAt(number))).toEqual([['a'], ['b'], []])
 })

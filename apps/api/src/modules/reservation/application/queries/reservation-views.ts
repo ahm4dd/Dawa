@@ -6,6 +6,7 @@ import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { ReservationReader } from '@/modules/reservation/application/ports/reservation-reader.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { known } from '@/shared-kernel/known.js'
+import { Parameters } from '@/shared-kernel/parameters.js'
 
 import type { MedicineCard } from '@/modules/catalogue/index.js'
 import type { KnownPharmacy, OpenCard } from '@/modules/pharmacy/index.js'
@@ -27,6 +28,8 @@ export type PharmacyEndedView = WithMedicines<OverRow>
 export interface PatientReservationView extends WithMedicines<Omit<PatientRow, 'pharmacyId'>> {
   readonly pharmacy: OpenCard
 }
+/** One that does not take part must not look open (INV-21). */
+export type VisitedPharmacy = OpenCard & { readonly isActive: boolean }
 export interface PatientEndedView extends Omit<PatientEndedRow, 'pharmacyId'> {
   readonly pharmacy: KnownPharmacy
 }
@@ -50,6 +53,7 @@ export class ReservationViews {
     private readonly catalogue: CatalogueService,
     private readonly directory: PharmacyDirectory,
     private readonly requests: RequestReservations,
+    private readonly parameters: Parameters,
   ) {}
 
   /** Of the requests that the patient sees, or of the next older ones after `before`. */
@@ -73,6 +77,17 @@ export class ReservationViews {
       const { id, number } = known(pharmacies, pharmacyId)
       return { ...row, pharmacy: { id, number } }
     })
+  }
+
+  /**
+   * Where the patient has reserved, the latest one first (FR-ACC-020). Only by the patient's own
+   * reservations: nobody can ask for a pharmacy by its number (INV-11).
+   */
+  async listPharmacies(patientId: string): Promise<VisitedPharmacy[]> {
+    const { historyDays } = await this.parameters.current()
+    const ids = await this.reservations.pharmaciesOf(patientId, historyDays)
+    const cards = await this.directory.cards(ids)
+    return ids.map((id) => known(cards, id))
   }
 
   async listForPharmacy(pharmacyId: string): Promise<PharmacyReservationView[]> {

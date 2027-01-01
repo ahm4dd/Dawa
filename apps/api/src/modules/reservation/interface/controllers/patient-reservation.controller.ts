@@ -3,6 +3,7 @@ import {
   done,
   historyPart,
   patientEndedReservationList,
+  patientPharmacyList,
   patientReservationList,
   reserveBody,
 } from '@dawa/contracts'
@@ -16,12 +17,14 @@ import { CancelReservationHandler } from '@/modules/reservation/application/comm
 import { ReserveHandler } from '@/modules/reservation/application/commands/reserve.handler.js'
 import { ReservationViews } from '@/modules/reservation/application/queries/reservation-views.js'
 import { ENDINGS_FOR_PATIENT } from '@/modules/reservation/interface/mappers/ended-states.js'
+import { toPatientPharmacy } from '@/modules/reservation/interface/mappers/patient-pharmacy.js'
 
 import type {
   Created,
   Done,
   HistoryPart,
   PatientEndedReservation,
+  PatientPharmacy,
   PatientReservation,
   ReserveBody,
 } from '@dawa/contracts'
@@ -94,6 +97,13 @@ export class PatientReservationController {
       setAsideAt: view.setAsideAt?.toISOString() ?? null,
       endedAt: view.endedAt.toISOString(),
     }))
+  }
+
+  @Get('pharmacies')
+  @Answers(patientPharmacyList)
+  async listPharmacies(@PatientId() patientId: string): Promise<PatientPharmacy[]> {
+    const pharmacies = await this.views.listPharmacies(patientId)
+    return pharmacies.map((pharmacy) => toPatientPharmacy(pharmacy))
   }
 
   @Post(':reservationId/cancel')

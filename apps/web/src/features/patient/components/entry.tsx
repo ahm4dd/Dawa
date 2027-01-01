@@ -13,7 +13,7 @@ import { useTexts } from '@/lib/i18n'
 import type { Activity } from '@/features/patient/lib/request-state'
 import type { ReactNode } from 'react'
 
-type CameFrom = '/patient' | '/patient/activity/earlier'
+type CameFrom = '/patient' | '/patient/activity/earlier' | `/patient/activity/pharmacies/${string}`
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
