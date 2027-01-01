@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.6.9 (draft for supervisor review) |
+| Version | 0.7.0 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -43,6 +43,7 @@
 | 0.6.7 | 2026-12-28 | A. E. Tariq | Reservations end on time, and the patient is reminded (FR-RES-010, 011, 014, 015, FR-REQ-041, 042, 045). No requirement changes; F.3 updated |
 | 0.6.8 | 2026-12-31 | A. E. Tariq | The limits against misuse, and the notices before asking (FR-ABU-001, FR-ABU-003, FR-ABU-020, FR-RES-016, FR-REQ-016, DR-03, DR-12), and the limit of wrong pickup codes (FR-RES-021). No requirement changes; F.3 updated |
 | 0.6.9 | 2027-01-01 | A. E. Tariq | The pickup code is also a QR code, which staff scan with the camera of their device (FR-RES-005, FR-RES-011, FR-RES-018, IF-HW-02). No requirement changes; the prototype table of F.3 updated |
+| 0.7.0 | 2027-01-01 | A. E. Tariq | Three decisions of 2027-01-01, agreed by both authors as A. E. Tariq reports. **Alert devices (CR-37):** a device that gets alerts belongs to the account of the person, not to one pharmacy (FR-NOT-014, FR-PHA-032, §9.2). **Earlier requests (CR-38):** staff can search them for `P-71` days (FR-RSP-015, new). **Numbers of a pharmacy (CR-39):** pharmacies do not see them while the study runs (FR-PHA-041, Appendix F). L. B. Taha also agreed to typed names (CR-36) after version 0.6.0 was written |
 
 ### Approval
 
@@ -727,7 +728,7 @@ Each requirement is atomic, uniquely identified, prioritised (Pri) and has a ver
 | FR-PHA-023 | The system shall show the pause state and remaining time on the dashboard, and through the bot `/status` command if Telegram is used. | S | T |
 | FR-PHA-030 | The system shall let the owner invite staff by phone number with role Assistant or Pharmacist. The invitation is valid for `P-36` hours. | M | T |
 | FR-PHA-031 | The system shall let one staff person belong to more than one pharmacy, and require them to select the acting pharmacy for each action on the dashboard. | S | T |
-| FR-PHA-032 | The system shall let the owner change a staff member's role or remove them. Removal revokes their sessions, push subscriptions and Telegram links for that pharmacy immediately. | M | T |
+| FR-PHA-032 | The system shall let the owner change a staff member's role or remove them. Removal revokes their sessions and Telegram links for that pharmacy immediately, and from that moment none of their devices gets an alert of that pharmacy. Their push subscriptions are deleted when they work at no other pharmacy. | M | T |
 | FR-PHA-033 | The system shall require every pharmacy to have exactly one Owner at all times. Ownership transfer requires the new owner's acceptance (INV-16). | M | T |
 | FR-PHA-034 | The system shall let a staff member link a personal Telegram account by opening a one-time deep link (`/start <token>`). The token is valid for `P-37` minutes and is single use. | S | T |
 | FR-PHA-035 | The system shall let the owner link a Telegram group as a pharmacy notification target by adding the bot to the group and entering a one-time code. Only messages from members who are linked staff are accepted as actions. | S | T |
@@ -736,7 +737,7 @@ Each requirement is atomic, uniquely identified, prioritised (Pri) and has a ver
 | FR-PHA-038 | The system shall treat a verified pharmacy without any working notification target (FR-NOT-015) as ineligible for broadcasts. If the owner has opted in to dashboard-only mode, the pharmacy is eligible only while one of its dashboards is connected. | M | T |
 | FR-PHA-039 | If an Owner has died, left or cannot be reached, the system shall let an administrator transfer ownership to a new Owner on documentary evidence from the licence holder or the issuing authority. A second administrator must approve, and the transfer is audited and notified to all staff of the pharmacy. | M | T, I |
 | FR-PHA-040 | The system shall compute per pharmacy, over 7 and 30 days: broadcasts received, response rate, median response time, positive response share, reservations confirmed / lapsed / declined / broken / collected, and near-expiry units sold or bought. | S | T |
-| FR-PHA-041 | The system shall show these metrics only to that pharmacy's Owner and Pharmacists and to Administrators. They are never shown to other pharmacies or to patients, except the coarse reliability tier on anonymous listings (FR-B2B-021). | S | T |
+| FR-PHA-041 | The system shall show these metrics only to that pharmacy's Owner and Pharmacists and to Administrators. They are never shown to other pharmacies or to patients, except the coarse reliability tier on anonymous listings (FR-B2B-021). While the study of research question SQ2 runs, pharmacies do not see them at all (CR-39). | S | T |
 | FR-PHA-042 | The system shall derive a reliability tier (A/B/C/New) from the reservation honour rate and response rate using thresholds `P-38`. | C | T |
 
 ### 5.3 Medicine catalogue (CAT)
@@ -815,6 +816,7 @@ Each requirement is atomic, uniquely identified, prioritised (Pri) and has a ver
 | FR-RSP-012 | The system shall keep amended responses as history (superseded versions with timestamps). | S | T |
 | FR-RSP-013 | The system shall notify the patient when a positive or `UNLISTED` response is amended to negative, and remove it from the list. | S | T |
 | FR-RSP-014 | The system shall show staff a typed name marked as typed by the patient and not in the catalogue, and accept for it exactly one of: `ALTERNATIVE`, with a catalogue product that the staff member chooses (active, not controlled, not recalled) and a quantity from 1 to the requested one; `UNLISTED` ("we have it, but it is not in the list"), which asks the patient to phone or visit and cannot be reserved; `UNAVAILABLE`; `NOT_ASKABLE` ("cannot be asked for here"), which counts as not available for this pharmacy, is not shown to the patient as a reason, and is reported to the administrator (FR-CAT-021). `ALTERNATIVE` and `UNLISTED` notify the patient and count towards `P-11`. | M | T |
+| FR-RSP-015 | The system shall let any active staff member search the requests that were sent to their pharmacy in the last `P-71` days and are closed on its dashboard (FR-REQ-043), by the whole request reference or by medicine: a medicine of the list as in FR-CAT-010, whether the patient asked for it or the pharmacy offered it, or a typed name while its text is kept (`P-69`). They can filter by the pharmacy's own answer: had it, did not have it, or not answered. When they search for a medicine, the filter applies to that medicine. Each result shows the medicines, the quantities, the reference, the time it was sent and that answer, and nothing about the patient (INV-03). No total is shown. A reference that is unknown, too old, still open or was not sent to this pharmacy gives the same result: nothing found. The result depends only on the pharmacy's own answers and on what its dashboard calls closed, never on the state of the request or on a reservation. | S | T |
 | FR-RSP-020 | The system shall show the patient live updates of positive responses without a manual refresh (push or polling ≤ 5 s). | M | T |
 | FR-RSP-021 | The system shall show per pharmacy: trade name, address, distance from cell centre, open-now status and closing time, public phone number, map link, per-line status, alternative product details including prescription status, and price if shared. | M | D |
 | FR-RSP-022 | The system shall sort positive responses by number of lines covered (descending), then by distance (ascending). | M | T |
@@ -870,7 +872,7 @@ The staff dashboard with Web Push is always on. Requirements that name Telegram 
 | FR-NOT-011 | The system shall record the delivery outcome per message (queued, sent, failed with error, edited). | M | T |
 | FR-NOT-012 | The system shall retry failed Web Push and Telegram sends with exponential back-off, up to `P-45` attempts and only within the request's lifetime, honouring rate-limit responses. | M | T |
 | FR-NOT-013 | The system shall detect a target that permanently fails (push subscription expired, bot blocked, chat deleted), mark it broken, and notify the owner on the dashboard. | M | T |
-| FR-NOT-014 | The system shall let each staff member subscribe any of their devices to push alerts after installing or opening the staff dashboard, send a test alert at once, and show per device whether it arrived. The subscription outlives the sign-in session, but an alert to a device without a valid session names no medicine. On iOS this requires iOS 16.4+ and a Home Screen install (OE-01). | M | T |
+| FR-NOT-014 | The system shall let each staff member subscribe any of their devices to push alerts after installing or opening the staff dashboard, send a test alert at once, and show per device whether it arrived. A device belongs to the account of the person and gets the alerts of every pharmacy at which they work at that moment (CR-37). The subscription outlives the sign-in session, but an alert to a device without a valid session names no medicine. On iOS this requires iOS 16.4+ and a Home Screen install (OE-01). | M | T |
 | FR-NOT-015 | The system shall treat a notification target as *working* only on evidence that alerts arrive: a push device that returned a delivery receipt, or a Telegram target in which linked staff acted, within the last `P-61` hours. At each opening time it shall send a check alert, which a push device confirms by itself and a Telegram target confirms with one tap. A successful send is not evidence, because a blocked app accepts messages that nobody sees. | M | T |
 | FR-NOT-016 | Until a reservation alert is confirmed, declined or lapses, the system shall repeat it every `P-67` minutes, with sound on connected dashboards where the browser permits it. | M | T |
 | FR-NOT-020 | The system shall notify patients by Web Push (if subscribed) and in-app of: first and subsequent positive responses (coalesced to at most one push per `P-46` seconds per request), reservation confirmed/declined/lapsed/cancelled by pharmacy, expiry reminders and expiry. On iOS, Web Push requires iOS 16.4+ and a Home Screen install (OE-01). | M | T |
@@ -1007,7 +1009,7 @@ All B2B requirements apply only while the B2B feature flag is on (FR-ADM-030). O
 | Capability | Patient | Assistant | Pharmacist | Owner | Admin | Researcher |
 |---|---|---|---|---|---|---|
 | Create / manage requests and reservations | O | — | — | — | — | — |
-| Respond to broadcasts, confirm / verify pickup / cancel reservations | — | P | P | P | — | — |
+| Respond to broadcasts, search closed ones, confirm / verify pickup / cancel reservations | — | P | P | P | — | — |
 | Pause / resume pharmacy | — | P | P | P | — | — |
 | Manage own alert devices and Telegram link | — | ✓ | ✓ | ✓ | — | — |
 | Edit pharmacy profile, hours, settings | — | — | — | P | — | — |
@@ -1500,7 +1502,8 @@ erDiagram
     PHARMACY ||--|{ STAFF_MEMBERSHIP : employs
     PHARMACY ||--o{ OPENING_INTERVAL : "opens during"
     PHARMACY ||--o{ SCHEDULE_EXCEPTION : "has exceptions/duty"
-    PHARMACY ||--o{ NOTIFICATION_TARGET : "notified via"
+    ACCOUNT ||--o{ NOTIFICATION_TARGET : "gets alerts on"
+    PHARMACY ||--o{ NOTIFICATION_TARGET : "has Telegram chats"
     PHARMACY ||--o{ VERIFICATION_CASE : "verified by"
     EQUIVALENCE_GROUP ||--|{ PRODUCT : groups
     PATIENT_PROFILE ||--o{ REQUEST : creates
@@ -1535,7 +1538,7 @@ erDiagram
 |---|---|---|
 | ACCOUNT | id (opaque), kind {patient, staff, admin, researcher}, phone_e164 (encrypted) + blind index, language, state, staff_linked flag, created_at | INV-17 |
 | PHARMACY | id, legal_name, trade_names{ar,ckb,en}, licence_no, licence_expiry, syndicate_no, address, district, location (point), public_phone, state, notification_mode, price_sharing, paused_until | INV-16, INV-18, INV-21 |
-| NOTIFICATION_TARGET | id, pharmacy_id, staff_id (push, personal chat), kind {push, telegram_chat, telegram_group}, endpoint and keys (encrypted), last_confirmed_at, state {active, broken} | FR-NOT-014, FR-NOT-015 |
+| NOTIFICATION_TARGET | id, account_id (push), or pharmacy_id and staff_id (personal chat), or pharmacy_id (Telegram group), kind {push, telegram_chat, telegram_group}, endpoint and keys (encrypted), last_confirmed_at, state {active, broken} | FR-NOT-014, FR-NOT-015 |
 | PRODUCT | id, ingredients[(INN, strength, unit)], dosage_form, route, brand, manufacturer, pack_description, pack_size, rx_status, controlled, cold_chain, nti_flag, gtins[], atc, names/synonyms{ar,ckb,en}, status, equivalence_group_id | INV-09 |
 | REQUEST | id, public_ref, patient_id, h3_cell (resolution `P-21`), cell_centre, radius_km, expansions, reopen_count, state, opened_at, expires_at, urgent, note | INV-25, INV-26, INV-29 |
 | REQUEST_LINE | id, request_id, product_id \| equivalence_group_id \| typed {name, strength, form}, quantity, line_state | INV-04, INV-09, INV-23 |
@@ -1692,7 +1695,7 @@ Chapter 1 consolidates RQ1–RQ5 into three sub-questions. The SQ column gives t
 | UC-13 | FR-RSP-020…026, FR-ABU-010…012, FR-NOT-020 | INV-11 |
 | UC-14 | FR-REQ-030…033 | INV-02, INV-26 |
 | UC-15 | FR-REQ-040…045 | INV-08 |
-| UC-16 / UC-17 | FR-RSP-001…014, FR-NOT-004 | INV-03, 05, 07, 20, 21 |
+| UC-16 / UC-17 | FR-RSP-001…015, FR-NOT-004 | INV-03, 05, 07, 20, 21 |
 | UC-18 | FR-ABU-030…031 | — |
 | UC-20 | FR-RES-001…006, FR-RES-012 | INV-04, 05, 15, 27, 28, 29 |
 | UC-21 | FR-RES-007…010, FR-RES-024, FR-NOT-005, FR-NOT-016 | INV-06 |
@@ -1886,6 +1889,7 @@ The B2B module has its own condition at any stage: written confirmation that suc
 | P-68 | Typed medicine names per patient per rolling 24 h (FR-REQ-017) | 2 | 0–5 | count | Live |
 | P-69 | Retention of typed medicine names. Shorter than `P-19`: a setting that breaks this is refused | 30 | 7–60 | days | Live |
 | P-70 | Longest typed name / strength / form (FR-REQ-017) | 80 / 30 / 30 | — | chars | Fixed |
+| P-71 | Time in which staff can search closed requests (FR-RSP-015) | 30 | 7–90 | days | Live |
 
 **Cross-parameter constraints** (validated by FR-ADM-020):
 - `P-03` + `P-02b` × `P-03b` ≤ `P-03max`.
@@ -1895,6 +1899,7 @@ The B2B module has its own condition at any stage: written confirmation that suc
 - `P-44` < `P-04`.
 - `P-06s` ≤ `P-06`.
 - `P-18a` ≤ `P-19`.
+- `P-71` ≤ `P-19`.
 - `P-60` < `P-19`.
 - `P-29` ≤ `P-64` ≤ `P-18a`.
 - `P-67` < `P-22`.
@@ -2016,6 +2021,8 @@ Buyer: verified pharmacy · {district} · tier {tier}
 
 **What the pilot switches on.** The pilot uses the reduced forms of F.3 and F.4, even if more is built. What collects more personal data or changes the study (location, phone codes, uploads, trading) needs the agreement of both authors, and the privacy assessment and the ethics approval must cover it. Its requirements then count for gate G1-06. Administration screens only replace the scripts, so they are used as soon as they are ready.
 
+**Numbers of a pharmacy (CR-39).** The page of FR-PHA-041 is built with a switch. For pharmacies it stays off until the study is over, including the extra weeks of D-13, because SQ2 measures how fast they answer and how well they keep reservations, and whoever sees their own numbers may behave differently.
+
 **Typed names.** Both authors agree to FR-REQ-017 and FR-RSP-014 (CR-36), as A. E. Tariq reports.
 
 **If time runs out,** features are cut in this order: trading between pharmacies, the map, sign-in with phone codes. What the pilot needs must work after every step.
@@ -2040,14 +2047,14 @@ Buyer: verified pharmacy · {district} · tier {tier}
 
 ### F.2 Assignment of every functional requirement
 
-Each requirement appears once, at the first stage that needs it. Later stages include earlier ones. 264 requirements in total.
+Each requirement appears once, at the first stage that needs it. Later stages include earlier ones. 265 requirements in total.
 
 | Stage | Count | Requirements (`FR-<module>-nnn`) |
 |---|---|---|
 | Prototype | 36 | **PHA** 020…023 · **CAT** 010 · **REQ** 001, 002, 004, 012, 020, 024, 040, 041, 044 · **RSP** 001, 002, 004, 011…013, 020, 021, 023 · **RES** 001, 005…009, 011, 017…019 · **NOT** 010, 016, 020 |
 | Pilot, built | 82 | **ACC** 006, 008…010, 013, 019, 020, 024, 025 · **PHA** 005, 017, 030, 032, 036…038 · **CAT** 001, 002, 005, 008, 009, 011, 012, 014 · **REQ** 003, 010, 011, 015…017, 022, 042, 043, 045 · **RSP** 003, 005, 007, 009, 010, 014, 022, 024…026 · **RES** 002…004, 010, 012, 014, 015, 020…024 · **NOT** 001, 003…005, 011…015, 021, 032 · **ABU** 001…004, 010…012 · **ADM** 008, 021 · **AUD** 001…003 · **RSH** 001…003 |
 | Pilot, by script or by hand | 50 | **ACC** 014, 021…023 · **PHA** 001…004, 006, 008…010, 015, 016, 018, 033 · **CAT** 003, 004, 006, 007 · **ABU** 021, 030, 031, 033, 034, 040 · **ADM** 002…005, 007, 020, 022, 024, 030, 040, 042, 044 · **AUD** 005, 006 · **RSH** 004, 010…014, 020…023 |
-| Public launch | 51 | **ACC** 001…005, 007, 011, 012, 015…018 · **PHA** 007, 019, 031, 039…041 · **CAT** 020…022 · **REQ** 005…008, 013, 014, 021, 023, 030…033 · **RSP** 006 · **RES** 013, 016 · **NOT** 022, 030, 031, 033 · **ABU** 005, 020, 032 · **ADM** 001, 006, 023, 025 · **AUD** 004, 007 · **RSH** 015, 030 |
+| Public launch | 52 | **ACC** 001…005, 007, 011, 012, 015…018 · **PHA** 007, 019, 031, 039…041 · **CAT** 020…022 · **REQ** 005…008, 013, 014, 021, 023, 030…033 · **RSP** 006, 015 · **RES** 013, 016 · **NOT** 022, 030, 031, 033 · **ABU** 005, 020, 032 · **ADM** 001, 006, 023, 025 · **AUD** 004, 007 · **RSH** 015, 030 |
 | Built, switched off until D-11 is met | 36 | **PHA** 042 · **ADM** 041, 043 · **B2B** 001…012, 020…035, 040…044 |
 | Later or optional | 9 | **PHA** 034, 035 · **CAT** 013 · **RSP** 008 · **NOT** 002, 006…008 · **ABU** 006 |
 
