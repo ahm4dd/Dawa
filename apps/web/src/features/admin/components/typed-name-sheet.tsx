@@ -55,7 +55,7 @@ function TypedNameForm({ typed, onDone }: TypedNameFormProps): ReactNode {
         disabled={isBusy}
         onClick={() => {
           block.reset()
-          check.mutate(typed.key, { onSuccess: onDone })
+          check.mutate(typed, { onSuccess: onDone })
         }}
       >
         {t('names.fine')}

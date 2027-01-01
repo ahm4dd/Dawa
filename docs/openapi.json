@@ -5347,10 +5347,14 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 400
+          },
+          "isReported": {
+            "type": "boolean"
           }
         },
         "required": [
-          "key"
+          "key",
+          "isReported"
         ],
         "additionalProperties": false
       },

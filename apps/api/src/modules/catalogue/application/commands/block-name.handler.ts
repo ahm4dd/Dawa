@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { BlockedNameRepository } from '@/modules/catalogue/application/ports/blocked-name.repository.js'
+import { isFormWord } from '@/modules/catalogue/domain/policies/form-words.js'
 import { wordsOf } from '@/modules/catalogue/domain/policies/search.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Time } from '@/shared-kernel/time.js'
@@ -22,6 +23,9 @@ export class BlockNameHandler {
     const key = wordsOf(written).join(' ')
     if (key.replaceAll(/[\d ]/gu, '').length < LEAST_LETTERS) {
       throw new DomainError('name-not-blockable', 'The name to block is too short')
+    }
+    if (isFormWord(key)) {
+      throw new DomainError('name-not-blockable', 'The name to block is a word for a form')
     }
     await this.transactions.run(async () => {
       await this.names.block({ key, written, by: administratorId, at: await this.time.now() })

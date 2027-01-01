@@ -46,7 +46,8 @@ const send = async (path: string, body: object, { headers } = asAdministrator): 
   })
 const block = async (name: string) => send('/v1/blocked-names/block', { name })
 const allow = async (key: string) => send('/v1/blocked-names/allow', { key })
-const check = async (key: string) => send('/v1/typed-names/check', { key })
+const check = async (key: string, isReported = false) =>
+  send('/v1/typed-names/check', { key, isReported })
 /** Somebody new each time, because of the limit for typed names. */
 const type = async (typed: { name: string; strength?: string; form?: string }): Promise<string> =>
   new Patient(server).askTyped(typed)
@@ -115,7 +116,10 @@ describe('FR-CAT-021 what patients have typed', () => {
     await check('zorvaqil')
     await one.answer('not-askable')
     expect(await waiting()).toMatchObject([{ name: NAME, isReported: true }])
-    await check('zorvaqil')
+    // Whose page is older has not seen the report, and must not take it from the others.
+    expect(await refusal(check('zorvaqil'))).toEqual(GONE)
+    expect(await waiting()).toMatchObject([{ name: NAME, isReported: true }])
+    expect((await check('zorvaqil', true)).status).toBe(200)
     expect(await waiting()).toEqual([])
   })
 
@@ -197,6 +201,24 @@ describe('INV-09 blocking a name', () => {
     }
     expect(await blocked()).toEqual([])
     await new Patient(server).ask(medicines[0] as Medicine)
+  })
+
+  it('refuses the whole name of every medicine, however often it repeats a word', async () => {
+    const names = await rowsOf<{ name: string }>(sql`
+      SELECT DISTINCT n.name FROM catalogue.product_name n
+      JOIN catalogue.product p ON p.id = n.product_id
+      WHERE p.status = 'active' AND NOT p.controlled AND char_length(n.name) <= 80
+        AND strpos(replace(n.search_key, ' ', ''),
+          replace(catalogue.comparable(n.name), ' ', '')) = 0
+      ORDER BY 1`)
+    // The unusual ones: in all others, the whole name stands in the search key too.
+    expect(names.length).toBeGreaterThan(100)
+    const blockable: string[] = []
+    for (const { name } of names.filter((_, place) => place % 25 === 0)) {
+      if ((await block(name)).status !== 409) blockable.push(name)
+    }
+    expect(blockable).toEqual([])
+    expect(await refusal(block('Calcium Carbonate +Magnesium Carbonate'))).toEqual(NOT_BLOCKABLE)
   })
 
   it('two administrators at the same moment block it once', async () => {

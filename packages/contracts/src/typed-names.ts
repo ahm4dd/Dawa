@@ -17,8 +17,11 @@ export const typedNameToCheck = z.strictObject({
 export type TypedNameToCheck = z.infer<typeof typedNameToCheck>
 export const typedNamesToCheck = z.array(typedNameToCheck)
 
-/** In the body and not in the address, which ends up in histories. */
-export const checkTypedNameBody = typedNameToCheck.pick({ key: true })
+/**
+ * In the body and not in the address, which ends up in histories. `isReported` is what the person
+ * has seen: who has not seen the report of a pharmacy cannot say that nothing is to do.
+ */
+export const checkTypedNameBody = typedNameToCheck.pick({ key: true, isReported: true })
 export type CheckTypedNameBody = z.infer<typeof checkTypedNameBody>
 
 /** A name that an administrator has blocked. Those of the national list are not among them. */

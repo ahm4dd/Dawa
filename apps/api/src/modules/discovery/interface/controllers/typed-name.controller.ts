@@ -38,9 +38,9 @@ export class TypedNameController {
   @Answers(done)
   async checked(
     @Me() actor: Actor,
-    @Body({ schema: checkTypedNameBody }) { key }: CheckTypedNameBody,
+    @Body({ schema: checkTypedNameBody }) seen: CheckTypedNameBody,
   ): Promise<Done> {
-    await this.check.execute(actor.accountId, key)
+    await this.check.execute(actor.accountId, seen)
     return { done: true }
   }
 }

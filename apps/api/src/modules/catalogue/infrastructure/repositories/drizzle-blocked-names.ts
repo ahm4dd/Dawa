@@ -37,18 +37,19 @@ export class DrizzleBlockedNames implements BlockedNameRepository {
   }
 
   async hitsOffered(key: string): Promise<boolean> {
-    const joined = key.replaceAll(' ', '').replaceAll(/[\\%_]/gu, String.raw`\$&`)
     // The first condition is quick and lets too many through, the second one is the real rule.
+    // `search_key` would not do: it holds a word only once, and a name can repeat one.
     const { rows } = (await this.database.inTransaction.execute(sql`
       SELECT EXISTS (
-        SELECT FROM catalogue.product_name n
-        JOIN catalogue.product p ON p.id = n.product_id
-        WHERE p.status = 'active' AND NOT p.controlled
-          AND replace(n.search_key, ' ', '') LIKE ${`%${joined}%`}
-          AND catalogue.names_controlled(n.name))
-      OR EXISTS (
-        SELECT FROM (SELECT DISTINCT official_form, route FROM catalogue.product) AS kind
-        WHERE catalogue.names_controlled(concat_ws(' ', official_form, route))) AS hits`)) as unknown as {
+        SELECT FROM (
+          SELECT n.name FROM catalogue.product_name n
+          JOIN catalogue.product p ON p.id = n.product_id
+          WHERE p.status = 'active' AND NOT p.controlled
+          UNION SELECT concat_ws(' ', official_form, route) FROM catalogue.product
+        ) AS listed (text)
+        WHERE strpos(replace(catalogue.comparable(text), ' ', ''),
+            (SELECT joined FROM catalogue.controlled_name WHERE search_key = ${key})) > 0
+          AND catalogue.names_controlled(text)) AS hits`)) as unknown as {
       rows: { hits: boolean }[]
     }
     return rows[0]?.hits !== false

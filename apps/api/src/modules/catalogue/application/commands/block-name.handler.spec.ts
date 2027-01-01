@@ -44,14 +44,17 @@ describe('FR-CAT-021 BlockNameHandler', () => {
     })
   })
 
-  it.each(['ab', 'a 1 b', '12345', '---'])('refuses "%s" before it asks anybody', async (name) => {
-    const { names, blocked } = fakeNames()
-    const handler = new BlockNameHandler(names, fakeTransactions(), fakeTime())
-    await expect(handler.execute('admin-1', name)).rejects.toMatchObject({
-      code: 'name-not-blockable',
-    })
-    expect(blocked).toEqual([])
-  })
+  it.each(['ab', 'a 1 b', '12345', '---', 'Tab', 'caps.', 'حبوب', 'حەب', 'tab box'])(
+    'refuses "%s" before it asks anybody',
+    async (name) => {
+      const { names, blocked } = fakeNames()
+      const handler = new BlockNameHandler(names, fakeTransactions(), fakeTime())
+      await expect(handler.execute('admin-1', name)).rejects.toMatchObject({
+        code: 'name-not-blockable',
+      })
+      expect(blocked).toEqual([])
+    },
+  )
 
   it('takes three letters', async () => {
     const { names, blocked } = fakeNames()
