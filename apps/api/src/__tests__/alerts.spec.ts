@@ -7,7 +7,7 @@ import { DeliverAlertHandler } from '@/modules/notification/application/commands
 
 import { Browser, firstAdministrator } from './browser.js'
 import { PushService } from './push-service.js'
-import { bySystem, startServer } from './server.js'
+import { startServer } from './server.js'
 import { Subscriber } from './subscriber.js'
 
 import type { Taken } from './push-service.js'
@@ -44,6 +44,12 @@ beforeAll(async () => {
   assistant = await join('assistant')
   serverKey = (await owner.get(DEVICES, alertDevices)).serverKey ?? ''
 })
+const endAllTests = async (): Promise<unknown> =>
+  server.database.current.execute(
+    sql`UPDATE notify.delivery SET created_at = now() - interval '1 hour',
+      expires_at = now() - interval '1 second' WHERE confirmed_at IS NULL`,
+  )
+
 afterEach(async () => {
   for (const who of [owner, assistant]) {
     for (const { id } of await listed(who)) await who.post(`${DEVICES}/${id}/remove`, done)
@@ -159,6 +165,23 @@ describe('FR-NOT-014 a person switches on alerts on a device', () => {
   })
 })
 
+describe('FR-NOT-014 how a test ends', () => {
+  it('a failed one is over with its time, so nobody goes on waiting for it', async () => {
+    const phone = new Subscriber(service)
+    service.answers.set(phone.path, 410)
+    await add(owner, phone)
+    await vi.waitFor(async () => expect((await newest(owner))?.test).toBe('failed'))
+    await endAllTests()
+    expect(await newest(owner)).toMatchObject({ works: false, test: 'silent' })
+  })
+
+  it('a device that knows other keys of the server has to be switched on again', async () => {
+    await add(owner)
+    await server.database.current.execute(sql`UPDATE notify.target SET server_key = 'old'`)
+    expect((await newest(owner))?.works).toBe(false)
+  })
+})
+
 describe('a device of somebody else', () => {
   it('can be neither tested nor removed', async () => {
     const phone = await add(owner)
@@ -179,12 +202,7 @@ describe('FR-NOT-015 a receipt', () => {
     const token = tokenOf(phone, await alertFor(phone))
     const wrong = await sendReceipt('A'.repeat(43))
     const wrongText = await wrong.text()
-    await bySystem(server, async () =>
-      server.database.inTransaction.execute(
-        sql`UPDATE notify.delivery SET created_at = now() - interval '1 hour',
-          expires_at = now() - interval '1 second' WHERE confirmed_at IS NULL`,
-      ),
-    )
+    await endAllTests()
     const late = await sendReceipt(token)
     expect([late.status, await late.text()]).toEqual([200, '{"done":true}'])
     expect([wrong.status, wrongText]).toEqual([200, '{"done":true}'])

@@ -1229,7 +1229,7 @@ Main resources (illustrative):
 | `/v1/pharmacies/{id}/broadcasts`, `/v1/broadcasts/{id}/responses` | live board, answer | Staff (own pharmacy) |
 | `/v1/pharmacies/{id}/reservations`, `/{rid}/confirm`, `/decline`, `/collect`, `/cancel`, `/not-dispensed`, `/v1/pharmacies/{id}/pickup-lookup` | reservation handling | Staff |
 | `/v1/pharmacies`, `/{id}/profile`, `/hours`, `/exceptions`, `/staff`, `/telegram-links`, `/pause` | onboarding and management | Owner / staff |
-| `/v1/push/subscriptions`, `/{id}/test`, `/v1/push/receipts` | subscribe a device, test alert, delivery receipt | Patient (own), staff (own) |
+| `/v1/alerts/devices`, `/{id}/test`, `/{id}/remove`, `/v1/alerts/receipts` | add a device, test alert, remove a device, delivery receipt | Patient (own), staff (own) |
 | `/v1/b2b/listings`, `/v1/b2b/offers`, `/v1/b2b/wanted` | marketplace | Pharmacist / Owner |
 | `/v1/admin/*` | verification, catalogue, recalls, parameters, flags, sanctions, audit | Admin (admin origin only) |
 | `/v1/research/*` | consent stats, aggregates, exports | Researcher (admin origin only) |
@@ -1275,7 +1275,7 @@ An `OtpSender` port with one adapter per provider and channel (ADR-0021, TBD-05)
 
 ### 11.4 Web Push (IF-SW-04)
 
-**Common.** VAPID keys are in the secrets manager. Subscriptions are deleted on `404/410` from the push service. Payloads are encrypted end to end to the browser (RFC 8291), so push services cannot read them; content still follows INV-20. A subscription endpoint is a URL supplied by the client, so the server sends only to an allow-list of known push-service hosts (T-26). **Built so far** (issue 44): staff add and remove devices, and get a test alert with its receipt. Nothing is sent for requests, reservations or opening times yet, and production sends nothing until the addresses and keys are encrypted.
+**Common.** VAPID keys are in the secrets manager. On `404/410` from the push service a device is marked broken (FR-NOT-013) until the person switches it on again or removes it. Payloads are encrypted end to end to the browser (RFC 8291), so push services cannot read them; content still follows INV-20. A subscription endpoint is a URL supplied by the client, so the server sends only to an allow-list of known push-service hosts (T-26). **Built so far** (issue 44): staff add and remove devices, and get a test alert with its receipt. Nothing is sent for requests, reservations or opening times yet, and production sends nothing until the addresses and keys are encrypted.
 
 **Staff (primary alert channel, ADR-0020).**
 
@@ -2216,7 +2216,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Parameters (FR-ADM-020…022, §10.7) | Changed with `pnpm parameters` (SRS F.2). `P-29`, `P-36` and the limits of NFR-SEC-10 are constants until the sign-in steps, `P-42` until pickup codes change. Values that are not whole numbers and feature flags (FR-ADM-030) are missing | 2 |
 | Limits against misuse (FR-ABU-*) | The limits for asking and reserving are built, and the pause after `P-10a` reservations that nobody collected. It is computed, not stored, so nobody can lift it for one patient (FR-ABU-040). No reports, flags or `P-06s`, no `P-54`, because no place is known. The refusal of a controlled name comes before the limits and is not counted | 4 |
 | Typed names (FR-REQ-017, FR-RSP-014) | The clock of the requests removes the text after `P-69` days, because there is no worker yet. Administrators cannot see typed names or the answer "cannot be asked for here" (FR-CAT-021, issue 84) | 4 |
-| Installing (ADR-0013) | The web app can be installed, and the settings say how. There is no service worker yet, so nothing works offline (issue 81) and no alert reaches a locked phone (issue 44) | 1 |
+| Installing (ADR-0013) | The web app can be installed, and the settings say how. The service worker shows only test alerts for staff (issue 44). Nothing works offline yet (issue 81) | 1 |
 | Jobs (ADR-0005) | pg-boss is there, behind the port `Jobs`: a job is written in the transaction of the change. It runs inside the server, and makes its tables itself when it starts. The worker as a process of its own, and a separate account for making tables, come with issue 60 | 3 |
 | Deadlines (ADR-0006) | Requests and reservations end on time: triggers refuse what is late, and a sweep in the server ends what is over every 10 seconds. The worker and the delayed jobs are missing | 3 |
 | Reservations that end at the pharmacy (FR-RES-020, 022, 023) | Built, with who ended it and why. A cancelled hold is not counted as broken yet, because there are no metrics of a pharmacy (BR-03). The reason of a refusal stands in the reservation and not in the audit record. The patient reads that it was not handed over, but not why | 3 |

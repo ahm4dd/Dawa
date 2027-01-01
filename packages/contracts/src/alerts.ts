@@ -26,7 +26,7 @@ export const alertDevice = z.strictObject({
   addedAt: z.iso.datetime(),
   /** When an alert was last seen to arrive. */
   lastArrivedAt: z.iso.datetime().nullable(),
-  /** False if the push service does not know this browser any more. */
+  /** False if it has to be switched on again: nothing reaches this browser any more. */
   works: z.boolean(),
   /** How the newest test ended. Null without one. */
   test: alertTest.nullable(),

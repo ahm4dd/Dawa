@@ -63,7 +63,11 @@ function AlertsOff({
     <>
       <Notice kind={here ? 'problem' : 'plain'}>{t(here ? 'push.broken' : 'push.off')}</Notice>
       <ErrorNotice error={switchOn.error} />
-      <Button size="lg" loading={switchOn.isPending} onClick={() => switchOn.mutate(serverKey)}>
+      <Button
+        size="lg"
+        loading={switchOn.isPending}
+        onClick={() => switchOn.mutate({ serverKey, broken: here })}
+      >
         {t('push.switchOn')}
       </Button>
     </>

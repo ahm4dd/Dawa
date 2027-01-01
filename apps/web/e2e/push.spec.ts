@@ -33,31 +33,40 @@ test.afterAll(async () => service.stop())
  * A browser without a screen cannot reach the push service of its maker. So its subscription is
  * ours, and everything else is real: our server, the encryption, the service worker, the receipt.
  */
-function useOwnService({ endpoint, p256dh, auth, serverKey }: NewAlertDevice): void {
-  const bytes = atob(serverKey.replaceAll('-', '+').replaceAll('_', '/'))
-  const subscription = {
-    endpoint,
-    options: { applicationServerKey: Uint8Array.from(bytes, (c) => c.codePointAt(0) ?? 0).buffer },
-    toJSON: () => ({ endpoint, keys: { p256dh, auth } }),
-    unsubscribe: async () => {
-      localStorage.removeItem('test.push')
-      return true
-    },
-  } as unknown as PushSubscription
+function useOwnService(addresses: NewAlertDevice[]): void {
+  const count = (): number => Number(localStorage.getItem('test.push.count'))
+  const current = (): PushSubscription => {
+    const device = addresses[count()]
+    if (!device) throw new Error('The test has no more addresses')
+    const { endpoint, p256dh, auth, serverKey } = device
+    const bytes = atob(serverKey.replaceAll('-', '+').replaceAll('_', '/'))
+    const key = Uint8Array.from(bytes, (letter) => letter.codePointAt(0) ?? 0)
+    return {
+      endpoint,
+      options: { applicationServerKey: key.buffer },
+      toJSON: () => ({ endpoint, keys: { p256dh, auth } }),
+      // Like a real browser: the next address is another one, and only after this.
+      unsubscribe: async () => {
+        localStorage.removeItem('test.push')
+        localStorage.setItem('test.push.count', String(count() + 1))
+        return true
+      },
+    } as unknown as PushSubscription
+  }
   PushManager.prototype.subscribe = async () => {
     localStorage.setItem('test.push', 'yes')
-    return subscription
+    return current()
   }
   PushManager.prototype.getSubscription = async () =>
-    localStorage.getItem('test.push') ? subscription : null
+    localStorage.getItem('test.push') ? current() : null
 }
 
 async function openWithPhone(
   browser: Browser,
   language: Language,
   baseURL = '',
-): Promise<{ page: Page; phone: Subscriber }> {
-  const phone = new Subscriber(service)
+): Promise<{ page: Page; phone: Subscriber; next: Subscriber }> {
+  const [phone, next] = [new Subscriber(service), new Subscriber(service)]
   const answer = await fetch(`${baseURL}/v1/alerts/devices`, {
     headers: { 'x-demo-as': 'pharmacy:1' },
   })
@@ -66,9 +75,11 @@ async function openWithPhone(
     viewport: { width: 360, height: 740 },
     permissions: ['notifications'],
   })
-  await page.context().addInitScript(useOwnService, phone.details(serverKey))
+  await page
+    .context()
+    .addInitScript(useOwnService, [phone.details(serverKey), next.details(serverKey)])
   await page.reload()
-  return { page, phone }
+  return { page, phone, next }
 }
 
 /** What the push service of the browser maker does when it has an alert for this browser. */
@@ -146,6 +157,52 @@ for (const language of languages) {
     await expect(page.getByText(text('push.off'))).toBeVisible()
   })
 }
+
+test('FR-NOT-013 a device that the push service does not know any more gets a new address', async ({
+  browser,
+  baseURL,
+}) => {
+  const text = textsIn('en')
+  const { page, phone, next } = await openWithPhone(browser, 'en', baseURL)
+  service.answers.set(phone.path, 410)
+  await page.goto(ALERTS)
+  await page.getByRole('button', { name: text('push.switchOn') }).click()
+  await expect(page.getByText(text('push.broken'))).toBeVisible()
+  await page.getByRole('button', { name: text('push.switchOn') }).click()
+  await expect(page.getByText(text('push.waiting'))).toBeVisible()
+  await deliver(page, next.read(await alertFor(next)))
+  await expect(page.getByText(text('push.arrived'))).toBeVisible()
+  // The one that is broken has not stayed in the list.
+  const remove = page.getByRole('button', { name: text('push.remove') })
+  expect(await remove.count()).toBe(1)
+  await remove.click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: text('push.remove') })
+    .click()
+  await expect(page.getByText(text('push.off'))).toBeVisible()
+})
+
+test('a second alert of the same kind rings again', async ({ browser, baseURL }) => {
+  const text = textsIn('en')
+  const { page, phone } = await openWithPhone(browser, 'en', baseURL)
+  await page.goto(ALERTS)
+  await page.getByRole('button', { name: text('push.switchOn') }).click()
+  await deliver(page, phone.read(await alertFor(phone)))
+  await expect(page.getByText(text('push.arrived'))).toBeVisible()
+  const rings = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready
+    const all = await registration.getNotifications()
+    return all.map((each) => [each.tag, Reflect.get(each, 'renotify')])
+  })
+  expect(rings).toEqual([['test', true]])
+  await page.getByRole('button', { name: text('push.remove') }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: text('push.remove') })
+    .click()
+  await expect(page.getByText(text('push.off'))).toBeVisible()
+})
 
 test('FR-NOT-003 the service worker shows something for an alert that it does not know', async ({
   browser,

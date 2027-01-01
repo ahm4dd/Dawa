@@ -39,16 +39,24 @@ function keyOf({ options }: PushSubscription): string {
   return text.replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
 }
 
-/** Asks the person and the browser. Call it right after a tap, or an iPhone does not ask. */
-export async function subscribeToPush(serverKey: string): Promise<NewAlertDevice> {
+/**
+ * Asks the person and the browser. Call it right after a tap, or an iPhone does not ask. `isBroken`:
+ * the address that the browser has now is of no use, and it would give us the same one again.
+ */
+export async function subscribeToPush(
+  serverKey: string,
+  isBroken: boolean,
+): Promise<NewAlertDevice> {
   const permission = await Notification.requestPermission()
-  if (permission !== 'granted') throw new ApiError('alerts-blocked')
+  if (permission === 'denied') throw new ApiError('alerts-blocked')
+  // The question was closed without an answer. It can be asked again.
+  if (permission !== 'granted') throw new ApiError('alerts-failed')
   try {
     await navigator.serviceWorker.register(WORKER)
     const { pushManager } = await navigator.serviceWorker.ready
     const old = await pushManager.getSubscription()
     // A browser keeps to one server key. The one of an earlier server is of no use.
-    if (old && keyOf(old) !== serverKey) await old.unsubscribe()
+    if (old && (isBroken || keyOf(old) !== serverKey)) await old.unsubscribe()
     const subscription = await pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: serverKey,

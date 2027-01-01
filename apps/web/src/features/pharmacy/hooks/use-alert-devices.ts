@@ -30,11 +30,21 @@ const useRefresh = () => {
   return async () => client.invalidateQueries({ queryKey: KEY })
 }
 
+interface SwitchOn {
+  readonly serverKey: string
+  /** This browser as it is in the list, if nothing reaches it any more. */
+  readonly broken: AlertDevice | undefined
+}
+
 /** The server sends a test alert at once (FR-NOT-014). */
 export const useSwitchOnAlerts = () =>
   useMutation({
-    mutationFn: async (serverKey: string) =>
-      command(DEVICES, created, await subscribeToPush(serverKey)),
+    mutationFn: async ({ serverKey, broken }: SwitchOn) => {
+      const device = await subscribeToPush(serverKey, broken !== undefined)
+      // It has a new address now. The old one would stay in the list as a second device.
+      if (broken) await command(`${DEVICES}/${broken.id}/remove`, done)
+      return command(DEVICES, created, device)
+    },
     onSettled: useRefresh(),
   })
 

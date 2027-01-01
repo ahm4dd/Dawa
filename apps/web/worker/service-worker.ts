@@ -43,6 +43,8 @@ async function show({ kind }: Partial<AlertMessage>): Promise<void> {
     icon: '/icon-192.png',
     // The newest of a kind takes the place of the one before it.
     tag: kind ?? 'news',
+    // And rings like the first one. Without this, a browser changes only the words.
+    renotify: true,
   } as const
   // A browser demands that something is shown, also for a kind that only a newer worker knows.
   await (kind === 'test'

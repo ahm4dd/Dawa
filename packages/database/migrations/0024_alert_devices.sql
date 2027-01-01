@@ -1,5 +1,8 @@
 -- Alerts on a locked phone (FR-NOT-011, FR-NOT-013, FR-NOT-014, ADR-0020). A device belongs to the account
 -- of a person and not to one pharmacy, because a browser has one address for alerts (CR-37).
+-- The references lock the accounts for a moment.
+SET LOCAL lock_timeout = '5s';
+--> statement-breakpoint
 CREATE SCHEMA notify;
 --> statement-breakpoint
 CREATE TABLE notify.target (

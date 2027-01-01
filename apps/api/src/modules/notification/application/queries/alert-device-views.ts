@@ -19,6 +19,7 @@ export class AlertDeviceViews {
   ) {}
 
   async listFor(accountId: string): Promise<AlertDevicesView> {
-    return { serverKey: this.push.serverKey, devices: await this.reader.list(accountId) }
+    const { serverKey } = this.push
+    return { serverKey, devices: await this.reader.list(accountId, serverKey) }
   }
 }

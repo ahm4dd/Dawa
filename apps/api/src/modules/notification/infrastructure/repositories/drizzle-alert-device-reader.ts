@@ -12,7 +12,7 @@ import type {
 export class DrizzleAlertDeviceReader implements AlertDeviceReader {
   constructor(private readonly database: Database) {}
 
-  async list(accountId: string): Promise<AlertDeviceView[]> {
+  async list(accountId: string, serverKey: string | null): Promise<AlertDeviceView[]> {
     return this.database.current
       .select({
         id: target.id,
@@ -20,12 +20,14 @@ export class DrizzleAlertDeviceReader implements AlertDeviceReader {
         device: target.device,
         createdAt: target.createdAt,
         lastConfirmedAt: target.lastConfirmedAt,
-        isBroken: sql<boolean>`${target.brokenAt} IS NOT NULL`,
+        // With other keys than those of this server, the push service refuses every alert.
+        isBroken: sql<boolean>`${target.brokenAt} IS NOT NULL
+          OR ${target.serverKey} IS DISTINCT FROM ${serverKey}`,
         test: sql<AlertDeviceView['test']>`CASE
           WHEN ${delivery.id} IS NULL THEN NULL
           WHEN ${delivery.confirmedAt} IS NOT NULL THEN 'arrived'
-          WHEN ${delivery.failedAt} IS NOT NULL THEN 'failed'
           WHEN ${delivery.expiresAt} <= now() THEN 'silent'
+          WHEN ${delivery.failedAt} IS NOT NULL THEN 'failed'
           ELSE 'waiting' END`,
       })
       .from(target)
