@@ -60,7 +60,11 @@ export function EarlierRequestsPage(): ReactNode {
       </div>
       <ErrorNotice error={earlier.error} />
       <div className="hint" role="status">
-        {first?.areSimilar ? <Notice role="none">{t('find.similar')}</Notice> : null}
+        {first?.areSimilar && requests.length > 0 ? (
+          <Notice role="none">{t('find.similar')}</Notice>
+        ) : null}
+        {/* Without a number, because none is shown (FR-RSP-015). */}
+        {requests.length > 0 && !isOld ? <span className="sr">{t('earlier.found')}</span> : null}
         {first && !isOld && requests.length === 0 ? (
           <div className="empty">
             <Icon name="find" size={44} />

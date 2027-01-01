@@ -105,6 +105,8 @@ for (const [index, language] of languages.entries()) {
     const search = staff.getByLabel(text('earlier.search'), { exact: true })
     await search.fill('metfor')
     await expect(rows).toHaveCount(1)
+    // A screen reader hears that something has come.
+    await expect(staff.getByRole('status').getByText(text('earlier.found'))).toBeAttached()
     await expect(rows).toContainText(text('staff.available'))
     await expect(rows).toContainText(first)
     await search.fill(first.slice(2).toLowerCase())

@@ -165,17 +165,16 @@ export class RequestViews {
     }
     const { ids, areSimilar } = await this.finder.named(text)
     const publicRef = RequestReference.fromTyped(text)?.toString() ?? null
-    const look = async (medicineIds: readonly string[], before?: string) =>
+    const look = async (medicineIds: readonly string[], narrowed: Partial<EarlierPart> = {}) =>
       this.requests.listEarlier(pharmacyId, {
+        ...narrowed,
         days,
-        answer: part.answer,
-        before,
         found: { medicineIds, typed: text, publicRef },
       })
     // A typed name or a reference that fits exactly comes before medicines with a similar name. Every
-    // page looks at the whole list for that, so the next one goes on with the same.
+    // page looks at the whole list for that, without the filter, so the next one goes on with the same.
     const isExact = !areSimilar || (await look([])).length > 0
-    const rows = await look(areSimilar && isExact ? [] : ids, part.before)
+    const rows = await look(areSimilar && isExact ? [] : ids, part)
     return { ...answer, entries: await this.#withCards(rows), areSimilar: !isExact }
   }
 

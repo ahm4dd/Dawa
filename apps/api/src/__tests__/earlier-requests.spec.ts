@@ -67,6 +67,13 @@ async function asked(
 const found = async (body: EarlierSearch, who = one): Promise<readonly string[]> =>
   (await who.search(body)).requests.map(({ reference }) => reference)
 
+const rename = async (reference: string, next: string): Promise<unknown> =>
+  bySystem(server, async () =>
+    server.database.current.execute(
+      sql`UPDATE discovery.request SET public_ref = ${next} WHERE public_ref = ${reference}`,
+    ),
+  )
+
 /** As if it had been sent that many days ago. */
 const makeOlder = async (reference: string, days: number): Promise<unknown> =>
   server.database.current.execute(sql`
@@ -168,17 +175,17 @@ describe('FR-RSP-015 staff find closed requests', () => {
   })
 
   it('FR-REQ-043 an unknown, open, old or foreign reference gives the same answer', async () => {
-    const [open, old, foreign] = [
-      await asked([insulin], { stays: true }),
-      await asked([insulin]),
-      await asked([insulin]),
-    ]
+    // By chance, a reference can be close to the name of a medicine. None of these is.
+    const [open, old, foreign] = ['R-QQQQ2', 'R-QQQQ3', 'R-QQQQ4'] as const
+    await rename(await asked([insulin], { stays: true }), open)
+    await rename(await asked([insulin]), old)
+    await rename(await asked([insulin]), foreign)
     await makeOlder(old, 31)
     await server.database.current.execute(sql`
       DELETE FROM discovery.broadcast WHERE pharmacy_id = ${one.id}
         AND request_id = (SELECT id FROM discovery.request WHERE public_ref = ${foreign})`)
     const [unknown, ...others] = await Promise.all(
-      ['R-AAAAA', open, old, foreign].map(async (text) => one.search({ text })),
+      ['R-QQQQ5', open, old, foreign].map(async (text) => one.search({ text })),
     )
     expect(unknown?.requests).toEqual([])
     expect(others).toEqual([unknown, unknown, unknown])
@@ -216,6 +223,23 @@ describe('FR-RSP-015 the filter', () => {
     expect(await found({ text: 'glargine', answer: 'had' })).toEqual([reference])
     // A reference means the whole request.
     expect(await found({ text: reference, answer: 'had' })).toEqual([reference])
+  })
+
+  it('a text that finds two medicines of a request: one that was there is enough', async () => {
+    const [first, second] = (await sampleData(server)).medicines as [Medicine, Medicine]
+    const reference = await asked([first, second], { answer: ['unavailable', 'available'] })
+    expect(await found({ text: 'glargine', answer: 'had' })).toEqual([reference])
+    expect(await found({ text: 'glargine', answer: 'had-not' })).toEqual(NOTHING)
+  })
+
+  it('never says "not found" of a name that is only hidden by the filter', async () => {
+    // Written like metformin, so the medicine is found as a similar one.
+    await asked([metformin], { answer: 'unavailable' })
+    await asked('Metfornin', { answer: 'unavailable' })
+    expect(await one.search({ text: 'Metfornin', answer: 'had' })).toMatchObject({
+      requests: [],
+      areSimilar: false,
+    })
   })
 
   it('looks only at the answer that stands, and only at the own one', async () => {
@@ -271,6 +295,17 @@ describe('FR-RSP-015 how far back', () => {
     const [foreign] = (await two.search({})).requests
     expect(await found({ before: foreign?.id ?? '' })).toEqual([])
     expect(await found({ before: randomUUID() })).toEqual([])
+  })
+
+  it('leaves out none of several that were sent at the same moment', async () => {
+    await new Patient(server).requests()
+    await sentBefore(100, 60)
+    await server.database.current.execute(
+      sql`UPDATE discovery.broadcast SET created_at = date_trunc('day', now()) - interval '2 days'`,
+    )
+    const first = (await one.search({})).requests.map(({ id }) => id)
+    const next = (await one.search({ before: first.at(-1) ?? '' })).requests.map(({ id }) => id)
+    expect([first.length, next.length, new Set([...first, ...next]).size]).toEqual([50, 10, 60])
   })
 
   it('the board keeps every one that has just closed, and otherwise the five newest', async () => {

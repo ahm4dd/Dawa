@@ -1089,6 +1089,11 @@ export const messages = {
   'earlier.had': { en: 'We had it', ckb: 'هەمانبوو', ar: 'كان متوفرًا' },
   'earlier.hadNot': { en: 'We did not have it', ckb: 'نەمانبوو', ar: 'لم يكن متوفرًا' },
   'earlier.noAnswer': { en: 'Not answered', ckb: 'وەڵام نەدراوەتەوە', ar: 'لم تتم الإجابة' },
+  'earlier.found': {
+    en: 'The requests are shown below.',
+    ckb: 'داواکارییەکان لە خوارەوە پیشان دەدرێن.',
+    ar: 'الطلبات معروضة أدناه.',
+  },
   'earlier.none': {
     en: 'Nothing found. Requests that are still open are on the page before this one.',
     ckb: 'هیچ نەدۆزرایەوە. داواکارییە کراوەکان لە پەڕەی پێش ئەمەدان.',
