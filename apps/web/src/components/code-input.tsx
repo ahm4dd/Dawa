@@ -8,15 +8,25 @@ interface CodeInputProps {
   /** The code was wrong: the boxes shake, and the next letter starts a new code. */
   readonly wrong: boolean
   readonly busy: boolean
+  /** Ready for typing as soon as it appears. */
+  readonly autoFocus?: boolean
   readonly onChange: (code: string) => void
 }
 
 /** Six boxes over one real text field, so that pasting, deleting and screen readers work as usual. */
-export function CodeInput({ label, value, wrong, busy, onChange }: CodeInputProps): ReactNode {
+export function CodeInput({
+  label,
+  value,
+  wrong,
+  busy,
+  autoFocus = false,
+  onChange,
+}: CodeInputProps): ReactNode {
   return (
     <div className="code" dir="ltr" data-wrong={wrong} data-busy={busy}>
       <input
         data-autofocus
+        autoFocus={autoFocus}
         aria-label={label}
         value={value}
         readOnly={busy}

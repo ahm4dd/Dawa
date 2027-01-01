@@ -6,6 +6,7 @@ import { ErrorNotice } from '@/components/error-notice'
 import { MedicineName } from '@/components/medicine-name'
 import { Notice } from '@/components/notice'
 import { Quantity } from '@/components/quantity'
+import { canScan, ScanCode } from '@/features/pharmacy/components/scan-code'
 import { useCollect, useLookUp, useNotHandedOver } from '@/features/pharmacy/hooks/use-pharmacy'
 import { COUNTER_REASONS } from '@/features/pharmacy/lib/reasons'
 import { useSecondTap } from '@/hooks/use-second-tap'
@@ -25,6 +26,9 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
   const notHandedOver = useNotHandedOver(pharmacyId)
   const isBusy = collect.isPending || notHandedOver.isPending
   const [isRefusing, setIsRefusing] = useState(false)
+  const [isScanning, setIsScanning] = useState(false)
+  /** After a tap in the scanner, the next thing is typing. */
+  const [isTypingNext, setIsTypingNext] = useState(false)
   // One tap on a reason ends it for good, and the reasons come where the other buttons were.
   const { isTooSoon, begin } = useSecondTap()
   const turnTo = (refusing: boolean): void => {
@@ -36,6 +40,7 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
   const startOver = (): void => {
     setCode('')
     setIsRefusing(false)
+    setIsTypingNext(false)
     lookUp.reset()
   }
 
@@ -111,6 +116,25 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
       </div>
     )
   }
+  // In the place of the field, because the pickup can already be in a sheet.
+  if (isScanning) {
+    return (
+      <div className="pickup">
+        <ScanCode
+          onCode={(scanned) => {
+            setIsScanning(false)
+            setIsTypingNext(true)
+            type(scanned)
+          }}
+          onType={() => {
+            setIsScanning(false)
+            setIsTypingNext(true)
+          }}
+          onIdle={() => setIsScanning(false)}
+        />
+      </div>
+    )
+  }
   return (
     <div className="pickup">
       {collect.isSuccess ? <Notice kind="good">{t('staff.done')}</Notice> : null}
@@ -121,6 +145,7 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
         value={code}
         wrong={lookUp.isError}
         busy={lookUp.isPending}
+        autoFocus={isTypingNext}
         onChange={type}
       />
       {lookUp.isError ? (
@@ -128,6 +153,19 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
       ) : (
         <p className="soft">{t('staff.codeHint')}</p>
       )}
+      {canScan() ? (
+        <Button
+          size="lg"
+          variant="default"
+          disabled={lookUp.isPending}
+          onClick={() => {
+            startOver()
+            setIsScanning(true)
+          }}
+        >
+          {t('staff.scan')}
+        </Button>
+      ) : null}
     </div>
   )
 }
