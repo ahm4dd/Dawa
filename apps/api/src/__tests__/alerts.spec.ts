@@ -18,6 +18,9 @@ const DEVICES = '/v1/alerts/devices'
 const ANDROID =
   'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/143.0 Mobile Safari/537.36'
 
+/** A job can wait 2 seconds until the queue looks again, so the usual second is too short. */
+const SOON = { timeout: 5000, interval: 20 }
+
 let server: TestServer
 let service: PushService
 let owner: Browser
@@ -66,14 +69,11 @@ const add = async (who: Browser, phone = new Subscriber(service)): Promise<Subsc
 }
 /** The newest alert that the push service has for this phone. */
 const alertFor = async ({ path }: Subscriber, count = 1): Promise<Taken> =>
-  vi.waitFor(
-    () => {
-      const all = service.at(path)
-      expect(all).toHaveLength(count)
-      return all.at(-1) as Taken
-    },
-    { timeout: 5000, interval: 20 },
-  )
+  vi.waitFor(() => {
+    const all = service.at(path)
+    expect(all).toHaveLength(count)
+    return all.at(-1) as Taken
+  }, SOON)
 const tokenOf = (phone: Subscriber, alert: Taken): string =>
   (phone.read(alert) as { token: string }).token
 const listed = async (who: Browser): Promise<AlertDevice[]> =>
@@ -93,7 +93,7 @@ describe('FR-NOT-014 a person switches on alerts on a device', () => {
     const alert = await alertFor(phone)
     const token = tokenOf(phone, alert)
     expect(phone.read(alert)).toEqual({ kind: 'test', token: expect.any(String) as string })
-    await vi.waitFor(async () => expect((await newest(owner))?.test).toBe('waiting'))
+    await vi.waitFor(async () => expect((await newest(owner))?.test).toBe('waiting'), SOON)
 
     const answer = await sendReceipt(token)
     expect(done.parse(await answer.json())).toEqual({ done: true })
@@ -170,7 +170,7 @@ describe('FR-NOT-014 how a test ends', () => {
     const phone = new Subscriber(service)
     service.answers.set(phone.path, 410)
     await add(owner, phone)
-    await vi.waitFor(async () => expect((await newest(owner))?.test).toBe('failed'))
+    await vi.waitFor(async () => expect((await newest(owner))?.test).toBe('failed'), SOON)
     await endAllTests()
     expect(await newest(owner)).toMatchObject({ works: false, test: 'silent' })
   })
@@ -234,8 +234,9 @@ describe('FR-NOT-013 when the push service does not take it', () => {
     const phone = new Subscriber(service)
     service.answers.set(phone.path, status)
     await add(owner, phone)
-    await vi.waitFor(async () =>
-      expect(await newest(owner)).toMatchObject({ works: false, test: 'failed' }),
+    await vi.waitFor(
+      async () => expect(await newest(owner)).toMatchObject({ works: false, test: 'failed' }),
+      SOON,
     )
     service.answers.delete(phone.path)
     await add(owner, phone)
@@ -249,8 +250,9 @@ describe('FR-NOT-013 when the push service does not take it', () => {
     const phone = new Subscriber(service)
     service.answers.set(phone.path, status)
     await add(owner, phone)
-    await vi.waitFor(async () =>
-      expect(await newest(owner)).toMatchObject({ works: true, test: 'failed' }),
+    await vi.waitFor(
+      async () => expect(await newest(owner)).toMatchObject({ works: true, test: 'failed' }),
+      SOON,
     )
     const { rows } = (await server.database.current.execute(
       sql`SELECT d.id, d.failure FROM notify.delivery d JOIN notify.target t ON t.id = d.target_id
