@@ -2,7 +2,16 @@ import { readFile } from 'node:fs/promises'
 
 import { expect, test } from '@playwright/test'
 
-import { atRest, expectContrast, expectToFit, open, pick, SCREENSHOTS, tab } from './helpers'
+import {
+  atRest,
+  expectContrast,
+  expectToFit,
+  open,
+  pick,
+  SCREENSHOTS,
+  tab,
+  textsIn,
+} from './helpers'
 
 import type { Language } from '@dawa/i18n'
 import type { Browser, Page } from '@playwright/test'
@@ -76,6 +85,8 @@ async function invite(page: Page, name: string, role?: string): Promise<string> 
 }
 
 let admin: Someone
+/** Other pages of the administrator, in the same browser or in another language. */
+const signedIn = async () => admin.page.context().storageState()
 let owner: Someone
 let assistant: Someone
 let patient: Someone
@@ -213,3 +224,127 @@ for (const language of ['ckb', 'ar', 'en'] as const) {
     })
   }
 }
+
+// Each changes the same limit once more, and the next one sees it.
+for (const [language, colorScheme, from, to] of [
+  ['ckb', 'light', '10', '٧'],
+  ['ar', 'dark', '7', '٨'],
+  ['en', 'light', '8', '9'],
+] as const) {
+  test(`UC-53 an administrator changes a limit: ${language}`, async ({ browser }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/admin/settings', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await signedIn(),
+    })
+    await page.getByRole('link', { name: text('limits.title') }).click()
+    const packs = page.getByRole('button', { name: text('limits.name.P-23') })
+    await expect(packs).toContainText(text('limits.amount.packs', { value: Number(from) }))
+    // Every limit that the server knows has a name and a place.
+    await expect(page.getByRole('heading', { name: text('limits.other') })).toBeHidden()
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({
+      path: `${SCREENSHOTS}/${language}-limits-1-list.png`,
+      fullPage: true,
+    })
+
+    await packs.click()
+    const sheet = page.getByRole('dialog')
+    const value = sheet.getByLabel(text('limits.value'))
+    const save = sheet.getByRole('button', { name: text('limits.save'), exact: true })
+    await sheet.getByLabel(text('limits.reason')).fill('Asked by two pharmacists')
+    // The old value is no change, and too much is refused before anything is sent.
+    await expect(save).toBeDisabled()
+    await value.fill('5000')
+    await expect(value).toHaveAttribute('aria-invalid', 'true')
+    await expect(save).toBeDisabled()
+    await value.fill(to)
+    await expect(save).toBeEnabled()
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-limits-2-change.png` })
+    await save.click()
+    await expect(sheet).toBeHidden()
+
+    const now = /\d/u.test(to) ? to : String('٠١٢٣٤٥٦٧٨٩'.indexOf(to))
+    await expect(packs).toContainText(text('limits.amount.packs', { value: Number(now) }))
+    await expect(packs).toContainText(
+      text('limits.standard', { amount: text('limits.amount.packs', { value: 10 }) }),
+    )
+    const latest = page
+      .getByRole('region', { name: text('limits.changes') })
+      .getByRole('listitem')
+      .first()
+    await expect(latest).toContainText('Asked by two pharmacists')
+    await expect(latest).toContainText('Shilan')
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({
+      path: `${SCREENSHOTS}/${language}-limits-3-changed.png`,
+      fullPage: true,
+    })
+    await page.context().close()
+  })
+}
+
+test('NFR-USE-06 a limit that deletes something says so before', async ({ browser }) => {
+  const text = textsIn('ckb')
+  const page = await open(browser, '/admin/settings/limits', 'ckb', {
+    viewport: { width: 320, height: 740 },
+    storageState: await signedIn(),
+  })
+  await page.getByRole('button', { name: text('limits.name.P-69') }).click()
+  const sheet = page.getByRole('dialog')
+  const warning = sheet.getByText(text('limits.deletes'))
+  const value = sheet.getByLabel(text('limits.value'))
+  await value.fill('31')
+  await expect(value).toHaveValue('31')
+  await expect(warning).toBeHidden()
+  await value.fill('7')
+  await expect(warning).toBeVisible()
+  await atRest(page)
+  await expectToFit(page)
+  await expectContrast(page)
+  await page.screenshot({ path: `${SCREENSHOTS}/ckb-limits-4-deletes.png` })
+  await page.context().close()
+})
+
+test('FR-ADM-022 two administrators do not undo each other', async ({ browser }) => {
+  const text = textsIn('en')
+  const state = await signedIn()
+  const path = '/admin/settings/limits'
+  const [first, second] = await Promise.all([
+    open(browser, path, 'en', { storageState: state }),
+    open(browser, path, 'en', { storageState: state }),
+  ])
+  for (const page of [first, second]) {
+    await page.getByRole('button', { name: text('limits.name.P-05') }).click()
+    await page.getByLabel(text('limits.reason')).fill('Tried in the test')
+  }
+  const save = { name: text('limits.save'), exact: true }
+  await first.getByLabel(text('limits.value')).fill('4')
+  await second.getByLabel(text('limits.value')).fill('3')
+  await first.getByRole('button', save).click()
+  await expect(first.getByRole('dialog')).toBeHidden()
+  // The second one comes back from another app. The page asks again and knows the new version, but
+  // this person has decided on the old one, so it is still refused.
+  const sheet = second.getByRole('dialog')
+  const now = sheet.getByText(new RegExp(`^${text('limits.now')}`, 'u'))
+  await expect(now).toContainText('5')
+  await second.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expect(now).toContainText('4')
+  await expect(second.getByLabel(text('limits.value'))).toHaveValue('3')
+  await sheet.getByRole('button', save).click()
+  await expect(sheet.getByRole('alert')).toBeVisible()
+  await expect(now).toContainText('4')
+  // Now they have been told. If they still want it, it counts.
+  await sheet.getByRole('button', save).click()
+  await expect(sheet).toBeHidden()
+  await expect(second.getByRole('button', { name: text('limits.name.P-05') })).toContainText('3')
+  await Promise.all([first.context().close(), second.context().close()])
+})

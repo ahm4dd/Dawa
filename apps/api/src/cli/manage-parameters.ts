@@ -15,7 +15,7 @@ function readInput(): Input {
   }
 }
 
-/** `pnpm parameters`: in the pilot, only who can run commands on the server decides (SRS F.2). */
+/** `pnpm parameters`: the same as the page of the administrators, for who can run commands on the server. */
 const asked = readInput()
 const app = await openCommand(readSettings(process.env))
 try {

@@ -274,6 +274,11 @@ const adminPages = [
     path: '/settings',
     component: lazyRouteComponent(adminPart, 'AdminSettingsPage'),
   }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: '/settings/limits',
+    component: lazyRouteComponent(adminPart, 'LimitsPage'),
+  }),
 ] as const
 
 function ToRequests(): ReactNode {

@@ -120,16 +120,17 @@ describe('FR-ADM-020 the parameters of Appendix B', () => {
     await expect(set('P-04', 241)).rejects.toThrow('P-04 must be 30 to 240')
     await expect(set('P-99', 5)).rejects.toMatchObject({ code: 'not-found' })
     await set('P-03', 20)
-    await expect(set('P-22', 20)).rejects.toMatchObject({
-      cause: { constraint: 'parameters_fit_together' },
-    })
+    await expect(set('P-22', 20)).rejects.toThrow('P-22 must be 3 to 19')
+    expect(await refused(insertSet('{"P-22": 20}'))).toContain('fit together: P-67 < P-22 < P-03')
     expect(await values()).toMatchObject({ requestOpenMinutes: 20, confirmMinutes: 10 })
     // The reminder must come after the medicines were set aside.
     await set('P-04', 30)
-    await expect(set('P-44', 30)).rejects.toMatchObject({
-      cause: { constraint: 'parameters_fit_together' },
-    })
+    await expect(set('P-44', 30)).rejects.toThrow('P-44 must be 5 to 29')
+    expect(await refused(insertSet('{"P-44": 30}'))).toContain('fit together: P-44 < P-04')
     await set('P-44', 29)
+    // The other way round too.
+    await expect(set('P-22', 2)).rejects.toThrow('P-22 must be 3 to 19')
+    expect(await refused(insertSet('{"P-67": 10}'))).toContain('allowed range: P-67')
   })
 
   it('are also checked by the database', async () => {

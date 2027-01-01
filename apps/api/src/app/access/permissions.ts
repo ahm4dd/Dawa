@@ -38,6 +38,8 @@ export const PERMISSIONS = {
   'staff.manage': { owner: 'pharmacy', administrator: 'yes' },
   'pharmacies.list': { administrator: 'yes' },
   'people.invite': { administrator: 'yes' },
+  /** Limits and times for everyone. */
+  'parameters.manage': { administrator: 'yes' },
 } as const satisfies Record<Capability, Partial<Record<Role, Reach>>>
 
 export const CAPABILITIES = Object.keys(PERMISSIONS) as Capability[]

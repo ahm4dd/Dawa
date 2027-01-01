@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.22 (draft for supervisor review) |
+| Version | 0.5.23 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.7.3 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.7.4 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -54,6 +54,7 @@
 | 0.5.20 | 2027-01-01 | A. E. Tariq | Staff search the closed requests of their pharmacy (FR-RSP-015, §11.1, issue 221) |
 | 0.5.21 | 2027-01-01 | A. E. Tariq | Alerts for requests and reservations on a locked phone (§11.4, issue 228). Notification may ask Pharmacy, Discovery and Reservation, and nobody may ask it (§7.3) |
 | 0.5.22 | 2027-01-01 | A. E. Tariq | The numbers of a pharmacy, switched off during the study (FR-PHA-040, §11.1, CR-39, issue 218) |
+| 0.5.23 | 2027-01-01 | A. E. Tariq | Limits and times are changed on a page (FR-ADM-020…022, §11.1, issue 233) |
 
 ### How to read this document
 
@@ -109,7 +110,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.7.3 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.7.4 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -1232,11 +1233,12 @@ Main resources (illustrative):
 | `/v1/reservations`, `/{id}/cancel` | create, cancel, view | Patient (own) |
 | `/v1/pharmacies/{id}/broadcasts`, `/v1/broadcasts/{id}/responses`, `/v1/pharmacies/{id}/broadcasts/search` | live board, answer, search of closed requests (a `POST` that only reads: what somebody types stands in no address) | Staff (own pharmacy) |
 | `/v1/pharmacies/{id}/broadcasts/numbers`, `/v1/pharmacies/{id}/reservations/numbers` | how this pharmacy answers, and what becomes of its reservations, over 7 and 30 days. Two addresses, because each module counts its own tables | Pharmacist and owner of that pharmacy, only with `OWN_NUMBERS=on` (CR-39); administrator |
+| `/v1/parameters`, `/v1/parameters/changes`, `/v1/parameters/change` | limits and times with their ranges, the latest changes, change one | Administrator; a change only with a passkey of the last 15 minutes |
 | `/v1/pharmacies/{id}/reservations`, `/{rid}/confirm`, `/decline`, `/collect`, `/cancel`, `/not-dispensed`, `/v1/pharmacies/{id}/pickup-lookup` | reservation handling | Staff |
 | `/v1/pharmacies`, `/{id}/profile`, `/hours`, `/exceptions`, `/staff`, `/telegram-links`, `/pause` | onboarding and management | Owner / staff |
 | `/v1/alerts/devices`, `/{id}/test`, `/{id}/remove`, `/v1/alerts/receipts` | add a device, test alert, remove a device, delivery receipt | Patient (own), staff (own) |
 | `/v1/b2b/listings`, `/v1/b2b/offers`, `/v1/b2b/wanted` | marketplace | Pharmacist / Owner |
-| `/v1/admin/*` | verification, catalogue, recalls, parameters, flags, sanctions, audit | Admin (admin origin only) |
+| `/v1/admin/*` | verification, catalogue, recalls, flags, sanctions, audit | Admin (admin origin only) |
 | `/v1/research/*` | consent stats, aggregates, exports | Researcher (admin origin only) |
 
 ### 11.2 Telegram Bot API (IF-SW-01), optional
@@ -2219,7 +2221,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Catalogue (FR-CAT-001, 008) | National master list with search in the database (ADR-0024). Brands and Arabic and Kurdish names come from public registers and wait for a pharmacist (ADR-0027). Prescription status, cold-chain mark, pack size and many brands are missing, because no source has them | 1 |
 | Logs (NFR-OBS-01, §16.5) | JSON with `time, level, service, actor, module, msg, err`, for an answered request also `method, route, status, durationMs`, and `correlationId`, which is a random number and becomes the trace ID with tracing. Missing: `span_id`, `event`, `role` and `version` (one process, no release), and deletion after `P-60`, which belongs to hosting. The key for the pseudonym is new with each start and is not stored. Commands for the terminal write plain text | 5 |
 | Security headers (§13.8) | Every answer of the application has the content policy, `nosniff`, `no-referrer` and `no-store`, also a refusal and a live stream; only the files of the web app may be kept. Two answers come from Fastify itself and have none of them: a request that is not valid HTTP (400, 408, 431), and one that arrives while the server closes (503). Both are fixed texts. Missing: `Permissions-Policy`, `Cross-Origin-Opener-Policy`, trusted types and HSTS (issue 60), and a test that fails when the policy is violated. `style-src` still has `'unsafe-inline'`, because Mantine writes three `<style>` elements: the values of the theme, its responsive classes, and a scroll lock when a sheet opens. The lock contains the width of the scroll bar, so no fixed hash fits it. Without it we need the values of the theme in a file, `withGlobalClasses={false}` and our own scroll lock. Scripts must always come from a file | 5 |
-| Parameters (FR-ADM-020…022, §10.7) | Changed with `pnpm parameters` (SRS F.2). `P-29`, `P-36` and the limits of NFR-SEC-10 are constants until the sign-in steps, `P-42` until pickup codes change. Values that are not whole numbers and feature flags (FR-ADM-030) are missing | 2 |
+| Parameters (FR-ADM-020…022, §10.7) | Changed on a page of the administrators, or with `pnpm parameters`. Who changes one sends the version they have seen, and is refused if somebody else was faster. `P-29`, `P-36` and the limits of NFR-SEC-10 are constants until the sign-in steps, `P-42` until pickup codes change. Values that are not whole numbers and feature flags (FR-ADM-030) are missing | 2 |
 | Limits against misuse (FR-ABU-*) | The limits for asking and reserving are built, and the pause after `P-10a` reservations that nobody collected. It is computed, not stored, so nobody can lift it for one patient (FR-ABU-040). No reports, flags or `P-06s`, no `P-54`, because no place is known. The refusal of a controlled name comes before the limits and is not counted | 4 |
 | Typed names (FR-REQ-017, FR-RSP-014) | The clock of the requests removes the text after `P-69` days, because there is no worker yet. Administrators cannot see typed names or the answer "cannot be asked for here" (FR-CAT-021, issue 84) | 4 |
 | Installing (ADR-0013) | The web app can be installed, and the settings say how. The service worker shows alerts for staff: tests, requests and reservations (issues 44, 228). Nothing works offline yet (issue 81) | 1 |
@@ -2460,7 +2462,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.7.3, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.7.4, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.
