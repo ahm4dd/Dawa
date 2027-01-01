@@ -24,6 +24,8 @@ Each step sees only what the steps before it let through. A test sends a request
 
 Step 1 also says 414 for a part of the address that is too long, and step 4 says 413 for a body above 16 KB. The handler has many more codes than `not-found`.
 
+The numbers of a pharmacy have one more question after step 7: does the study still run (`OwnNumbersGuard`, CR-39)? Then everybody but an administrator gets `403 forbidden`. `OWN_NUMBERS=on` ends that.
+
 What follows from the order:
 
 - **Who may not do it does not hear what was wrong with the input.** Only a body that is no JSON at all is refused earlier.

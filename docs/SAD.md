@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.21 (draft for supervisor review) |
+| Version | 0.5.22 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.7.2 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.7.3 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -53,6 +53,7 @@
 | 0.5.19 | 2027-01-01 | A. E. Tariq | The first part of Web Push is built: devices of staff, a test alert and its receipt (§11.1, §11.4, §13.4, issue 224). Nothing is sent for requests or reservations yet |
 | 0.5.20 | 2027-01-01 | A. E. Tariq | Staff search the closed requests of their pharmacy (FR-RSP-015, §11.1, issue 221) |
 | 0.5.21 | 2027-01-01 | A. E. Tariq | Alerts for requests and reservations on a locked phone (§11.4, issue 228). Notification may ask Pharmacy, Discovery and Reservation, and nobody may ask it (§7.3) |
+| 0.5.22 | 2027-01-01 | A. E. Tariq | The numbers of a pharmacy, switched off during the study (FR-PHA-040, §11.1, CR-39, issue 218) |
 
 ### How to read this document
 
@@ -108,7 +109,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.7.2 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.7.3 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -1230,6 +1231,7 @@ Main resources (illustrative):
 | `/v1/requests`, `/{id}/submit`, `/{id}/expand`, `/{id}/close`, `/{id}/cancel`, `/{id}/responses` | create draft, transitions, live responses | Patient (own) |
 | `/v1/reservations`, `/{id}/cancel` | create, cancel, view | Patient (own) |
 | `/v1/pharmacies/{id}/broadcasts`, `/v1/broadcasts/{id}/responses`, `/v1/pharmacies/{id}/broadcasts/search` | live board, answer, search of closed requests (a `POST` that only reads: what somebody types stands in no address) | Staff (own pharmacy) |
+| `/v1/pharmacies/{id}/broadcasts/numbers`, `/v1/pharmacies/{id}/reservations/numbers` | how this pharmacy answers, and what becomes of its reservations, over 7 and 30 days. Two addresses, because each module counts its own tables | Pharmacist and owner of that pharmacy, only with `OWN_NUMBERS=on` (CR-39); administrator |
 | `/v1/pharmacies/{id}/reservations`, `/{rid}/confirm`, `/decline`, `/collect`, `/cancel`, `/not-dispensed`, `/v1/pharmacies/{id}/pickup-lookup` | reservation handling | Staff |
 | `/v1/pharmacies`, `/{id}/profile`, `/hours`, `/exceptions`, `/staff`, `/telegram-links`, `/pause` | onboarding and management | Owner / staff |
 | `/v1/alerts/devices`, `/{id}/test`, `/{id}/remove`, `/v1/alerts/receipts` | add a device, test alert, remove a device, delivery receipt | Patient (own), staff (own) |
@@ -2223,7 +2225,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Installing (ADR-0013) | The web app can be installed, and the settings say how. The service worker shows alerts for staff: tests, requests and reservations (issues 44, 228). Nothing works offline yet (issue 81) | 1 |
 | Jobs (ADR-0005) | pg-boss is there, behind the port `Jobs`: a job is written in the transaction of the change. It runs inside the server, and makes its tables itself when it starts. The worker as a process of its own, and a separate account for making tables, come with issue 60 | 3 |
 | Deadlines (ADR-0006) | Requests and reservations end on time: triggers refuse what is late, and a sweep in the server ends what is over every 10 seconds. The worker and the delayed jobs are missing | 3 |
-| Reservations that end at the pharmacy (FR-RES-020, 022, 023) | Built, with who ended it and why. A cancelled hold is not counted as broken yet, because there are no metrics of a pharmacy (BR-03). The reason of a refusal stands in the reservation and not in the audit record. The patient reads that it was not handed over, but not why | 3 |
+| Reservations that end at the pharmacy (FR-RES-020, 022, 023) | Built, with who ended it and why. A cancelled hold counts as broken in the numbers of the pharmacy (FR-PHA-040), which are switched off during the study. The reason of a refusal stands in the reservation and not in the audit record. The patient reads that it was not handed over, but not why | 3 |
 | Pickup code (INV-15) | Stored as plain text. Wrong codes are limited (`P-27`), but counted in the memory of the server, so a restart forgets them | 3 |
 
 ### 20.2 What the pilot can do without
@@ -2458,7 +2460,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.7.2, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.7.3, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.

@@ -1,5 +1,6 @@
 export { AlertDevicesPage } from './pages/alert-devices-page'
 export { EarlierRequestsPage } from './pages/earlier-requests-page'
+export { NumbersPage } from './pages/numbers-page'
 export { PharmacyApp } from './pages/pharmacy-app'
 export { PharmacySettingsPage } from './pages/pharmacy-settings-page'
 export { RequestsPage } from './pages/requests-page'

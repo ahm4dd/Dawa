@@ -46,6 +46,8 @@ export const pharmacyProfile = pharmacyDetails.extend({
   licenceEndsOn: z.iso.date().nullable(),
   /** After how long a reservation that nobody has seen rings again (FR-NOT-016, `P-67`). */
   ringAgainMinutes: z.int().positive(),
+  /** Whether pharmacists and owners see their numbers. Not while the study runs (CR-39). */
+  showsNumbers: z.boolean(),
 })
 export type PharmacyProfile = z.infer<typeof pharmacyProfile>
 

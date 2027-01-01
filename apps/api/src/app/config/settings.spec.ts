@@ -56,6 +56,13 @@ describe('settings', () => {
     expect(readSettings({ DATA_DIR: '/tmp/x' }).dataDir).toBe('/tmp/x')
   })
 
+  it('CR-39 hides the own numbers of a pharmacy, unless somebody switches them on', () => {
+    expect(readSettings({}).showsOwnNumbers).toBe(false)
+    expect(readSettings(PRODUCTION).showsOwnNumbers).toBe(false)
+    expect(readSettings({ OWN_NUMBERS: 'on' }).showsOwnNumbers).toBe(true)
+    expect(() => readSettings({ OWN_NUMBERS: 'yes' })).toThrow('OWN_NUMBERS')
+  })
+
   it('puts invented pharmacies only where no real ones can be', () => {
     const DATABASE_URL = 'postgres://localhost/dawa'
     expect([has({}), has({ DEMO: 'on' }), has({ SAMPLE_PHARMACIES: 'off' })]).toEqual([

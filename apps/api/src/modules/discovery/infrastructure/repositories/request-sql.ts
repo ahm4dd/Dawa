@@ -1,4 +1,4 @@
-import { broadcast, response } from '@dawa/database/discovery'
+import { broadcast, request, response } from '@dawa/database/discovery'
 import { isNull, sql } from 'drizzle-orm'
 
 import type { OfferedMedicine } from '@/modules/discovery/application/ports/request-reader.js'
@@ -20,5 +20,7 @@ export const toOffered = ({
 /** The state at this moment, also if the clock has not come round yet. */
 export const stateNow = sql<RequestState>`discovery.state_now("request")`
 export const inTime = sql<boolean>`${broadcast.answerUntil} > now()`
+/** For a pharmacy, only the time and the patient close a request (FR-REQ-043). */
+export const isClosed = sql<boolean>`(NOT ${inTime} OR ${request.closedByPatient})`
 export const WITH_TIME = ['OPEN', 'SATISFIED'] as const
 export const NOT_OVER = [...WITH_TIME, 'HOLDING'] as const

@@ -1523,3 +1523,39 @@ ul.rows {
   margin: 0;
   font-weight: 600;
 }
+
+/* ---------- Numbers of a pharmacy ---------- */
+
+.share {
+  gap: 10px;
+}
+
+.share__text strong {
+  font-size: 34px;
+  font-weight: 750;
+  line-height: 1.2;
+  margin-inline-end: 6px;
+}
+
+/* In ink and not in green: this is no "yes" and no next step. */
+.share__line {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--well);
+  overflow: hidden;
+}
+
+.share__line > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ink);
+}
+
+.numbers dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}

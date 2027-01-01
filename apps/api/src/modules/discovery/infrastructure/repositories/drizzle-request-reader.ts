@@ -17,7 +17,15 @@ import {
 
 import { foundLines, hasAnswered } from './found-lines.js'
 import { linesOf } from './request-lines.js'
-import { current, inTime, NOT_OVER, offeredColumns, stateNow, toOffered } from './request-sql.js'
+import {
+  current,
+  inTime,
+  isClosed,
+  NOT_OVER,
+  offeredColumns,
+  stateNow,
+  toOffered,
+} from './request-sql.js'
 
 import type {
   BoardRow,
@@ -44,8 +52,6 @@ const EARLIER_AT_ONCE = 50
 /** A request can be closed while one of its medicines still waits for the patient. */
 const isRunning = sql`(${inArray(stateNow, NOT_OVER)}
   OR discovery.has_active_reservation(${request.id}))`
-/** For a pharmacy, only the time and the patient close a request (FR-REQ-043). */
-const isClosed = sql<boolean>`(NOT ${inTime} OR ${request.closedByPatient})`
 const justNow = sql`${broadcast.answerUntil} > now() - interval '1 hour'`
 
 @Injectable()

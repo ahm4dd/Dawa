@@ -8,6 +8,7 @@ import { Settings } from '@/components/settings'
 import { ParticipationNotice, useTakesPart } from '@/features/pharmacy/components/participation'
 import { PauseSettings } from '@/features/pharmacy/components/pause'
 import { useProfile } from '@/features/pharmacy/hooks/use-pharmacy'
+import { useSeesNumbers } from '@/features/pharmacy/hooks/use-sees-numbers'
 import { useCurrentPharmacy, useMay } from '@/features/pharmacy/lib/current-pharmacy'
 import { useTexts } from '@/lib/i18n'
 import { usePerson } from '@/lib/session'
@@ -20,6 +21,7 @@ export function PharmacySettingsPage(): ReactNode {
   const profile = useProfile(id)
   const takesPart = useTakesPart(id)
   const isManager = useMay('staff.manage')
+  const seesNumbers = useSeesNumbers(id)
   const getsAlerts = usePerson().may.includes('alerts.manage')
   return (
     <Page title={t('pharmacy.name', { number })}>
@@ -41,6 +43,19 @@ export function PharmacySettingsPage(): ReactNode {
             <span className="row__label">
               {t('push.title')}
               <small>{t('push.hint')}</small>
+            </span>
+            <Icon name="next" size={20} />
+          </Link>
+        ) : null}
+        {seesNumbers ? (
+          <Link
+            to="/pharmacy/$number/settings/numbers"
+            params={{ number: String(number) }}
+            className="row"
+          >
+            <span className="row__label">
+              {t('numbers.title')}
+              <small>{t('numbers.hint')}</small>
             </span>
             <Icon name="next" size={20} />
           </Link>

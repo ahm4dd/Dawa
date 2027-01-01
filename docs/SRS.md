@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.7.2 (draft for supervisor review) |
+| Version | 0.7.3 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -46,6 +46,7 @@
 | 0.7.0 | 2027-01-01 | A. E. Tariq | Three decisions of 2027-01-01, agreed by both authors as A. E. Tariq reports. **Alert devices (CR-37):** a device that gets alerts belongs to the account of the person, not to one pharmacy (FR-NOT-014, FR-PHA-032, §9.2). **Earlier requests (CR-38):** staff can search them for `P-71` days (FR-RSP-015, new). **Numbers of a pharmacy (CR-39):** pharmacies do not see them while the study runs (FR-PHA-041, Appendix F). L. B. Taha also agreed to typed names (CR-36) after version 0.6.0 was written |
 | 0.7.1 | 2027-01-01 | A. E. Tariq | No requirement changed. Appendix F.3 says in which reduced form alerts on a locked phone exist (FR-NOT-001, FR-NOT-011…015, FR-PHA-032) |
 | 0.7.2 | 2027-01-01 | A. E. Tariq | No requirement changed. Appendix F.3 says that requests and reservations now alert the devices of the staff, and what an alert does not do yet (FR-NOT-001, 004, 005, 016, FR-PHA-032) |
+| 0.7.3 | 2027-01-01 | A. E. Tariq | No requirement changed. The numbers of a pharmacy are built and switched off (FR-PHA-040, FR-PHA-041, CR-39). Appendix F.3 does not say any more that there are none |
 
 ### Approval
 
@@ -2110,8 +2111,9 @@ The prototype reduces these further:
 | FR-RSP-004 | No distance and no note |
 | FR-RSP-022, FR-RSP-024 | No distance. If more than `P-11` pharmacies answer, the order can hide the only one with a certain medicine, or an open one behind closed ones. `P-11` counts the pharmacies shown at one time: when a better offer takes the place of a shown one, the history of the request still names the older pharmacy, so that over time a patient can see more than `P-11` (INV-11). Issue 92 decides both |
 | FR-RES-001 | A pharmacy sets all medicines of a reservation aside, or refuses all of them |
-| FR-RSP-013, FR-RES-009, FR-RES-017, FR-RES-020 | Notice and sound on an open page only; no push. A reservation that a pharmacy cancels is stored with its reason and not counted as broken, because there are no metrics of a pharmacy yet |
+| FR-RSP-013, FR-RES-009, FR-RES-017, FR-RES-020 | Notice and sound on an open page only; no push. A reservation that a pharmacy cancels is stored with its reason, and counted as broken only in the numbers of that pharmacy (FR-PHA-040): there is no reliability tier yet (FR-PHA-042) |
 | FR-NOT-001, FR-NOT-011…015 | Staff can switch on alerts for a device, and a test alert shows whether it arrives. New requests and reservations alert every device of the staff. An alert that could not be sent before its request was reserved elsewhere, or before the pharmacy paused, is not sent later, also when the request opens again; the request stays on the dashboard. There is no check alert at opening time, and no limit of alerts per hour (FR-NOT-030). A test is tried three more times within its two minutes, not `P-45` times. A waiting time that the push service asks for is not regarded. A broken device is shown only to the person it belongs to, not to the owner (issue 44) |
+| FR-PHA-040, FR-PHA-041 | Built, and switched off for pharmacies until the study is over (CR-39): the setting `OWN_NUMBERS` of the server. Administrators have the numbers in the API, and no page for them yet (issue 85). No near-expiry units before trading (issue 93). Requests that were open when a pharmacy was stopped count as not answered |
 | FR-PHA-032 | Whoever is removed from a pharmacy is signed out and cannot manage devices any more. Their devices get no alert of that pharmacy from that moment, but are not deleted yet (issue 44) |
 | FR-NOT-004, FR-NOT-005 | An alert on a phone says that something was reserved, without the last characters of the pickup code and without buttons. After a colleague has answered, it stays on the other phones until somebody opens or removes it (issue 44) |
 | FR-NOT-016 | Alert on the devices of the staff, and notice and sound on an open page, both repeated every `P-67` minutes until the reservation is set aside or refused. A browser allows sound only after the page was touched once; until then the page says that it is silent |

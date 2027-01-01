@@ -20,15 +20,19 @@ import { ReservationLock } from './application/commands/reservation-lock.js'
 import { ReserveHandler } from './application/commands/reserve.handler.js'
 import { PharmacyReservations } from './application/facades/pharmacy-reservations.js'
 import { ReservationAlerts } from './application/facades/reservation-alerts.js'
+import { ReservationNumbersReader } from './application/ports/reservation-numbers-reader.js'
 import { ReservationReader } from './application/ports/reservation-reader.js'
 import { ReservationRepository } from './application/ports/reservation.repository.js'
 import { WrongCodes } from './application/ports/wrong-codes.js'
+import { ReservationCounts } from './application/queries/reservation-counts.js'
 import { ReservationViews } from './application/queries/reservation-views.js'
 import { MemoryWrongCodes } from './infrastructure/adapters/memory-wrong-codes.js'
+import { DrizzleReservationNumbers } from './infrastructure/repositories/drizzle-reservation-numbers.js'
 import { DrizzleReservationReader } from './infrastructure/repositories/drizzle-reservation-reader.js'
 import { DrizzleReservationRepository } from './infrastructure/repositories/drizzle-reservation.repository.js'
 import { PatientReservationController } from './interface/controllers/patient-reservation.controller.js'
 import { PharmacyReservationController } from './interface/controllers/pharmacy-reservation.controller.js'
+import { ReservationNumbersController } from './interface/controllers/reservation-numbers.controller.js'
 import { ReservationClock } from './interface/jobs/reservation-clock.js'
 
 /**
@@ -38,7 +42,11 @@ import { ReservationClock } from './interface/jobs/reservation-clock.js'
 @Global()
 @Module({
   imports: [CatalogueModule, DiscoveryModule, PharmacyModule],
-  controllers: [PatientReservationController, PharmacyReservationController],
+  controllers: [
+    PatientReservationController,
+    PharmacyReservationController,
+    ReservationNumbersController,
+  ],
   providers: [
     ReserveHandler,
     CancelReservationHandler,
@@ -57,9 +65,11 @@ import { ReservationClock } from './interface/jobs/reservation-clock.js'
     ReservationLock,
     PharmacyReservations,
     ReservationAlerts,
+    ReservationCounts,
     ReservationViews,
     { provide: ReservationRepository, useClass: DrizzleReservationRepository },
     { provide: ReservationReader, useClass: DrizzleReservationReader },
+    { provide: ReservationNumbersReader, useClass: DrizzleReservationNumbers },
     { provide: WrongCodes, useClass: MemoryWrongCodes },
     { provide: OpenReservations, useExisting: PharmacyReservations },
   ],
