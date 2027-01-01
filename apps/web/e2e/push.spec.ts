@@ -10,7 +10,16 @@ import { expect } from '@playwright/test'
 
 import { PushService } from '../../api/src/__tests__/push-service'
 import { Subscriber } from '../../api/src/__tests__/subscriber'
-import { atRest, expectContrast, expectToFit, open, SCREENSHOTS, test, textsIn } from './helpers'
+import {
+  atRest,
+  expectContrast,
+  expectToFit,
+  open,
+  SCREENSHOTS,
+  tab,
+  test,
+  textsIn,
+} from './helpers'
 import { PUSH_PORT } from './ports'
 
 import type { Taken } from '../../api/src/__tests__/push-service'
@@ -102,9 +111,29 @@ async function openWithPhone(
   return { page, phone, next }
 }
 
-/** What the push service of the browser maker does when it has an alert for this browser. */
+/**
+ * What the push service of the browser maker does when it has an alert for this browser. Ends when
+ * the alert is there: whoever reads the list at the same moment can make Chromium forget it.
+ */
 async function deliver(page: Page, data: unknown): Promise<void> {
-  const browser = await page.context().newCDPSession(page)
+  const context = page.context()
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
+  await worker.evaluate(() => {
+    const scope = globalThis as unknown as {
+      registration: ServiceWorkerRegistration
+      isShown: Promise<void>
+    }
+    const { registration } = scope
+    scope.isShown = new Promise((resolve) => {
+      registration.showNotification = async (...words) => {
+        // Only this once. Below it is the one of the browser.
+        Reflect.deleteProperty(registration, 'showNotification')
+        await registration.showNotification(...words)
+        resolve()
+      }
+    })
+  })
+  const browser = await context.newCDPSession(page)
   const registration = new Promise<string>((resolve) => {
     browser.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
       const [first] = registrations
@@ -117,6 +146,7 @@ async function deliver(page: Page, data: unknown): Promise<void> {
     registrationId: await registration,
     data: JSON.stringify(data),
   })
+  await worker.evaluate(async () => (globalThis as unknown as { isShown: Promise<void> }).isShown)
 }
 
 /** What the server has sent to this browser. */
@@ -243,7 +273,9 @@ for (const language of languages) {
     await askAsPatient(baseURL)
     const words = { lang: language, dir: language === 'en' ? 'ltr' : 'rtl' }
     const body = text('pharmacy.name', { number: 1 })
-    await deliver(page, phone.read(await alertFor(phone, 2)))
+    const alert = phone.read(await alertFor(phone, 2))
+    expect(alert).toMatchObject({ kind: 'request', pharmacy: 1 })
+    await deliver(page, alert)
     await expect
       .poll(async () => shown(page))
       .toContainEqual({ ...words, title: text('news.request'), body })
@@ -257,8 +289,21 @@ for (const language of languages) {
     await expect
       .poll(async () => (await shown(page)).filter((each) => each.title === text('news.reserved')))
       .toEqual([{ ...words, title: text('news.reserved'), body }])
+    await page.evaluate(() => Object.assign(globalThis, { isSamePage: true }))
     await tap(page, text('news.reserved'))
     await expect(page).toHaveURL(/\/pharmacy\/1\/reserved$/u)
+
+    // Back to a page on which this window was before, without loading anything.
+    await deliver(page, { kind: 'request', pharmacy: 1, token: 'three' })
+    await expect.poll(async () => JSON.stringify(await shown(page))).toContain(text('news.request'))
+    await tap(page, text('news.request'))
+    await expect(page).toHaveURL(/\/pharmacy\/1\/requests$/u)
+    await tab(page, text('staff.reservations')).click()
+    await deliver(page, { kind: 'request', pharmacy: 1, token: 'four' })
+    await expect.poll(async () => JSON.stringify(await shown(page))).toContain(text('news.request'))
+    await tap(page, text('news.request'))
+    await expect(page).toHaveURL(/\/pharmacy\/1\/requests$/u)
+    expect(await page.evaluate(() => 'isSamePage' in globalThis)).toBe(true)
   })
 }
 
