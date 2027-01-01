@@ -2,13 +2,13 @@ import { Loader } from '@mantine/core'
 
 import { ErrorNotice } from '@/components/error-notice'
 import { Section } from '@/components/section'
-import { useRequestNumbers } from '@/features/pharmacy/hooks/use-pharmacy'
+import { useRequestNumbers } from '@/hooks/use-numbers'
 import { useTexts } from '@/lib/i18n'
 
 import { NumberRow } from './number-row'
 import { Share } from './share'
 
-import type { Period } from '@/features/pharmacy/lib/period'
+import type { Period } from '@/lib/period'
 import type { ReactNode } from 'react'
 
 interface RequestNumbersProps {
