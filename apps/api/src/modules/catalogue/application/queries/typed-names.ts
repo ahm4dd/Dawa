@@ -4,7 +4,7 @@ import { CatalogueRepository } from '@/modules/catalogue/application/ports/catal
 import {
   controlledIn,
   simplify,
-  withoutStrength,
+  nameAlone,
   wordsOf,
 } from '@/modules/catalogue/domain/policies/search.js'
 
@@ -33,10 +33,10 @@ export class TypedNames {
     return controlledIn(blocked, all, { isFinished: true, harmless }) ? 'nearly-controlled' : 'free'
   }
 
-  /** Also with its strength, unless another strength is still on offer. */
+  /** Also with its strength and form, unless another strength is still on offer. */
   async #isOnlyRecalled(name: string): Promise<boolean> {
     if (await this.#isNameOf('recalled', name)) return true
-    const alone = withoutStrength(name)
+    const alone = nameAlone(name)
     if (alone === '' || alone === simplify(name)) return false
     return !(await this.#isNameOf('offered', alone)) && this.#isNameOf('recalled', alone)
   }

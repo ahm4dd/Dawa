@@ -20,7 +20,9 @@ import type {
 } from '@/modules/reservation/application/ports/reservation-reader.js'
 
 type WithMedicines<Row> = Omit<Row, 'medicines'> & {
-  readonly medicines: readonly { readonly medicine: MedicineCard; readonly packs: number }[]
+  readonly medicines: readonly (Omit<HeldMedicine, 'medicineId'> & {
+    readonly medicine: MedicineCard
+  })[]
 }
 
 export type PharmacyReservationView = WithMedicines<ActiveRow>
@@ -147,9 +149,9 @@ export class ReservationViews {
     )
     return rows.map((row) => ({
       ...row,
-      medicines: row.medicines.map(({ medicineId, packs }) => ({
+      medicines: row.medicines.map(({ medicineId, ...held }) => ({
+        ...held,
         medicine: known(cards, medicineId),
-        packs,
       })),
     }))
   }

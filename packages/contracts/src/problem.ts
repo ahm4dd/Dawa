@@ -34,6 +34,7 @@ export const problemCode = z.enum([
   'owner-needed',
   'recalled-already',
   'recall-unchecked',
+  'all-recalled',
   'asked-already',
   'too-many-open',
   'too-many-reserved',

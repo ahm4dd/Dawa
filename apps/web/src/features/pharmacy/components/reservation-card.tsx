@@ -67,7 +67,7 @@ export function ReservationCard({
             {promised > 0 ? (
               <p className="item__note">{t('staff.promised', { packs: promised })}</p>
             ) : null}
-            <RecallWarning medicine={medicine} all="recall.counterAll" some="recall.counterSome" />
+            <RecallWarning medicine={medicine} all="recall.keepHere" some="recall.counterSome" />
           </div>
         )
       })}

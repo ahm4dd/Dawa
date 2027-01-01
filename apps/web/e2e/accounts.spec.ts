@@ -559,7 +559,7 @@ for (const [language, colorScheme] of LOOKS) {
   })
 }
 
-test('FR-ADM-044 it is handed over at the counter, and then all packs are recalled', async ({
+test('CR-40 all packs of one are recalled while the patient stands at the counter', async ({
   browser,
 }) => {
   const text = textsIn('en')
@@ -569,10 +569,24 @@ test('FR-ADM-044 it is handed over at the counter, and then all packs are recall
   await page.getByRole('button', { name: text('staff.pickup') }).click()
   await page.getByLabel(text('staff.code')).pressSequentially(atCounter.code)
   await page.getByLabel(text('recall.checked')).click()
-  await page.getByRole('button', { name: text('staff.collected') }).click()
-  await expect(page.getByText(text('staff.done'))).toBeVisible()
-  await page.context().close()
   expect(await recordRecall('Metformin')).toBe(200)
+  const handOver = page.getByRole('button', { name: text('staff.collected') })
+  await handOver.click()
+  // Refused, and now the page says that this one stays here. The other one is handed over.
+  await expect(page.getByText(text('error.recallUnchecked'))).toBeVisible()
+  await expect(page.getByLabel(text('recall.stays'))).not.toBeChecked()
+  await expect(handOver).toBeDisabled()
+  await atRest(page)
+  await expectToFit(page)
+  await expectContrast(page)
+  await page.screenshot({ path: `${SCREENSHOTS}/recall-stays.png` })
+  await page.getByLabel(text('recall.stays')).click()
+  await handOver.click()
+  await expect(page.getByText(text('staff.done'))).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText(text('recall.stayed'))).toBeVisible()
+  await page.context().close()
+  expect(await recordRecall('Omeprazole')).toBe(200)
 })
 
 for (const [language, colorScheme] of LOOKS) {
@@ -587,13 +601,25 @@ for (const [language, colorScheme] of LOOKS) {
     })
     const recalled = page.getByRole('article').filter({ hasText: text('recall.collected') })
     await expect(recalled).toHaveCount(1)
-    await expect(recalled).toContainText('Metformin')
+    await expect(recalled).toContainText('Omeprazole')
     await atRest(page)
     await expectToFit(page)
     await expectContrast(page)
     await page.screenshot({ path: `${SCREENSHOTS}/${language}-recall-8-home.png`, fullPage: true })
     await recalled.getByRole('link').click()
     await expect(page.getByText(text('recall.collected'))).toBeVisible()
+    // The other one never left the pharmacy.
+    await expect(page.getByText(text('recall.keptBack'))).toBeVisible()
+    const pharmacy = text('pharmacy.name', { number: 1 })
+    const stayed = page.getByRole('listitem').filter({ hasText: 'Metformin' }).first()
+    await expect(stayed).toContainText(text('recall.keptThere', { pharmacy }))
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({
+      path: `${SCREENSHOTS}/${language}-recall-10-kept.png`,
+      fullPage: true,
+    })
     await page.context().close()
   })
 }
@@ -628,8 +654,8 @@ for (const [language, colorScheme] of LOOKS) {
   })
 }
 
-test('FR-ADM-044 both recalls are over', async () => {
-  expect(await endRecalls()).toEqual([200, 200])
+test('FR-ADM-044 all recalls are over', async () => {
+  expect(await endRecalls()).toEqual([200, 200, 200])
 })
 
 test('CR-39 the owner does not see them while the study runs', async () => {

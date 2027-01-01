@@ -24,7 +24,11 @@ const DEADLINE = new Date('2027-01-10T11:58:00Z')
 const inTime = { at: NOW, endsAt: new Date('2027-01-10T12:05:00Z'), isOver: false }
 const tooLate = { at: NOW, endsAt: DEADLINE, isOver: true }
 
-const load = (state: ReservationState, facts = inTime): Reservation =>
+const load = (
+  state: ReservationState,
+  facts = inTime,
+  medicineIds: readonly string[] = ['medicine-1'],
+): Reservation =>
   new Reservation(
     {
       id: 'reservation',
@@ -34,6 +38,7 @@ const load = (state: ReservationState, facts = inTime): Reservation =>
       state,
       pickupCode: CODE,
       lineIds: ['line'],
+      medicineIds,
     },
     facts,
   )
@@ -58,6 +63,9 @@ const refuse = (one: Reservation): void => one.refuse('staff', CODE, 'PRESCRIPTI
 const callOff = (one: Reservation): void => one.callOff('staff', 'OUT_OF_STOCK')
 
 const NOT_RECALLED = { inForce: [], checked: [] }
+/** A recall of one batch, and one of all packs. */
+const some = (id: string, medicineId = 'medicine-1') => ({ id, medicineId, isWhole: false })
+const whole = (id: string, medicineId: string) => ({ id, medicineId, isWhole: true })
 
 describe('reservation', () => {
   it('FR-RES-008 is put aside once, for the time in force now', () => {
@@ -100,26 +108,48 @@ describe('reservation', () => {
       collectedBy: 'staff',
       collectedAt: NOW,
       checkedRecalls: [],
+      keptBack: [],
     })
     expect(() => reservation.collect('staff', CODE, NOT_RECALLED)).toThrow(
       'This code cannot be used here',
     )
   })
 
-  it('FR-ADM-044 is collected only after every recall in force was checked', () => {
+  it('FR-ADM-044 is collected only after exactly the recalls in force were checked', () => {
     const reservation = load('CONFIRMED')
-    const inForce = ['recall-1', 'recall-2']
-    expect(() =>
-      reservation.collect('staff', CODE, { inForce, checked: ['recall-1', 'recall-0'] }),
-    ).toThrow('Somebody has to check the packs for a recall first')
+    const inForce = [some('recall-1'), some('recall-2')]
+    const wrong = [[], ['recall-1'], ['recall-1', 'recall-2', 'ended']]
+    for (const checked of wrong) {
+      expect(() => reservation.collect('staff', CODE, { inForce, checked })).toThrow(
+        'Somebody has to check the packs for a recall first',
+      )
+    }
     expect(reservation.changes).toBeUndefined()
-    // One that has ended in between does not count any more.
-    reservation.collect('staff', CODE, { inForce, checked: ['recall-0', ...inForce] })
-    expect(reservation.changes?.to).toMatchObject({ checkedRecalls: inForce })
+    reservation.collect('staff', CODE, { inForce, checked: ['recall-2', 'recall-1'] })
+    expect(reservation.changes?.to).toMatchObject({
+      checkedRecalls: ['recall-1', 'recall-2'],
+      keptBack: [],
+    })
+  })
+
+  it('CR-40 keeps back what is recalled entirely, and hands over the rest', () => {
+    const reservation = load('CONFIRMED', inTime, ['medicine-1', 'medicine-2'])
+    const inForce = [whole('recall-1', 'medicine-1'), some('recall-2', 'medicine-2')]
+    reservation.collect('staff', CODE, { inForce, checked: ['recall-1', 'recall-2'] })
+    expect(reservation.changes?.to).toMatchObject({ state: 'COLLECTED', keptBack: ['medicine-1'] })
+  })
+
+  it('CR-40 is not collected if all of it is recalled entirely', () => {
+    const reservation = load('CONFIRMED', inTime, ['medicine-1', 'medicine-1'])
+    const recalled = { inForce: [whole('recall-1', 'medicine-1')], checked: ['recall-1'] }
+    expect(() => reservation.collect('staff', CODE, recalled)).toThrow('are recalled')
+    // It can still be kept back with a reason.
+    refuse(reservation)
+    expect(reservation.state).toBe('NOT_DISPENSED')
   })
 
   it('FR-ADM-044 a wrong code does not say that something was recalled', () => {
-    const recalled = { inForce: ['recall-1'], checked: [] }
+    const recalled = { inForce: [some('recall-1')], checked: [] }
     expect(() => load('CONFIRMED').collect('staff', 'ABCDEG', recalled)).toThrow(
       'This code cannot be used here',
     )

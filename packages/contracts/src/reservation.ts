@@ -24,7 +24,12 @@ export type ReserveBody = z.infer<typeof reserveBody>
 export type ReserveInput = z.input<typeof reserveBody>
 
 /** One medicine of a reservation. */
-const reservedMedicine = z.strictObject({ medicine, packs })
+const reservedMedicine = z.strictObject({
+  medicine,
+  packs,
+  /** All packs were recalled when the patient came, so it stayed at the pharmacy (FR-ADM-044). */
+  isKeptBack: z.boolean(),
+})
 export type ReservedMedicine = z.infer<typeof reservedMedicine>
 const reservedMedicines = z.array(reservedMedicine).min(1)
 

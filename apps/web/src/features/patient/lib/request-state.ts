@@ -76,6 +76,10 @@ export const packsOf = (activity: Activity, { id, packs }: RequestLine): number 
   return holder?.medicines[holder.lineIds.indexOf(id)]?.packs ?? packs
 }
 
+/** All packs were recalled, so it stayed at the pharmacy, and the patient took only the others. */
+export const isKeptBack = ({ lineIds, medicines }: PatientReservation, lineId: string): boolean =>
+  medicines[lineIds.indexOf(lineId)]?.isKeptBack === true
+
 /** What a reservation holds, in the order in which the patient asked. */
 export const heldIn = (
   { lineIds, medicines }: PatientReservation,
@@ -199,7 +203,9 @@ export function describeStep(
     case 'confirmed':
       return t('status.ready', { pharmacy, time: holder?.endsAt ? time(holder.endsAt) : '' })
     case 'collected':
-      return t('event.collected', { pharmacy })
+      return holder && lines.every(({ id }) => isKeptBack(holder, id))
+        ? t('recall.keptThere', { pharmacy })
+        : t('event.collected', { pharmacy })
     case 'none':
       return t('patient.none')
     case 'closed':

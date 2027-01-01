@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { firstAmount } from './amount.js'
-import { controlledIn, rank, rowsOf, searchKey, simplify, withoutStrength } from './search.js'
+import { controlledIn, rank, rowsOf, searchKey, simplify, nameAlone } from './search.js'
 
 import type { Searchable } from './search.js'
 
@@ -297,7 +297,10 @@ it.each([
   ['Amoxicillin 500/125', 'amoxicillin'],
   ['ميتفورمين ٥٠٠ ملغ', simplify('ميتفورمين')],
   ['Metformin', 'metformin'],
+  ['Metformin 120 mg / 5 ml', 'metformin'],
+  ['Metformin 100 µg tablets', 'metformin'],
+  ['ميتفورمين ٥٠٠ ملجم أقراص', simplify('ميتفورمين')],
   ['500 mg', ''],
-])('FR-ADM-042 a name without its strength: %s', (typed, name) => {
-  expect(withoutStrength(typed)).toBe(name)
+])('FR-ADM-042 a name without its strength and form: %s', (typed, name) => {
+  expect(nameAlone(typed)).toBe(name)
 })

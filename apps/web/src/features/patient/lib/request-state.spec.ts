@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  describeStep,
   openOffers,
   heldIn,
   opensInTime,
@@ -284,6 +285,22 @@ describe('several medicines stand at different places', () => {
   })
 })
 
+it('CR-40 says which medicine stayed at the pharmacy, and which one was collected', () => {
+  const NOW = new Date('2027-01-02T09:00:00Z')
+  const lines = [line('a'), line('b')]
+  const medicines = lines.map(({ id, medicine }) => ({
+    medicine,
+    packs: 1,
+    isKeptBack: id === 'a',
+  }))
+  const reservation = { ...held('v', 1, 'collected', 'a', 'b'), medicines }
+  const activity = { ...stopped(1, { lines, offers: [] }), ended: [], reservations: [reservation] }
+  const texts = lines.map((each) => describeStep(activity, 'collected', [each], NOW, asKey))
+  expect(texts).toEqual(['recall.keptThere', 'event.collected'])
+  // The request as a whole: something was collected.
+  expect(describeStep(activity, 'collected', lines, NOW, asKey)).toBe('event.collected')
+})
+
 it('FR-RSP-002 shows the packs that are reserved, and not those that were asked for', () => {
   const lines = [
     { ...line('a'), packs: 3 },
@@ -296,8 +313,8 @@ it('FR-RSP-002 shows the packs that are reserved, and not those that were asked 
     requestId: 'r',
     lineIds: ['b', 'a'],
     medicines: [
-      { medicine: b.medicine, packs: 1 },
-      { medicine: a.medicine, packs: 2 },
+      { medicine: b.medicine, packs: 1, isKeptBack: false },
+      { medicine: a.medicine, packs: 2, isKeptBack: false },
     ],
     pharmacy: pharmacy(1),
     state: 'pending',

@@ -12,6 +12,7 @@ import type { TestServer } from './server.js'
 import type { Medicine, PatientReservation, RecordRecallBody } from '@dawa/contracts'
 import type { SQL } from 'drizzle-orm'
 
+const ALL_RECALLED = { status: 409, code: 'all-recalled' }
 const UNCHECKED = { status: 409, code: 'recall-unchecked' }
 const CODE_UNKNOWN = { status: 404, code: 'code-unknown' }
 
@@ -85,7 +86,7 @@ beforeEach(async () => {
 afterAll(async () => server.stop())
 
 describe('FR-ADM-044 H-05 handing over a recalled medicine', () => {
-  it.each([{ batch: 'B12' }, { brand: 'Zorvaqil' }, {}])(
+  it.each([{ batch: 'B12' }, { brand: 'Zorvaqil' }])(
     'is refused until somebody has checked the packs: %o',
     async (packs) => {
       const ready = await atCounter([medicine, other])
@@ -136,6 +137,15 @@ describe('FR-ADM-044 H-05 handing over a recalled medicine', () => {
     expect((await one.send(path, refuse)).status).toBe(200)
   })
 
+  it('a recall that has ended since somebody read it has to be read again', async () => {
+    const ready = await atCounter()
+    const id = await record({ batch: 'B12' })
+    await end(id)
+    // Otherwise "this medicine stays here" could be confirmed, and the patient has it.
+    expect(await refusal(one.tryToCollect(ready.id, ready.code, [id]))).toEqual(UNCHECKED)
+    expect((await one.tryToCollect(ready.id, ready.code)).status).toBe(200)
+  })
+
   it('the database refuses it too, whatever the code around it does', async () => {
     const { id } = await atCounter()
     const recallId = await record({ batch: 'B12' })
@@ -146,6 +156,56 @@ describe('FR-ADM-044 H-05 handing over a recalled medicine', () => {
       cause: { message: expect.stringContaining('FR-ADM-044') as string },
     })
     await expect(run(collect(sql`ARRAY[${recallId}::uuid]`))).resolves.toBeDefined()
+  })
+})
+
+describe('CR-40 when all packs are recalled', () => {
+  it('nothing is handed over if nothing else was reserved', async () => {
+    const ready = await atCounter()
+    const id = await record()
+    expect(await refusal(one.tryToCollect(ready.id, ready.code, [id]))).toEqual(ALL_RECALLED)
+    expect(await stateOf(ready)).toBe('confirmed')
+  })
+
+  it('that medicine stays at the pharmacy, and the patient gets the other one', async () => {
+    const ready = await atCounter([medicine, other])
+    const id = await record()
+    expect((await one.tryToCollect(ready.id, ready.code, [id])).status).toBe(200)
+    const [mine] = await ready.patient.reservations()
+    expect(mine?.state).toBe('collected')
+    expect(mine?.medicines).toHaveLength(2)
+    expect(mine?.medicines.filter(({ isKeptBack }) => isKeptBack)).toMatchObject([
+      { medicine: { id: medicine.id } },
+    ])
+    const [there] = await one.ended()
+    expect(there?.medicines.filter(({ isKeptBack }) => isKeptBack)).toMatchObject([
+      { medicine: { id: medicine.id } },
+    ])
+    // Nobody is asked what to do with a medicine that they do not have.
+    expect(await collectedOf(ready.patient)).toEqual([])
+  })
+
+  it.each([
+    ['hands it over', false, false],
+    ['keeps back a medicine that was not recalled', true, true],
+  ])('the database refuses it too if the code %s', async (_what, isFirstKept, isOtherKept) => {
+    const { id } = await atCounter([medicine, other])
+    const recallId = await record()
+    const change = async (): Promise<void> => {
+      await run(sql`
+        WITH kept AS (
+          UPDATE reservation.reservation_line
+          SET is_kept_back = CASE product_id WHEN ${medicine.id} THEN ${isFirstKept}::boolean
+            ELSE ${isOtherKept}::boolean END
+          WHERE reservation_id = ${id} RETURNING 1)
+        SELECT count(*) FROM kept`)
+      await run(sql`
+        UPDATE reservation.reservation SET state = 'COLLECTED', collected_at = now(),
+          collected_by = confirmed_by, checked_recalls = ARRAY[${recallId}::uuid] WHERE id = ${id}`)
+    }
+    await expect(change()).rejects.toMatchObject({
+      cause: { message: expect.stringContaining('CR-40') as string },
+    })
   })
 })
 
@@ -179,7 +239,7 @@ describe('FR-ADM-044 what the patient reads', () => {
 })
 
 it.each([0, 1, 2, 3, 4, 5])(
-  'QS-23 a recall comes before or after the handing over, and never in between, round %i',
+  'QS-23 a recall and the handing over at the same moment end in no deadlock, round %i',
   async (round) => {
     const ready = await atCounter()
     const order = [async () => record(), async () => one.tryToCollect(ready.id, ready.code)]

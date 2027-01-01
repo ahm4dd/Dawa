@@ -53,6 +53,7 @@ function stepsInCode(isOver: boolean): string[] {
           state,
           pickupCode: 'ABCDEF',
           lineIds: ['line'],
+          medicineIds: ['medicine'],
         },
         { at: new Date(), endsAt: new Date(), isOver },
       )

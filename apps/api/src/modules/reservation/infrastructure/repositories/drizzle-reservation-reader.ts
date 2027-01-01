@@ -99,6 +99,7 @@ export class DrizzleReservationReader implements ReservationReader {
         and(
           eq(reservation.patientId, patientId),
           eq(reservation.state, 'COLLECTED'),
+          eq(reservationLine.isKeptBack, false),
           sql`${reservation.collectedAt} > now() - make_interval(days => ${days}::int)`,
         ),
       )
@@ -194,6 +195,7 @@ export class DrizzleReservationReader implements ReservationReader {
         lineId: reservationLine.requestLineId,
         medicineId: reservationLine.productId,
         packs: reservationLine.quantity,
+        isKeptBack: reservationLine.isKeptBack,
       })
       .from(reservationLine)
       .where(inArray(reservationLine.reservationId, [...reservationIds]))
@@ -212,7 +214,11 @@ export class DrizzleReservationReader implements ReservationReader {
     const lines = await this.#linesOf(rows.map(({ id }) => id))
     return rows.map((row) => ({
       ...row,
-      medicines: (lines.get(row.id) ?? []).map(({ medicineId, packs }) => ({ medicineId, packs })),
+      medicines: (lines.get(row.id) ?? []).map(({ medicineId, packs, isKeptBack }) => ({
+        medicineId,
+        packs,
+        isKeptBack,
+      })),
     }))
   }
 

@@ -21,6 +21,8 @@ export type Ending =
 export interface HeldMedicine {
   readonly medicineId: string
   readonly packs: number
+  /** All packs were recalled when the patient came, so it stayed at the pharmacy (FR-ADM-044). */
+  readonly isKeptBack: boolean
 }
 
 export interface PatientRow {

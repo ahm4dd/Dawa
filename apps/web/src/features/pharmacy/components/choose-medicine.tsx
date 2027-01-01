@@ -60,7 +60,7 @@ export function ChooseMedicine({
 function Chooser({ line, onChoose }: Pick<ChooseMedicineProps, 'line' | 'onChoose'>): ReactNode {
   const { t } = useTexts()
   const [foundId, setFoundId] = useState<string>()
-  const { data: recalled = [] } = useRecalledMedicines()
+  const { data: recalled = [], error } = useRecalledMedicines()
   const wrote = useRef<HTMLParagraphElement>(null)
   /** The pressed button goes away with its page, so the focus needs a place that stays. */
   const turnTo = (id?: string): void => {
@@ -97,6 +97,7 @@ function Chooser({ line, onChoose }: Pick<ChooseMedicineProps, 'line' | 'onChoos
         <>
           <p className="soft">{t('staff.chooseHow')}</p>
           <MedicineSearch onFound={(id) => turnTo(id)} />
+          <ErrorNotice error={error} />
           {/* The search does not find them, and "we have it" stands right below (H-05). */}
           {recalled.length > 0 ? (
             <div className="notice recall" data-kind="problem">

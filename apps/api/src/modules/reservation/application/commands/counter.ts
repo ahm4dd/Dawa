@@ -9,7 +9,10 @@ import { codeUnknown } from '@/modules/reservation/domain/aggregates/reservation
 import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
-import type { Reservation } from '@/modules/reservation/domain/aggregates/reservation.js'
+import type {
+  RecallInForce,
+  Reservation,
+} from '@/modules/reservation/domain/aggregates/reservation.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
 /** What ends at the counter ends with the code of the patient, so it works exactly once (INV-15). */
@@ -29,7 +32,7 @@ export class Counter {
     member: Member,
     reservationId: string,
     typed: string,
-    step: (reservation: Reservation, code: string, recallsInForce: readonly string[]) => void,
+    step: (reservation: Reservation, code: string, inForce: readonly RecallInForce[]) => void,
   ): Promise<void> {
     await this.attempts.check(member, typed, async (code) =>
       this.transactions.run(async () => {

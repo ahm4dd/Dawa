@@ -83,7 +83,7 @@ export function ReservedPage(): ReactNode {
                     // oxlint-disable-next-line react/no-array-index-key
                     key={index}
                     medicine={medicine}
-                    all="recall.counterAll"
+                    all="recall.keepHere"
                     some="recall.counterSome"
                     isNamed={medicines.length > 1}
                   />
@@ -103,6 +103,15 @@ export function ReservedPage(): ReactNode {
                     <Icon name={state === 'collected' ? 'check' : 'close'} size={16} />
                     {t(ENDED_TEXTS[state])}
                   </span>
+                  {medicines.map(({ medicine, isKeptBack }, index) =>
+                    isKeptBack ? (
+                      // Two names can mean the same medicine, so the place is the key.
+                      // oxlint-disable-next-line react/no-array-index-key
+                      <span key={index} className="soft">
+                        <bdi>{medicine.name}</bdi> – {t('recall.stayed')}
+                      </span>
+                    ) : null,
+                  )}
                 </MedicineList>
               </article>
             ))}

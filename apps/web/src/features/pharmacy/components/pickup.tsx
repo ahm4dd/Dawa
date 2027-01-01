@@ -13,6 +13,7 @@ import { COUNTER_REASONS } from '@/features/pharmacy/lib/reasons'
 import { useSecondTap } from '@/hooks/use-second-tap'
 import { ApiError } from '@/lib/api'
 import { useTexts } from '@/lib/i18n'
+import { isRecalled } from '@/lib/recalls'
 
 import type { Medicine } from '@dawa/contracts'
 import type { ReactNode } from 'react'
@@ -95,11 +96,23 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
   if (found) {
     const recalls = found.medicines.flatMap(({ medicine }) => recallsOf(medicine))
     const mustCheck = recalls.some((id) => !checked.includes(id))
+    // Then there is nothing to hand over, and nothing to confirm (CR-40).
+    const isNothingLeft = found.medicines.every(({ medicine }) => isRecalled(medicine))
     return (
       <div className="pickup">
-        <p role="status">{t(recalls.length > 0 ? 'staff.readRecall' : 'staff.handOver')}</p>
-        {found.medicines.map(({ medicine, packs }) => (
-          <div key={medicine.id} className="card card--line enter">
+        <p role="status">
+          {t(
+            isNothingLeft
+              ? 'staff.allRecalled'
+              : recalls.length > 0
+                ? 'staff.readRecall'
+                : 'staff.handOver',
+          )}
+        </p>
+        {found.medicines.map(({ medicine, packs }, index) => (
+          // Two names can mean the same medicine, so the place is the key.
+          // oxlint-disable-next-line react/no-array-index-key
+          <div key={index} className="card card--line enter">
             <MedicineName medicine={medicine} />
             <Quantity packs={packs} size={34} />
             {recallsOf(medicine).length > 0 ? (
@@ -109,46 +122,50 @@ export function Pickup({ pharmacyId }: { readonly pharmacyId: string }): ReactNo
                   all="recall.counterAll"
                   some="recall.counterSome"
                 />
-                <Checkbox
-                  size="md"
-                  label={t('recall.checked')}
-                  checked={recallsOf(medicine).every((id) => checked.includes(id))}
-                  disabled={isBusy}
-                  onChange={({ currentTarget }) => {
-                    const these = recallsOf(medicine)
-                    const others = checked.filter((id) => !these.includes(id))
-                    setChecked(currentTarget.checked ? [...others, ...these] : others)
-                  }}
-                />
+                {isNothingLeft ? null : (
+                  <Checkbox
+                    size="md"
+                    label={t(isRecalled(medicine) ? 'recall.stays' : 'recall.checked')}
+                    checked={recallsOf(medicine).every((id) => checked.includes(id))}
+                    disabled={isBusy}
+                    onChange={({ currentTarget }) => {
+                      const these = recallsOf(medicine)
+                      const others = checked.filter((id) => !these.includes(id))
+                      setChecked(currentTarget.checked ? [...others, ...these] : others)
+                    }}
+                  />
+                )}
               </div>
             ) : null}
           </div>
         ))}
         <ErrorNotice error={collect.error} />
-        <Button
-          className="pickup__done"
-          size="xl"
-          fullWidth
-          autoFocus={recalls.length === 0}
-          loading={collect.isPending}
-          disabled={isBusy || isTooSoon || mustCheck}
-          onClick={() =>
-            collect.mutate(
-              { reservationId: found.reservationId, code, checkedRecalls: recalls },
-              {
-                onSuccess: startOver,
-                // It was recalled while the patient was standing here. Now the page shows it.
-                onError: (error) => {
-                  if (error instanceof ApiError && error.code === 'recall-unchecked') {
-                    lookUp.mutate(code)
-                  }
+        {isNothingLeft ? null : (
+          <Button
+            className="pickup__done"
+            size="xl"
+            fullWidth
+            autoFocus={recalls.length === 0}
+            loading={collect.isPending}
+            disabled={isBusy || isTooSoon || mustCheck}
+            onClick={() =>
+              collect.mutate(
+                { reservationId: found.reservationId, code, checkedRecalls: recalls },
+                {
+                  onSuccess: startOver,
+                  // It was recalled while the patient was standing here. Now the page shows it.
+                  onError: (error) => {
+                    if (error instanceof ApiError && error.code === 'recall-unchecked') {
+                      lookUp.mutate(code)
+                    }
+                  },
                 },
-              },
-            )
-          }
-        >
-          {t('staff.collected')}
-        </Button>
+              )
+            }
+          >
+            {t('staff.collected')}
+          </Button>
+        )}
         <Button size="lg" variant="default" disabled={isBusy} onClick={() => turnTo(true)}>
           {t('staff.notHandedOver')}
         </Button>

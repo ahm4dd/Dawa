@@ -20,7 +20,11 @@ const reservation = (
   state,
   reservedAt: '2027-01-10T12:00:00.000Z',
   endsAt: null,
-  medicines: packs.map(([id, count]) => ({ medicine: medicine(id), packs: count })),
+  medicines: packs.map(([id, count]) => ({
+    medicine: medicine(id),
+    packs: count,
+    isKeptBack: false,
+  })),
 })
 
 it('FR-RES-024 counts only what is set aside, and only this medicine', () => {

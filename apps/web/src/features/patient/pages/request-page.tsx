@@ -389,7 +389,7 @@ interface ReservedProps {
 
 function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
   const { t } = useTexts()
-  const held = heldIn(reservation, lines)
+  const held = heldIn(reservation, lines).filter(({ isKeptBack }) => !isKeptBack)
   const { state, pickupCode, endsAt } = reservation
   const pharmacy = t('pharmacy.name', { number: reservation.pharmacy.number })
   const names = isNamed ? (
@@ -409,7 +409,10 @@ function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
       {/* Above the code: whoever is about to go there has to read it first (FR-ADM-044). */}
       {reservation.medicines
         // What was collected is only told about if all packs are recalled.
-        .filter(({ medicine }) => state !== 'collected' || isRecalled(medicine))
+        .filter(
+          ({ medicine, isKeptBack }) =>
+            state !== 'collected' || (isRecalled(medicine) && !isKeptBack),
+        )
         .map(({ medicine }, index) => (
           <RecallWarning
             // Two names can mean the same medicine, so the place is the key.
@@ -421,6 +424,16 @@ function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
             isNamed={lines.length > 1}
           />
         ))}
+      {/* Also after the recall has ended: nobody has given it to the patient (CR-40). */}
+      {reservation.medicines.map(({ medicine, isKeptBack }, index) =>
+        isKeptBack ? (
+          // Two names can mean the same medicine, so the place is the key.
+          // oxlint-disable-next-line react/no-array-index-key
+          <Notice key={index} kind="problem">
+            <bdi>{medicine.name}</bdi> – {t('recall.keptBack')}
+          </Notice>
+        ) : null,
+      )}
       <div role="status">
         {state === 'pending' ? (
           <div className="answers">

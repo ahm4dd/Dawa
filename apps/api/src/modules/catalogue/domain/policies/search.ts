@@ -142,14 +142,21 @@ const joined = (text: string): string => text.replaceAll(/(\d)\s+(?=[a-z])/giu, 
 /** What was typed, as single words. */
 export const wordsOf = (text: string): string[] => simplify(joined(text)).split(' ').filter(Boolean)
 
-const UNITS = new Set(
-  ['mg', 'mcg', 'g', 'ml', 'iu', 'ملغ', 'ملغم', 'مغ', 'مل'].map((unit) => simplify(unit)),
+/** What people write behind a name: units and forms, in three languages. */
+const DETAILS = new Set(
+  (
+    'mg mcg µg g gram ml iu ملغ ملغم ملجم مجم مغ مل ملغرام غرام ملیگرام میلیگرام ملگم گرام ' +
+    'tablet tablets tab tabs capsule capsules cap caps syrup ' +
+    'أقراص قرص حبوب حبة كبسول كبسولة كبسولات شراب حەب کەپسول شەربەت'
+  )
+    .split(' ')
+    .map((word) => simplify(word)),
 )
 
-/** "Metformin 500 mg" is Metformin. For a name that somebody typed together with its strength. */
-export const withoutStrength = (text: string): string =>
+/** "Metformin 500 mg tablets" is Metformin. For a name that somebody typed with its details. */
+export const nameAlone = (text: string): string =>
   wordsOf(text)
-    .filter((word) => !/\d/u.test(word) && !UNITS.has(word))
+    .filter((word) => /\p{L}/u.test(word) && !/\d/u.test(word) && !DETAILS.has(word))
     .join(' ')
 
 interface SplitName {

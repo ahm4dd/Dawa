@@ -9,6 +9,9 @@ ALTER TABLE reservation.reservation
   ADD CONSTRAINT reservation_checked_recalls_check
     CHECK (state = 'COLLECTED' OR checked_recalls = '{}');
 --> statement-breakpoint
+-- CR-40: of a medicine whose packs are all recalled, none is handed over. The patient gets the others.
+ALTER TABLE reservation.reservation_line ADD COLUMN is_kept_back boolean NOT NULL DEFAULT false;
+--> statement-breakpoint
 CREATE FUNCTION reservation.recalls_are_checked() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN
   -- Waits for a recall that somebody is recording now. The next statement then sees it.
@@ -22,6 +25,18 @@ BEGIN
     WHERE l.reservation_id = NEW.id AND r.ended_at IS NULL AND r.id <> ALL (NEW.checked_recalls))
   THEN
     RAISE EXCEPTION 'FR-ADM-044: a recall was not checked' USING ERRCODE = 'check_violation';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM reservation.reservation_line l
+    WHERE l.reservation_id = NEW.id AND l.is_kept_back <> EXISTS (
+      SELECT 1 FROM catalogue.recall r
+      WHERE r.product_id = l.product_id AND r.ended_at IS NULL
+        AND r.brand IS NULL AND r.batch IS NULL))
+  OR NOT EXISTS (
+    SELECT 1 FROM reservation.reservation_line l
+    WHERE l.reservation_id = NEW.id AND NOT l.is_kept_back)
+  THEN
+    RAISE EXCEPTION 'CR-40: a recalled medicine stays at the pharmacy' USING ERRCODE = 'check_violation';
   END IF;
   RETURN NEW;
 END $$;

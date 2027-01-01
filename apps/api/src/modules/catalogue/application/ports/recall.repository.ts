@@ -13,6 +13,13 @@ export interface StoredRecall extends RecallNotice {
 }
 
 /** What authorities have recalled (FR-ADM-040). The database keeps the medicine in step with it. */
+export interface RecallInForce {
+  readonly id: string
+  readonly medicineId: string
+  /** All packs of every brand. */
+  readonly isWhole: boolean
+}
+
 export abstract class RecallRepository {
   /** Those in force, and the last ones that have ended. The newest first. */
   abstract list(): Promise<StoredRecall[]>
@@ -29,7 +36,7 @@ export abstract class RecallRepository {
    * The recalls in force for these medicines. Whoever wants to record one waits until the transaction
    * ends, but nobody else does.
    */
-  abstract holdStill(medicineIds: readonly string[]): Promise<string[]>
+  abstract holdStill(medicineIds: readonly string[]): Promise<RecallInForce[]>
   /** Undefined if it has ended, or if there is none. */
   abstract medicineInForce(recallId: string): Promise<string | undefined>
   /** False if it has ended already. */

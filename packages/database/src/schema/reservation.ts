@@ -56,4 +56,5 @@ export const reservationLine = reservationSchema.table('reservation_line', {
   productId: uuid().notNull(),
   quantity: integer().notNull(),
   holdsLine: boolean().notNull().default(true),
+  isKeptBack: boolean().notNull().default(false),
 })

@@ -1,12 +1,13 @@
 import { Database } from '@dawa/database'
 import { product, recall } from '@dawa/database/catalogue'
 import { Injectable } from '@nestjs/common'
-import { and, desc, eq, getTableColumns, inArray, isNotNull, isNull } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 
 import { CatalogueRepository } from '@/modules/catalogue/application/ports/catalogue.repository.js'
 import { known } from '@/shared-kernel/known.js'
 
 import type {
+  RecallInForce,
   NewRecall,
   RecallRepository,
   StoredRecall,
@@ -58,7 +59,7 @@ export class DrizzleRecalls implements RecallRepository {
     return row?.id
   }
 
-  async holdStill(medicineIds: readonly string[]): Promise<string[]> {
+  async holdStill(medicineIds: readonly string[]): Promise<RecallInForce[]> {
     const ids = [...new Set(medicineIds)]
     const db = this.database.inTransaction
     await db
@@ -68,11 +69,14 @@ export class DrizzleRecalls implements RecallRepository {
       .orderBy(product.id)
       .for('share')
     // In a statement after the lock, or a recall that was waited for would be missing.
-    const rows = await db
-      .select({ id: recall.id })
+    return db
+      .select({
+        id: recall.id,
+        medicineId: recall.productId,
+        isWhole: sql<boolean>`${recall.brand} IS NULL AND ${recall.batch} IS NULL`,
+      })
       .from(recall)
       .where(and(inArray(recall.productId, ids), isNull(recall.endedAt)))
-    return rows.map(({ id }) => id)
   }
 
   async medicineInForce(recallId: string): Promise<string | undefined> {
