@@ -29,6 +29,7 @@ export const ERRORS = {
   'offer-changed': 409,
   'owner-exists': 409,
   'owner-needed': 409,
+  'recalled-already': 409,
   'asked-already': 409,
   'too-many-open': 409,
   'too-many-reserved': 409,

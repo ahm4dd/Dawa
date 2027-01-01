@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.24 (draft for supervisor review) |
+| Version | 0.5.25 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.7.6 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.7.7 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -56,6 +56,7 @@
 | 0.5.22 | 2027-01-01 | A. E. Tariq | The numbers of a pharmacy, switched off during the study (FR-PHA-040, §11.1, CR-39, issue 218) |
 | 0.5.23 | 2027-01-01 | A. E. Tariq | Limits and times are changed on a page (FR-ADM-020…022, §11.1, issue 233) |
 | 0.5.24 | 2027-01-01 | A. E. Tariq | Administrators look at typed names and block them (FR-CAT-021, §10.3, §11.1, §20.1, issue 239) |
+| 0.5.25 | 2027-01-01 | A. E. Tariq | Administrators record recalls, and pharmacies are warned at the medicine (FR-ADM-040, FR-ADM-042, §10.3, §11.1, §20.1, issue 243) |
 
 ### How to read this document
 
@@ -111,7 +112,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.7.6 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.7.7 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -1238,6 +1239,7 @@ Main resources (illustrative):
 | `/v1/parameters`, `/v1/parameters/changes`, `/v1/parameters/change` | limits and times with their ranges, the latest changes, change one | Administrator; a change only with a passkey of the last 15 minutes |
 | `/v1/typed-names`, `/v1/typed-names/check` | what patients have typed, without who and where; nothing is to do | Administrator |
 | `/v1/blocked-names`, `/v1/blocked-names/block`, `/v1/blocked-names/allow` | names that administrators have blocked, beside the national list; block one, allow it again | Administrator; a change only with a passkey of the last 15 minutes |
+| `/v1/recalls`, `/v1/recalls/{recallId}/end` | what authorities have recalled; record one, end it. Pharmacies and patients see it at the medicine itself | Administrator |
 | `/v1/pharmacies/{id}/reservations`, `/{rid}/confirm`, `/decline`, `/collect`, `/cancel`, `/not-dispensed`, `/v1/pharmacies/{id}/pickup-lookup` | reservation handling | Staff |
 | `/v1/pharmacies`, `/{id}/profile`, `/hours`, `/exceptions`, `/staff`, `/telegram-links`, `/pause` | onboarding and management | Owner / staff |
 | `/v1/alerts/devices`, `/{id}/test`, `/{id}/remove`, `/v1/alerts/receipts` | add a device, test alert, remove a device, delivery receipt | Patient (own), staff (own) |
@@ -2228,6 +2230,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Parameters (FR-ADM-020…022, §10.7) | Changed on a page of the administrators, or with `pnpm parameters`. Who changes one sends the version they have seen, and is refused if somebody else was faster. `P-29`, `P-36` and the limits of NFR-SEC-10 are constants until the sign-in steps, `P-42` until pickup codes change. Values that are not whole numbers and feature flags (FR-ADM-030) are missing | 2 |
 | Limits against misuse (FR-ABU-*) | The limits for asking and reserving are built, and the pause after `P-10a` reservations that nobody collected. It is computed, not stored, so nobody can lift it for one patient (FR-ABU-040). No reports, flags or `P-06s`, no `P-54`, because no place is known. The refusal of a controlled name comes before the limits and is not counted | 4 |
 | Typed names (FR-REQ-017, FR-RSP-014) | The clock of the requests removes the text after `P-69` days, because there is no worker yet. Administrators see them, block one or say that nothing is to do. They cannot add or connect a medicine yet (FR-CAT-021, issue 84) | 4 |
+| Recalls (FR-ADM-040, FR-ADM-042) | `catalogue.recall` names a medicine, and a brand or a batch if only some packs are recalled. Triggers keep the state of the medicine in step with it. Reservations that are open at that moment, and patients who have collected it, are not warned yet (FR-ADM-044, issue 244). Listings follow with trading (issue 93) | 4 |
 | Installing (ADR-0013) | The web app can be installed, and the settings say how. The service worker shows alerts for staff: tests, requests and reservations (issues 44, 228). Nothing works offline yet (issue 81) | 1 |
 | Jobs (ADR-0005) | pg-boss is there, behind the port `Jobs`: a job is written in the transaction of the change. It runs inside the server, and makes its tables itself when it starts. The worker as a process of its own, and a separate account for making tables, come with issue 60 | 3 |
 | Deadlines (ADR-0006) | Requests and reservations end on time: triggers refuse what is late, and a sweep in the server ends what is over every 10 seconds. The worker and the delayed jobs are missing | 3 |
@@ -2466,7 +2469,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.7.6, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.7.7, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.

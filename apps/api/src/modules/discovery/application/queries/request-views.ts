@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
-import { CatalogueService, MedicineFinder } from '@/modules/catalogue/index.js'
+import { CatalogueService, isRecalled, MedicineFinder } from '@/modules/catalogue/index.js'
 import { RequestReader } from '@/modules/discovery/application/ports/request-reader.js'
 import { isGoodNews, isPositive } from '@/modules/discovery/domain/policies/answers.js'
 import { bestOffers } from '@/modules/discovery/domain/policies/offers.js'
@@ -97,7 +97,9 @@ export class RequestViews {
       this.catalogue.cards(rows.flatMap((row) => medicinesOf(row.lines, row.answers))),
       this.directory.cards(rows.flatMap(({ askedPharmacies }) => askedPharmacies)),
     ])
-    const chosen = rows.map((row) => offersOf(row, pharmacies, visibleAnswers))
+    const chosen = rows.map((row) =>
+      offersOf(withoutRecalled(row, medicines), pharmacies, visibleAnswers),
+    )
     const shownNow = await this.requests.markShown(
       chosen
         .flat()
@@ -215,6 +217,17 @@ const withMedicines = <Line extends LineRow>(
     ...line,
     medicine: medicineId === null ? null : known(medicines, medicineId),
   }))
+
+/** An offer of a medicine that was recalled since is none any more (FR-ADM-042). */
+const withoutRecalled = (
+  row: PatientRow,
+  medicines: ReadonlyMap<string, MedicineCard>,
+): PatientRow => ({
+  ...row,
+  answers: row.answers.filter(
+    ({ offered }) => !offered || !isRecalled(known(medicines, offered.medicineId)),
+  ),
+})
 
 /** The offers of one request that the patient sees now, with the answers behind them. */
 function offersOf(

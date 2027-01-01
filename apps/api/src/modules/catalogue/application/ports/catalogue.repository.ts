@@ -12,6 +12,16 @@ export type Form =
   | 'suppository'
   | 'other'
 
+/** An authority has recalled it. Without brand and batch: all packs (FR-ADM-042). */
+export interface RecallNotice {
+  readonly brand: string | null
+  readonly batch: string | null
+  readonly authority: string
+  readonly reference: string
+  /** `YYYY-MM-DD`, the day in Asia/Baghdad. */
+  readonly issuedOn: string
+}
+
 /** What everybody may see of a medicine that is already in a request. */
 export interface MedicineCard {
   readonly id: string
@@ -21,6 +31,8 @@ export interface MedicineCard {
   /** Empty if the source does not say. */
   readonly officialForm: string
   readonly route: string
+  /** Those in force. Missing if there are none. */
+  readonly recalls?: RecallNotice[]
 }
 
 export interface CatalogueMedicine extends Searchable {
@@ -64,6 +76,8 @@ export abstract class CatalogueRepository {
   abstract family(medicineId: string): Promise<CatalogueMedicine[]>
   /** In the order of the alphabet. */
   abstract otherNames(medicineIds: readonly string[]): Promise<OtherName[]>
+  /** What is in force for these medicines, the newest first. Nothing for the others. */
+  abstract recallsOf(medicineIds: readonly string[]): Promise<ReadonlyMap<string, RecallNotice[]>>
   /** Also medicines that nobody can ask for any more: old requests still name them. */
   abstract cards(medicineIds: readonly string[]): Promise<ReadonlyMap<string, MedicineCard>>
   /**

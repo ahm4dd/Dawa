@@ -31,6 +31,7 @@ export const problemCode = z.enum([
   'offer-changed',
   'owner-exists',
   'owner-needed',
+  'recalled-already',
   'asked-already',
   'too-many-open',
   'too-many-reserved',

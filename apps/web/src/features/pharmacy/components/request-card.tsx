@@ -4,11 +4,13 @@ import { useState } from 'react'
 import { ErrorNotice } from '@/components/error-notice'
 import { LineName, nameOf } from '@/components/line-name'
 import { Quantity } from '@/components/quantity'
+import { RecallWarning } from '@/components/recall-warning'
 import { Reference } from '@/components/reference'
 import { TimeLeft } from '@/components/time-left'
 import { When } from '@/components/when'
 import { useAnswer } from '@/features/pharmacy/hooks/use-pharmacy'
 import { useTexts } from '@/lib/i18n'
+import { isRecalled } from '@/lib/recalls'
 
 import { ChooseMedicine } from './choose-medicine'
 import { ChoosePacks } from './choose-packs'
@@ -55,6 +57,7 @@ export function RequestCard({ pharmacyId, request }: RequestCardProps): ReactNod
   const answers = lines.flatMap(({ id }) => marked[id]?.answer ?? [])
   const isOne = lines.length === 1
   const typed = lines.find(({ medicine }) => !medicine)
+  const hasRecalled = lines.some(({ medicine }) => isRecalled(medicine))
   const [only] = lines
   const Chooser = choosing?.medicine ? ChoosePacks : ChooseMedicine
   return (
@@ -67,6 +70,7 @@ export function RequestCard({ pharmacyId, request }: RequestCardProps): ReactNod
         <div key={line.id} className="item">
           <LineName line={line} size={isOne ? 72 : 60} />
           <Quantity packs={line.packs} size={isOne ? 44 : 34} />
+          <RecallWarning medicine={line.medicine} />
           {isOne && answers.length === 0 ? null : (
             <LineChoice
               line={line}
@@ -86,8 +90,9 @@ export function RequestCard({ pharmacyId, request }: RequestCardProps): ReactNod
               {t('staff.choose')}
             </Button>
           ) : null}
-          {/* Nobody can say "all" about a name before a pharmacist has said what it is. */}
-          {CHOICES.filter(({ answer }) => !typed || answer === 'unavailable').map(
+          {/* Nobody can say "all" about a name before a pharmacist has said what it is, or about a
+              recalled medicine. */}
+          {CHOICES.filter(({ answer }) => (!typed && !hasRecalled) || answer === 'unavailable').map(
             ({ answer, text }) => (
               <Button
                 key={answer}
@@ -111,7 +116,7 @@ export function RequestCard({ pharmacyId, request }: RequestCardProps): ReactNod
           {t('staff.send', { count: answers.length, all: lines.length })}
         </Button>
       )}
-      {isOne && only?.medicine && only.packs > 1 ? (
+      {isOne && only?.medicine && only.packs > 1 && !hasRecalled ? (
         <button
           type="button"
           className="text-button"
@@ -161,7 +166,8 @@ function LineChoice({ line, choice, isBusy, onChoose, onLook }: LineChoiceProps)
   const { id: lineId, medicine, packs } = line
   const given = choice?.answer
   const said = given && CHOSEN_TEXTS[given.answer]
-  const choices = medicine && packs > 1 ? [CHOICES[0], SOME, CHOICES[1]] : CHOICES
+  const all = medicine && packs > 1 ? [CHOICES[0], SOME, CHOICES[1]] : CHOICES
+  const choices = all.filter(({ answer }) => !isRecalled(medicine) || answer === 'unavailable')
   return (
     <>
       <div className="kinds item__answer" role="group" aria-label={nameOf(line, t)}>

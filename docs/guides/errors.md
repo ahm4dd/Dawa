@@ -27,7 +27,7 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 
 | Code | Status | When | Comes from | What the person reads |
 |---|---|---|---|---|
-| `request-invalid` | 400 | The input does not have the agreed shape, an answer to a request leaves out a medicine, or a parameter is out of its bounds. Also with 413 (too large), 414 (a part of the address is too long) and 415 (not JSON) | `app` `administration` `discovery` | This was not accepted. Check what you entered and try again. |
+| `request-invalid` | 400 | The input does not have the agreed shape, an answer to a request leaves out a medicine, a parameter is out of its bounds, or a recall is from a later day. Also with 413 (too large), 414 (a part of the address is too long) and 415 (not JSON) | `app` `administration` `catalogue` `discovery` `FR-ADM-040` | This was not accepted. Check what you entered and try again. |
 | `too-many-packs` | 400 | More packs of one medicine than `P-23` allows | `discovery` | You cannot ask for that many packs. Choose fewer. |
 | `too-many-medicines` | 400 | More medicines in one request than `P-05` allows | `discovery` | You cannot ask for that many medicines at once. Remove one. |
 | `medicine-twice` | 400 | The same medicine stands in a request twice | `discovery` `FR-REQ-003` | The same medicine is in your list twice. Remove one. |
@@ -56,6 +56,7 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `offer-changed` | 409 | The medicine or the packs that the patient has accepted are not what the pharmacy offers now. Only for an offer that this patient has seen | `discovery` | The pharmacy has changed its answer. Look at the medicine again before you reserve it. |
 | `owner-exists` | 409 | A second owner would join | `pharmacy` | This pharmacy already has an owner. |
 | `owner-needed` | 409 | Staff would join before the owner, or the owner would leave staff behind | `pharmacy` `INV-16` | A pharmacy with staff needs its owner. The owner joins first and leaves last. |
+| `recalled-already` | 409 | The same packs of this medicine are recalled already (FR-ADM-040) | `catalogue` | The same packs are recalled already. |
 | `asked-already` | 409 | The patient asked for the same medicines less than `P-08` minutes ago (FR-ABU-003). `requestId` says in which request | `discovery` | You have just asked for exactly these medicines. |
 | `too-many-open` | 409 | The patient has `P-07` open requests (FR-ABU-002, INV-29) | `discovery` `INV-29 requests` | You cannot have more open requests at the same time. Close one, or wait until one is over. |
 | `too-many-reserved` | 409 | The patient has `P-09` active reservations (FR-RES-012, INV-29) | `reservation` `INV-29 reservations` | You cannot have more reservations at the same time. Collect or cancel one first. |

@@ -43,6 +43,7 @@ import {
 import { useNow } from '@/hooks/use-now'
 import { time } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
+import { isRecalled } from '@/lib/recalls'
 import { scrollToTop } from '@/lib/rest'
 import { useSound } from '@/lib/sound'
 
@@ -155,6 +156,18 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
           ) : null}
         </div>
       ) : null}
+      {lines
+        .filter(({ id, medicine }) => isRecalled(medicine) && isFree(activity, id))
+        .map((line) => (
+          <Notice key={line.id} kind="problem">
+            {lines.length > 1 ? (
+              <>
+                <bdi>{nameOf(line, t)}</bdi>:{' '}
+              </>
+            ) : null}
+            {t('recall.patient')}
+          </Notice>
+        ))}
       {free.length > 0 && !over ? <Answers request={request} /> : null}
       {canChoose ? <Offers activity={activity} /> : <StillThere activity={activity} />}
       {steps.every((step) => step === 'none') ? <Notice>{t('patient.none')}</Notice> : null}

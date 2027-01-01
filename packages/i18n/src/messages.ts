@@ -1769,6 +1769,114 @@ export const messages = {
     ckb: 'بەڵێ، ڕێگەی پێ بدە',
     ar: 'نعم، اسمح به',
   },
+  'recall.title': { en: 'Recalls', ckb: 'کشانەوەکان', ar: 'عمليات السحب' },
+  'recall.hint': {
+    en: 'When an authority recalls a medicine, record it here. Pharmacies are warned at once.',
+    ckb: 'کاتێک دەسەڵاتێک دەرمانێک دەکشێنێتەوە، لێرە تۆماری بکە. دەرمانخانەکان یەکسەر ئاگادار دەکرێنەوە.',
+    ar: 'عندما تسحب جهة رسمية دواءً، سجّل ذلك هنا. تُنبَّه الصيدليات فورًا.',
+  },
+  'recall.none': {
+    en: 'No medicine is recalled now.',
+    ckb: 'ئێستا هیچ دەرمانێک نەکشێنراوەتەوە.',
+    ar: 'لا يوجد دواء مسحوب الآن.',
+  },
+  'recall.new': {
+    en: 'Record a recall',
+    ckb: 'کشانەوەیەک تۆمار بکە',
+    ar: 'تسجيل عملية سحب',
+  },
+  'recall.which': {
+    en: 'Which packs are recalled?',
+    ckb: 'کام پاکەتانە کشێنراونەتەوە؟',
+    ar: 'أي العبوات سُحبت؟',
+  },
+  'recall.some': { en: 'Only some', ckb: 'تەنها هەندێک', ar: 'بعضها فقط' },
+  'recall.all': { en: 'All', ckb: 'هەموو', ar: 'كلها' },
+  'recall.someHint': {
+    en: 'People can still ask for the medicine. Pharmacies see which packs to check. Fill in the brand, the batch, or both.',
+    ckb: 'خەڵک هێشتا دەتوانن داوای دەرمانەکە بکەن. دەرمانخانەکان دەبینن کام پاکەت بپشکنن. براند، یان ژمارەی وەجبە، یان هەردووکیان بنووسە.',
+    ar: 'يبقى طلب الدواء ممكنًا. ترى الصيدليات العبوات التي يجب فحصها. اكتب العلامة التجارية أو رقم التشغيلة أو كليهما.',
+  },
+  'recall.allHint': {
+    en: 'From now on nobody can ask for this medicine or reserve it, of any brand.',
+    ckb: 'لە ئێستاوە کەس ناتوانێت داوای ئەم دەرمانە بکات یان بۆی دابنرێت، بە هیچ براندێک.',
+    ar: 'من الآن لا يستطيع أحد طلب هذا الدواء أو حجزه، من أي علامة تجارية.',
+  },
+  'recall.brand': { en: 'Brand', ckb: 'براند', ar: 'العلامة التجارية' },
+  'recall.batch': {
+    en: 'Batch number, as on the pack',
+    ckb: 'ژمارەی وەجبە، وەک لەسەر پاکەتەکە',
+    ar: 'رقم التشغيلة كما على العبوة',
+  },
+  'recall.authority': {
+    en: 'Who has recalled it',
+    ckb: 'کێ کشاندوویەتییەوە',
+    ar: 'الجهة التي سحبته',
+  },
+  'recall.reference': {
+    en: 'Number of the notice',
+    ckb: 'ژمارەی ئاگادارییەکە',
+    ar: 'رقم الإشعار',
+  },
+  'recall.date': {
+    en: 'Date of the notice',
+    ckb: 'بەرواری ئاگادارییەکە',
+    ar: 'تاريخ الإشعار',
+  },
+  'recall.record': {
+    en: 'Record and warn pharmacies',
+    ckb: 'تۆماری بکە و دەرمانخانەکان ئاگادار بکەرەوە',
+    ar: 'سجّل ونبّه الصيدليات',
+  },
+  'recall.other': {
+    en: 'Choose another medicine',
+    ckb: 'دەرمانێکی تر هەڵبژێرە',
+    ar: 'اختر دواءً آخر',
+  },
+  'recall.end': {
+    en: 'End this recall?',
+    ckb: 'ئەم کشانەوەیە کۆتایی پێ بێت؟',
+    ar: 'إنهاء هذا السحب؟',
+  },
+  'recall.endAll': {
+    en: 'People can then ask for the medicine again. Do this only if the authority has ended the recall, or if it was recorded by mistake.',
+    ckb: 'ئەوکات خەڵک دووبارە دەتوانن داوای دەرمانەکە بکەن. تەنها ئەگەر دەسەڵاتەکە کۆتایی بە کشانەوەکە هێنابێت، یان بە هەڵە تۆمار کرابێت، ئەمە بکە.',
+    ar: 'عندها يستطيع الناس طلب الدواء من جديد. افعل ذلك فقط إذا أنهت الجهة السحب، أو إذا سُجّل بالخطأ.',
+  },
+  'recall.endSome': {
+    en: 'Pharmacies are then no longer warned. Do this only if the authority has ended the recall, or if it was recorded by mistake.',
+    ckb: 'ئەوکات دەرمانخانەکان چیتر ئاگادار ناکرێنەوە. تەنها ئەگەر دەسەڵاتەکە کۆتایی بە کشانەوەکە هێنابێت، یان بە هەڵە تۆمار کرابێت، ئەمە بکە.',
+    ar: 'عندها لا تُنبَّه الصيدليات بعد ذلك. افعل ذلك فقط إذا أنهت الجهة السحب، أو إذا سُجّل بالخطأ.',
+  },
+  'recall.endYes': { en: 'Yes, end it', ckb: 'بەڵێ، کۆتایی پێ بهێنە', ar: 'نعم، أنهِه' },
+  'recall.ended': { en: 'Ended', ckb: 'کۆتایی هاتووە', ar: 'انتهت' },
+  'recall.allPacks': {
+    en: 'Recalled: all packs',
+    ckb: 'کشێنراوەتەوە: هەموو پاکەتەکان',
+    ar: 'مسحوب: كل العبوات',
+  },
+  'recall.somePacks': {
+    en: 'Recalled: some packs',
+    ckb: 'کشێنراوەتەوە: هەندێک پاکەت',
+    ar: 'مسحوب: بعض العبوات',
+  },
+  'recall.brandIs': { en: 'Brand', ckb: 'براند', ar: 'العلامة' },
+  'recall.batchIs': { en: 'Batch', ckb: 'وەجبە', ar: 'التشغيلة' },
+  'recall.doNotGive': {
+    en: 'Do not give it out. You can only answer that it is not available.',
+    ckb: 'مەیدە بە کەس. تەنها دەتوانیت وەڵام بدەیتەوە کە بەردەست نییە.',
+    ar: 'لا تصرفه. يمكنك فقط الإجابة بأنه غير متوفر.',
+  },
+  'recall.checkPacks': {
+    en: 'Check your packs before you say that you have it.',
+    ckb: 'پێش ئەوەی بڵێیت هەتە، پاکەتەکانت بپشکنە.',
+    ar: 'افحص عبواتك قبل أن تقول إنه متوفر.',
+  },
+  'recall.patient': {
+    en: 'This medicine was recalled, so it cannot be reserved any more. Ask a pharmacist what you can do.',
+    ckb: 'ئەم دەرمانە کشێنراوەتەوە، بۆیە چیتر بۆت دانانرێت. لە دەرمانسازێک بپرسە چی بکەیت.',
+    ar: 'سُحب هذا الدواء، لذلك لم يعد حجزه ممكنًا. اسأل صيدليًا عما يمكنك فعله.',
+  },
   'limits.title': { en: 'Limits and times', ckb: 'سنوور و کاتەکان', ar: 'الحدود والأوقات' },
   'limits.hint': {
     en: 'How long things take, and how many are allowed',
@@ -2300,6 +2408,11 @@ export const messages = {
     en: 'This is very close to the name of a medicine that cannot be asked for here. Check the spelling, or ask a pharmacist directly.',
     ckb: 'ئەمە زۆر نزیکە لە ناوی دەرمانێک کە لێرەدا ناتوانرێت داوا بکرێت. نووسینەکە بپشکنە، یان ڕاستەوخۆ لە دەرمانسازێک بپرسە.',
     ar: 'هذا قريب جدًا من اسم دواء لا يمكن طلبه هنا. تحقق من الكتابة، أو اسأل صيدليًا مباشرة.',
+  },
+  'error.recalledAlready': {
+    en: 'The same packs are recalled already.',
+    ckb: 'هەمان پاکەت پێشتر کشێنراوەتەوە.',
+    ar: 'العبوات نفسها مسحوبة بالفعل.',
   },
   'error.notBlockable': {
     en: 'This name cannot be blocked. It is too short, or it also stands in the list, as a medicine or a form. Write the whole name, without strength and form.',

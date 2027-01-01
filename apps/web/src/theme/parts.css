@@ -1571,3 +1571,20 @@ ul.rows {
 .change__reason {
   overflow-wrap: anywhere;
 }
+
+/* ---------- Recalls ---------- */
+
+.recall {
+  align-items: start;
+  width: 100%;
+  margin-block-start: 8px;
+}
+
+.recall > div,
+.recall__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

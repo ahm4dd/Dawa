@@ -1,11 +1,13 @@
+import { randomUUID } from 'node:crypto'
 import { setTimeout } from 'node:timers/promises'
 
+import { recalls } from '@dawa/contracts'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { WrongCodes } from '@/modules/reservation/index.js'
 
-import { Patient, refusal, sampleData } from './people.js'
+import { asAdministrator, Patient, refusal, sampleData } from './people.js'
 import { startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
@@ -36,6 +38,17 @@ const run = async (query: SQL): Promise<unknown[]> =>
 const stopped = async (): Promise<unknown[]> =>
   run(sql`SELECT 1 AS one FROM pg_stat_activity
     WHERE datname = current_database() AND wait_event_type = 'Lock'`)
+
+const administer = async (path: string, body: object): Promise<Response> =>
+  fetch(`${server.url}${path}`, {
+    method: 'POST',
+    headers: {
+      ...asAdministrator.headers,
+      'content-type': 'application/json',
+      'idempotency-key': randomUUID(),
+    },
+    body: JSON.stringify(body),
+  })
 
 /** Sends the same kind of call many times at once and counts the results. */
 async function atOnce(times: number, send: (index: number) => Promise<Response>) {
@@ -329,6 +342,36 @@ describe('at the same moment', () => {
       })
       expect(reason).toBe(winner === 'close' ? 'wrong-state' : 'already-reserved')
       expect(await patient.requests()).toMatchObject([{ closed: winner === 'close' }])
+    },
+  )
+
+  it.each(rounds)(
+    'FR-ADM-042 a recall comes before or after a reservation, and never in between, round %i',
+    async (round) => {
+      const patient = new Patient(server)
+      const requestId = await patient.ask(medicine)
+      await pharmacy.answer('available')
+      const body = await patient.reserveBody(requestId, pharmacy)
+      const recall = {
+        medicineId: medicine.id,
+        brand: null,
+        batch: null,
+        authority: 'Ministry of Health',
+        reference: String(round),
+        issuedOn: '2026-12-30',
+      }
+      const [recorded, reserving] = await Promise.all([
+        setTimeout(round % 2 ? 0 : round).then(async () => administer('/v1/recalls', recall)),
+        setTimeout(round % 2 ? round : 0).then(async () => patient.send('/v1/reservations', body)),
+      ])
+      const [{ id } = { id: '' }] = recalls.parse(
+        await (await fetch(`${server.url}/v1/recalls`, asAdministrator)).json(),
+      )
+      await administer(`/v1/recalls/${id}/end`, {})
+      expect(recorded.status).toBe(200)
+      // Neither of them may end in a deadlock, which would be an answer of 500.
+      expect([201, 409]).toContain(reserving.status)
+      expect(await patient.reservations()).toHaveLength(reserving.ok ? 1 : 0)
     },
   )
 

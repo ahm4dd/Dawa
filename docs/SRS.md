@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.7.6 (draft for supervisor review) |
+| Version | 0.7.7 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -50,6 +50,7 @@
 | 0.7.4 | 2027-01-01 | A. E. Tariq | No requirement changed. Administrators change limits and times on a page (FR-ADM-020, FR-ADM-022). Appendix F.3 says what is still missing |
 | 0.7.5 | 2027-01-01 | A. E. Tariq | No requirement changed. Administrators see the numbers of every pharmacy on a page (FR-PHA-041), and Appendix F.3 says so |
 | 0.7.6 | 2027-01-01 | A. E. Tariq | No requirement changed. Administrators look at typed names on a page and can block them (FR-CAT-021), and Appendix F.3 says what is still missing |
+| 0.7.7 | 2027-01-01 | A. E. Tariq | No requirement changed. Administrators record recalls on a page (FR-ADM-040, FR-ADM-042), and Appendix F.3 says what a recall of one brand does, because the list names no brands |
 
 ### Approval
 
@@ -2097,6 +2098,7 @@ The prototype reduces these further:
 | FR-REQ-002, FR-REQ-004, FR-RSP-002 | Medicines of the national master list, never a controlled one, or a typed name (FR-REQ-017). No equivalence groups. For a medicine of the list, the answers are `AVAILABLE` (full quantity), `PARTIAL` and `UNAVAILABLE`; another brand waits for equivalence groups (issue 50) |
 | FR-REQ-017 | The names of controlled medicines, and their brands, still wait for a pharmacist's check (NFR-SAF-03). A text that is only nearly such a name is refused as well, with a request to check the spelling (ADR-0026); the authors still have to confirm this |
 | FR-CAT-021 | Administrators see typed names on a page, those with the answer `NOT_ASKABLE` first. They block a name or say that nothing is to do. They cannot add a product or connect a name with one yet, because a pharmacist has to check that (NFR-SAF-03, issue 84) |
+| FR-ADM-040, FR-ADM-042, FR-CAT-007 | The national list names substances and not brands. So a recall can also name one brand, with or without a batch number. Such a recall, and one of a batch, warns pharmacies at the medicine before they answer. Only a recall of all packs of every brand takes the medicine out of search, requests, offers and reservations. Reservations that are open at that moment follow with FR-ADM-044 (issue 244) |
 | FR-RES-003 | The patient sees name, strength, form and quantity and accepts them, also where a pharmacy has only some of the packs. The prescription status is not shown, because the list does not have it (issue 46) |
 | FR-CAT-001, FR-CAT-008 | Only what the national master list has: code, name, strength, form and route. No prescription status, cold-chain mark or pack size |
 | FR-CAT-010 | Brands and Arabic and Kurdish names from public registers for about 2,300 medicines (ADR-0027). Many well-known brands and most Kurdish names are still missing. A pharmacist must confirm each name; until then it exists only where the pharmacies are invented too. All medicines are found by the names of the national master list |

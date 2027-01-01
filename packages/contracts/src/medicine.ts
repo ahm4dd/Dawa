@@ -14,6 +14,20 @@ export const medicineForm = z.enum([
   'other',
 ])
 
+/**
+ * An authority has recalled the medicine, or only some packs of it (FR-ADM-040). Without brand and
+ * batch: all packs, and nobody can ask for it or offer it.
+ */
+export const recallNotice = z.strictObject({
+  brand: z.string().nullable(),
+  batch: z.string().nullable(),
+  authority: z.string(),
+  reference: z.string(),
+  /** The day in Baghdad. */
+  issuedOn: z.iso.date(),
+})
+export type RecallNotice = z.infer<typeof recallNotice>
+
 export const medicine = z.object({
   id: z.uuid(),
   /** Name, strength and official form are the words of the official list, in Latin letters. */
@@ -25,6 +39,8 @@ export const medicine = z.object({
   officialForm: z.string(),
   /** How it is taken, for example "Ocular". Empty if the source does not say. */
   route: z.string(),
+  /** Those in force. Missing if there are none, and in the results of the search. */
+  recalls: z.array(recallNotice).optional(),
 })
 
 /** Nothing typed finds nothing (FR-CAT-010). */
