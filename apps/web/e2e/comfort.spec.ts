@@ -45,6 +45,7 @@ async function ask(request: APIRequestContext, ...names: string[]): Promise<void
 
 const PAGES = [
   '/',
+  '/patient',
   '/patient/find',
   '/patient/activity',
   '/patient/activity/earlier',
@@ -66,7 +67,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectContrast(page)
       await page.context().close()
     }
-    const patient = await open(browser, '/patient', 'en', { colorScheme })
+    const patient = await open(browser, '/patient/find', 'en', { colorScheme })
     await pick(patient, 'Metformin')
     await expectContrast(patient)
     // Coloured pictures now pass behind the glass.
@@ -141,7 +142,7 @@ for (const name of ['Salbutamol', 'Glucose anhydrous']) {
   }) => {
     const viewport = { width: 360, height: 640 }
     const [patient, pharmacy] = await Promise.all([
-      open(browser, '/patient', 'en', { viewport }),
+      open(browser, '/patient/find', 'en', { viewport }),
       open(browser, '/pharmacy/1', 'en', { viewport }),
     ])
     const code = await prepare(patient, pharmacy, name)
@@ -176,7 +177,7 @@ for (const name of ['Salbutamol', 'Glucose anhydrous']) {
 
 test('after a wrong code, the next one can be typed at once', async ({ browser }) => {
   const [patient, pharmacy] = await Promise.all([
-    open(browser, '/patient', 'en'),
+    open(browser, '/patient/find', 'en'),
     open(browser, '/pharmacy/1', 'en'),
   ])
   const code = await prepare(patient, pharmacy)
@@ -189,7 +190,7 @@ test('after a wrong code, the next one can be typed at once', async ({ browser }
 })
 
 test('NFR-ACC-01 a patient can ask with the keyboard alone', async ({ browser }) => {
-  const page = await open(browser, '/patient', 'en')
+  const page = await open(browser, '/patient/find', 'en')
   await page.getByLabel('Search for a medicine').fill('metformin')
   const result = page.locator('.result').first()
   await expect(result).toBeVisible()
@@ -215,7 +216,7 @@ test('NFR-ACC-01 a patient can ask with the keyboard alone', async ({ browser })
 
 // The weakest strength of the medicine is not one of this brand, so it stands further below.
 test('NFR-ACC-01 the Tab key reaches the strengths of a brand', async ({ browser }) => {
-  const page = await open(browser, '/patient', 'en')
+  const page = await open(browser, '/patient/find', 'en')
   await find(page, 'Nexium')
   await expect(page.getByText('taken in the same way as Nexium')).toBeVisible()
   const isInList = async (): Promise<boolean> =>
@@ -227,7 +228,7 @@ test('NFR-ACC-01 the Tab key reaches the strengths of a brand', async ({ browser
 })
 
 test('tabs can be dragged, and a sheet closes when it is pulled down', async ({ browser }) => {
-  const page = await open(browser, '/patient', 'ckb')
+  const page = await open(browser, '/patient/find', 'ckb')
   const texts = messagesIn('ckb')
   const drag = async (from: { x: number; y: number }, to: typeof from): Promise<void> => {
     await page.mouse.move(from.x, from.y)

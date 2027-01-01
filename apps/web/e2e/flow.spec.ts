@@ -34,6 +34,7 @@ for (const language of languages) {
     )
 
     // 1. Ask
+    await patient.getByRole('link', { name: text('patient.title'), exact: true }).click()
     await pick(patient, 'Salbutamol')
     await patient.getByRole('button', { name: text('patient.more') }).click()
     await shot(patient, '1-ask')
@@ -85,7 +86,7 @@ for (const language of languages) {
 }
 
 test('no pharmacy has the medicine', async ({ browser }) => {
-  const patient = await open(browser, '/patient', 'en')
+  const patient = await open(browser, '/patient/find', 'en')
   await pick(patient, 'Warfarin')
   await patient.getByRole('button', { name: 'Ask pharmacies' }).click()
   for (const number of [1, 2, 3]) {
@@ -106,6 +107,7 @@ test('the demo page shows every screen, a code for each, and resets all of them'
   await page.goto('/demo')
   const patient = page.frameLocator('iframe[title="Patient"]')
   const pharmacy = page.frameLocator('iframe[title="Demo Pharmacy 3"]')
+  await patient.getByRole('link', { name: 'Find a medicine', exact: true }).click()
   await pick(patient, 'Metformin')
   await patient.getByRole('button', { name: 'Ask pharmacies' }).click()
   await expect(pharmacy.getByText('Metformin').first()).toBeVisible()

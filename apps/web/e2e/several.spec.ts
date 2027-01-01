@@ -45,7 +45,7 @@ for (const language of languages) {
       })
     }
     const [patient, one, two] = await Promise.all([
-      open(browser, '/patient', language, PHONE),
+      open(browser, '/patient/find', language, PHONE),
       open(browser, '/pharmacy/1', language, PHONE),
       open(browser, '/pharmacy/2', language, PHONE),
     ])
@@ -121,7 +121,7 @@ test('one answer for all medicines is one tap, and the list keeps to its limit',
   browser,
 }) => {
   const [patient, one] = await Promise.all([
-    open(browser, '/patient', 'en', PHONE),
+    open(browser, '/patient/find', 'en', PHONE),
     open(browser, '/pharmacy/1', 'en', PHONE),
   ])
   const click = async (name: string): Promise<void> =>

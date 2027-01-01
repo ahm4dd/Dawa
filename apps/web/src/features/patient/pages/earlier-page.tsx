@@ -59,7 +59,7 @@ export function EarlierPage(): ReactNode {
       {found.length > 0 ? (
         <div className="rows">
           {found.slice(0, search.rows).map((each) => (
-            <Entry key={each.request.id} activity={each} isInAll />
+            <Entry key={each.request.id} activity={each} cameFrom="/patient/activity/earlier" />
           ))}
         </div>
       ) : null}

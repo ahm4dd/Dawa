@@ -51,6 +51,8 @@ for (const language of languages) {
     expect((notice?.y ?? 0) + (notice?.height ?? 0)).toBeLessThan(tabs?.y ?? 0)
     await shot(patient, `${language}-notices-1-home`)
 
+    await patient.getByRole('link', { name: text('patient.title'), exact: true }).click()
+
     // One medicine: the button is still there without scrolling, on a small phone too
     await pick(patient, 'Salbutamol')
     await expect(notices).toHaveText(both)
@@ -84,12 +86,14 @@ for (const language of languages) {
 test('on the smallest phone an error does not push the counter off the screen', async ({
   browser,
 }) => {
-  const patient = await open(browser, '/patient', 'en', { viewport: { width: 320, height: 568 } })
+  const patient = await open(browser, '/patient/find', 'en', {
+    viewport: { width: 320, height: 568 },
+  })
   const ask = patient.getByRole('button', { name: 'Ask pharmacies', exact: true })
   await pick(patient, 'Salbutamol')
   await ask.click()
   await expect(patient).toHaveURL(/activity/u)
-  await patient.goto('/patient')
+  await patient.goto('/patient/find')
   await pick(patient, 'Salbutamol')
   await ask.click()
   await expect(patient.getByRole('alert')).toBeVisible()
@@ -105,7 +109,7 @@ for (const language of languages) {
   test(`on a phone held sideways the chosen medicine stays in sight: ${language}`, async ({
     browser,
   }) => {
-    const patient = await open(browser, '/patient', language, {
+    const patient = await open(browser, '/patient/find', language, {
       viewport: { width: 740, height: 360 },
     })
     const row = await pick(patient, 'Salbutamol')
@@ -121,7 +125,9 @@ for (const language of languages) {
 test('NFR-ACC-01 in a low and narrow window, as with four times the size, all of it can be used', async ({
   browser,
 }) => {
-  const patient = await open(browser, '/patient', 'en', { viewport: { width: 320, height: 256 } })
+  const patient = await open(browser, '/patient/find', 'en', {
+    viewport: { width: 320, height: 256 },
+  })
   await pick(patient, 'Salbutamol')
   for (const name of ['Close', 'More packs', 'Ask pharmacies', 'Add another medicine']) {
     const control = patient.locator('.dock').getByRole('button', { name, exact: true })

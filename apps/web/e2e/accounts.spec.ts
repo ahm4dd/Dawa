@@ -132,8 +132,9 @@ test('a patient joins, asks, reserves and collects', async ({ browser }) => {
   patient = await someone(browser, `/join#${code}`)
   await expect(patient.page.getByRole('button', { name: 'Create my key' })).toBeDisabled()
   await join(patient.page)
-  await expect(patient.page).toHaveURL(/\/patient\/find$/u)
+  await expect(patient.page).toHaveURL(/\/patient$/u)
 
+  await tab(patient.page, 'Find').click()
   await pick(patient.page, 'Insulin glargine')
   await patient.page.getByRole('button', { name: 'Ask pharmacies' }).click()
   await assistant.page.getByRole('button', { name: 'Available', exact: true }).click()
@@ -157,12 +158,12 @@ test('FR-ACC-006 out and in again, and the pages of others stay closed', async (
     ).toBeVisible()
   }
   await patient.page.getByRole('button', { name: 'Sign in with this device' }).click()
-  await expect(patient.page).toHaveURL(/\/patient\/find$/u)
+  await expect(patient.page).toHaveURL(/\/patient$/u)
   await tab(patient.page, 'Activity').click()
   await expect(patient.page.getByText('Insulin glargine').first()).toBeVisible()
   for (const path of ['/pharmacy/1/requests', '/admin/people', '/demo']) {
     await patient.page.goto(path)
-    await expect(patient.page).toHaveURL(/\/patient\/find$/u)
+    await expect(patient.page).toHaveURL(/\/patient$/u)
   }
 })
 

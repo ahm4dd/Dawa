@@ -32,7 +32,7 @@ async function shot(page: Page, name: string): Promise<void> {
 /** A patient who has asked for two packs and closed the request. */
 async function closed(browser: Browser, language: Language) {
   const text = textsIn(language)
-  const patient = await open(browser, '/patient', language)
+  const patient = await open(browser, '/patient/find', language)
   const button = (label: string) => patient.getByRole('button', { name: label, exact: true })
   await pick(patient, 'Salbutamol')
   await button(text('patient.more')).click()

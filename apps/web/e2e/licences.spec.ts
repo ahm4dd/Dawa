@@ -43,7 +43,7 @@ for (const language of languages) {
     const name = (number: number): string => text('pharmacy.name', { number })
     const viewport = { width: 320, height: 640 }
     const [patient, one, two] = await Promise.all([
-      open(browser, '/patient', language, { viewport }),
+      open(browser, '/patient/find', language, { viewport }),
       open(browser, '/pharmacy/1', language, { viewport }),
       open(browser, '/pharmacy/2', language, { viewport }),
     ])
@@ -109,7 +109,7 @@ for (const language of languages) {
       texts['pharmacy.name'].replace('{number}', String(number))
     const viewport = { width: 320, height: 640 }
     const [patient, one] = await Promise.all([
-      open(browser, '/patient', language, { viewport }),
+      open(browser, '/patient/find', language, { viewport }),
       open(browser, '/pharmacy/1', language, { viewport }),
     ])
     const check = async (page: Page, shot: string): Promise<void> => {
@@ -177,7 +177,7 @@ test('FR-ADM-004 wherever the patient is, the app says where not to go', async (
 }) => {
   const texts = messagesIn('en')
   const [patient, one, two] = await Promise.all([
-    open(browser, '/patient', 'en'),
+    open(browser, '/patient/find', 'en'),
     open(browser, '/pharmacy/1', 'en'),
     open(browser, '/pharmacy/2', 'en'),
   ])

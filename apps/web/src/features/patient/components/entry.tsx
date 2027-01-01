@@ -13,20 +13,22 @@ import { useTexts } from '@/lib/i18n'
 import type { Activity } from '@/features/patient/lib/request-state'
 import type { ReactNode } from 'react'
 
+type CameFrom = '/patient' | '/patient/activity/earlier'
+
 declare module '@tanstack/react-router' {
   interface HistoryState {
-    /** Opened from all earlier requests, so the way back leads there. */
-    isInAll?: boolean
+    /** Where a request was opened, if not in the activity, so that the way back leads there. */
+    cameFrom?: CameFrom
   }
 }
 
 interface EntryProps {
   readonly activity: Activity
-  readonly isInAll?: boolean
+  readonly cameFrom?: CameFrom
 }
 
 /** One request: what it is, where it stands, and when something last happened. */
-export function Entry({ activity, isInAll = false }: EntryProps): ReactNode {
+export function Entry({ activity, cameFrom }: EntryProps): ReactNode {
   const { t } = useTexts()
   const { id, lines, askedAt } = activity.request
   const medicines = lines.map((line) => shownOf(line, t))
@@ -38,7 +40,7 @@ export function Entry({ activity, isInAll = false }: EntryProps): ReactNode {
       className="row entry"
       to="/patient/activity/$requestId"
       params={{ requestId: id }}
-      state={{ isInAll }}
+      state={{ ...(cameFrom && { cameFrom }) }}
     >
       {first ? <MedicinePicture medicine={shownOf(first, t)} size={52} /> : null}
       <span className="named__text">

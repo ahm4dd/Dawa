@@ -40,7 +40,7 @@ for (const language of languages) {
     const name = (number: number): string => text('pharmacy.name', { number })
     const viewport = { width: 320, height: 640 }
     const [patient, one, two] = await Promise.all([
-      open(browser, '/patient', language, { viewport }),
+      open(browser, '/patient/find', language, { viewport }),
       open(browser, '/pharmacy/1', language, { viewport }),
       open(browser, '/pharmacy/2', language, { viewport }),
     ])
@@ -107,7 +107,7 @@ for (const language of languages) {
 
 test('FR-RSP-011 an answer can be corrected until it is reserved', async ({ browser }) => {
   const [patient, pharmacy] = await Promise.all([
-    open(browser, '/patient', 'en'),
+    open(browser, '/patient/find', 'en'),
     open(browser, '/pharmacy/1', 'en'),
   ])
   await offer(patient, [pharmacy])
@@ -127,7 +127,7 @@ test('FR-RSP-011 an answer can be corrected until it is reserved', async ({ brow
 
 test('FR-PHA-020 a paused pharmacy gets no new requests until it resumes', async ({ browser }) => {
   const [patient, ...pharmacies] = await Promise.all([
-    open(browser, '/patient', 'en'),
+    open(browser, '/patient/find', 'en'),
     ...[1, 2, 3].map(async (number) => open(browser, `/pharmacy/${number}/settings`, 'en')),
   ])
   for (const [index, length] of ['15 minutes', '60 minutes', 'Until I resume'].entries()) {
@@ -156,7 +156,7 @@ test('FR-PHA-020 a paused pharmacy gets no new requests until it resumes', async
 
 test('FR-RSP-021 the details of a pharmacy, without a number to call', async ({ browser }) => {
   const [patient, pharmacy] = await Promise.all([
-    open(browser, '/patient', 'en'),
+    open(browser, '/patient/find', 'en'),
     open(browser, '/pharmacy/1', 'en'),
   ])
   await offer(patient, [pharmacy])
@@ -176,7 +176,7 @@ for (const { language, typed } of [
 ] as const) {
   test(`FR-CAT-010 finds a medicine by its ${language} name`, async ({ browser }) => {
     const text = textsIn(language)
-    const page = await open(browser, '/patient', language)
+    const page = await open(browser, '/patient/find', language)
     await page.getByLabel(text('find.search')).fill(typed)
     await expect(page.locator('.result strong').first()).toHaveText(/^salbutamol/iu)
     await page.getByRole('button', { name: text('find.form') }).click()
@@ -198,7 +198,7 @@ for (const language of languages) {
     browser,
   }) => {
     const text = textsIn(language)
-    const page = await open(browser, '/patient', language, {
+    const page = await open(browser, '/patient/find', language, {
       viewport: { width: 320, height: 640 },
     })
     const search = page.getByLabel(text('find.search'))
@@ -232,7 +232,7 @@ for (const language of ['en', 'ckb', 'ar'] as const) {
   }) => {
     const text = textsIn(language)
     const [patient, one] = await Promise.all([
-      open(browser, '/patient', language),
+      open(browser, '/patient/find', language),
       open(browser, '/pharmacy/1', language),
     ])
     await pick(patient, 'Salbutamol')
@@ -267,7 +267,7 @@ for (const language of ['en', 'ckb', 'ar'] as const) {
 for (const language of ['en', 'ckb'] as const) {
   test(`a small phone reaches the last form in the menu: ${language}`, async ({ browser }) => {
     const text = textsIn(language)
-    const page = await open(browser, '/patient', language)
+    const page = await open(browser, '/patient/find', language)
     await page.setViewportSize({ width: 320, height: 568 })
     await page.getByLabel(text('find.search')).fill('acid')
     await page.getByRole('button', { name: text('find.form') }).click()
@@ -285,7 +285,7 @@ for (const language of ['en', 'ckb'] as const) {
 }
 
 test('NFR-ACC-01 a long menu stays when the page scrolls to a choice', async ({ browser }) => {
-  const page = await open(browser, '/patient', 'en')
+  const page = await open(browser, '/patient/find', 'en')
   await page.setViewportSize({ width: 320, height: 568 })
   await page.getByLabel('Search for a medicine').fill('acid')
   const form = page.getByRole('button', { name: 'Form' })
@@ -308,7 +308,7 @@ test('NFR-ACC-01 a long menu stays when the page scrolls to a choice', async ({ 
 })
 
 test('the search field stays in reach, and what was typed stays too', async ({ browser }) => {
-  const page = await open(browser, '/patient', 'en')
+  const page = await open(browser, '/patient/find', 'en')
   const field = page.getByLabel('Search for a medicine')
   await field.fill('acid')
   const result = page.locator('.result').nth(20)
@@ -331,7 +331,7 @@ for (const language of languages) {
   ]) {
     test(`FR-CAT-012 the page of a medicine: ${language}, ${name}`, async ({ browser }) => {
       const text = textsIn(language)
-      const page = await open(browser, '/patient', language, { viewport })
+      const page = await open(browser, '/patient/find', language, { viewport })
       const looksRight = async (shot: string): Promise<void> => {
         await atRest(page)
         await expectToFit(page)
@@ -372,7 +372,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     browser,
   }) => {
     const [patient, one, two] = await Promise.all([
-      open(browser, '/patient', 'en', { colorScheme }),
+      open(browser, '/patient/find', 'en', { colorScheme }),
       open(browser, '/pharmacy/1', 'en', { colorScheme }),
       open(browser, '/pharmacy/2', 'en', { colorScheme }),
     ])
@@ -412,7 +412,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('NFR-REL-03 a lost answer asks nobody twice', async ({ browser }) => {
-  const patient = await open(browser, '/patient', 'en')
+  const patient = await open(browser, '/patient/find', 'en')
   await pick(patient, 'Salbutamol')
   let arrived = 0
   // The server gets the question each time, but the phone hears nothing.
