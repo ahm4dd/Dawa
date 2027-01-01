@@ -9,6 +9,7 @@ import { Section } from '@/components/section'
 import { CallOff } from '@/features/pharmacy/components/call-off'
 import { ParticipationNotice } from '@/features/pharmacy/components/participation'
 import { ReservationCard } from '@/features/pharmacy/components/reservation-card'
+import { useNextCard } from '@/features/pharmacy/hooks/use-next-card'
 import { toSetAside, useEnded, useReservations } from '@/features/pharmacy/hooks/use-pharmacy'
 import { useCurrentPharmacy } from '@/features/pharmacy/lib/current-pharmacy'
 import { time } from '@/lib/format'
@@ -34,6 +35,7 @@ export function ReservedPage(): ReactNode {
   const reservations = useReservations(id)
   const ended = useEnded(id).data ?? []
   const pending = toSetAside(reservations.data ?? [])
+  const { isTooSoon, decide, undecide } = useNextCard(pending)
   const ready = reservations.data?.filter(({ state }) => state === 'confirmed') ?? []
   return (
     <Page title={t('staff.reservations')}>
@@ -55,7 +57,14 @@ export function ReservedPage(): ReactNode {
         </p>
       ) : null}
       {pending.map((reservation) => (
-        <ReservationCard key={reservation.id} pharmacyId={id} reservation={reservation} />
+        <ReservationCard
+          key={reservation.id}
+          pharmacyId={id}
+          reservation={reservation}
+          isTooSoon={isTooSoon}
+          onDecide={decide}
+          onUndecide={undecide}
+        />
       ))}
       {ready.length > 0 ? (
         <Section title={t('staff.ready')}>
@@ -75,7 +84,7 @@ export function ReservedPage(): ReactNode {
         <Section title={t('staff.ended')}>
           <div className="rows">
             {ended.map(({ id: reservationId, medicines, state, endedAt }) => (
-              <article key={reservationId} className="row enter">
+              <article key={reservationId} className="row enter" data-news={reservationId}>
                 <MedicineList medicines={medicines} at={endedAt}>
                   <span className="verdict" data-good={state === 'collected'}>
                     <Icon name={state === 'collected' ? 'check' : 'close'} size={16} />

@@ -41,7 +41,7 @@ export function Page({ title, back, returns = false, aside, children }: PageProp
             <Icon name="back" />
           </Link>
         ) : null}
-        <h1>{title}</h1>
+        <h1 tabIndex={-1}>{title}</h1>
         {aside}
       </header>
       {children}

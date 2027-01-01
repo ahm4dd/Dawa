@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 /** Longer than the time between the two halves of a double tap. */
 const PAUSE_MS = 600
@@ -9,11 +9,13 @@ const PAUSE_MS = 600
  */
 export function useSecondTap(): { readonly isTooSoon: boolean; readonly begin: () => void } {
   const [isTooSoon, setIsTooSoon] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   return {
     isTooSoon,
     begin: () => {
       setIsTooSoon(true)
-      setTimeout(() => setIsTooSoon(false), PAUSE_MS)
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => setIsTooSoon(false), PAUSE_MS)
     },
   }
 }

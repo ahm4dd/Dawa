@@ -7,9 +7,10 @@ const ENOUGH = 200
 /** About a second, for a page that has to load first. */
 const MOST_FRAMES = 60
 
-/** A card says with `data-news` what it is about. Only in the page, not in a column beside it. */
+/** A card says with `data-news` what it is about. Only in the page, not in a column beside it.
+ * What has just ended can stand in two lists for a moment, and the lower one is the new one. */
 const cardOf = (key: string): Element | null =>
-  document.querySelector(`main [data-news="${CSS.escape(key)}"]`)
+  [...document.querySelectorAll(`main [data-news="${CSS.escape(key)}"]`)].at(-1) ?? null
 
 /** Whether the person can already see the news on this page. */
 export function isInView(key: string): boolean {

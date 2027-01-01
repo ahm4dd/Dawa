@@ -16,7 +16,7 @@ import {
 } from './helpers'
 
 import type { Language } from '@dawa/i18n'
-import type { Browser, Page } from '@playwright/test'
+import type { Browser, Locator, Page } from '@playwright/test'
 
 test.beforeAll(async () => mkdir(SCREENSHOTS, { recursive: true }))
 test.beforeEach(async ({ request }) => {
@@ -32,7 +32,7 @@ async function reserved(
   one: Page,
   language: Language,
   medicine: string,
-): Promise<void> {
+): Promise<Page> {
   const text = textsIn(language)
   const patient = await open(browser, '/patient', language)
   await pick(patient, medicine)
@@ -43,6 +43,7 @@ async function reserved(
     .getByRole('button', { name: `${text('patient.reserve')}: ` })
     .first()
     .click()
+  return patient
 }
 
 for (const language of languages) {
@@ -182,4 +183,114 @@ test('FR-NOT-020 a notice brings the patient to the top of the request', async (
   await patient.locator('.alerts .alert').first().getByRole('link').click()
   await expect(patient).toHaveURL(/activity\/.+/u)
   await expect.poll(depth).toBe(0)
+})
+
+const SET_ASIDE = { name: textsIn('en')('staff.setAside'), exact: true }
+
+const cancel = async (patient: Page): Promise<void> => {
+  const text = textsIn('en')
+  await patient.getByRole('button', { name: text('patient.cancel'), exact: true }).click()
+  await patient.getByRole('button', { name: text('patient.cancelYes'), exact: true }).click()
+}
+
+test('NFR-ACC-01 the keyboard goes from one reservation to the next', async ({ browser }) => {
+  const one = await open(browser, '/pharmacy/1', 'en', { viewport: LAPTOP })
+  const patient = await reserved(browser, one, 'en', 'Salbutamol')
+  await reserved(browser, one, 'en', 'Metformin')
+  await reserved(browser, one, 'en', 'Amoxicillin')
+  const cards = one.locator('.side article')
+  await expect(cards).toHaveCount(3)
+
+  // The patient cancels the first one while the keyboard is on the second one, and stays there.
+  const button = (name: string): Locator =>
+    cards.filter({ hasText: name }).getByRole('button', SET_ASIDE)
+  await button('Metformin').focus()
+  await cancel(patient)
+  await expect(cards).toHaveCount(2)
+  await expect(button('Metformin')).toBeEnabled()
+  await expect(button('Metformin')).toBeFocused()
+
+  // What a fast second tap would hit in the moment in which the next card has moved up.
+  const isOffAtOnce = one.evaluate(
+    async () =>
+      new Promise((answer) => {
+        const look = (): void => {
+          const left = [...document.querySelectorAll('.side article')]
+          if (left.length > 1) requestAnimationFrame(look)
+          else answer(left[0]?.querySelector('button')?.ariaDisabled)
+        }
+        look()
+      }),
+  )
+  await button('Amoxicillin').press('Enter')
+  expect(await isOffAtOnce).toBe('true')
+  await expect(cards).toHaveCount(1)
+  await expect(cards).toBeFocused()
+
+  // After the last one it is the title, and whoever has scrolled down stays there.
+  await one.setViewportSize({ width: 1366, height: 500 })
+  await one.evaluate(() => scrollTo(0, 150))
+  const depth = async (): Promise<number> => one.evaluate(() => Math.round(scrollY))
+  await expect(button('Metformin')).toBeEnabled()
+  await one.keyboard.press('Tab')
+  const before = await depth()
+  expect(before).toBeGreaterThan(100)
+  await one.keyboard.press('Enter')
+  await expect(cards).toHaveCount(0)
+  await expect(one.locator('h1')).toBeFocused()
+  expect(await depth()).toBe(before)
+})
+
+test('NFR-ACC-01 on a phone, the next reservation takes the place of the last one', async ({
+  browser,
+}) => {
+  const text = textsIn('en')
+  const one = await open(browser, '/pharmacy/1', 'en', PHONE)
+  for (const medicine of ['Salbutamol', 'Metformin', 'Amoxicillin']) {
+    await reserved(browser, one, 'en', medicine)
+  }
+  await tab(one, text('staff.reservations')).click()
+  const cards = one.locator('main article.card')
+  await expect(cards).toHaveCount(3)
+  await atRest(one)
+  // The worst order: the list is the last of all answers that come after the command.
+  await one.route('**/v1/pharmacies/*/reservations', async (route) => {
+    await others
+    await route.continue()
+  })
+  const others = Promise.all(
+    ['broadcasts', 'reservations/ended', 'profile'].map(async (path) =>
+      one.waitForResponse(`**/v1/pharmacies/*/${path}`),
+    ),
+  )
+  await cards.first().getByRole('button', SET_ASIDE).click()
+  await expect(cards).toHaveCount(2)
+  await expect(cards.first()).toBeFocused()
+  await atRest(one)
+  await expect(cards.first()).toContainText('Metformin')
+  await expect(cards.first().getByRole('button', SET_ASIDE)).toBeInViewport({ ratio: 1 })
+  await expect(one.locator('h1')).toBeInViewport()
+  await one.screenshot({ path: `${SCREENSHOTS}/en-next-card.png` })
+})
+
+test('FR-NOT-010 a cancelled reservation below the edge is announced', async ({ browser }) => {
+  const text = textsIn('en')
+  const one = await open(browser, '/pharmacy/1', 'en', PHONE)
+  const patient = await reserved(browser, one, 'en', 'Salbutamol')
+  await reserved(browser, one, 'en', 'Metformin')
+  await tab(one, text('staff.reservations')).click()
+  await expect(one.locator('main article')).toHaveCount(2)
+  const row = one.locator('main article').filter({ hasText: text('staff.cancelled') })
+  // The worst order: the new row is there while the old card still stands at the top.
+  await one.route('**/v1/pharmacies/*/reservations', async (route) => {
+    await row.waitFor()
+    await route.continue()
+  })
+  await cancel(patient)
+  const notice = one.locator('.alerts .alert').filter({ hasText: text('news.cancelled') })
+  await expect(notice).toBeVisible()
+  await expect(one.locator('main article')).toHaveCount(2)
+  await expect(row).not.toBeInViewport({ ratio: 0.5 })
+  await notice.getByRole('link').click()
+  await expect(row).toBeInViewport({ ratio: 1 })
 })

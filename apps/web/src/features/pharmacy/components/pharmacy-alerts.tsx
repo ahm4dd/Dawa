@@ -88,7 +88,13 @@ export function PharmacyAlerts(): ReactNode {
   // It takes the place of the notice that asked to set it aside.
   const tellOf = (state: keyof typeof ENDED_NEWS) => (news: readonly News[]) =>
     tell(
-      news.map((each) => ({ ...each, tune: 'problem', title: t(ENDED_NEWS[state]), to: reserved })),
+      news.map((each) => ({
+        ...each,
+        tune: 'problem',
+        title: t(ENDED_NEWS[state]),
+        to: reserved,
+        hasCard: true,
+      })),
     )
   const endedAs = (state: keyof typeof ENDED_NEWS): News[] | undefined =>
     newsOf(
