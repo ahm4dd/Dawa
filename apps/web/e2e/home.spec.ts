@@ -31,6 +31,8 @@ const PHONES = [
   { viewport: { width: 320, height: 568 } },
 ]
 
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
 async function shot(page: Page, name: string): Promise<void> {
   await atRest(page)
   await expectToFit(page)
@@ -107,7 +109,6 @@ test('the home tab says by a notice what it does not show: a refusal', async ({ 
     open(browser, '/pharmacy/1', 'en'),
     open(browser, '/pharmacy/2', 'en'),
   ])
-  const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
   await pick(patient, 'Salbutamol')
   await button(patient, text('patient.ask')).click()
   await button(one, text('staff.available')).click()
