@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 
 import { generateRequestDetails } from 'web-push'
 
@@ -57,7 +57,7 @@ export class WebPushGateway implements PushGateway {
         vapidDetails: { subject: contact, ...keys },
         TTL: seconds,
         urgency: 'high',
-        topic: topicOf(endpoint, message),
+        topic: topicOf(auth, message),
       },
     )
     const status = await fetch(endpoint, {
@@ -84,12 +84,13 @@ export class WebPushGateway implements PushGateway {
 
 /**
  * While a phone is off, a newer alert takes the place of a waiting one with the same topic (RFC 8030).
- * The service can read a topic, so it says nothing: not even that two phones belong to one pharmacy.
+ * The service can read a topic, and there are few kinds and pharmacies to try. So the key is the secret
+ * of this browser, which the service does not know. Otherwise it could see who works together.
  */
-const topicOf = (endpoint: string, message: PushMessage): string => {
+const topicOf = (auth: string, message: PushMessage): string => {
   const pharmacy = message.kind === 'test' ? '' : message.pharmacy
-  const text = [endpoint, message.kind, pharmacy].join(' ')
-  return createHash('sha256').update(text).digest('base64url').slice(0, 32)
+  const text = [message.kind, pharmacy].join(' ')
+  return createHmac('sha256', auth).update(text).digest('base64url').slice(0, 32)
 }
 
 /** The message of such an error can repeat the address, so only its kind goes on. */

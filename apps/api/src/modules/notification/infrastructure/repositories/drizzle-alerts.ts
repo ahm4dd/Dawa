@@ -45,6 +45,8 @@ export class DrizzleAlerts implements Alerts {
       .select({ targetId: target.id })
       .from(target)
       .where(and(inArray(target.accountId, [...accountIds]), isNull(target.brokenAt)))
+      // The same order for everybody, so that two runs of one job do not wait for each other.
+      .orderBy(target.id)
     if (devices.length === 0) return []
     const about = { kind: KINDS[kind], pharmacyId, ...which, round, createdAt: now, expiresAt }
     const added = await db

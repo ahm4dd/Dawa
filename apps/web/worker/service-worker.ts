@@ -114,18 +114,14 @@ async function showAndConfirm(message: Partial<AlertMessage>): Promise<void> {
 
 /** Shows the page in a window that is open already, if there is one. */
 async function openPage(page: string): Promise<void> {
-  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-  const there = windows.find(({ url }) => page === '/' || new URL(url).pathname === page)
-  if (there) return void (await there.focus())
-  const [other] = windows
-  try {
-    // Refused for a window that this worker does not look after.
-    const moved = await other?.navigate(page)
-    if (moved) return void (await moved.focus())
-  } catch {
-    // Then in a new one.
-  }
-  await self.clients.openWindow(page)
+  const windows = await self.clients.matchAll({ type: 'window' })
+  const isThere = ({ url }: WindowClient): boolean => page === '/' || new URL(url).pathname === page
+  const open = windows.find((each) => isThere(each)) ?? windows[0]
+  if (!open) return void (await self.clients.openWindow(page))
+  // To the front first: a browser allows that only for a moment after the tap, and a page can load
+  // for longer. If it refuses, the window still shows the right page.
+  await open.focus().catch(() => null)
+  if (!isThere(open)) await open.navigate(page)
 }
 
 // A new version has nothing to wait for, because no page depends on it.

@@ -1,3 +1,5 @@
+import { createHash, createHmac, randomUUID } from 'node:crypto'
+
 import { alertDevices, created } from '@dawa/contracts'
 import { sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -76,6 +78,13 @@ const stored = async (phone: Subscriber): Promise<Stored[]> => {
     ORDER BY d.round`)) as { rows: Stored[] }
   return rows
 }
+/** What a push service could work out by itself. */
+const guessesOf = (endpoint: string, pharmacy: number): string[] =>
+  [
+    createHash('sha256').update(`${endpoint} request ${pharmacy}`),
+    createHash('sha256').update(`request ${pharmacy}`),
+    createHmac('sha256', endpoint).update(`request ${pharmacy}`),
+  ].map((hash) => hash.digest('base64url').slice(0, 32))
 const deliver = async (id = ''): Promise<void> =>
   server.app.get(DeliverAlertHandler, { strict: false }).execute(id)
 /** A request that this pharmacy has answered with yes, and a reservation there. */
@@ -87,6 +96,11 @@ async function reserveAt(pharmacy: Pharmacy, phone?: Subscriber): Promise<string
   await pharmacy.answer('available')
   return patient.reserve(requestId, pharmacy)
 }
+/** Instead of waiting: this was reserved an hour earlier. */
+const letConfirmTimePass = async (id: string): Promise<unknown> =>
+  server.database.current.execute(sql`
+    UPDATE reservation.reservation SET created_at = created_at - interval '1 hour',
+      confirm_by = confirm_by - interval '1 hour' WHERE id = ${id}`)
 
 describe('FR-NOT-001 a new request', () => {
   it('INV-20 rings at every pharmacy that was asked, and says only what it is and where', async () => {
@@ -123,6 +137,10 @@ describe('FR-NOT-001 a new request', () => {
     expect(topics).toEqual(topics.map(() => expect.stringMatching(/^[\w-]{32}$/u) as string))
     // Otherwise it could see who works at the same pharmacy.
     expect(new Set(topics).size).toBe(2)
+    // It knows the address of a phone, and could try every kind and pharmacy.
+    for (const [index, { path }] of phones.entries()) {
+      expect(guessesOf(service.url + path, one.number)).not.toContain(topics[index])
+    }
   })
 
   it('FR-NOT-011 a job that runs twice sends nothing twice', async () => {
@@ -150,15 +168,6 @@ describe('FR-NOT-032 a request alert that waits is not sent any more', () => {
         await patient.reserve(requestId, two)
       },
     ],
-    [
-      'to a person who was removed (FR-PHA-032)',
-      async () => {
-        await bySystem(server, async () =>
-          server.database.current.execute(sql`UPDATE notify.target SET account_id =
-            (SELECT account_id FROM pharmacy.staff_membership WHERE pharmacy_id = ${two.id})`),
-        )
-      },
-    ],
   ]
   it.each(endings)('%s', async (_when, end) => {
     const phone = await phoneOf(one)
@@ -167,6 +176,29 @@ describe('FR-NOT-032 a request alert that waits is not sent any more', () => {
     const requestId = await patient.ask(medicine)
     await vi.waitFor(async () => expect((await stored(phone))[0]?.failure).toBe('500'), SOON)
     await end(patient, requestId)
+    service.answers.clear()
+    const count = service.at(phone.path).length
+    await deliver((await stored(phone))[0]?.id)
+    expect(service.at(phone.path)).toHaveLength(count)
+    expect(await stored(phone)).toMatchObject([{ failure: 'not needed', isSent: false }])
+  })
+
+  it('FR-PHA-032 to a person whom the owner has removed', async () => {
+    const phone = await phoneOf(one)
+    const colleague = randomUUID()
+    await bySystem(server, async () => {
+      const db = server.database.current
+      await db.execute(sql`INSERT INTO identity.account (id, kind, name, is_demo)
+        VALUES (${colleague}, 'staff', 'Colleague', true)`)
+      await db.execute(sql`INSERT INTO pharmacy.staff_membership (pharmacy_id, account_id, role)
+        VALUES (${one.id}, ${colleague}, 'ASSISTANT')`)
+      await db.execute(sql`UPDATE notify.target SET account_id = ${colleague}`)
+    })
+    service.answers.set(phone.path, 500)
+    await new Patient(server).ask(medicine)
+    await vi.waitFor(async () => expect((await stored(phone))[0]?.failure).toBe('500'), SOON)
+    const removed = await one.send(`${one.path}/staff/${colleague}/remove`, {})
+    expect(removed.status).toBe(200)
     service.answers.clear()
     const count = service.at(phone.path).length
     await deliver((await stored(phone))[0]?.id)
@@ -205,6 +237,15 @@ describe('FR-NOT-016 a reservation', () => {
     expect(rounds.map(({ round }) => round)).toEqual([1, 2])
   })
 
+  it('does not ring once its time is over, also before the clock has ended it', async () => {
+    const phone = await phoneOf(one)
+    const id = await reserveAt(one, phone)
+    await alertFor(phone, 2)
+    await letConfirmTimePass(id)
+    await server.app.get(AlertAboutReservationHandler, { strict: false }).execute(id, one.id, 2)
+    expect((await stored(phone)).map(({ round }) => round)).toEqual([1, 1])
+  })
+
   it('plans the next time by itself', async () => {
     const id = await reserveAt(one)
     await vi.waitFor(async () => {
@@ -216,6 +257,18 @@ describe('FR-NOT-016 a reservation', () => {
       expect(rows.map(({ round }) => round)).toEqual(['2'])
       expect(rows[0]?.seconds).toBeGreaterThan(100)
     }, SOON)
+  })
+
+  it('FR-NOT-031 does not stand in line behind requests', async () => {
+    const phone = await phoneOf(one)
+    await reserveAt(one, phone)
+    await alertFor(phone, 2)
+    const { rows } = (await server.database.current.execute(sql`
+      SELECT d.kind, j.name FROM notify.delivery d
+      JOIN pgboss.job j ON j.data ->> 'alertId' = d.id::text
+      WHERE d.kind <> 'TEST' ORDER BY d.kind`)) as { rows: { kind: string; name: string }[] }
+    expect(rows.map(({ kind }) => kind)).toEqual(['REQUEST', 'RESERVATION'])
+    expect(new Set(rows.map(({ name }) => name)).size).toBe(2)
   })
 
   it('FR-NOT-031 rings during a pause too', async () => {
