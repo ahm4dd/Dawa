@@ -114,7 +114,7 @@ test('an address of a pharmacy where nothing was reserved shows nothing', async 
   await expect(patient).toHaveURL(/\/patient\/activity$/u)
 })
 
-test('a list that cannot be loaded says so, and can be asked for again', async ({ browser }) => {
+test('a page that cannot be loaded says so, and can be asked for again', async ({ browser }) => {
   const text = textsIn('en')
   const [patient, one] = await Promise.all([
     open(browser, '/patient/find', 'en'),
@@ -130,4 +130,15 @@ test('a list that cannot be loaded says so, and can be asked for again', async (
   await patient.unroute('**/v1/reservations/pharmacies')
   await button(patient, text('history.again')).click()
   await expect(patient.getByText(text('pharmacy.phone'), { exact: true })).toBeVisible()
+})
+
+test('the activity says when only the pharmacies are missing', async ({ browser }) => {
+  const text = textsIn('en')
+  const patient = await open(browser, '/patient/find', 'en')
+  await patient.route('**/v1/reservations/pharmacies', async (route) => route.abort())
+  await pick(patient, 'Salbutamol')
+  await button(patient, text('patient.ask')).click()
+  await tab(patient, text('patient.activity')).click()
+  await expect(patient.locator('.entry')).toBeVisible()
+  await expect(patient.getByRole('alert')).toBeVisible({ timeout: 15_000 })
 })

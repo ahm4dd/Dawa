@@ -63,7 +63,8 @@ export function ActivityPage(): ReactNode {
           </div>
         </Section>
       ) : null}
-      <OwnPharmacies />
+      {/* After the requests, or they would push it down. */}
+      {activity.data ? <OwnPharmacies /> : null}
     </Page>
   )
 }

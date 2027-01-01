@@ -26,7 +26,7 @@ interface RunningRequestProps {
 }
 
 /** These pages say it themselves. */
-const SAYS_IT = /^\/patient(\/activity.*|\/)?$/u
+const SAYS_IT = /^\/patient(\/activity(?!\/pharmacies\/).*|\/)?$/u
 
 /** On every other page, a small bar says how the newest request is doing, or where not to go. */
 export function RunningRequest({ notice }: RunningRequestProps): ReactNode {

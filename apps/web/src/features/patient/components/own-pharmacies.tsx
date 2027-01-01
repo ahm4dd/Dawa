@@ -2,6 +2,7 @@ import { Button } from '@mantine/core'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
 import { OpeningState } from '@/components/opening'
 import { Section } from '@/components/section'
@@ -12,15 +13,12 @@ import type { ReactNode } from 'react'
 
 const HERE = 3
 
-/**
- * Where the patient has reserved before, to find the way there again. A failure is not worth a
- * message of its own: the requests above say it, and the next news asks again.
- */
+/** Where the patient has reserved before, to find the way there again. */
 export function OwnPharmacies(): ReactNode {
   const { t, language } = useTexts()
-  const { data = [] } = usePharmacies()
+  const { data = [], error } = usePharmacies()
   const [isAll, setIsAll] = useState(false)
-  if (data.length === 0) return null
+  if (data.length === 0) return <ErrorNotice error={error} />
   return (
     <Section title={t('pharmacies.title')}>
       <div className="rows">
