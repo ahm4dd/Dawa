@@ -729,6 +729,11 @@
     grid-column: 1 / -1;
   }
 
+  /* `Stays` holds only what floats, and must not take a column. */
+  .frame[data-layout='work'] > [data-shown] {
+    display: contents;
+  }
+
   .frame[data-layout='work'] .running {
     bottom: 24px;
   }

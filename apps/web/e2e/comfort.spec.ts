@@ -4,7 +4,17 @@ import { foundMedicines, KEY_HEADER } from '@dawa/contracts'
 import { languages, messagesIn } from '@dawa/i18n'
 import { expect } from '@playwright/test'
 
-import { atRest, expectContrast, expectToFit, find, open, tab, pick, test } from './helpers'
+import {
+  atRest,
+  expectContrast,
+  expectToFit,
+  find,
+  open,
+  tab,
+  pick,
+  SCREENSHOTS,
+  test,
+} from './helpers'
 
 import type { APIRequestContext, Page } from '@playwright/test'
 
@@ -260,3 +270,25 @@ test('on a laptop, the pickup field stays beside the requests', async ({ browser
   await expect(page.getByLabel('Code from the patient')).toBeInViewport()
   await expect(page.getByRole('button', { name: 'Pickup' })).toHaveCount(0)
 })
+
+for (const language of ['en', 'ckb'] as const) {
+  test(`on a laptop, the requests stand between the tabs and the pickup: ${language}`, async ({
+    browser,
+  }) => {
+    const page = await open(browser, '/pharmacy/1', language, {
+      viewport: { width: 1366, height: 768 },
+    })
+    await expect(page.locator('.side input')).toBeVisible()
+    await atRest(page)
+    const boxes = await Promise.all(
+      ['.tabs', 'main', '.side'].map(async (part) => page.locator(part).boundingBox()),
+    )
+    const starts = boxes.map((box) => box?.x ?? 0)
+    expect(starts).toEqual(starts.toSorted((a, b) => (language === 'en' ? a - b : b - a)))
+    // All of them begin at the top, and the requests have the widest column.
+    for (const box of boxes) expect(box?.y).toBeLessThan(80)
+    const widths = boxes.map((box) => box?.width ?? 0)
+    expect(Math.max(...widths)).toBe(widths[1])
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-columns.png` })
+  })
+}
