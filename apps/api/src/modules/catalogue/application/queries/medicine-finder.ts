@@ -23,7 +23,7 @@ export class MedicineFinder {
     // As in the search for patients: "zanax" is not zanamivir.
     const mustBegin = controlledIn(await this.catalogue.controlledNames(), text) !== undefined
     for (const isSimilarEnough of [false, true]) {
-      const found = await this.catalogue.find(words, { isSimilarEnough, withBlocked: true })
+      const found = await this.catalogue.find(words, { isSimilarEnough, among: 'all' })
       const { medicines, areSimilar } = rank(found, text, { mustBegin })
       // The first look finds only some of the similar names.
       if (medicines.length === 0 || (areSimilar && !isSimilarEnough)) continue

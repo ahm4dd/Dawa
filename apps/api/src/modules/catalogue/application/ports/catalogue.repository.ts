@@ -61,15 +61,15 @@ export abstract class CatalogueRepository {
   abstract harmlessWords(words: readonly string[]): Promise<ReadonlySet<string>>
   /**
    * Medicines that may fit, in the order of their names. May contain too many, so the caller ranks
-   * them. Names with a mistake only when asked: slower. `withBlocked`: also those that nobody can ask
-   * for. Without it never a controlled one (INV-09).
+   * them. Names with a mistake only when asked: slower. `among`: those on offer if it does not say
+   * otherwise. Only `all` has controlled ones (INV-09).
    */
   abstract find(
     words: readonly string[],
     options: {
       readonly form?: Form
       readonly isSimilarEnough: boolean
-      readonly withBlocked?: boolean
+      readonly among?: 'offered' | 'recalled' | 'all'
     },
   ): Promise<CatalogueMedicine[]>
   /** All lines of the medicine to which this one belongs. Empty if nobody can ask for this one. */

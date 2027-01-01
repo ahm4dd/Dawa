@@ -41,6 +41,7 @@ const SERVER_TEXTS: Record<ProblemCode, MessageKey> = {
   'name-not-a-medicine': 'error.nameOnly',
   'name-not-blockable': 'error.notBlockable',
   'name-listed': 'error.nameListed',
+  'name-recalled': 'error.nameRecalled',
   'recalled-already': 'error.recalledAlready',
   'asking-paused': 'error.askingPaused',
   'asked-already': 'error.askedAlready',

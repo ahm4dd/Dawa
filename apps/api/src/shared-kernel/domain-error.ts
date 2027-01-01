@@ -23,6 +23,7 @@ export const ERRORS = {
   'already-reserved': 409,
   'last-passkey': 409,
   'name-listed': 409,
+  'name-recalled': 409,
   'name-not-blockable': 409,
   'no-pharmacy-available': 409,
   'not-offered': 409,

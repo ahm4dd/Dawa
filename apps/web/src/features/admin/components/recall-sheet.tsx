@@ -1,6 +1,7 @@
 import { Button, Loader, Radio, TextInput } from '@mantine/core'
 import { useId, useState } from 'react'
 
+import { Question } from '@/components/confirm-sheet'
 import { ErrorNotice } from '@/components/error-notice'
 import { MedicineCard } from '@/components/medicine-card'
 import { MedicineName } from '@/components/medicine-name'
@@ -29,17 +30,15 @@ export function RecallSheet({ opened, onClose }: RecallSheetProps): ReactNode {
     setFoundId(undefined)
     setMedicine(undefined)
   }
+  // Whoever opens it again must not record a recall for the medicine of the time before.
+  const close = (): void => {
+    onClose()
+    again()
+  }
   return (
-    <Sheet title={t('recall.new')} opened={opened} onClose={onClose}>
+    <Sheet title={t('recall.new')} opened={opened} onClose={close}>
       {medicine ? (
-        <RecallForm
-          medicine={medicine}
-          onOther={again}
-          onDone={() => {
-            onClose()
-            again()
-          }}
-        />
+        <RecallForm medicine={medicine} onOther={again} onDone={close} />
       ) : (
         <div className="pickup">
           {foundId ? (
@@ -116,7 +115,9 @@ function RecallForm({ medicine, onOther, onDone }: RecallFormProps): ReactNode {
   const [authority, setAuthority] = useState('')
   const [reference, setReference] = useState('')
   const today = dateKey(useNow())
-  const [issuedOn, setIssuedOn] = useState(today)
+  // Empty: a wrong date could not be corrected.
+  const [issuedOn, setIssuedOn] = useState('')
+  const [isAsking, setIsAsking] = useState(false)
   const isSome = scope === 'some'
   const isComplete =
     (scope === 'all' || (isSome && `${brand}${batch}`.trim() !== '')) &&
@@ -124,27 +125,45 @@ function RecallForm({ medicine, onOther, onDone }: RecallFormProps): ReactNode {
     reference.trim() !== '' &&
     issuedOn !== ''
   const textOf = (text: string): string | null => (isSome && text.trim() !== '' ? text : null)
+  const send = (): void =>
+    record.mutate(
+      {
+        medicineId: medicine.id,
+        brand: textOf(brand),
+        batch: textOf(batch),
+        authority,
+        reference,
+        issuedOn,
+      },
+      { onSuccess: onDone },
+    )
+  if (isAsking) {
+    return (
+      <Question
+        text={t('recall.allAsk', {
+          medicine: [medicine.name, medicine.strength].filter(Boolean).join(' '),
+        })}
+        yes={t('recall.allYes')}
+        busy={record.isPending}
+        error={record.error}
+        onYes={send}
+        onClose={() => setIsAsking(false)}
+      />
+    )
+  }
   return (
     <form
       className="pickup"
       onSubmit={(event) => {
         event.preventDefault()
-        record.mutate(
-          {
-            medicineId: medicine.id,
-            brand: textOf(brand),
-            batch: textOf(batch),
-            authority,
-            reference,
-            issuedOn,
-          },
-          { onSuccess: onDone },
-        )
+        if (isSome) send()
+        else setIsAsking(true)
       }}
     >
       <div className="card card--line">
         <MedicineName medicine={medicine} />
       </div>
+      <p className="soft">{t('recall.forms')}</p>
       <button type="button" className="text-button" onClick={onOther}>
         {t('recall.other')}
       </button>

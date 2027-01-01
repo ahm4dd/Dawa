@@ -16,7 +16,7 @@ export const wholeText = ({ name, strength, form }: TypedName): string =>
   [name, strength, form].filter(Boolean).join(' ')
 
 /** What the list says about it. */
-type Known = 'controlled' | 'nearly-controlled' | 'listed' | 'free'
+type Known = 'controlled' | 'nearly-controlled' | 'listed' | 'recalled' | 'free'
 
 /**
  * The database refuses the first one too, and what is not the name of a medicine at all. `line` says
@@ -34,5 +34,8 @@ export function assertCanBeTyped(kind: Known, line: number): void {
   }
   if (kind === 'listed') {
     throw new DomainError('name-listed', 'A medicine of the list has this name', { line })
+  }
+  if (kind === 'recalled') {
+    throw new DomainError('name-recalled', 'All packs of this medicine are recalled', { line })
   }
 }

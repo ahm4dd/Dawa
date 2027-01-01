@@ -345,8 +345,19 @@ for (const [language, colorScheme] of LOOKS) {
     const record = sheet.getByRole('button', { name: text('recall.record') })
     await sheet.getByLabel(text('recall.authority')).fill('Ministry of Health')
     await sheet.getByLabel(text('recall.reference')).fill('12/2027')
-    // Nobody has said which packs, and then not which of them.
+    // Nobody has said which packs, and when.
     await expect(record).toBeDisabled()
+    await sheet.getByRole('button', { name: text('recall.all'), exact: true }).click()
+    await expect(record).toBeDisabled()
+    await sheet.getByLabel(text('recall.date')).fill('2026-12-30')
+    // All packs: a question comes first, and "no" goes back to what was written.
+    await record.click()
+    await expect(sheet.getByRole('button', { name: text('recall.allYes') })).toBeVisible()
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-recall-0-question.png` })
+    await sheet.getByRole('button', { name: text('patient.keep') }).click()
     await sheet.getByRole('button', { name: text('recall.some'), exact: true }).click()
     await expect(record).toBeDisabled()
     await sheet.getByLabel(text('recall.batch')).fill('ab 12')
@@ -390,13 +401,16 @@ test('FR-ADM-042 two medicines of one request are recalled', async () => {
   expect(await recordRecall('Omeprazole')).toBe(200)
 })
 
+const stateOfAssistant = async () => assistant.page.context().storageState()
+const stateOfPatient = async () => patient.page.context().storageState()
+
 for (const [language, colorScheme] of LOOKS) {
   test(`DR-18 the pharmacy is warned before it answers: ${language}`, async ({ browser }) => {
     const text = textsIn(language)
     const page = await open(browser, '/pharmacy/1/requests', language, {
       colorScheme,
       viewport: { width: 320, height: 740 },
-      storageState: await assistant.page.context().storageState(),
+      storageState: await stateOfAssistant(),
     })
     const card = page.getByRole('article').filter({ hasText: 'Omeprazole' })
     await expect(card).toContainText(text('recall.checkPacks'))
@@ -437,7 +451,7 @@ for (const [language, colorScheme] of LOOKS) {
     const page = await open(browser, '/patient', language, {
       colorScheme,
       viewport: { width: 320, height: 740 },
-      storageState: await patient.page.context().storageState(),
+      storageState: await stateOfPatient(),
     })
     await page
       .getByRole('link', { name: /Omeprazole|Metformin/u })

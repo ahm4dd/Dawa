@@ -103,6 +103,30 @@ describe('FR-ADM-042 a recall of all packs', () => {
     expect(seen?.lines[0]?.medicine?.recalls).toEqual([NOTICE])
   })
 
+  it('cannot be asked for by typing its name or a brand, as long as the recall lasts', async () => {
+    const patient = new Patient(server)
+    // Every line with this name, or a strength that is left would be offered instead.
+    const { lines } = await details()
+    await run(sql`
+      INSERT INTO catalogue.product_name (product_id, name, search_key, kind, language, checked)
+      SELECT id, 'Belfomax', 'belfomax', 'brand', 'en', true
+      FROM catalogue.product WHERE id = ${medicine.id}`)
+    for (const { id } of lines) expect((await record({ medicineId: id })).status).toBe(200)
+    for (const name of [medicine.name, 'BELFOMAX']) {
+      expect(await refusal(patient.tryToAskTyped({ name }))).toEqual({
+        status: 409,
+        code: 'name-recalled',
+      })
+    }
+    const inForce = (await list()).filter(({ endedAt }) => endedAt === null)
+    for (const { id } of inForce) await end(id)
+    expect(await refusal(patient.tryToAskTyped({ name: 'Belfomax' }))).toEqual({
+      status: 409,
+      code: 'name-listed',
+    })
+    await run(sql`DELETE FROM catalogue.product_name WHERE name = 'Belfomax'`)
+  })
+
   it('refuses a reservation of what was offered before', async () => {
     const patient = new Patient(server)
     const requestId = await patient.ask(medicine)

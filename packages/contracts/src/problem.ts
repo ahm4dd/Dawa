@@ -25,6 +25,7 @@ export const problemCode = z.enum([
   'already-reserved',
   'last-passkey',
   'name-listed',
+  'name-recalled',
   'name-not-blockable',
   'no-pharmacy-available',
   'not-offered',

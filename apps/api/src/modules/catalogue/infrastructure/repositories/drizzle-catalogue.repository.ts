@@ -24,6 +24,9 @@ const leastSimilarity = (words: readonly string[]): string =>
 /** INV-09: the triggers refuse what this would let through. */
 const offered = and(eq(product.status, 'active'), eq(product.controlled, false))
 
+/** Of these medicines, all packs are recalled. */
+const wholly = and(eq(product.status, 'recalled'), eq(product.controlled, false))
+
 const card = {
   id: product.id,
   name: product.name,
@@ -93,7 +96,7 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
 
   async find(
     words: readonly string[],
-    { form, isSimilarEnough, withBlocked = false }: Parameters<CatalogueRepository['find']>[1],
+    { form, isSimilarEnough, among = 'offered' }: Parameters<CatalogueRepository['find']>[1],
   ): Promise<CatalogueMedicine[]> {
     return this.database.transaction(async () => {
       const database = this.database.current
@@ -106,7 +109,7 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
       }
       return this.#withNames(
         and(
-          withBlocked ? undefined : offered,
+          { offered, recalled: wholly, all: undefined }[among],
           form && eq(product.form, form),
           ...words.map((word) => withWord(word, isSimilarEnough)),
         ),

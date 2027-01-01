@@ -1833,6 +1833,17 @@ export const messages = {
     ckb: 'دەرمانێکی تر هەڵبژێرە',
     ar: 'اختر دواءً آخر',
   },
+  'recall.allAsk': {
+    en: 'Take {medicine} away from every patient, of any brand?',
+    ckb: '{medicine} بە هەموو براندەکانییەوە لە هەموو نەخۆشەکان وەربگیرێتەوە؟',
+    ar: 'منع {medicine} عن كل المرضى، من أي علامة تجارية؟',
+  },
+  'recall.allYes': { en: 'Yes, all packs', ckb: 'بەڵێ، هەموو پاکەتەکان', ar: 'نعم، كل العبوات' },
+  'recall.forms': {
+    en: 'This counts only for this strength and form. Record every other one that the notice names, too.',
+    ckb: 'ئەمە تەنها بۆ ئەم هێز و شێوەیەیە. هەر یەکێکی تریش کە ئاگادارییەکە ناوی دەبات، تۆماری بکە.',
+    ar: 'يسري هذا على هذا التركيز والشكل فقط. سجّل أيضًا كل ما يذكره الإشعار غير ذلك.',
+  },
   'recall.end': {
     en: 'End this recall?',
     ckb: 'ئەم کشانەوەیە کۆتایی پێ بێت؟',
@@ -2408,6 +2419,11 @@ export const messages = {
     en: 'This is very close to the name of a medicine that cannot be asked for here. Check the spelling, or ask a pharmacist directly.',
     ckb: 'ئەمە زۆر نزیکە لە ناوی دەرمانێک کە لێرەدا ناتوانرێت داوا بکرێت. نووسینەکە بپشکنە، یان ڕاستەوخۆ لە دەرمانسازێک بپرسە.',
     ar: 'هذا قريب جدًا من اسم دواء لا يمكن طلبه هنا. تحقق من الكتابة، أو اسأل صيدليًا مباشرة.',
+  },
+  'error.nameRecalled': {
+    en: 'This medicine was recalled, so it cannot be asked for now. Ask a pharmacist what you can do.',
+    ckb: 'ئەم دەرمانە کشێنراوەتەوە، بۆیە ئێستا ناتوانرێت داوا بکرێت. لە دەرمانسازێک بپرسە چی بکەیت.',
+    ar: 'سُحب هذا الدواء، لذلك لا يمكن طلبه الآن. اسأل صيدليًا عما يمكنك فعله.',
   },
   'error.recalledAlready': {
     en: 'The same packs are recalled already.',
