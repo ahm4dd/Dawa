@@ -33,6 +33,7 @@ export const problemCode = z.enum([
   'owner-exists',
   'owner-needed',
   'recalled-already',
+  'recall-unchecked',
   'asked-already',
   'too-many-open',
   'too-many-reserved',

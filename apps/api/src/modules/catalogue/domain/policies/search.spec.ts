@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { firstAmount } from './amount.js'
-import { controlledIn, rank, rowsOf, searchKey, simplify } from './search.js'
+import { controlledIn, rank, rowsOf, searchKey, simplify, withoutStrength } from './search.js'
 
 import type { Searchable } from './search.js'
 
@@ -289,4 +289,15 @@ describe('FR-CAT-010 brands', () => {
 
 it('NFR-LOC-04 joins letters that people use for each other', () => {
   expect(simplify('ڕۆڵێکە')).toBe(simplify('رولیكه'))
+})
+
+it.each([
+  ['Metformin 500 mg', 'metformin'],
+  ['metformin 500mg', 'metformin'],
+  ['Amoxicillin 500/125', 'amoxicillin'],
+  ['ميتفورمين ٥٠٠ ملغ', simplify('ميتفورمين')],
+  ['Metformin', 'metformin'],
+  ['500 mg', ''],
+])('FR-ADM-042 a name without its strength: %s', (typed, name) => {
+  expect(withoutStrength(typed)).toBe(name)
 })

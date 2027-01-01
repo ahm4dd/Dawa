@@ -18,6 +18,7 @@ import { PickupAttempts } from './application/commands/pickup-attempts.js'
 import { RefuseReservationHandler } from './application/commands/refuse-reservation.handler.js'
 import { ReservationLock } from './application/commands/reservation-lock.js'
 import { ReserveHandler } from './application/commands/reserve.handler.js'
+import { SpreadRecallHandler } from './application/commands/spread-recall.handler.js'
 import { PharmacyReservations } from './application/facades/pharmacy-reservations.js'
 import { ReservationAlerts } from './application/facades/reservation-alerts.js'
 import { ReservationNumbersReader } from './application/ports/reservation-numbers-reader.js'
@@ -33,6 +34,7 @@ import { DrizzleReservationRepository } from './infrastructure/repositories/driz
 import { PatientReservationController } from './interface/controllers/patient-reservation.controller.js'
 import { PharmacyReservationController } from './interface/controllers/pharmacy-reservation.controller.js'
 import { ReservationNumbersController } from './interface/controllers/reservation-numbers.controller.js'
+import { RecallNews } from './interface/jobs/recall-news.js'
 import { ReservationClock } from './interface/jobs/reservation-clock.js'
 
 /**
@@ -62,6 +64,8 @@ import { ReservationClock } from './interface/jobs/reservation-clock.js'
     EndOverdueReservationHandler,
     FailedHold,
     ReservationClock,
+    SpreadRecallHandler,
+    RecallNews,
     ReservationLock,
     PharmacyReservations,
     ReservationAlerts,

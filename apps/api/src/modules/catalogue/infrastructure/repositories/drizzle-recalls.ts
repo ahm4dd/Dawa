@@ -1,7 +1,7 @@
 import { Database } from '@dawa/database'
 import { product, recall } from '@dawa/database/catalogue'
 import { Injectable } from '@nestjs/common'
-import { and, desc, eq, getTableColumns, isNotNull, isNull } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, inArray, isNotNull, isNull } from 'drizzle-orm'
 
 import { CatalogueRepository } from '@/modules/catalogue/application/ports/catalogue.repository.js'
 import { known } from '@/shared-kernel/known.js'
@@ -49,13 +49,38 @@ export class DrizzleRecalls implements RecallRepository {
     return rows.length > 0
   }
 
-  async record({ medicineId, by, at, ...notice }: NewRecall): Promise<boolean> {
-    const rows = await this.database.inTransaction
+  async record({ medicineId, by, at, ...notice }: NewRecall): Promise<string | undefined> {
+    const [row] = await this.database.inTransaction
       .insert(recall)
       .values({ ...notice, productId: medicineId, recordedAt: at, recordedBy: by })
       .onConflictDoNothing()
       .returning({ id: recall.id })
-    return rows.length > 0
+    return row?.id
+  }
+
+  async holdStill(medicineIds: readonly string[]): Promise<string[]> {
+    const ids = [...new Set(medicineIds)]
+    const db = this.database.inTransaction
+    await db
+      .select({ id: product.id })
+      .from(product)
+      .where(inArray(product.id, ids))
+      .orderBy(product.id)
+      .for('share')
+    // In a statement after the lock, or a recall that was waited for would be missing.
+    const rows = await db
+      .select({ id: recall.id })
+      .from(recall)
+      .where(and(inArray(recall.productId, ids), isNull(recall.endedAt)))
+    return rows.map(({ id }) => id)
+  }
+
+  async medicineInForce(recallId: string): Promise<string | undefined> {
+    const [row] = await this.database.current
+      .select({ medicineId: recall.productId })
+      .from(recall)
+      .where(and(eq(recall.id, recallId), isNull(recall.endedAt)))
+    return row?.medicineId
   }
 
   async medicineOf(recallId: string): Promise<string | undefined> {

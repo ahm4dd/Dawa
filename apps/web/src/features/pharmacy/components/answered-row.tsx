@@ -81,43 +81,46 @@ function AnsweredLine({ line, askedAt, isFixed, onChange }: AnsweredLineProps): 
   )
   const Chooser = medicine ? ChoosePacks : ChooseMedicine
   return (
-    <LineName line={line}>
-      <span className="soft">
-        {t('packs.count', { packs })} · <When at={askedAt} />
-      </span>
-      <Given line={line} />
+    <>
+      <LineName line={line}>
+        <span className="soft">
+          {t('packs.count', { packs })} · <When at={askedAt} />
+        </span>
+        <Given line={line} />
+        <span className="verdict" data-good={answer === 'available' || isMeant || isSome}>
+          <ChoiceMenu<Answer>
+            label={`${t('staff.changeAnswer')}, ${shownOf(line, t).name}`}
+            value={answer ?? 'unavailable'}
+            disabled={isFixed}
+            choices={choices.map(({ value, text }) => ({ value, label: t(text) }))}
+            onChoose={(next) =>
+              next === 'alternative' || next === 'partial'
+                ? setIsChoosing(true)
+                : onChange({ lineId, answer: next })
+            }
+          />
+        </span>
+        {isMeant || isSome ? (
+          <button
+            type="button"
+            className="text-button"
+            disabled={isFixed}
+            onClick={() => setIsChoosing(true)}
+          >
+            {t(isSome ? 'staff.changePacks' : 'staff.other')}
+          </button>
+        ) : null}
+        {medicine && packs === 1 ? null : (
+          <Chooser
+            line={line}
+            opened={isChoosing}
+            onClose={() => setIsChoosing(false)}
+            onChoose={({ answer: next }) => onChange(next)}
+          />
+        )}
+      </LineName>
+      {/* Beside the picture there is no room for its words. */}
       <RecallWarning medicine={offered?.medicine ?? medicine} />
-      <span className="verdict" data-good={answer === 'available' || isMeant || isSome}>
-        <ChoiceMenu<Answer>
-          label={`${t('staff.changeAnswer')}, ${shownOf(line, t).name}`}
-          value={answer ?? 'unavailable'}
-          disabled={isFixed}
-          choices={choices.map(({ value, text }) => ({ value, label: t(text) }))}
-          onChoose={(next) =>
-            next === 'alternative' || next === 'partial'
-              ? setIsChoosing(true)
-              : onChange({ lineId, answer: next })
-          }
-        />
-      </span>
-      {isMeant || isSome ? (
-        <button
-          type="button"
-          className="text-button"
-          disabled={isFixed}
-          onClick={() => setIsChoosing(true)}
-        >
-          {t(isSome ? 'staff.changePacks' : 'staff.other')}
-        </button>
-      ) : null}
-      {medicine && packs === 1 ? null : (
-        <Chooser
-          line={line}
-          opened={isChoosing}
-          onClose={() => setIsChoosing(false)}
-          onChoose={({ answer: next }) => onChange(next)}
-        />
-      )}
-    </LineName>
+    </>
   )
 }

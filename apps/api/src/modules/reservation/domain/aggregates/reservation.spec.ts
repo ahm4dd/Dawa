@@ -57,6 +57,8 @@ const decline = (one: Reservation): void => one.decline('staff', 'OUT_OF_STOCK')
 const refuse = (one: Reservation): void => one.refuse('staff', CODE, 'PRESCRIPTION')
 const callOff = (one: Reservation): void => one.callOff('staff', 'OUT_OF_STOCK')
 
+const NOT_RECALLED = { inForce: [], checked: [] }
+
 describe('reservation', () => {
   it('FR-RES-008 is put aside once, for the time in force now', () => {
     expect(worksFrom(confirm, 'is not waiting')).toEqual(['PENDING_CONFIRMATION'])
@@ -85,18 +87,42 @@ describe('reservation', () => {
   })
 
   it('INV-15 is collected once, and only with its code', () => {
-    expect(worksFrom((one) => one.collect('staff', CODE), 'cannot be used here')).toEqual([
-      'CONFIRMED',
-    ])
+    expect(
+      worksFrom((one) => one.collect('staff', CODE, NOT_RECALLED), 'cannot be used here'),
+    ).toEqual(['CONFIRMED'])
     const reservation = load('CONFIRMED')
-    expect(() => reservation.collect('staff', 'ABCDEG')).toThrow('This code cannot be used here')
-    reservation.collect('staff', CODE)
+    expect(() => reservation.collect('staff', 'ABCDEG', NOT_RECALLED)).toThrow(
+      'This code cannot be used here',
+    )
+    reservation.collect('staff', CODE, NOT_RECALLED)
     expect(reservation.changes?.to).toEqual({
       state: 'COLLECTED',
       collectedBy: 'staff',
       collectedAt: NOW,
+      checkedRecalls: [],
     })
-    expect(() => reservation.collect('staff', CODE)).toThrow('This code cannot be used here')
+    expect(() => reservation.collect('staff', CODE, NOT_RECALLED)).toThrow(
+      'This code cannot be used here',
+    )
+  })
+
+  it('FR-ADM-044 is collected only after every recall in force was checked', () => {
+    const reservation = load('CONFIRMED')
+    const inForce = ['recall-1', 'recall-2']
+    expect(() =>
+      reservation.collect('staff', CODE, { inForce, checked: ['recall-1', 'recall-0'] }),
+    ).toThrow('Somebody has to check the packs for a recall first')
+    expect(reservation.changes).toBeUndefined()
+    // One that has ended in between does not count any more.
+    reservation.collect('staff', CODE, { inForce, checked: ['recall-0', ...inForce] })
+    expect(reservation.changes?.to).toMatchObject({ checkedRecalls: inForce })
+  })
+
+  it('FR-ADM-044 a wrong code does not say that something was recalled', () => {
+    const recalled = { inForce: ['recall-1'], checked: [] }
+    expect(() => load('CONFIRMED').collect('staff', 'ABCDEG', recalled)).toThrow(
+      'This code cannot be used here',
+    )
   })
 
   it('FR-RES-022 DR-17 is refused only at the counter, with the code and a kind of reason', () => {
@@ -163,7 +189,7 @@ describe('reservation', () => {
         (one: Reservation) => one.cancel(),
         'PENDING_CONFIRMATION',
       ],
-      ['collecting', (one: Reservation) => one.collect('staff', CODE), 'CONFIRMED'],
+      ['collecting', (one: Reservation) => one.collect('staff', CODE, NOT_RECALLED), 'CONFIRMED'],
       ['refusing', refuse, 'CONFIRMED'],
       ['taking nothing', (one: Reservation) => one.leave('staff', CODE), 'CONFIRMED'],
       ['calling off', callOff, 'CONFIRMED'],
@@ -204,7 +230,7 @@ describe('reservation', () => {
     confirm(reservation)
     reservation.markStored()
     expect(reservation.changes).toBeUndefined()
-    reservation.collect('staff', CODE)
+    reservation.collect('staff', CODE, NOT_RECALLED)
     expect(reservation.changes).toMatchObject({ from: 'CONFIRMED', to: { state: 'COLLECTED' } })
   })
 

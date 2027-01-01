@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
-import { CatalogueService } from '@/modules/catalogue/index.js'
+import { CatalogueService, isRecalled } from '@/modules/catalogue/index.js'
 import { RequestReservations } from '@/modules/discovery/index.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { ReservationReader } from '@/modules/reservation/application/ports/reservation-reader.js'
@@ -32,6 +32,14 @@ export interface PatientReservationView extends WithMedicines<Omit<PatientRow, '
 export type VisitedPharmacy = OpenCard & { readonly isActive: boolean }
 export interface PatientEndedView extends Omit<PatientEndedRow, 'pharmacyId'> {
   readonly pharmacy: KnownPharmacy
+}
+
+/** What a patient has collected, and nobody should use any more. */
+export interface CollectedRecallView {
+  readonly requestId: string
+  readonly medicine: MedicineCard
+  readonly pharmacy: KnownPharmacy
+  readonly collectedAt: Date
 }
 
 /** For a pharmacy: by name. The order of the patient does not matter there. */
@@ -88,6 +96,22 @@ export class ReservationViews {
     const ids = await this.reservations.pharmaciesOf(patientId, historyDays)
     const cards = await this.directory.cards(ids)
     return ids.map((id) => known(cards, id))
+  }
+
+  /**
+   * What the patient has collected in the last `P-18a` days, if all packs of it are recalled now
+   * (FR-ADM-044). Also of requests so old that the first page does not show them.
+   */
+  async listCollectedRecalls(patientId: string): Promise<CollectedRecallView[]> {
+    const { historyDays } = await this.parameters.current()
+    const rows = await this.reservations.listCollected(patientId, historyDays)
+    const cards = await this.catalogue.cards(rows.map(({ medicineId }) => medicineId))
+    const recalled = rows.filter(({ medicineId }) => isRecalled(known(cards, medicineId)))
+    const pharmacies = await this.directory.cards(recalled.map(({ pharmacyId }) => pharmacyId))
+    return recalled.map(({ medicineId, pharmacyId, ...row }) => {
+      const { id, number } = known(pharmacies, pharmacyId)
+      return { ...row, medicine: known(cards, medicineId), pharmacy: { id, number } }
+    })
   }
 
   async listForPharmacy(pharmacyId: string): Promise<PharmacyReservationView[]> {

@@ -142,6 +142,16 @@ const joined = (text: string): string => text.replaceAll(/(\d)\s+(?=[a-z])/giu, 
 /** What was typed, as single words. */
 export const wordsOf = (text: string): string[] => simplify(joined(text)).split(' ').filter(Boolean)
 
+const UNITS = new Set(
+  ['mg', 'mcg', 'g', 'ml', 'iu', 'ملغ', 'ملغم', 'مغ', 'مل'].map((unit) => simplify(unit)),
+)
+
+/** "Metformin 500 mg" is Metformin. For a name that somebody typed together with its strength. */
+export const withoutStrength = (text: string): string =>
+  wordsOf(text)
+    .filter((word) => !/\d/u.test(word) && !UNITS.has(word))
+    .join(' ')
+
 interface SplitName {
   readonly simple: string
   readonly words: readonly string[]

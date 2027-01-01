@@ -5,6 +5,7 @@ import { isRecalled, recallsToShow } from './recalls'
 import type { Medicine, RecallNotice } from '@dawa/contracts'
 
 const ALL: RecallNotice = {
+  id: '5f0c9b9e-7a57-4d3f-9b0e-0c9a1f6f2a01',
   brand: null,
   batch: null,
   authority: 'Ministry of Health',

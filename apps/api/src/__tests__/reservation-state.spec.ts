@@ -25,7 +25,7 @@ const STATES: Record<ReservationState, true> = {
 const STEPS: readonly ((reservation: Reservation) => unknown)[] = [
   (one) => one.confirm('staff', { minutes: 2, reminderMinutes: 1, paramVersion: 1 }),
   (one) => one.decline('staff', 'OTHER'),
-  (one) => one.collect('staff', 'ABCDEF'),
+  (one) => one.collect('staff', 'ABCDEF', { inForce: [], checked: [] }),
   (one) => one.cancel(),
   (one) => one.callOff('staff', 'OTHER'),
   (one) => one.refuse('staff', 'ABCDEF', 'OTHER'),

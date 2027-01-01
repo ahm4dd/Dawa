@@ -30,8 +30,9 @@ export class AlertStaff {
     const alertIds = await this.alerts.add(work, staff, { now, expiresAt, round })
     if (alertIds.length === 0) return
     const { alertRetries: retries } = await this.parameters.current()
-    // A medicine that waits to be set aside does not stand in line behind requests (FR-NOT-031).
-    const job = work.kind === 'reservation' ? DELIVER_RESERVATION_ALERT : DELIVER_ALERT
+    // A medicine that waits to be set aside does not stand in line behind requests (FR-NOT-031), and
+    // neither does a recall.
+    const job = work.kind === 'request' ? DELIVER_ALERT : DELIVER_RESERVATION_ALERT
     for (const alertId of alertIds) await this.jobs.add(job, { alertId }, { retries })
   }
 }

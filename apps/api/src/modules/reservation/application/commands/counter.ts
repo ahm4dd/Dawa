@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
+import { Recalls } from '@/modules/catalogue/index.js'
 import { RequestReservations } from '@/modules/discovery/index.js'
 import { PickupAttempts } from '@/modules/reservation/application/commands/pickup-attempts.js'
 import { ReservationLock } from '@/modules/reservation/application/commands/reservation-lock.js'
@@ -18,6 +19,7 @@ export class Counter {
     private readonly lock: ReservationLock,
     private readonly reservations: ReservationRepository,
     private readonly requests: RequestReservations,
+    private readonly recalls: Recalls,
     private readonly transactions: Transactions,
     private readonly live: LiveNews,
     private readonly attempts: PickupAttempts,
@@ -27,13 +29,16 @@ export class Counter {
     member: Member,
     reservationId: string,
     typed: string,
-    step: (reservation: Reservation, code: string) => void,
+    step: (reservation: Reservation, code: string, recallsInForce: readonly string[]) => void,
   ): Promise<void> {
     await this.attempts.check(member, typed, async (code) =>
       this.transactions.run(async () => {
+        const medicineIds = await this.reservations.medicinesOf(reservationId, member)
+        // The medicines come before the request and the reservation (SAD §10.5).
+        const inForce = await this.recalls.holdStill(medicineIds)
         const reservation = await this.lock.atPharmacy(reservationId, member.pharmacyId)
         if (!reservation) throw codeUnknown()
-        step(reservation, code)
+        step(reservation, code, inForce)
         await this.reservations.save(reservation)
         await this.requests.settle(reservation.requestId)
         await this.live.publish([

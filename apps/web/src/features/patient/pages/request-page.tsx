@@ -12,6 +12,7 @@ import { Page } from '@/components/page'
 import { PharmacyFacts } from '@/components/pharmacy-facts'
 import { QrCode } from '@/components/qr-code'
 import { Quantity } from '@/components/quantity'
+import { RecallWarning } from '@/components/recall-warning'
 import { Reference } from '@/components/reference'
 import { Ring } from '@/components/ring'
 import { RollingNumber } from '@/components/rolling-number'
@@ -405,6 +406,21 @@ function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
   ) : null
   return (
     <>
+      {/* Above the code: whoever is about to go there has to read it first (FR-ADM-044). */}
+      {reservation.medicines
+        // What was collected is only told about if all packs are recalled.
+        .filter(({ medicine }) => state !== 'collected' || isRecalled(medicine))
+        .map(({ medicine }, index) => (
+          <RecallWarning
+            // Two names can mean the same medicine, so the place is the key.
+            // oxlint-disable-next-line react/no-array-index-key
+            key={index}
+            medicine={medicine}
+            all={state === 'collected' ? 'recall.collected' : 'recall.heldAll'}
+            some="recall.heldSome"
+            isNamed={lines.length > 1}
+          />
+        ))}
       <div role="status">
         {state === 'pending' ? (
           <div className="answers">

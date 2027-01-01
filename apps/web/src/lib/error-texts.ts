@@ -43,6 +43,7 @@ const SERVER_TEXTS: Record<ProblemCode, MessageKey> = {
   'name-listed': 'error.nameListed',
   'name-recalled': 'error.nameRecalled',
   'recalled-already': 'error.recalledAlready',
+  'recall-unchecked': 'error.recallUnchecked',
   'asking-paused': 'error.askingPaused',
   'asked-already': 'error.askedAlready',
   'too-many-open': 'error.tooManyOpen',

@@ -75,6 +75,12 @@ export interface OverdueRow {
   readonly pharmacyId: string
 }
 
+/** One medicine that a patient has collected. */
+export interface CollectedRow extends Pick<PatientRow, 'requestId' | 'pharmacyId'> {
+  readonly medicineId: string
+  readonly collectedAt: Date
+}
+
 /** What people see of reservations. Nothing for a pharmacy has the patient, request or code (INV-03). */
 export abstract class ReservationReader {
   abstract listForPatient(requestIds: readonly string[]): Promise<PatientRow[]>
@@ -83,6 +89,12 @@ export abstract class ReservationReader {
   abstract pharmaciesOf(patientId: string, days: number): Promise<string[]>
   abstract listActiveForPharmacy(pharmacyId: string): Promise<ActiveRow[]>
   abstract listEndedForPharmacy(pharmacyId: string): Promise<OverRow[]>
+  /** What the patient has collected in the last `days` days, the latest first. */
+  abstract listCollected(patientId: string, days: number): Promise<CollectedRow[]>
+  /** The pharmacies that hold this medicine for somebody now. */
+  abstract pharmaciesHolding(medicineId: string): Promise<string[]>
+  /** Until when this pharmacy holds it for somebody. Undefined if it does not. */
+  abstract holdsUntil(medicineId: string, pharmacyId: string): Promise<Date | undefined>
   /** Until when it can be set aside, if nobody has decided yet. */
   abstract waitsUntil(id: string): Promise<Date | undefined>
   /** The longest overdue first. */

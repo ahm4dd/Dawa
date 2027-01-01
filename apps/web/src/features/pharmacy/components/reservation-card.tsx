@@ -6,6 +6,7 @@ import { GlassMenu } from '@/components/glass-menu'
 import { nameOf } from '@/components/line-name'
 import { MedicineName } from '@/components/medicine-name'
 import { Quantity } from '@/components/quantity'
+import { RecallWarning } from '@/components/recall-warning'
 import { TimeLeft } from '@/components/time-left'
 import { When } from '@/components/when'
 import { useDecline, useReservations, useSetAside } from '@/features/pharmacy/hooks/use-pharmacy'
@@ -66,6 +67,7 @@ export function ReservationCard({
             {promised > 0 ? (
               <p className="item__note">{t('staff.promised', { packs: promised })}</p>
             ) : null}
+            <RecallWarning medicine={medicine} all="recall.counterAll" some="recall.counterSome" />
           </div>
         )
       })}

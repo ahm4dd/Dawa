@@ -173,6 +173,7 @@ export class DrizzleCatalogueRepository implements CatalogueRepository {
     if (medicineIds.length === 0) return new Map()
     const rows = await this.database.current
       .select({
+        id: recall.id,
         medicineId: recall.productId,
         brand: recall.brand,
         batch: recall.batch,

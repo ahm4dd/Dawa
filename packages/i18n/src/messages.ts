@@ -1311,6 +1311,11 @@ export const messages = {
     ckb: 'کۆدەکە ڕاستە. ئەمەی بدەرێ:',
     ar: 'الرمز صحيح. سلّمه:',
   },
+  'staff.readRecall': {
+    en: 'The code is right. Read the recall first:',
+    ckb: 'کۆدەکە ڕاستە. سەرەتا کشانەوەکە بخوێنەوە:',
+    ar: 'الرمز صحيح. اقرأ السحب أولًا:',
+  },
   'staff.collected': { en: 'Collected', ckb: 'وەریگرت', ar: 'تم الاستلام' },
   'staff.done': {
     en: 'Done. The patient has the medicine.',
@@ -1834,9 +1839,9 @@ export const messages = {
     ar: 'اختر دواءً آخر',
   },
   'recall.allAsk': {
-    en: 'Take {medicine} away from every patient, of any brand?',
-    ckb: '{medicine} بە هەموو براندەکانییەوە لە هەموو نەخۆشەکان وەربگیرێتەوە؟',
-    ar: 'منع {medicine} عن كل المرضى، من أي علامة تجارية؟',
+    en: 'Stop everybody from asking for {medicine}, of any brand?',
+    ckb: 'ڕێگە لە هەمووان بگیرێت داوای {medicine} بکەن، بە هەر براندێک بێت؟',
+    ar: 'منع الجميع من طلب {medicine}، من أي علامة تجارية؟',
   },
   'recall.allYes': { en: 'Yes, all packs', ckb: 'بەڵێ، هەموو پاکەتەکان', ar: 'نعم، كل العبوات' },
   'recall.forms': {
@@ -1887,6 +1892,46 @@ export const messages = {
     en: 'This medicine was recalled, so it cannot be reserved any more. Ask a pharmacist what you can do.',
     ckb: 'ئەم دەرمانە کشێنراوەتەوە، بۆیە چیتر بۆت دانانرێت. لە دەرمانسازێک بپرسە چی بکەیت.',
     ar: 'سُحب هذا الدواء، لذلك لم يعد حجزه ممكنًا. اسأل صيدليًا عما يمكنك فعله.',
+  },
+  'recall.now': {
+    en: 'Recalled now. Do not offer these, whatever the patient has written:',
+    ckb: 'ئێستا کشێنراونەتەوە. ئەمانە پێشکەش مەکە، نەخۆشەکە هەرچی نووسیبێت:',
+    ar: 'مسحوبة الآن. لا تعرض هذه الأدوية، مهما كتب المريض:',
+  },
+  'recall.counterAll': {
+    en: 'Do not hand it over. Tell the patient that it was recalled.',
+    ckb: 'مەیدە بە نەخۆشەکە. پێی بڵێ کە کشێنراوەتەوە.',
+    ar: 'لا تسلّمه. أخبر المريض بأنه سُحب.',
+  },
+  'recall.counterSome': {
+    en: 'Look at every pack before you hand it over.',
+    ckb: 'پێش ئەوەی بیدەیت، سەیری هەموو پاکەتێک بکە.',
+    ar: 'انظر إلى كل عبوة قبل تسليمها.',
+  },
+  'recall.checked': {
+    en: 'I have read the recall and checked the packs',
+    ckb: 'کشانەوەکەم خوێندەوە و پاکەتەکانم پشکنی',
+    ar: 'قرأتُ السحب وفحصتُ العبوات',
+  },
+  'recall.heldAll': {
+    en: 'Call the pharmacy before you go there.',
+    ckb: 'پێش ئەوەی بچیت، پەیوەندی بە دەرمانخانەکەوە بکە.',
+    ar: 'اتصل بالصيدلية قبل أن تذهب إليها.',
+  },
+  'recall.heldSome': {
+    en: 'The pharmacy checks your packs before it hands them over.',
+    ckb: 'دەرمانخانەکە پێش پێدانیان پاکەتەکانت دەپشکنێت.',
+    ar: 'تفحص الصيدلية عبواتك قبل تسليمها.',
+  },
+  'recall.collected': {
+    en: 'Ask a pharmacist or your doctor now what you should do.',
+    ckb: 'ئێستا لە دەرمانسازێک یان پزیشکەکەت بپرسە چی بکەیت.',
+    ar: 'اسأل الآن صيدليًا أو طبيبك عما يجب أن تفعله.',
+  },
+  'recall.collectedOn': {
+    en: 'You collected it on {day}: {pharmacy}',
+    ckb: 'لە {day} وەرتگرت: {pharmacy}',
+    ar: 'استلمته في {day}: {pharmacy}',
   },
   'limits.title': { en: 'Limits and times', ckb: 'سنوور و کاتەکان', ar: 'الحدود والأوقات' },
   'limits.hint': {
@@ -2424,6 +2469,11 @@ export const messages = {
     en: 'This medicine was recalled, so it cannot be asked for now. Ask a pharmacist what you can do.',
     ckb: 'ئەم دەرمانە کشێنراوەتەوە، بۆیە ئێستا ناتوانرێت داوا بکرێت. لە دەرمانسازێک بپرسە چی بکەیت.',
     ar: 'سُحب هذا الدواء، لذلك لا يمكن طلبه الآن. اسأل صيدليًا عما يمكنك فعله.',
+  },
+  'error.recallUnchecked': {
+    en: 'This medicine was recalled. Read the recall and check the packs first.',
+    ckb: 'ئەم دەرمانە کشێنراوەتەوە. سەرەتا کشانەوەکە بخوێنەوە و پاکەتەکان بپشکنە.',
+    ar: 'سُحب هذا الدواء. اقرأ السحب وافحص العبوات أولًا.',
   },
   'error.recalledAlready': {
     en: 'The same packs are recalled already.',

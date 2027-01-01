@@ -307,6 +307,13 @@ export class Pharmacy extends Caller {
   collect = async (reservationId: string, code: string): Promise<void> => {
     await this.post(`${this.path}/reservations/${reservationId}/collect`, { code }, done)
   }
+
+  tryToCollect = async (
+    reservationId: string,
+    code: string,
+    checkedRecalls: readonly string[] = [],
+  ): Promise<Response> =>
+    this.send(`${this.path}/reservations/${reservationId}/collect`, { code, checkedRecalls })
 }
 
 export const askingTyped = (typed: Partial<TypedName> & { name: string }, packs = 1): AskBody => ({

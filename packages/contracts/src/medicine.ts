@@ -19,6 +19,7 @@ export const medicineForm = z.enum([
  * batch: all packs, and nobody can ask for it or offer it.
  */
 export const recallNotice = z.strictObject({
+  id: z.uuid(),
   brand: z.string().nullable(),
   batch: z.string().nullable(),
   authority: z.string(),
@@ -42,6 +43,9 @@ export const medicine = z.object({
   /** Those in force. Missing if there are none, and in the results of the search. */
   recalls: z.array(recallNotice).optional(),
 })
+
+/** Of which all packs are recalled now (FR-ADM-042). */
+export const recalledMedicines = z.array(medicine)
 
 /** Nothing typed finds nothing (FR-CAT-010). */
 export const medicineSearch = z.object({

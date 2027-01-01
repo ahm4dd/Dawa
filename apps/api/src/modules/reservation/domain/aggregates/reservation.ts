@@ -62,7 +62,12 @@ export type Step =
       readonly endedAt: Date
     }
   | { readonly state: 'LAPSED' | 'EXPIRED'; readonly endedAt: Date }
-  | { readonly state: 'COLLECTED'; readonly collectedBy: string; readonly collectedAt: Date }
+  | {
+      readonly state: 'COLLECTED'
+      readonly collectedBy: string
+      readonly collectedAt: Date
+      readonly checkedRecalls: readonly string[]
+    }
   | {
       readonly state: 'CANCELLED_BY_PATIENT'
       /** The member who recorded that the patient took nothing. */
@@ -144,10 +149,28 @@ export class Reservation {
     }
   }
 
-  /** The same answer for a wrong code and a wrong state, so nobody learns which one it was. */
-  collect(accountId: string, code: string): void {
+  /**
+   * The same answer for a wrong code and a wrong state, so nobody learns which one it was. Whoever
+   * hands it over has checked the packs for every recall in force (FR-ADM-044).
+   */
+  collect(
+    accountId: string,
+    code: string,
+    { inForce, checked }: { inForce: readonly string[]; checked: readonly string[] },
+  ): void {
     this.#assertIsAtCounter(code)
-    this.#step = { state: 'COLLECTED', collectedBy: accountId, collectedAt: this.#facts.at }
+    if (inForce.some((recallId) => !checked.includes(recallId))) {
+      throw new DomainError(
+        'recall-unchecked',
+        'Somebody has to check the packs for a recall first',
+      )
+    }
+    this.#step = {
+      state: 'COLLECTED',
+      collectedBy: accountId,
+      collectedAt: this.#facts.at,
+      checkedRecalls: inForce,
+    }
   }
 
   /** The pharmacist decides not to hand it over (DR-17, FR-RES-022). Nobody is blamed for it. */

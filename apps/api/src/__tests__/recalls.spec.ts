@@ -81,6 +81,10 @@ describe('FR-ADM-042 a recall of all packs', () => {
     expect(await isFound()).toBe(true)
     expect((await record()).status).toBe(200)
     expect(await isFound()).toBe(false)
+    // A pharmacist who reads a typed name still has to know of it.
+    expect(await read('/v1/medicines/recalled')).toMatchObject([
+      { id: medicine.id, recalls: [NOTICE] },
+    ])
     expect(await refusal(new Patient(server).send('/v1/requests', asking(medicine)))).toEqual({
       status: 404,
       code: 'not-found',
@@ -92,7 +96,10 @@ describe('FR-ADM-042 a recall of all packs', () => {
     const requestId = await patient.ask([medicine, other])
     await record()
     const [request] = await one.board()
-    expect(request?.lines.map((line) => line.medicine?.recalls)).toEqual([[NOTICE], undefined])
+    expect(request?.lines.map((line) => line.medicine?.recalls)).toMatchObject([
+      [NOTICE],
+      undefined,
+    ])
     expect(await refusal(one.tryToAnswer(['available', 'available']))).toEqual({
       status: 409,
       code: 'not-offered',
@@ -100,7 +107,7 @@ describe('FR-ADM-042 a recall of all packs', () => {
     await one.answer(['unavailable', 'available'])
     await patient.reserve(requestId, one)
     const [seen] = await patient.requests()
-    expect(seen?.lines[0]?.medicine?.recalls).toEqual([NOTICE])
+    expect(seen?.lines[0]?.medicine?.recalls).toMatchObject([NOTICE])
   })
 
   it('cannot be asked for by typing its name or a brand, as long as the recall lasts', async () => {
@@ -112,7 +119,7 @@ describe('FR-ADM-042 a recall of all packs', () => {
       SELECT id, 'Belfomax', 'belfomax', 'brand', 'en', true
       FROM catalogue.product WHERE id = ${medicine.id}`)
     for (const { id } of lines) expect((await record({ medicineId: id })).status).toBe(200)
-    for (const name of [medicine.name, 'BELFOMAX']) {
+    for (const name of [medicine.name, 'BELFOMAX', 'Belfomax 500 mg']) {
       expect(await refusal(patient.tryToAskTyped({ name }))).toEqual({
         status: 409,
         code: 'name-recalled',
@@ -176,12 +183,12 @@ describe('DR-18 a recall of some packs', () => {
   ])('with %o warns, and the medicine can still be asked for', async (packs) => {
     await record(packs)
     expect(await isFound()).toBe(true)
-    expect((await details()).lines.find(({ id }) => id === medicine.id)?.recalls).toEqual([
+    expect((await details()).lines.find(({ id }) => id === medicine.id)?.recalls).toMatchObject([
       { ...NOTICE, ...packs },
     ])
     await new Patient(server).ask(medicine)
     const [request] = await one.board()
-    expect(request?.lines[0]?.medicine?.recalls).toEqual([{ ...NOTICE, ...packs }])
+    expect(request?.lines[0]?.medicine?.recalls).toMatchObject([{ ...NOTICE, ...packs }])
     await one.answer('available')
   })
 

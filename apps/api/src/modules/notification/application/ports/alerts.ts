@@ -4,6 +4,7 @@ import type { PushAddress } from './alert-devices.js'
 export type Work =
   | { readonly kind: 'request'; readonly requestId: string; readonly pharmacyId: string }
   | { readonly kind: 'reservation'; readonly reservationId: string; readonly pharmacyId: string }
+  | { readonly kind: 'recall'; readonly recallId: string; readonly pharmacyId: string }
 
 /** An alert that may go out now, if it is still needed. */
 export interface ReadyAlert {

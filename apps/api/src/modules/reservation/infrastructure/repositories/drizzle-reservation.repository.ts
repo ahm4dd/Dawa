@@ -71,6 +71,15 @@ export class DrizzleReservationRepository implements ReservationRepository {
     return row?.requestId
   }
 
+  async medicinesOf(reservationId: string, owner: Owner): Promise<string[]> {
+    const rows = await this.database.current
+      .select({ medicineId: reservationLine.productId })
+      .from(reservationLine)
+      .innerJoin(reservation, eq(reservation.id, reservationLine.reservationId))
+      .where(and(eq(reservation.id, reservationId), ownedBy(owner)))
+    return rows.map(({ medicineId }) => medicineId)
+  }
+
   async load(reservationId: string, owner: Owner): Promise<Reservation | undefined> {
     const db = this.database.inTransaction
     const [stored] = await db
@@ -105,9 +114,10 @@ export class DrizzleReservationRepository implements ReservationRepository {
   async save(changed: Reservation): Promise<void> {
     const { changes } = changed
     if (!changes) return
+    const { to } = changes
     const saved = await this.database.inTransaction
       .update(reservation)
-      .set(changes.to)
+      .set(to.state === 'COLLECTED' ? { ...to, checkedRecalls: [...to.checkedRecalls] } : to)
       .where(and(eq(reservation.id, changed.id), eq(reservation.state, changes.from)))
       .returning({ id: reservation.id })
     if (saved.length === 0) throw new Error('This reservation was changed without its lock')

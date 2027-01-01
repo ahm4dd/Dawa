@@ -42,6 +42,8 @@ export const reservation = reservationSchema.table('reservation', {
   declineReason: text({ enum: ['OUT_OF_STOCK', 'CANNOT_HOLD', 'OTHER'] }),
   cancelReason: text({ enum: ['PHARMACY_INACTIVE', 'OUT_OF_STOCK', 'CANNOT_HOLD', 'OTHER'] }),
   refusalReason: text({ enum: ['PRESCRIPTION', 'CLINICAL', 'OTHER'] }),
+  /** The recalls that the staff had checked when they handed it over (FR-ADM-044). */
+  checkedRecalls: uuid().array().notNull().default([]),
   /** The version of the parameters that its newest deadline comes from (INV-06). */
   paramVersion: integer().notNull(),
 })
