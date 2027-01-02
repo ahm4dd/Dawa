@@ -85,7 +85,7 @@ catalog:
   react-i18next: ^18.0.0
   i18next-icu: ^2.7.0
   intl-messageformat: ^12.0.0
-  '@fontsource-variable/leraw': ^5.2.0
+  '@fontsource-variable/leraw': ^6.0.0
   qrcode: ^1.5.4
   '@zxing/browser': ^0.2.1
   '@zxing/library': ^0.23.0
