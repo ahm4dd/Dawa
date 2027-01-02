@@ -2,11 +2,13 @@ import { changeBy, hasLeft } from '@/modules/pharmacy/domain/policies/licence.js
 import { DomainError } from '@/shared-kernel/domain-error.js'
 
 import type { Decision, Licence, Standing } from '@/modules/pharmacy/domain/policies/licence.js'
+import type { Papers } from '@/modules/pharmacy/domain/policies/papers.js'
 
 export interface StoredPharmacy extends Standing {
   readonly id: string
   readonly number: number
   readonly licence: Licence | null
+  readonly papers: Papers | null
   /** The administrator who was named for the last decision. Null for the clock and the demo. */
   readonly decidedBy: string | null
 }
@@ -45,6 +47,10 @@ export class Pharmacy {
     return this.#now.licence
   }
 
+  get papers(): Papers | null {
+    return this.#now.papers
+  }
+
   /** What an administrator decides. Undefined if it is so already. */
   decide(decision: Decision, accountId: string): Consequence | undefined {
     const before = this.#now
@@ -56,6 +62,10 @@ export class Pharmacy {
         'forbidden',
         'Another administrator than the one who typed it checks it',
       )
+    }
+    // DR-01: nobody can have checked who answers for it if that is not written down.
+    if (decision.to === 'verify' && !before.papers) {
+      throw new DomainError('wrong-state', 'It was registered without a legal name or a pharmacist')
     }
     this.#now = {
       ...before,

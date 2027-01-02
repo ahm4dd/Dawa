@@ -1,12 +1,12 @@
 import type { PharmacyCard } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import type { Licence, Standing } from '@/modules/pharmacy/domain/policies/licence.js'
+import type { Papers } from '@/modules/pharmacy/domain/policies/papers.js'
 import type { Pause } from '@/modules/pharmacy/domain/policies/pause.js'
 
 /** What an administrator sees. */
-export interface RegisteredPharmacy extends Standing {
-  readonly id: string
-  readonly number: number
+export interface RegisteredPharmacy extends Standing, PharmacyCard {
   readonly licence: Licence | null
+  readonly papers: Papers | null
   readonly hasOwner: boolean
 }
 
@@ -17,6 +17,7 @@ export type OwnPharmacy = PharmacyCard &
 export abstract class PharmacyReader {
   abstract list(): Promise<RegisteredPharmacy[]>
   abstract find(number: number): Promise<RegisteredPharmacy | undefined>
+  abstract findById(pharmacyId: string): Promise<RegisteredPharmacy | undefined>
   abstract findOwn(pharmacyId: string): Promise<OwnPharmacy | undefined>
   /** The pharmacies that take part although their licence has ended. */
   abstract listExpired(): Promise<string[]>

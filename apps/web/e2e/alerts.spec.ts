@@ -7,12 +7,13 @@ import {
   atRest,
   expectContrast,
   expectToFit,
+  find,
   open,
+  pick,
+  sampleName,
   SCREENSHOTS,
   sizesAfterClick,
   tab,
-  find,
-  pick,
   test,
   textsIn,
 } from './helpers'
@@ -322,7 +323,7 @@ for (const language of languages) {
       open(browser, '/patient/find', language, PHONE),
       open(browser, '/pharmacy/1', language, PHONE),
     ])
-    const name = text('pharmacy.name', { number: 1 })
+    const name = sampleName(language, 1)
     await expect(one.getByText(text('staff.noRequests'))).toBeVisible()
     await tab(one, text('staff.pharmacy')).click()
     await pick(patient, 'Metformin')

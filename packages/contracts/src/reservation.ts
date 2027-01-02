@@ -1,5 +1,5 @@
 import { medicine } from './medicine.ts'
-import { pharmacyDetails, pharmacyRef } from './pharmacy.ts'
+import { namedPharmacy, pharmacyDetails } from './pharmacy.ts'
 import { lineIds, medicineId, MOST_LINES, packs } from './request.ts'
 import { z } from './zod.ts'
 
@@ -83,7 +83,7 @@ export const patientEndedReservation = z.strictObject({
   id: z.uuid(),
   requestId: z.uuid(),
   lineIds,
-  pharmacy: pharmacyRef,
+  pharmacy: namedPharmacy,
   state: endedState,
   reservedAt: z.iso.datetime(),
   setAsideAt: z.iso.datetime().nullable(),
@@ -99,7 +99,7 @@ export type PatientEndedReservation = z.infer<typeof patientEndedReservation>
 export const collectedRecall = z.strictObject({
   requestId: z.uuid(),
   medicine,
-  pharmacy: pharmacyRef,
+  pharmacy: namedPharmacy,
   collectedAt: z.iso.datetime(),
 })
 export const collectedRecalls = z.array(collectedRecall)

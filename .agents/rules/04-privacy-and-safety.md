@@ -75,7 +75,7 @@ Short forms: the words of `SRS §7.1` decide. *Planned* (with its issue) does no
 | `INV-15` ⚡ | Pickup code unique among active reservations of its pharmacy, valid only while `CONFIRMED`, redeemed at most once (partial unique index + guarded `UPDATE`). Codes are plain text today; HMAC planned (#56) |
 | `INV-16` | Every pharmacy that is not `DEACTIVATED` has exactly 1 Owner (partial unique + `DEFERRABLE` constraint trigger; it asks only once the pharmacy has staff, so a new one has no owner until the first person joins) |
 | `INV-17` | Account is Patient XOR Staff (`(account_id, kind)` composite FK; `kind` never changes, by trigger). `staff_linked` for a matching phone is planned (#89): patients have no phone number yet |
-| `INV-18` | Licence number belongs to <= 1 pharmacy that is not `REJECTED` or `DEACTIVATED` (partial unique); it changes only after a new check (trigger). The same for legal name and map location: #73 |
+| `INV-18` | Licence number belongs to <= 1 pharmacy that is not `REJECTED` or `DEACTIVATED` (partial unique); it, the legal name and the place change only after a new check (trigger) |
 | `INV-19` | Zero open B2B listings/offers/wanted posts on a recalled product or batch. *Planned* #93 (`FOR NO KEY UPDATE` withdrawal + trigger) |
 | `INV-20` | Zero patient ID, contact, or coordinates in third-party channels; the only exception is the number an OTP is sent to. Web Push, the only channel, carries only an `AlertMessage` |
 | `INV-21` | Only `VERIFIED` pharmacies act, later also `PENDING_CHANGE` (#73). In any other state a pharmacy has zero `PENDING_CONFIRMATION` or `CONFIRMED` reservations (triggers + transactional stop). A licence that is over counts as not verified |

@@ -1,5 +1,5 @@
 import { Database } from '@dawa/database'
-import { pharmacy, pharmacyCard, pharmacyIsActive } from '@dawa/database/pharmacy'
+import { pharmacy, pharmacyCard, pharmacyIsActive, pharmacyName } from '@dawa/database/pharmacy'
 import { Injectable } from '@nestjs/common'
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 
@@ -7,6 +7,7 @@ import { isPaused } from '@/modules/pharmacy/domain/policies/pause.js'
 
 import type {
   KnownPharmacy,
+  NamedPharmacy,
   OpenCard,
   PharmacyDirectory,
 } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
@@ -29,8 +30,11 @@ export class DrizzlePharmacyDirectory implements PharmacyDirectory {
   constructor(private readonly database: Database) {}
 
   // For choosing a pharmacy. It does not say who is paused.
-  async list(): Promise<KnownPharmacy[]> {
-    return this.database.current.select({ id, number }).from(pharmacy).orderBy(asc(number))
+  async list(): Promise<NamedPharmacy[]> {
+    return this.database.current
+      .select({ id, number, name: pharmacyName })
+      .from(pharmacy)
+      .orderBy(asc(number))
   }
 
   async listAskable(now: Date): Promise<KnownPharmacy[]> {

@@ -7,6 +7,7 @@ import {
   expectToFit,
   open,
   pick,
+  sampleName,
   SCREENSHOTS,
   tab,
   test,
@@ -40,7 +41,7 @@ test.beforeEach(async ({ request }) => {
 for (const language of languages) {
   test(`FR-ADM-004 a pharmacy is suspended: ${language}`, async ({ browser, request }) => {
     const text = textsIn(language)
-    const name = (number: number): string => text('pharmacy.name', { number })
+    const name = (number: number): string => sampleName(language, number)
     const viewport = { width: 320, height: 640 }
     const [patient, one, two] = await Promise.all([
       open(browser, '/patient/find', language, { viewport }),
@@ -105,8 +106,7 @@ const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7]
 for (const language of languages) {
   test(`FR-RSP-025 a pharmacy closes: ${language}`, async ({ browser, request }) => {
     const texts = messagesIn(language)
-    const name = (number: number): string =>
-      texts['pharmacy.name'].replace('{number}', String(number))
+    const name = (number: number): string => sampleName(language, number)
     const viewport = { width: 320, height: 640 }
     const [patient, one] = await Promise.all([
       open(browser, '/patient/find', language, { viewport }),

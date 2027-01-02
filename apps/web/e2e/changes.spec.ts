@@ -5,12 +5,13 @@ import {
   atRest,
   expectContrast,
   expectToFit,
-  menuAtRest,
   find,
+  menuAtRest,
   open,
+  pick,
+  sampleName,
   SCREENSHOTS,
   tab,
-  pick,
   test,
   textsIn,
 } from './helpers'
@@ -37,7 +38,7 @@ async function offer(patient: Page, pharmacies: readonly Page[], language: Langu
 for (const language of languages) {
   test(`refused, cancelled and closed: ${language}`, async ({ browser }) => {
     const text = textsIn(language)
-    const name = (number: number): string => text('pharmacy.name', { number })
+    const name = (number: number): string => sampleName(language, number)
     const viewport = { width: 320, height: 640 }
     const [patient, one, two] = await Promise.all([
       open(browser, '/patient/find', language, { viewport }),

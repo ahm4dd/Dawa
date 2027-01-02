@@ -64,6 +64,8 @@ A reservation that ends by time keeps the deadline as its end, also if the clock
 | `VERIFIED` | `DEACTIVATED` | It leaves for good | `decide` | `deactivate` | end, see `stop` above |
 | `SUSPENDED` | `DEACTIVATED` | The same | `decide` | `deactivate` | there are none |
 
+A new licence (`renew`) and other papers, such as the legal name or the place (`correct`), change no state of a pharmacy that takes part. Both come from the same method, because an administrator has read the paper. `verify` is refused as long as the papers are not written down (DR-01).
+
 A pause and the opening hours are no states: they decide whether a pharmacy is asked, and change nothing here.
 
 **Not built yet:** `PENDING_CHANGE` (FR-PHA-008) and a new try after `REJECTED` (FR-PHA-007).

@@ -5,6 +5,7 @@ import type { PharmacyDetails } from '@dawa/contracts'
 export const toPharmacyDetails = (card: OpenCard): PharmacyDetails => ({
   id: card.id,
   number: card.number,
+  name: card.name,
   address: { ckb: card.addressCkb, ar: card.addressAr, en: card.addressEn },
   openings: card.openings.map(({ from, until }) => ({
     from: from?.toISOString() ?? null,

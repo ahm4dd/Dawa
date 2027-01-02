@@ -18,10 +18,19 @@ const STATES: Record<PharmacyState, true> = {
   DEACTIVATED: true,
 }
 const licence = { number: 'T-1', authority: 'Example authority', expiresOn: '2098-12-31' }
+const papers = {
+  legalName: 'Example',
+  ownerName: 'Example pharmacist',
+  syndicateNumber: 'S-1',
+  district: 'Example',
+  latitude: 35.56,
+  longitude: 45.43,
+}
 const DECISIONS: Record<Decision['to'], Decision> = {
   verify: { to: 'verify' },
   reject: { to: 'reject', reason: 'OTHER' },
   renew: { to: 'renew', licence, daysLeft: 9 },
+  correct: { to: 'correct', papers },
   suspend: { to: 'suspend', reason: 'OTHER' },
   reinstate: { to: 'reinstate' },
   deactivate: { to: 'deactivate' },
@@ -37,7 +46,7 @@ afterAll(async () => server.stop())
 function stepsFrom(state: PharmacyState): string[] {
   const reason = state === 'REJECTED' || state === 'SUSPENDED' ? 'LICENCE_EXPIRED' : null
   const load = (daysLeft: number) =>
-    new Pharmacy({ id: 'id', number: 1, state, reason, daysLeft, licence, decidedBy: null })
+    new Pharmacy({ id: 'id', number: 1, state, reason, daysLeft, licence, papers, decidedBy: null })
   const taken = [load(-1)]
   taken[0]?.endLicence()
   for (const decision of Object.values(DECISIONS)) {
@@ -103,6 +112,11 @@ const renewUntil =
   (pharmacy, accountId) =>
     pharmacy.decide({ to: 'renew', licence: { ...licence, expiresOn }, daysLeft: 9 }, accountId)
 
+const moveTo =
+  (latitude: number): Step =>
+  (pharmacy, accountId) =>
+    pharmacy.decide({ to: 'correct', papers: { ...papers, latitude } }, accountId)
+
 const clock: Step = (pharmacy) => {
   if (!pharmacy.endLicence()) throw new Error('Its licence has not ended')
 }
@@ -112,6 +126,14 @@ describe('two decide at the same moment', () => {
     const { saved, after } = await twice([renewUntil('2097-12-31'), renewUntil('2096-12-31')])
     expect(saved).toEqual([true, false])
     expect(after?.licence?.expiresOn).toBe('2097-12-31')
+  })
+
+  it('INV-18 the second place does not replace the first one, nor a renewal', async () => {
+    const places = await twice([moveTo(35.1), moveTo(35.2)])
+    expect(places.saved).toEqual([true, false])
+    expect(places.after?.papers?.latitude).toBe(35.1)
+    const both = await twice([moveTo(35.3), renewUntil('2094-12-31')])
+    expect(both.saved).toEqual([true, false])
   })
 
   it('FR-PHA-009 the clock does not suspend a pharmacy that was renewed just before', async () => {
@@ -129,6 +151,7 @@ describe('two decide at the same moment', () => {
       reason: null,
       daysLeft: -1,
       licence,
+      papers,
       decidedBy: null,
     })
     pharmacy.endLicence()

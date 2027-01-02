@@ -13,7 +13,12 @@ import { ClosedNotice } from '@/features/pharmacy/components/closed-notice'
 import { ParticipationNotice, useTakesPart } from '@/features/pharmacy/components/participation'
 import { PauseNotice } from '@/features/pharmacy/components/pause'
 import { RequestCard } from '@/features/pharmacy/components/request-card'
-import { isAnswered, isToAnswer, useBoard } from '@/features/pharmacy/hooks/use-pharmacy'
+import {
+  isAnswered,
+  isToAnswer,
+  useBoard,
+  useOwnName,
+} from '@/features/pharmacy/hooks/use-pharmacy'
 import { useCurrentPharmacy } from '@/features/pharmacy/lib/current-pharmacy'
 import { mostUrgentFirst } from '@/features/pharmacy/lib/urgent'
 import { useTexts } from '@/lib/i18n'
@@ -23,6 +28,7 @@ import type { ReactNode } from 'react'
 export function RequestsPage(): ReactNode {
   const { t } = useTexts()
   const { id, number } = useCurrentPharmacy()
+  const name = useOwnName()
   const requests = useBoard(id)
   const takesPart = useTakesPart(id)
   const open = mostUrgentFirst(
@@ -33,7 +39,7 @@ export function RequestsPage(): ReactNode {
   const closed = requests.data?.filter(({ closed: over }) => over) ?? []
   return (
     <Page title={t('staff.requests')}>
-      <p className="soft lead">{t('pharmacy.name', { number })}</p>
+      <p className="soft lead">{name}</p>
       <ParticipationNotice pharmacyId={id} />
       {takesPart ? <PauseNotice pharmacyId={id} /> : null}
       {takesPart ? <ClosedNotice pharmacyId={id} /> : null}

@@ -11,6 +11,7 @@ import {
   expectToFit,
   open,
   pick,
+  sampleName,
   SCREENSHOTS,
   tab,
   test,
@@ -99,9 +100,7 @@ test('BR-02 what a patient cancels at once is not "0 of 1"', async ({ browser })
   await patient.getByRole('button', { name: text('patient.cancel'), exact: true }).click()
   await patient.getByRole('button', { name: text('patient.cancelYes'), exact: true }).click()
   await expect(
-    patient
-      .getByText(text('patient.cancelled', { pharmacy: text('pharmacy.name', { number: 1 }) }))
-      .first(),
+    patient.getByText(text('patient.cancelled', { pharmacy: sampleName('en', 1) })).first(),
   ).toBeVisible()
 
   await one.goto(`${SETTINGS}/numbers`)

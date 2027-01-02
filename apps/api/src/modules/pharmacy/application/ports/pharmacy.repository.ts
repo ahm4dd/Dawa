@@ -1,10 +1,14 @@
+import type { TradeName } from './pharmacy-directory.js'
 import type { Pharmacy } from '@/modules/pharmacy/domain/aggregates/pharmacy.js'
 import type { Licence } from '@/modules/pharmacy/domain/policies/licence.js'
+import type { Papers } from '@/modules/pharmacy/domain/policies/papers.js'
 import type { Pause } from '@/modules/pharmacy/domain/policies/pause.js'
 import type { Member } from '@/shared-kernel/actor.js'
 
 export interface NewPharmacy {
+  readonly name: TradeName
   readonly licence: Licence
+  readonly papers: Papers
   readonly addressCkb: string
   readonly addressAr: string
   readonly addressEn: string
@@ -24,7 +28,7 @@ export abstract class PharmacyRepository {
    */
   abstract load(number: number): Promise<Pharmacy | undefined>
   abstract loadById(pharmacyId: string): Promise<Pharmacy | undefined>
-  /** False if its state, its reason or its licence are not what was loaded. Then nothing is written. */
+  /** False if its state, its reason, its licence or its papers are not what was loaded. Then nothing is written. */
   abstract save(pharmacy: Pharmacy): Promise<boolean>
   /** False if there is no such pharmacy. Of two people at the same time, the last one counts. */
   abstract setPause(member: Member, pause: Pause): Promise<boolean>

@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.26 (draft for supervisor review) |
+| Version | 0.5.27 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.7.8 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.7.9 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -58,6 +58,7 @@
 | 0.5.24 | 2027-01-01 | A. E. Tariq | Administrators look at typed names and block them (FR-CAT-021, §10.3, §11.1, §20.1, issue 239) |
 | 0.5.25 | 2027-01-01 | A. E. Tariq | Administrators record recalls, and pharmacies are warned at the medicine (FR-ADM-040, FR-ADM-042, §10.3, §11.1, §20.1, issue 243) |
 | 0.5.26 | 2027-01-02 | A. E. Tariq | A recall rings at the pharmacies that hold the medicine, somebody confirms that the packs were checked before they are handed over, and patients read it. What is recalled entirely stays at the pharmacy (FR-ADM-044, CR-40, §9.6, §10.3, §10.5, §11.1, §20.1, issue 244) |
+| 0.5.27 | 2027-01-02 | A. E. Tariq | A pharmacy has trade names, a legal name, a responsible pharmacist and a place. They change only after a new check, and only administrators read them, except the trade name (FR-PHA-001, INV-18, DR-01, §10.1, §10.3, §20.1, issue 73) |
 
 ### How to read this document
 
@@ -113,7 +114,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.7.8 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.7.9 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -935,6 +936,8 @@ erDiagram
         geography location "Point, SRID 4326, GiST"
         text notification_mode
         timestamptz paused_until
+        text trade_name "in ckb, ar and en"
+        text legal_name "with pharmacist, syndicate number, district and place: all or none"
         text licence_no_norm "partial unique"
     }
     REQUEST {
@@ -1044,7 +1047,7 @@ SRS §7.1 requires the design to name the mechanism for each invariant. The *pri
 | INV-15 pickup code unique, single use | Partial unique index on `reservation(pharmacy_id, pickup_code_mac) WHERE state IN ('PENDING_CONFIRMATION','CONFIRMED')`; redemption is a guarded update from `CONFIRMED` ⚡ | Lookup throttling (`P-27`) |
 | INV-16 exactly one owner | Partial unique index on `staff_membership(pharmacy_id) WHERE role = 'OWNER' AND active` (at most one) + deferred constraint trigger asserting exactly one at commit (at least one) | Ownership transfer is one command |
 | INV-17 patient xor staff | `account.kind` plus composite foreign keys `(account_id, kind)` from `patient_profile` (kind = patient) and `staff_profile` (kind = staff): a row in the wrong profile table cannot exist | `staff_linked` flag set by trigger when a patient's `phone_bidx` matches a staff account |
-| INV-18 licence uniqueness; protected fields | Partial unique index on `licence_no_norm WHERE state NOT IN ('REJECTED','DEACTIVATED')`; trigger blocks direct updates of licence, legal name and location outside the re-verification command (which sets a transaction flag) | Command validation |
+| INV-18 licence uniqueness; protected fields | Partial unique index on `licence_no_norm WHERE state NOT IN ('REJECTED','DEACTIVATED')`; trigger blocks direct updates of licence, legal name and location outside the re-verification command (which sets a transaction flag). Built (issue 73): the flag is `dawa.licence_checked`; the same trigger refuses to verify a pharmacy without a legal name (DR-01) | Command validation; each of the facts is changed once without the flag in a test |
 | INV-19 no recalled items in live B2B | Recall insert locks the product first (`FOR NO KEY UPDATE`, §10.5) and withdraws affected listings/offers in the same transaction (FR-ADM-041); `assert_product_allowed()` also checks batch recalls | Daily consistency check job |
 | INV-20 no patient data in third-party messages | **By construction**: renderers accept only `AlertContent`, a type with no patient fields; Notification may not import Identity's patient types (FF-01) | Output scanner in the dispatcher rejects any payload matching phone or coordinate patterns and raises an alert |
 | INV-21 only verified pharmacies act | Authorisation policy `requireActivePharmacy`; state-changing SQL joins `pharmacy.state IN ('VERIFIED','PENDING_CHANGE')` in its `WHERE` clause | Suspension or deactivation ends the pharmacy's reservations in the same transaction (§10.5, FR-ADM-004) |
@@ -2224,8 +2227,8 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | `Idempotency-Key` (§10.5) | Every command about requests, reservations and pauses needs one. Not used where the answer is a code or part of signing in, because the answer would be stored. If the answer to an invitation is lost, inviting again makes a second code, and the first one ends by itself | 2 |
 | Audit records (INV-14) | Written by triggers (ADR-0016). The application still owns the tables, so separate database roles are missing (issue 60) | 1 |
 | Pause (FR-PHA-021) | Compared with the clock whenever it is read. Nothing runs when it ends, so an open page has to count down by itself | 2 |
-| Pharmacy details | Opening hours, holidays and night duty are entered with `pnpm pharmacy hours` (SRS F.2). No screen for the owner yet, no trade name | 1 |
-| Registration of a pharmacy (FR-PHA-001, 008, FR-ADM-002) | `pnpm pharmacy` registers, checks, renews, suspends and ends (SRS F.2). It does not yet record the legal name, the trade names, the owner's syndicate number or the location. There is no `PENDING_CHANGE`: the command that changes a licence is itself the new check. A refused pharmacy registers again as a new one instead of going back to `PENDING`. The administrator who registered a pharmacy cannot approve it (FR-ADM-003), but the names are only typed, and whether an administrator also works there is not known | 1 |
+| Pharmacy details | Opening hours, holidays and night duty are entered with `pnpm pharmacy hours` (SRS F.2). No screen for the owner yet. Patients read the trade name; nobody can change it after the registration, because the command and the page for it are missing (FR-PHA-018) | 1 |
+| Registration of a pharmacy (FR-PHA-001, 008, FR-ADM-002) | `pnpm pharmacy` registers, checks, renews, suspends and ends (SRS F.2). It also records the trade names, the legal name, the responsible pharmacist, the number in the syndicate, the district and the place (issue 73); administrators compare them with the papers on a page. The place is two columns in degrees: PostGIS follows with the distance (issue 87). The audit record has every fact except the name of the pharmacist. There is no `PENDING_CHANGE`: the command that changes a licence or one of the papers is itself the new check. A refused pharmacy registers again as a new one instead of going back to `PENDING`. The administrator who registered a pharmacy cannot approve it (FR-ADM-003), but the names are only typed, and whether an administrator also works there is not known | 1 |
 | Suspension (FR-ADM-004) | Ends reservations and hides offers at once. Patients are told when a page is open or when they open one, not by push (issue 44). If ending the reservations keeps failing, only the log says so. Retries after a deadlock are logged, not counted (§10.5) | 2 |
 | Catalogue (FR-CAT-001, 008) | National master list with search in the database (ADR-0024). Brands and Arabic and Kurdish names come from public registers and wait for a pharmacist (ADR-0027). Prescription status, cold-chain mark, pack size and many brands are missing, because no source has them | 1 |
 | Logs (NFR-OBS-01, §16.5) | JSON with `time, level, service, actor, module, msg, err`, for an answered request also `method, route, status, durationMs`, and `correlationId`, which is a random number and becomes the trace ID with tracing. Missing: `span_id`, `event`, `role` and `version` (one process, no release), and deletion after `P-60`, which belongs to hosting. The key for the pseudonym is new with each start and is not stored. Commands for the terminal write plain text | 5 |
@@ -2473,7 +2476,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.7.8, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.7.9, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.

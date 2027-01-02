@@ -3,7 +3,7 @@ import { pharmacy, pharmacyCard, pharmacyIsActive, staffMembership } from '@dawa
 import { Injectable } from '@nestjs/common'
 import { and, asc, eq, isNull, not, sql } from 'drizzle-orm'
 
-import { daysLeft, toLicence } from './pharmacy-sql.js'
+import { daysLeft, paperColumns, toLicence, toPapers } from './pharmacy-sql.js'
 
 import type {
   OwnPharmacy,
@@ -22,6 +22,11 @@ export class DrizzlePharmacyReader implements PharmacyReader {
 
   async find(number: number): Promise<RegisteredPharmacy | undefined> {
     const [row] = await this.#where(eq(pharmacy.number, number))
+    return row
+  }
+
+  async findById(pharmacyId: string): Promise<RegisteredPharmacy | undefined> {
+    const [row] = await this.#where(eq(pharmacy.id, pharmacyId))
     return row
   }
 
@@ -63,23 +68,24 @@ export class DrizzlePharmacyReader implements PharmacyReader {
       .as('owner')
     const rows = await this.database.current
       .select({
-        id: pharmacy.id,
-        number: pharmacy.number,
+        ...pharmacyCard,
         state: pharmacy.state,
         reason: pharmacy.stateReason,
         daysLeft,
         licenceNo: pharmacy.licenceNo,
         authority: pharmacy.licenceAuthority,
         expiresOn: pharmacy.licenceExpiresOn,
+        papers: paperColumns,
         ownerAt: owner.pharmacyId,
       })
       .from(pharmacy)
       .leftJoin(owner, eq(owner.pharmacyId, pharmacy.id))
       .where(condition)
       .orderBy(asc(pharmacy.number))
-    return rows.map(({ licenceNo, authority, expiresOn, ownerAt, ...row }) => ({
+    return rows.map(({ licenceNo, authority, expiresOn, papers, ownerAt, ...row }) => ({
       ...row,
       licence: toLicence(licenceNo, authority, expiresOn),
+      papers: toPapers(papers),
       hasOwner: ownerAt !== null,
     }))
   }

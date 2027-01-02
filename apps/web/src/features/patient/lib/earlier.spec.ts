@@ -20,7 +20,9 @@ const medicine = (name: string, strength = '500 mg') => ({
   officialForm: '',
   route: '',
 })
-const at = (number: number) => ({ pharmacy: { id: `p${number}`, number } })
+const at = (number: number) => ({
+  pharmacy: { id: `p${number}`, number, name: { ckb: `Pharmacy ${number}`, ar: '', en: '' } },
+})
 
 const earlier = (id: string, parts: Parts = {}): Activity =>
   ({
@@ -61,7 +63,7 @@ const reservedAt = (number: number): string[] =>
   ALL.filter((each) => wasAt(each, `p${number}`)).map(({ request }) => request.id)
 
 const find = (text: string, kind: 'all' | 'collected' | 'not' = 'all'): string =>
-  searched(ALL, { text, kind }, (number) => `Pharmacy ${number}`)
+  searched(ALL, { text, kind })
     .map(({ request }) => request.id)
     .join('')
 

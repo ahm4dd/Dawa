@@ -7,6 +7,7 @@ import type {
   PatientRequestView,
 } from '@/modules/discovery/application/queries/request-views.js'
 
+const NAME = { ckb: 'ckb', ar: 'ar', en: 'en' }
 const MEDICINE = {
   id: '00000000-0000-4000-8000-000000000001',
   name: 'Amoxicillin',
@@ -39,6 +40,7 @@ describe('discovery interface mappers', () => {
           pharmacy: {
             id: '00000000-0000-4000-8000-000000000030',
             number: 1,
+            name: NAME,
             addressCkb: 'ckb',
             addressAr: 'ar',
             addressEn: 'en',
@@ -57,7 +59,7 @@ describe('discovery interface mappers', () => {
       ],
       earlierOffers: [
         {
-          pharmacy: { id: '00000000-0000-4000-8000-000000000031', number: 2 },
+          pharmacy: { id: '00000000-0000-4000-8000-000000000031', number: 2, name: NAME },
           lineId: '00000000-0000-4000-8000-000000000020',
           answeredAt: t0,
           withdrawnAt: t1,

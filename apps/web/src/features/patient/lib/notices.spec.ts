@@ -35,12 +35,14 @@ const request: Activity['request'] = {
   ended: false,
 }
 const waiting: Activity = { request, reservations: [], ended: [] }
+const called = (number: number) => ({ ckb: `P${number}`, ar: '', en: '' })
+
 /** Pharmacy 1 has stopped with one medicine, and maybe pharmacy 3 with the other one. */
 const failedAt = (number: number, lineId: string): Activity['ended'][number] => ({
   id: `e${number}`,
   requestId: 'r',
   lineIds: [lineId],
-  pharmacy: { id: `p${number}`, number },
+  pharmacy: { id: `p${number}`, number, name: called(number) },
   state: 'stopped',
   reservedAt: minutesAgo(9),
   setAsideAt: minutesAgo(8),
@@ -59,6 +61,7 @@ const held: Activity = {
       pharmacy: {
         id: 'p2',
         number: 2,
+        name: called(2),
         address: { ckb: '', ar: '', en: '' },
         openings: [{ from: null, until: null }],
         phone: '',

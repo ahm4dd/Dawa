@@ -9,7 +9,7 @@ import { known } from '@/shared-kernel/known.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 
 import type { MedicineCard } from '@/modules/catalogue/index.js'
-import type { KnownPharmacy, OpenCard } from '@/modules/pharmacy/index.js'
+import type { NamedPharmacy, OpenCard } from '@/modules/pharmacy/index.js'
 import type {
   ActiveRow,
   HeldMedicine,
@@ -33,14 +33,14 @@ export interface PatientReservationView extends WithMedicines<Omit<PatientRow, '
 /** One that does not take part must not look open (INV-21). */
 export type VisitedPharmacy = OpenCard & { readonly isActive: boolean }
 export interface PatientEndedView extends Omit<PatientEndedRow, 'pharmacyId'> {
-  readonly pharmacy: KnownPharmacy
+  readonly pharmacy: NamedPharmacy
 }
 
 /** What a patient has collected, and nobody should use any more. */
 export interface CollectedRecallView {
   readonly requestId: string
   readonly medicine: MedicineCard
-  readonly pharmacy: KnownPharmacy
+  readonly pharmacy: NamedPharmacy
   readonly collectedAt: Date
 }
 
@@ -84,8 +84,8 @@ export class ReservationViews {
     )
     const pharmacies = await this.directory.cards(rows.map(({ pharmacyId }) => pharmacyId))
     return rows.map(({ pharmacyId, ...row }) => {
-      const { id, number } = known(pharmacies, pharmacyId)
-      return { ...row, pharmacy: { id, number } }
+      const { id, number, name } = known(pharmacies, pharmacyId)
+      return { ...row, pharmacy: { id, number, name } }
     })
   }
 
@@ -111,8 +111,8 @@ export class ReservationViews {
     const recalled = rows.filter(({ medicineId }) => isRecalled(known(cards, medicineId)))
     const pharmacies = await this.directory.cards(recalled.map(({ pharmacyId }) => pharmacyId))
     return recalled.map(({ medicineId, pharmacyId, ...row }) => {
-      const { id, number } = known(pharmacies, pharmacyId)
-      return { ...row, medicine: known(cards, medicineId), pharmacy: { id, number } }
+      const { id, number, name } = known(pharmacies, pharmacyId)
+      return { ...row, medicine: known(cards, medicineId), pharmacy: { id, number, name } }
     })
   }
 

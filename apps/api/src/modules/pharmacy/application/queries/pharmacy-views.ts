@@ -9,7 +9,7 @@ import { Parameters } from '@/shared-kernel/parameters.js'
 import { Time } from '@/shared-kernel/time.js'
 
 import type {
-  KnownPharmacy,
+  NamedPharmacy,
   OpenCard,
 } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import type { RegisteredPharmacy } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
@@ -36,13 +36,20 @@ export class PharmacyViews {
     private readonly time: Time,
   ) {}
 
-  async list(): Promise<KnownPharmacy[]> {
+  async list(): Promise<NamedPharmacy[]> {
     return this.directory.list()
   }
 
   /** With their licences, for administrators. */
   async listRegistered(): Promise<RegisteredPharmacy[]> {
     return this.reader.list()
+  }
+
+  /** What stands in its papers (FR-ADM-002). */
+  async registration(pharmacyId: string): Promise<RegisteredPharmacy> {
+    const found = await this.reader.findById(pharmacyId)
+    if (!found) throw unknownPharmacy()
+    return found
   }
 
   /** For the clock: those that take part although their licence has ended. */

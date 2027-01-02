@@ -7,6 +7,7 @@ import { ActingAs } from '@/shared-kernel/acting-as.js'
 import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
+import type { NamedPharmacy } from '@/modules/pharmacy/index.js'
 import type { OnApplicationBootstrap } from '@nestjs/common'
 
 @Injectable()
@@ -30,7 +31,7 @@ export class DemoService implements OnApplicationBootstrap {
     )
   }
 
-  async pharmacies(): Promise<{ id: string; number: number }[]> {
+  async pharmacies(): Promise<NamedPharmacy[]> {
     return this.data.listPharmacies()
   }
 

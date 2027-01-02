@@ -2,7 +2,11 @@ export type { HoursChange, Period } from './domain/policies/hours.js'
 export { PharmacyAlerts } from './application/facades/pharmacy-alerts.js'
 export { OpenReservations } from './application/ports/open-reservations.js'
 export { PharmacyDirectory } from './application/ports/pharmacy-directory.js'
-export type { KnownPharmacy, OpenCard } from './application/ports/pharmacy-directory.js'
+export type {
+  KnownPharmacy,
+  NamedPharmacy,
+  OpenCard,
+} from './application/ports/pharmacy-directory.js'
 export { toPharmacyDetails } from './interface/mappers/pharmacy-details.js'
 export { PharmacyModule } from './pharmacy.module.js'
 

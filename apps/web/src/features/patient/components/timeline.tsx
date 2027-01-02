@@ -5,6 +5,7 @@ import { Section } from '@/components/section'
 import { When } from '@/components/when'
 import { HAPPENING_TEXTS, happeningsOf } from '@/features/patient/lib/happenings'
 import { useTexts } from '@/lib/i18n'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 
 import type { IconName } from '@/components/icon'
 import type { Happening } from '@/features/patient/lib/happenings'
@@ -43,7 +44,7 @@ export function Timeline({ activity }: { readonly activity: Activity }): ReactNo
   return (
     <Section title={t('patient.history')}>
       <ol className="card timeline">
-        {happeningsOf(activity).map(({ key, kind, at, pharmacy = 0, lineIds }) => (
+        {happeningsOf(activity).map(({ key, kind, at, name, lineIds }) => (
           <li key={key} className="enter" data-kind={kind}>
             <span className="timeline__sign">
               <Icon name={SIGNS[kind]} size={16} />
@@ -51,7 +52,7 @@ export function Timeline({ activity }: { readonly activity: Activity }): ReactNo
             <span className="timeline__text">
               {t(HAPPENING_TEXTS[kind], {
                 count: progress.asked,
-                pharmacy: t('pharmacy.name', { number: pharmacy }),
+                pharmacy: name ? nameOfPharmacy({ name }) : '',
               })}
               {/* "It" is clear as long as there is only one medicine. */}
               {lines.length > 1 && !ABOUT_ALL.has(kind) ? <Names names={namesOf(lineIds)} /> : null}

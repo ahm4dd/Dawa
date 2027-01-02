@@ -6,18 +6,25 @@ import { ErrorNotice } from '@/components/error-notice'
 import { Sheet } from '@/components/sheet'
 import { useInvite } from '@/hooks/use-people'
 import { useTexts } from '@/lib/i18n'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 
 import { IssuedCode } from './issued-code'
 
-import type { InvitePersonBody, IssuedInvitation, PharmacyRef, StaffRole } from '@dawa/contracts'
+import type {
+  InvitePersonBody,
+  IssuedInvitation,
+  NamedPharmacy,
+  PharmacyRef,
+  StaffRole,
+} from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
 const KINDS = ['patient', 'staff', 'admin'] as const
 type Kind = (typeof KINDS)[number]
 
 interface InviteProps {
-  /** The pharmacies to choose from. */
-  readonly pharmacies: readonly PharmacyRef[]
+  /** The pharmacies to choose from. A single one needs no name, because nobody chooses. */
+  readonly pharmacies: readonly NamedPharmacy[] | readonly [PharmacyRef]
   readonly roles: readonly StaffRole[]
   /** An owner invites only for one pharmacy, and only staff. */
   readonly ownPharmacyId?: string
@@ -84,9 +91,9 @@ export function Invite({ pharmacies, roles, ownPharmacyId, onlyStaff }: InvitePr
                   <ChoiceMenu
                     label={t('staff.pharmacy')}
                     value={pharmacyId}
-                    choices={pharmacies.map(({ id, number }) => ({
+                    choices={pharmacies.map(({ id, ...pharmacy }) => ({
                       value: id,
-                      label: t('pharmacy.name', { number }),
+                      label: 'name' in pharmacy ? nameOfPharmacy(pharmacy) : '',
                     }))}
                     onChoose={setPharmacyId}
                   />

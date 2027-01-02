@@ -5,9 +5,11 @@ import { happeningsOf, packsIn, remindersOf, topicOf } from './happenings'
 import type { Activity } from './request-state'
 
 const at = (minute: number): string => `2026-12-26T10:0${minute}:00.000Z`
+const called = (number: number) => ({ ckb: `P${number}`, ar: '', en: '' })
 const pharmacy = (number: number) => ({
   id: `p${number}`,
   number,
+  name: called(number),
   address: { ckb: '', ar: '', en: '' },
   openings: [{ from: null, until: null }],
   phone: '',
@@ -35,7 +37,7 @@ const offer = (number: number, minute: number, ...lineIds: string[]) => ({
   })),
 })
 const earlier = (number: number, minute: number, lineId: string, withdrawn: number | null) => ({
-  pharmacy: { id: `p${number}`, number },
+  pharmacy: { id: `p${number}`, number, name: called(number) },
   lineId,
   answeredAt: at(minute),
   withdrawnAt: withdrawn === null ? null : at(withdrawn),
@@ -82,7 +84,7 @@ describe('happeningsOf', () => {
       id: 'e',
       requestId: 'r',
       lineIds: ['a'],
-      pharmacy: { id: 'p2', number: 2 },
+      pharmacy: { id: 'p2', number: 2, name: called(2) },
       state: 'declined' as const,
       reservedAt: at(2),
       setAsideAt: null,
@@ -182,7 +184,7 @@ describe('happeningsOf', () => {
       id: 'e',
       requestId: 'r',
       lineIds: ['a'],
-      pharmacy: { id: 'p2', number: 2 },
+      pharmacy: { id: 'p2', number: 2, name: called(2) },
       state: 'stopped' as const,
       reservedAt: at(2),
       setAsideAt: at(3),
@@ -358,7 +360,7 @@ describe('the end of a reservation', () => {
       id: 'e',
       requestId: 'r',
       lineIds: ['a'],
-      pharmacy: { id: 'p2', number: 2 },
+      pharmacy: { id: 'p2', number: 2, name: called(2) },
       state,
       reservedAt: at(5),
       setAsideAt: null,

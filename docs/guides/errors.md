@@ -27,7 +27,7 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 
 | Code | Status | When | Comes from | What the person reads |
 |---|---|---|---|---|
-| `request-invalid` | 400 | The input does not have the agreed shape, an answer to a request leaves out a medicine, a parameter is out of its bounds, or a recall is from a later day. Also with 413 (too large), 414 (a part of the address is too long) and 415 (not JSON) | `app` `administration` `catalogue` `discovery` `FR-ADM-040` | This was not accepted. Check what you entered and try again. |
+| `request-invalid` | 400 | The input does not have the agreed shape, an answer to a request leaves out a medicine, a parameter is out of its bounds, a recall is from a later day, or a pharmacy would lie outside Iraq. Also with 413 (too large), 414 (a part of the address is too long) and 415 (not JSON) | `app` `administration` `catalogue` `discovery` `pharmacy` `FR-ADM-040` | This was not accepted. Check what you entered and try again. |
 | `too-many-packs` | 400 | More packs of one medicine than `P-23` allows | `discovery` | You cannot ask for that many packs. Choose fewer. |
 | `too-many-medicines` | 400 | More medicines in one request than `P-05` allows | `discovery` | You cannot ask for that many medicines at once. Remove one. |
 | `medicine-twice` | 400 | The same medicine stands in a request twice | `discovery` `FR-REQ-003` | The same medicine is in your list twice. Remove one. |

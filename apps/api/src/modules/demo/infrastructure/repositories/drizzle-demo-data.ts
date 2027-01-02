@@ -4,6 +4,7 @@ import { account, patientProfile } from '@dawa/database/identity'
 import {
   openingInterval,
   pharmacy,
+  pharmacyName,
   scheduleException,
   staffMembership,
 } from '@dawa/database/pharmacy'
@@ -15,10 +16,12 @@ import {
   DEMO_NAMES,
   SAMPLE_HOURS,
   SAMPLE_LICENCE,
+  SAMPLE_PAPERS,
   SAMPLE_PHARMACIES,
 } from '@/modules/demo/domain/policies/sample-data.js'
 
 import type { DemoData, DemoRole } from '@/modules/demo/application/ports/demo-data.js'
+import type { NamedPharmacy } from '@/modules/pharmacy/index.js'
 import type { Actor } from '@/shared-kernel/actor.js'
 
 @Injectable()
@@ -36,6 +39,9 @@ export class DrizzleDemoData implements DemoData {
       .onConflictDoUpdate({
         target: pharmacy.number,
         set: {
+          tradeNameCkb: sql`excluded.trade_name_ckb`,
+          tradeNameAr: sql`excluded.trade_name_ar`,
+          tradeNameEn: sql`excluded.trade_name_en`,
           addressCkb: sql`excluded.address_ckb`,
           addressAr: sql`excluded.address_ar`,
           addressEn: sql`excluded.address_en`,
@@ -53,6 +59,7 @@ export class DrizzleDemoData implements DemoData {
         licenceNo: sql`${SAMPLE_LICENCE.prefix}::text || ${pharmacy.number}`,
         licenceAuthority: SAMPLE_LICENCE.authority,
         licenceExpiresOn: SAMPLE_LICENCE.expiresOn,
+        ...SAMPLE_PAPERS,
       })
       .where(
         and(
@@ -105,9 +112,9 @@ export class DrizzleDemoData implements DemoData {
     if (!(await this.#findAdministrator())) await this.#add('admin', DEMO_NAMES.admin)
   }
 
-  async listPharmacies(): Promise<{ id: string; number: number }[]> {
+  async listPharmacies(): Promise<NamedPharmacy[]> {
     return this.database.current
-      .select({ id: pharmacy.id, number: pharmacy.number })
+      .select({ id: pharmacy.id, number: pharmacy.number, name: pharmacyName })
       .from(pharmacy)
       .orderBy(asc(pharmacy.number))
   }

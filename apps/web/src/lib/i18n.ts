@@ -9,7 +9,7 @@ import type { Language, MessageKey } from '@dawa/i18n'
 
 const STORAGE_KEY = 'dawa.language'
 
-const isLanguage = (value: string | null): value is Language =>
+export const isLanguage = (value: string | null): value is Language =>
   languages.some((language) => language === value)
 
 const applyToPage = (language: Language): void => {

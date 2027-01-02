@@ -11,12 +11,15 @@ import { LiveNews } from '@/shared-kernel/live-news.js'
 import { Transactions } from '@/shared-kernel/transactions.js'
 
 import type { RegisteredPharmacy } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
+import type { Pharmacy } from '@/modules/pharmacy/domain/aggregates/pharmacy.js'
 import type { Decision, Licence } from '@/modules/pharmacy/domain/policies/licence.js'
+import type { Papers } from '@/modules/pharmacy/domain/policies/papers.js'
 
 /** What an administrator asks for. The new licence says by itself how long it lasts. */
 export type AskedDecision =
-  | Exclude<Decision, { to: 'renew' }>
+  | Exclude<Decision, { to: 'renew' | 'correct' }>
   | { readonly to: 'renew'; readonly licence: Partial<Licence> }
+  | { readonly to: 'correct'; readonly papers: Partial<Papers> }
 
 export interface Outcome {
   /** False if everything was so already. */
@@ -53,7 +56,7 @@ export class DecideOnPharmacyHandler {
       const decidedBy = await this.people.findAdministrator(administrator)
       const pharmacy = await this.pharmacies.load(number)
       if (!pharmacy) throw noSuchPharmacy(number)
-      const decision = await this.#complete(pharmacy.licence, asked)
+      const decision = await this.#complete(pharmacy, asked)
       const consequence = pharmacy.decide(decision, decidedBy)
       if (!consequence) return this.#outcome(number, false, 0)
       // Before the pharmacy itself, because of the lock order (SAD §10.5).
@@ -69,7 +72,9 @@ export class DecideOnPharmacyHandler {
   }
 
   /** What is not given stays as it is. */
-  async #complete(licence: Licence | null, asked: AskedDecision): Promise<Decision> {
+  async #complete({ licence, papers }: Pharmacy, asked: AskedDecision): Promise<Decision> {
+    if (asked.to === 'correct')
+      return { to: 'correct', papers: whole({ ...papers, ...asked.papers }) }
     if (asked.to !== 'renew') return asked
     const { number, authority, expiresOn } = { ...licence, ...asked.licence }
     if (!number || !authority || !expiresOn) {
@@ -86,5 +91,15 @@ export class DecideOnPharmacyHandler {
   }
 }
 
+/** The first pharmacies have no papers, so for them everything has to be said at once. */
+function whole(papers: Partial<Papers>): Papers {
+  const { legalName, ownerName, syndicateNumber, district, latitude, longitude } = papers
+  if (!legalName || !ownerName || !syndicateNumber || !district) throw incomplete()
+  if (latitude === undefined || longitude === undefined) throw incomplete()
+  return { legalName, ownerName, syndicateNumber, district, latitude, longitude }
+}
+
+const incomplete = (): DomainError =>
+  new DomainError('request-invalid', 'This pharmacy has no papers yet: say all five at once')
 const noSuchPharmacy = (number: number): DomainError =>
   new DomainError('not-found', `There is no pharmacy ${number}`)

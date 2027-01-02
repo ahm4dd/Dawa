@@ -22,6 +22,7 @@ import { useNow } from '@/hooks/use-now'
 import { useSecondTap } from '@/hooks/use-second-tap'
 import { useTexts } from '@/lib/i18n'
 import { openingAt } from '@/lib/opening'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 
 import type { OfferedLine } from '@/features/patient/lib/offered'
 import type { PharmacyDetails } from '@dawa/contracts'
@@ -50,7 +51,7 @@ export function PharmacyOffer(offer: PharmacyOfferProps): ReactNode {
   // FR-RSP-025: whoever wants to reserve must be able to go there.
   const isOpenNow = openingAt(pharmacy.openings, useNow()).isOpen
   const canReserve = isOpenNow && onReserve !== undefined
-  const name = t('pharmacy.name', { number: pharmacy.number })
+  const name = nameOfPharmacy(pharmacy)
   const free = lines.filter(({ isReserved, answer }) => !isReserved && answer !== 'unlisted')
   const hasMeant = free.some((line) => isMeant(line))
   const mustLook = hasMeant || free.some((line) => isFewer(line))

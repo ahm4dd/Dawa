@@ -466,9 +466,10 @@ describe('an offer that is taken back', () => {
     await two.answer('unavailable')
     const [request] = await patient.requests()
     expect(request).toMatchObject({ progress: { answered: 2 }, offers: [] })
+    const { name } = await one.profile()
     expect(request?.earlierOffers).toEqual([
       {
-        pharmacy: { id: one.id, number: 1 },
+        pharmacy: { id: one.id, number: 1, name },
         lineId: request?.lines[0]?.id,
         answeredAt: expect.any(String),
         withdrawnAt: expect.any(String),
@@ -483,9 +484,9 @@ describe('details of a pharmacy', () => {
     const requestId = await patient.ask(insulin)
     await one.answer('available')
     const [request] = await patient.requests()
-    const { id, number, address, openings, phone } = await one.profile()
+    const { id, number, name, address, openings, phone } = await one.profile()
     // Nothing else about the pharmacy, such as its licence.
-    const details = { id, number, address, openings, phone }
+    const details = { id, number, name, address, openings, phone }
     const lines = [
       {
         id: request?.lines[0]?.id,

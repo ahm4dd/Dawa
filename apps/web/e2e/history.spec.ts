@@ -9,6 +9,7 @@ import {
   expectContrast,
   expectToFit,
   open,
+  sampleName,
   SCREENSHOTS,
   tab,
   test,
@@ -93,6 +94,11 @@ const reservationOf = (day: number) => {
     pharmacy: {
       id: idOf(4000 + (day % 3)),
       number: 1 + (day % 3),
+      name: {
+        ckb: sampleName('ckb', 1 + (day % 3)),
+        ar: sampleName('ar', 1 + (day % 3)),
+        en: sampleName('en', 1 + (day % 3)),
+      },
       address,
       phone: '',
       openings: [{ from: null, until: null }],
@@ -177,7 +183,7 @@ for (const [index, language] of languages.entries()) {
     await search.fill('salbu')
     await expect(rows).toHaveCount(21)
     expect(await patient.evaluate(() => scrollY)).toBe(0)
-    await search.fill(text('pharmacy.name', { number: 2 }))
+    await search.fill(sampleName(language, 2))
     await expect(rows).toHaveCount(8)
     await shot(patient, `${language}-history-3-pharmacy`)
     // An old one opens, and the way back leads to the same search.
@@ -186,7 +192,7 @@ for (const [index, language] of languages.entries()) {
     await expect(patient.getByText(text('patient.collected'), { exact: true })).toBeVisible()
     await expect(patient.getByRole('button', { name: text('patient.sameAgain') })).toBeVisible()
     await patient.getByRole('link', { name: text('app.back'), exact: true }).click()
-    await expect(search).toHaveValue(text('pharmacy.name', { number: 2 }))
+    await expect(search).toHaveValue(sampleName(language, 2))
     await expect(rows).toHaveCount(8)
     await patient.getByText(text('history.not'), { exact: true }).click()
     await expect(patient.getByText(text('history.none'))).toBeVisible()
@@ -196,7 +202,7 @@ for (const [index, language] of languages.entries()) {
     const stored = await patient.evaluate(() =>
       JSON.stringify([history.state, { ...localStorage }, { ...sessionStorage }]),
     )
-    expect(stored).not.toContain(text('pharmacy.name', { number: 2 }))
+    expect(stored).not.toContain(sampleName(language, 2))
   })
 }
 

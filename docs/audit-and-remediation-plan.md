@@ -58,7 +58,7 @@
 | SAD Component / Module | Pilot Required? | Current Status |
 |---|---|---|
 | `identity` | Yes | Partial — pilot invitations + WebAuthn passkeys + 5 roles built; flat folders, missing consent/export/deletion/admin suspension |
-| `pharmacy` | Yes | Partial — pause, opening calendar, CLI licences, staff roster built; missing legal/trade names, syndicate no., `PENDING_CHANGE`, push target health, owner screens |
+| `pharmacy` | Yes | Partial — pause, opening calendar, CLI licences, staff roster built, legal and trade names, pharmacist and place since (issue 73); missing `PENDING_CHANGE`, changes by the owner (`FR-PHA-018`), push target health, owner screens |
 | `catalogue` | Yes | Partial — KMCA import + trigram/brand search + controlled block built; missing Rx/OTC, cold-chain, pack size, `EquivalenceGroup`, recalls, CSV/admin CRUD, pharmacist confirmation gate (`NFR-SAF-03`) |
 | `discovery` | Yes | Partial — multi-line ask, broadcast, full/unavailable answers, amend, close, request expiry built; typed unlisted names (`CR-36`) and `PARTIAL` built since; missing `ALTERNATIVE` for listed medicines, cancel, the confirmed emergency number (`P-41`) and which medicines need a prescription, Issue 92 `P-11` fix |
 | `reservation` | Yes | Partial — reserve, confirm, decline, cancel, pharmacy cancel, `NOT_DISPENSED`, deadlines (`LAPSED`/`EXPIRED`) with reminder, plaintext pickup lookup/collect built; missing partial collect, encrypted/HMAC codes, `P-27` lookup throttle |

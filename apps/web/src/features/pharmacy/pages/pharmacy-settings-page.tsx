@@ -7,7 +7,7 @@ import { PharmacyFacts } from '@/components/pharmacy-facts'
 import { Settings } from '@/components/settings'
 import { ParticipationNotice, useTakesPart } from '@/features/pharmacy/components/participation'
 import { PauseSettings } from '@/features/pharmacy/components/pause'
-import { useProfile } from '@/features/pharmacy/hooks/use-pharmacy'
+import { useOwnName, useProfile } from '@/features/pharmacy/hooks/use-pharmacy'
 import { useSeesNumbers } from '@/features/pharmacy/hooks/use-sees-numbers'
 import { useCurrentPharmacy, useMay } from '@/features/pharmacy/lib/current-pharmacy'
 import { useTexts } from '@/lib/i18n'
@@ -18,13 +18,14 @@ import type { ReactNode } from 'react'
 export function PharmacySettingsPage(): ReactNode {
   const { t } = useTexts()
   const { id, number } = useCurrentPharmacy()
+  const name = useOwnName()
   const profile = useProfile(id)
   const takesPart = useTakesPart(id)
   const isManager = useMay('staff.manage')
   const seesNumbers = useSeesNumbers(id)
   const getsAlerts = usePerson().may.includes('alerts.manage')
   return (
-    <Page title={t('pharmacy.name', { number })}>
+    <Page title={name}>
       <ErrorNotice error={profile.error} />
       {profile.data ? (
         <>

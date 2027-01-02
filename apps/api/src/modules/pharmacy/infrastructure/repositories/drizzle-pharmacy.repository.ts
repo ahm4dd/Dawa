@@ -5,13 +5,14 @@ import { and, eq, sql } from 'drizzle-orm'
 
 import { Pharmacy } from '@/modules/pharmacy/domain/aggregates/pharmacy.js'
 
-import { daysLeft, toLicence } from './pharmacy-sql.js'
+import { daysLeft, paperColumns, toLicence, toPapers } from './pharmacy-sql.js'
 
 import type {
   NewPharmacy,
   PharmacyRepository,
 } from '@/modules/pharmacy/application/ports/pharmacy.repository.js'
 import type { Licence } from '@/modules/pharmacy/domain/policies/licence.js'
+import type { Papers } from '@/modules/pharmacy/domain/policies/papers.js'
 import type { Pause } from '@/modules/pharmacy/domain/policies/pause.js'
 import type { Member } from '@/shared-kernel/actor.js'
 import type { AnyColumn, SQL } from 'drizzle-orm'
@@ -26,8 +27,13 @@ const toColumns = ({ number, authority, expiresOn }: Licence) => ({
   licenceExpiresOn: expiresOn,
 })
 
+const toPaperColumns = ({ syndicateNumber, ...papers }: Papers) => ({
+  ...papers,
+  syndicateNo: syndicateNumber,
+})
+
 /** Also when both are empty: the first pharmacies have no licence. */
-const isStill = (column: AnyColumn, value: string | null): SQL =>
+const isStill = (column: AnyColumn, value: string | number | null): SQL =>
   sql`${column} IS NOT DISTINCT FROM ${value}`
 
 @Injectable()
@@ -35,7 +41,7 @@ export class DrizzlePharmacyRepository implements PharmacyRepository {
   constructor(private readonly database: Database) {}
 
   async register(
-    { licence, opensAt, closesAt, ...details }: NewPharmacy,
+    { name, licence, papers, opensAt, closesAt, ...details }: NewPharmacy,
     decidedBy: string,
   ): Promise<number> {
     const db = this.database.current
@@ -43,7 +49,11 @@ export class DrizzlePharmacyRepository implements PharmacyRepository {
       .insert(pharmacy)
       .values({
         ...details,
+        tradeNameCkb: name.ckb,
+        tradeNameAr: name.ar,
+        tradeNameEn: name.en,
         ...toColumns(licence),
+        ...toPaperColumns(papers),
         decidedBy,
         decidedAt: NOW,
         // Two at the same time: the second one is refused, because a number is unique.
@@ -71,8 +81,10 @@ export class DrizzlePharmacyRepository implements PharmacyRepository {
     const { from, to } = changes
     const db = this.database.inTransaction
     const renewed = to.licence === from.licence ? null : to.licence
+    const corrected = to.papers === from.papers ? null : to.papers
+    const isChecked = renewed !== null || corrected !== null
     // Only here: a person has read the new paper (INV-18).
-    if (renewed) await db.execute(sql`SELECT set_config('dawa.licence_checked', 'yes', true)`)
+    if (isChecked) await db.execute(sql`SELECT set_config('dawa.licence_checked', 'yes', true)`)
     const saved = await db
       .update(pharmacy)
       .set({
@@ -81,6 +93,7 @@ export class DrizzlePharmacyRepository implements PharmacyRepository {
         decidedBy: to.decidedBy,
         decidedAt: NOW,
         ...(renewed && toColumns(renewed)),
+        ...(corrected && toPaperColumns(corrected)),
       })
       .where(
         and(
@@ -90,10 +103,13 @@ export class DrizzlePharmacyRepository implements PharmacyRepository {
           isStill(pharmacy.licenceNo, from.licence?.number ?? null),
           isStill(pharmacy.licenceAuthority, from.licence?.authority ?? null),
           isStill(pharmacy.licenceExpiresOn, from.licence?.expiresOn ?? null),
+          ...(Object.keys(paperColumns) as (keyof Papers)[]).map((name) =>
+            isStill(paperColumns[name], from.papers?.[name] ?? null),
+          ),
         ),
       )
       .returning({ id: pharmacy.id })
-    if (renewed) await db.execute(sql`SELECT set_config('dawa.licence_checked', '', true)`)
+    if (isChecked) await db.execute(sql`SELECT set_config('dawa.licence_checked', '', true)`)
     if (saved.length === 0) return false
     changed.markStored()
     return true
@@ -120,11 +136,13 @@ export class DrizzlePharmacyRepository implements PharmacyRepository {
         authority: pharmacy.licenceAuthority,
         expiresOn: pharmacy.licenceExpiresOn,
         decidedBy: pharmacy.decidedBy,
+        papers: paperColumns,
       })
       .from(pharmacy)
       .where(condition)
     if (!row) return undefined
-    const { licenceNo, authority, expiresOn, ...rest } = row
-    return new Pharmacy({ ...rest, licence: toLicence(licenceNo, authority, expiresOn) })
+    const { licenceNo, authority, expiresOn, papers, ...rest } = row
+    const licence = toLicence(licenceNo, authority, expiresOn)
+    return new Pharmacy({ ...rest, licence, papers: toPapers(papers) })
   }
 }
