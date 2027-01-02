@@ -66,7 +66,7 @@ export const alertOverview = z.strictObject({
   /** Without keys this server sends none at all. */
   isOn: z.boolean(),
   arrived: count,
-  /** The push service did not take them, or nobody tried. Not those that were not needed any more. */
+  /** The push service did not take them, or nobody tried. Not those that were not needed any more, unless they were refused before. */
   failed: count,
   /** It did, but the device has not said in time that it showed them. */
   silent: count,

@@ -2567,8 +2567,8 @@ export const messages = {
   },
   'overview.asOf': {
     en: 'As of {time}',
-    ckb: 'تا کاتژمێر {time}',
-    ar: 'حتى الساعة {time}',
+    ckb: 'تا {time}',
+    ar: 'حتى {time}',
   },
   'overview.again': {
     en: 'Look again',
