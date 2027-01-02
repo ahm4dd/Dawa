@@ -93,6 +93,11 @@ it('FR-PHA-037 open pages hear of each change, also of the first state after a s
   expect(await round('none')).toEqual(news)
   expect(await round('closed')).toEqual(news)
   expect(await round('closed')).toEqual([])
+  // NFR-SEC-10: news makes an open page ask, which counts as somebody at work.
+  for (const state of ['works', 'unknown'] as const) {
+    expect(await round(state)).toEqual(news)
+    expect(await round('closed')).toEqual([])
+  }
 })
 
 it('a server that sends no alerts checks nothing', async () => {

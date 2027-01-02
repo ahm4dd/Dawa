@@ -16,6 +16,10 @@ const CHECKED_WITHIN_MS = 10 * 60_000
  */
 export type AlertReach = 'works' | 'silent' | 'none' | 'unknown'
 
+/** What its page and the overview of administrators say aloud. */
+export const isWarning = (state: AlertReach | undefined): boolean =>
+  state === 'silent' || state === 'none'
+
 /** Whether alerts reach a pharmacy at all (FR-NOT-015, FR-PHA-037). */
 @Injectable()
 export class AlertReachQuery {
@@ -35,9 +39,7 @@ export class AlertReachQuery {
   async listUnreached(): Promise<number[]> {
     const states = await this.all()
     const open = await this.pharmacies.listOpen()
-    return open
-      .filter(({ id }) => states.get(id) === 'silent' || states.get(id) === 'none')
-      .map(({ number }) => number)
+    return open.filter(({ id }) => isWarning(states.get(id))).map(({ number }) => number)
   }
 
   /** Of every pharmacy that is open now, or only of this one. */

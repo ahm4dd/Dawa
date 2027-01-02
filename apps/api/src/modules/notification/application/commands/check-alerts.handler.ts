@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common'
 
 import { PushGateway } from '@/modules/notification/application/ports/push-gateway.js'
-import { AlertReachQuery } from '@/modules/notification/application/queries/alert-reach.js'
+import {
+  AlertReachQuery,
+  isWarning,
+} from '@/modules/notification/application/queries/alert-reach.js'
 import { checkAt } from '@/modules/notification/domain/policies/check-times.js'
 import { PharmacyAlerts } from '@/modules/pharmacy/index.js'
 import { LiveNews } from '@/shared-kernel/live-news.js'
@@ -69,13 +72,15 @@ export class CheckAlertsHandler {
   /**
    * A page stays open all day and does not ask by itself, because that would keep people signed in
    * (NFR-SEC-10). So it hears of every change, also of the first state after a start: until then the
-   * page may have read one that this server has never seen.
+   * page may have read one that this server has never seen. Not when it closes without a warning:
+   * nothing looks different then, and each news makes the page ask again.
    */
   async #tellPages(): Promise<void> {
     const states = await this.reach.all()
-    const ids = new Set([...this.#told.keys(), ...states.keys()])
-    const changed = [...ids].filter((id) => this.#told.get(id) !== states.get(id))
-    if (changed.length > 0) await this.live.publish(changed.map((id) => `pharmacy:${id}` as const))
+    const changed = [...states].filter(([id, state]) => this.#told.get(id) !== state)
+    const ended = [...this.#told].filter(([id, state]) => !states.has(id) && isWarning(state))
+    const ids = [...changed, ...ended].map(([id]) => id)
+    if (ids.length > 0) await this.live.publish(ids.map((id) => `pharmacy:${id}` as const))
     this.#told = states
   }
 }
