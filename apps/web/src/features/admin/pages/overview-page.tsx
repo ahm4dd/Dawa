@@ -14,8 +14,9 @@ import {
 } from '@/features/admin/hooks/use-overview'
 import { useTypedNames } from '@/features/admin/hooks/use-typed-names'
 import { toDoAt } from '@/features/admin/lib/standing'
+import { useNow } from '@/hooks/use-now'
 import { useAllPharmacies } from '@/hooks/use-people'
-import { time } from '@/lib/format'
+import { dateKey, dayAndTime, time } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
 
 import type { ReactNode } from 'react'
@@ -51,12 +52,15 @@ function AsOf(): ReactNode {
   const { isLooking, lookAgain } = useLookAgain()
   const shown = [useRequestOverview(), useAlertOverview(), useAllPharmacies(), useTypedNames()]
   const loaded = shown.filter(({ data }) => data !== undefined)
-  const oldest = Math.min(...loaded.map(({ dataUpdatedAt }) => dataUpdatedAt))
+  const oldest = new Date(Math.min(...loaded.map(({ dataUpdatedAt }) => dataUpdatedAt)))
+  const today = dateKey(useNow())
   return (
     <>
       {loaded.length > 0 ? (
         <p className="soft lead">
-          {t('overview.asOf', { time: time(new Date(oldest).toISOString()) })}
+          {t('overview.asOf', {
+            time: (dateKey(oldest) === today ? time : dayAndTime)(oldest.toISOString()),
+          })}
         </p>
       ) : null}
       <Button variant="default" loading={isLooking} onClick={() => void lookAgain()}>

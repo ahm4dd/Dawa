@@ -3,6 +3,8 @@ import { delivery, target } from '@dawa/database/notification'
 import { Injectable } from '@nestjs/common'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 
+import { NOT_NEEDED } from '@/modules/notification/application/ports/alerts.js'
+
 import type { Alerts, ReadyAlert, Work } from '@/modules/notification/application/ports/alerts.js'
 
 const isNotOver = sql`${delivery.expiresAt} > now()`
@@ -100,7 +102,11 @@ export class DrizzleAlerts implements Alerts {
   async markFailed(alertId: string, failure: string): Promise<void> {
     await this.database.inTransaction
       .update(delivery)
-      .set({ failedAt: sql`now()`, failure })
+      // What the push service refused before stays known: that was a fault.
+      .set({
+        failedAt: sql`now()`,
+        failure: failure === NOT_NEEDED ? sql`coalesce(${delivery.failure}, ${failure})` : failure,
+      })
       .where(and(eq(delivery.id, alertId), isNull(delivery.sentAt)))
   }
 

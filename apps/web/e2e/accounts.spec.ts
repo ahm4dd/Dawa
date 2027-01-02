@@ -443,6 +443,8 @@ for (const [language, colorScheme] of [
       asked += 1
       await route.fulfill({ json: { isOn, ...alerts } })
     })
+    // Before the page loads, so that it also holds the timers that the page starts.
+    await page.clock.install()
     await page.reload()
     const toDo = part('overview.toDo')
     await expect(toDo.getByText(text('overview.noHours', { count: 1 }))).toBeVisible()
@@ -452,7 +454,6 @@ for (const [language, colorScheme] of [
     isOn = false
     // NFR-SEC-10: asking by itself would keep somebody signed in who has gone away.
     const before = asked
-    await page.clock.install()
     await page.clock.fastForward('20:00')
     await page.getByRole('button', { name: text('overview.again') }).click()
     await expect(part('overview.alerts')).toContainText(text('overview.off'))

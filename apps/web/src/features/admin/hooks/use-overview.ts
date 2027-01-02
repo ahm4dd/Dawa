@@ -7,7 +7,7 @@ import { get } from '@/lib/api'
 const SHOWN = [['overview'], ['people', 'pharmacies'], ['typed-names', 'waiting']]
 
 /**
- * The page never asks again by itself: each request counts as activity, and an administrator who has
+ * No clock asks again, only somebody who taps or comes back, or a connection that does: each request counts as activity, and an administrator who has
  * gone away would never be signed out (NFR-SEC-10).
  */
 export function useLookAgain() {

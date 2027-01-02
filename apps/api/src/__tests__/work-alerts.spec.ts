@@ -242,7 +242,8 @@ describe('FR-ADM-044 a recall of a medicine that a pharmacy holds', () => {
     await fetch(`${server.url}/v1/recalls/${recallId}/end`, { method: 'POST', headers })
     service.answers.clear()
     await deliver((await waiting())?.id)
-    expect(await waiting()).toMatchObject({ failure: 'not needed', isSent: false })
+    // Not sent, and the refusal before stays known.
+    expect(await waiting()).toMatchObject({ failure: '500', isSent: false })
   })
 })
 
@@ -270,7 +271,8 @@ describe('FR-NOT-032 a request alert that waits is not sent any more', () => {
     const count = service.at(phone.path).length
     await deliver((await stored(phone))[0]?.id)
     expect(service.at(phone.path)).toHaveLength(count)
-    expect(await stored(phone)).toMatchObject([{ failure: 'not needed', isSent: false }])
+    // The refusal before was a fault and stays known.
+    expect(await stored(phone)).toMatchObject([{ failure: '500', isSent: false }])
   })
 
   it('FR-PHA-032 to a person whom the owner has removed', async () => {
@@ -289,6 +291,12 @@ describe('FR-NOT-032 a request alert that waits is not sent any more', () => {
     await vi.waitFor(async () => expect((await stored(phone))[0]?.failure).toBe('500'), SOON)
     const removed = await one.send(`${one.path}/staff/${colleague}/remove`, {})
     expect(removed.status).toBe(200)
+    // As if its turn came only now.
+    await bySystem(server, async () =>
+      server.database.current.execute(
+        sql`UPDATE notify.delivery SET failed_at = NULL, failure = NULL`,
+      ),
+    )
     service.answers.clear()
     const count = service.at(phone.path).length
     await deliver((await stored(phone))[0]?.id)
