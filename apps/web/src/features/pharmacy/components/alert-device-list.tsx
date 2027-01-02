@@ -72,6 +72,7 @@ function LastAlert({ device }: { readonly device: AlertDevice }): ReactNode {
   return (
     <>
       {t('push.lastArrived')}: <When at={device.lastArrivedAt} />
+      {device.isProven ? null : <strong> {t('push.quiet')}</strong>}
     </>
   )
 }

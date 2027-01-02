@@ -12,7 +12,7 @@ export const parameter = z.strictObject({
   /** What is possible now. Other values can make it less than in Appendix B. */
   least: value,
   most: value,
-  unit: z.enum(['min', 'days', 'count', 'packs']),
+  unit: z.enum(['min', 'hours', 'days', 'count', 'packs']),
   /** It counts at once. Otherwise only for what begins later (FR-ADM-021). */
   isLive: z.boolean(),
 })

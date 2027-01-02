@@ -4,6 +4,7 @@ import { JobQueue } from '@/app/jobs/job-queue.js'
 import { DeliverAlertHandler } from '@/modules/notification/application/commands/deliver-alert.handler.js'
 import {
   DELIVER_ALERT,
+  DELIVER_CHECK_ALERT,
   DELIVER_RESERVATION_ALERT,
 } from '@/modules/notification/application/commands/deliver-alert.job.js'
 
@@ -16,7 +17,7 @@ const RETRIES = { times: 3, seconds: 5, atOnce: 5 }
 @Injectable()
 export class AlertDelivery {
   constructor(queue: JobQueue, deliver: DeliverAlertHandler) {
-    for (const job of [DELIVER_ALERT, DELIVER_RESERVATION_ALERT]) {
+    for (const job of [DELIVER_ALERT, DELIVER_RESERVATION_ALERT, DELIVER_CHECK_ALERT]) {
       queue.register(job, RETRIES, async ({ alertId }) => deliver.execute(alertId))
     }
   }

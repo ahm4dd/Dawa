@@ -9,6 +9,7 @@ import type {
   KnownPharmacy,
   NamedPharmacy,
   OpenCard,
+  OpenPharmacy,
   PharmacyDirectory,
 } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 
@@ -24,6 +25,14 @@ const openingsNow = sql<{ from: string | null; until: string | null }[]>`(
   FROM unnest(pharmacy.open_times(
     ${id}, tstzrange(now() - interval '1 day', now() + interval '8 days'))) AS period
   WHERE upper(period) > now())`
+
+const FAR = sql`interval '3 days'`
+// The edge of what is looked at is no time at which somebody opens.
+const openNow = sql`(
+  SELECT json_build_object(
+    'since', nullif(lower(period), now() - ${FAR}), 'until', upper(period))
+  FROM unnest(pharmacy.open_times(${id}, tstzrange(now() - ${FAR}, now() + ${FAR}))) AS period
+  WHERE period @> now())`
 
 @Injectable()
 export class DrizzlePharmacyDirectory implements PharmacyDirectory {
@@ -68,6 +77,23 @@ export class DrizzlePharmacyDirectory implements PharmacyDirectory {
       .from(pharmacy)
       .where(and(eq(id, pharmacyId), isOpenNow))
     return found.length > 0
+  }
+
+  async listOpen(pharmacyId?: string): Promise<OpenPharmacy[]> {
+    const rows = await this.database.current
+      .select({
+        id,
+        number,
+        now: sql<{ since: string | null; until: string } | null>`${openNow}`,
+      })
+      .from(pharmacy)
+      .where(and(pharmacyIsActive, pharmacyId === undefined ? undefined : eq(id, pharmacyId)))
+      .orderBy(asc(number))
+    return rows.flatMap(({ now, ...known }) =>
+      now
+        ? [{ ...known, since: now.since ? new Date(now.since) : null, until: new Date(now.until) }]
+        : [],
+    )
   }
 
   async cards(

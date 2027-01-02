@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.32 (draft for supervisor review) |
+| Version | 0.5.33 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.7.14 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.7.15 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -64,6 +64,7 @@
 | 0.5.30 | 2027-01-02 | A. E. Tariq | Administrators check, suspend, bring back, renew and end pharmacies on a page (FR-ADM-001 to 004, §20.1, issue 252) |
 | 0.5.31 | 2027-01-02 | A. E. Tariq | Administrators register a pharmacy and correct its papers on a page (FR-PHA-001, FR-PHA-008, §20.1, issue 254) |
 | 0.5.32 | 2027-01-02 | A. E. Tariq | Administrators have an overview: `discovery` counts the requests and `notification` the alerts, each on a route of its own (FR-ADM-008, §20.1, issue 256) |
+| 0.5.33 | 2027-01-02 | A. E. Tariq | The check alert is built: when it is due, its own queue, and who hears that no alert arrives (§11.4, §20.1, issue 258) |
 
 ### How to read this document
 
@@ -119,7 +120,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.7.14 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.7.15 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -1298,7 +1299,7 @@ An `OtpSender` port with one adapter per provider and channel (ADR-0021, TBD-05)
 
 ### 11.4 Web Push (IF-SW-04)
 
-**Common.** VAPID keys are in the secrets manager. On `404/410` from the push service a device is marked broken (FR-NOT-013) until the person switches it on again or removes it. Payloads are encrypted end to end to the browser (RFC 8291), so push services cannot read them; content still follows INV-20. A subscription endpoint is a URL supplied by the client, so the server sends only to an allow-list of known push-service hosts (T-26). **Built so far** (issues 44, 228): staff add and remove devices, and get alerts for tests, requests and reservations, each with a receipt. Nothing is sent at opening times or to patients yet, and production sends nothing until the addresses and keys are encrypted.
+**Common.** VAPID keys are in the secrets manager. On `404/410` from the push service a device is marked broken (FR-NOT-013) until the person switches it on again or removes it. Payloads are encrypted end to end to the browser (RFC 8291), so push services cannot read them; content still follows INV-20. A subscription endpoint is a URL supplied by the client, so the server sends only to an allow-list of known push-service hosts (T-26). **Built so far** (issues 44, 228, 258): staff add and remove devices, and get alerts for tests, requests and reservations, each with a receipt. Open pharmacies get a check alert. Nothing is sent to patients yet, and production sends nothing until the addresses and keys are encrypted.
 
 **Staff (primary alert channel, ADR-0020).**
 
@@ -1307,7 +1308,7 @@ An `OtpSender` port with one adapter per provider and channel (ADR-0021, TBD-05)
 - *Recalls.* A recall of a medicine adds one job, which adds one for each pharmacy that holds the medicine. It rings once there, whatever the number of reservations and also while the pharmacy is closed, and not any more when the recall has ended or nothing is held (FR-ADM-044).
 - *Content.* The kind and the number of the pharmacy, because a person can work at two. No medicine, and nothing about a patient. A tap opens the page of that pharmacy.
 - *Receipts.* On each push the service worker shows the alert and posts a single-use receipt token to `/v1/alerts/receipts`. The database holds only its SHA-256, and a wrong, used or late token gets the same answer. Receipts set `last_confirmed_at` on the target.
-- *Check alert.* At each opening time the worker sends a visible "Alerts are working" notification, because browsers do not permit silent pushes reliably. A target without a receipt for `P-61` hours stops counting as working, the owner is told, and a pharmacy with no working target stops receiving broadcasts (FR-PHA-038).
+- *Check alert.* At each opening time the worker sends a visible "Alerts are working" notification, because browsers do not permit silent pushes reliably. A target without a receipt for `P-61` hours stops counting as working, the owner is told, and a pharmacy with no working target stops receiving broadcasts (FR-PHA-038). **Built** (issue 258), without the last two: nobody sends the owner a message, and such a pharmacy still receives broadcasts. A check is due at the opening and again after each `P-61` hours; for a pharmacy that never closes, at 9:00 in Baghdad, or in steps of `P-61` hours from there if that is not a whole number of days. Periods that touch, such as a night on duty before a normal day, are one opening. A clock looks once a minute, and a unique index allows one check for each due time and device. Checks have a queue of their own, because many pharmacies open at the same minute. Ten minutes after a check a pharmacy without evidence counts as not reached; without any device, at once. The clock tells open pages of each change, and of the first state after a start of the server. They do not ask by themselves, which would keep people signed in (NFR-SEC-10). News makes them ask once, so a pharmacy that closes without a warning sends none. `delivery` and `last_confirmed_at` show when a phone was switched on, so they are personal data and are deleted with the rest (issue 62).
 - *Limits.* On iOS, Web Push needs iOS 16.4 or later and a Home Screen install. Some Android phones delay pushes in battery-saving mode, so every pilot device is tested (SRS G1-09).
 
 **Patients.** Subscriptions are stored per session. Pushes are coalesced per request (`P-46`) and follow FR-NOT-021 (discreet mode hides medicine names). On older iOS (OE-01 allows iOS 15) the PWA relies on the open-page SSE stream and in-app notices (R-08).
@@ -2243,7 +2244,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Limits against misuse (FR-ABU-*) | The limits for asking and reserving are built, and the pause after `P-10a` reservations that nobody collected. It is computed, not stored, so nobody can lift it for one patient (FR-ABU-040). No reports, flags or `P-06s`, no `P-54`, because no place is known. The refusal of a controlled name comes before the limits and is not counted | 4 |
 | Typed names (FR-REQ-017, FR-RSP-014) | The clock of the requests removes the text after `P-69` days, because there is no worker yet. Administrators see them, block one or say that nothing is to do. They cannot add or connect a medicine yet (FR-CAT-021, issue 84) | 4 |
 | Recalls (FR-ADM-040, 042, 044) | `catalogue.recall` names a medicine, and a brand or a batch if only some packs are recalled. Triggers keep the state of the medicine in step with it. Recording one adds a job, which finds the pharmacies that hold the medicine and rings there once each. Patients read it in the app and get no alert yet (issue 44). Who has collected a pack of a recalled batch is not told: nobody writes down which batch was handed over, and whether that is enough is a question for the authors. Instead of `collected_qty` a line says only whether it stayed at the pharmacy, because nobody collects a part of the packs. Listings follow with trading (issue 93) | 4 |
-| Installing (ADR-0013) | The web app can be installed, and the settings say how. The service worker shows alerts for staff: tests, requests and reservations (issues 44, 228). Nothing works offline yet (issue 81) | 1 |
+| Installing (ADR-0013) | The web app can be installed, and the settings say how. The service worker shows alerts for staff: tests, requests, reservations, recalls and the daily check, which makes no sound (issues 44, 228, 258). Nothing works offline yet (issue 81) | 1 |
 | Jobs (ADR-0005) | pg-boss is there, behind the port `Jobs`: a job is written in the transaction of the change. It runs inside the server, and makes its tables itself when it starts. The worker as a process of its own, and a separate account for making tables, come with issue 60 | 3 |
 | Deadlines (ADR-0006) | Requests and reservations end on time: triggers refuse what is late, and a sweep in the server ends what is over every 10 seconds. The worker and the delayed jobs are missing | 3 |
 | Reservations that end at the pharmacy (FR-RES-020, 022, 023) | Built, with who ended it and why. A cancelled hold counts as broken in the numbers of the pharmacy (FR-PHA-040), which are switched off during the study. The reason of a refusal stands in the reservation and not in the audit record. The patient reads that it was not handed over, but not why | 3 |
@@ -2482,7 +2483,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.7.14, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.7.15, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.

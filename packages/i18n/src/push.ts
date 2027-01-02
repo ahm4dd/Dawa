@@ -13,6 +13,11 @@ export const pushTexts = {
     ckb: 'ئەمە تاقیکردنەوەیەکی دەوا بوو. پێویست ناکات هیچ بکەیت.',
     ar: 'كان هذا اختبارًا من دوا. ليس عليك فعل شيء.',
   },
+  'push.check.text': {
+    en: 'Daily check of pharmacy {number}. You have nothing to do.',
+    ckb: 'پشکنینی ڕۆژانەی دەرمانخانەی ژمارە {number}. پێویست ناکات هیچ بکەیت.',
+    ar: 'فحص يومي للصيدلية رقم {number}. ليس عليك فعل شيء.',
+  },
   'push.recall': {
     en: 'A reserved medicine was recalled. Please check it now.',
     ckb: 'دەرمانێکی دانراو کشێنراوەتەوە. تکایە ئێستا بیپشکنە.',

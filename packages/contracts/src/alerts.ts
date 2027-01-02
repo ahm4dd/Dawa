@@ -28,6 +28,8 @@ export const alertDevice = z.strictObject({
   lastArrivedAt: z.iso.datetime().nullable(),
   /** False if it has to be switched on again: nothing reaches this browser any more. */
   works: z.boolean(),
+  /** It has shown an alert within `P-61` hours (FR-NOT-015). */
+  isProven: z.boolean(),
   /** How the newest test ended. Null without one. */
   test: alertTest.nullable(),
 })
@@ -44,9 +46,18 @@ export type AlertDevices = z.infer<typeof alertDevices>
 export const alertReceipt = z.strictObject({ token: z.string().regex(/^[\w-]{43}$/u) })
 export type AlertReceipt = z.infer<typeof alertReceipt>
 
+/**
+ * `silent`: this pharmacy has devices, and none of them gets alerts (FR-PHA-037). `none`: nobody there
+ * has a device. `unknown`: it is closed, or it has just opened.
+ */
+export const pharmacyAlerts = z.strictObject({
+  reach: z.enum(['works', 'silent', 'none', 'unknown']),
+})
+export type PharmacyAlertState = z.infer<typeof pharmacyAlerts>
+
 /** What travels to the device, encrypted. Never a medicine, and nothing about a patient (INV-20). */
 export type AlertMessage = { readonly token: string } & (
   | { readonly kind: 'test' }
   /** With the number of the pharmacy, because a person can work at two. */
-  | { readonly kind: 'request' | 'reservation' | 'recall'; readonly pharmacy: number }
+  | { readonly kind: 'request' | 'reservation' | 'recall' | 'check'; readonly pharmacy: number }
 )

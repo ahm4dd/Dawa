@@ -438,7 +438,13 @@ for (const [language, colorScheme] of [
     await page.route('**/v1/overview/requests', async (route) => route.abort())
     let isOn = true
     let asked = 0
-    const alerts = { arrived: 41, failed: 2, silent: 3, brokenDevices: 1 }
+    const alerts = {
+      arrived: 41,
+      failed: 2,
+      silent: 3,
+      brokenDevices: 1,
+      unreachedPharmacies: [1, 3],
+    }
     await page.route('**/v1/overview/alerts', async (route) => {
       asked += 1
       await route.fulfill({ json: { isOn, ...alerts } })
@@ -448,6 +454,7 @@ for (const [language, colorScheme] of [
     await page.reload()
     const toDo = part('overview.toDo')
     await expect(toDo.getByText(text('overview.noHours', { count: 1 }))).toBeVisible()
+    await expect(toDo.getByText(text('overview.unreached', { count: 2 }))).toBeVisible()
     await expect(part('overview.requests').getByRole('alert')).toBeVisible()
     await expect(part('overview.alerts')).toContainText('41')
     await shoot('2-busy')
@@ -462,6 +469,10 @@ for (const [language, colorScheme] of [
     await shoot('3-off')
     await toDo.getByRole('link', { name: text('overview.waiting', { count: 1 }) }).click()
     await expect(page.getByRole('region', { name: text('admin.waiting') })).toBeVisible()
+    // FR-NOT-015: the list says which ones no alert reaches.
+    const unreached = page.getByRole('link').filter({ hasText: text('admin.unreached') })
+    await expect(unreached).toHaveCount(2)
+    await shoot('4-unreached')
     await page.context().close()
   })
 }

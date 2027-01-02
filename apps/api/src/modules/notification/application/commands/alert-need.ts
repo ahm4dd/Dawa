@@ -22,6 +22,10 @@ export class AlertNeed {
     if (work.kind === 'recall') {
       return this.reservations.recallMattersUntil(work.recallId, work.pharmacyId)
     }
+    if (work.kind === 'check') {
+      const [open] = await this.pharmacies.listOpen(work.pharmacyId)
+      return open?.until
+    }
     // A pharmacy that is closed or paused is left in peace (FR-NOT-032). Its reservations go on.
     if (!(await this.pharmacies.takesRequests(work.pharmacyId))) return undefined
     return this.requests.waitsUntil(work.requestId, work.pharmacyId)

@@ -213,6 +213,11 @@ export const messages = {
     ckb: 'دوایین ئاگادارکردنەوە گەیشت',
     ar: 'وصل آخر تنبيه',
   },
+  'push.quiet': {
+    en: 'No alert for a while. Send a test alert.',
+    ckb: 'ماوەیەکە هیچ ئاگادارکردنەوەیەک نەگەیشتووە. تاقیکردنەوەیەک بنێرە.',
+    ar: 'لم يصل أي تنبيه منذ فترة. أرسل تنبيهًا تجريبيًا.',
+  },
   'push.neverArrived': {
     en: 'No alert has arrived yet',
     ckb: 'هێشتا هیچ ئاگادارکردنەوەیەک نەگەیشتووە',
@@ -2034,6 +2039,11 @@ export const messages = {
     ckb: '{value} ڕۆژ',
     ar: '{value, plural, one {يوم واحد} two {يومان} few {{value} أيام} many {{value} يومًا} other {{value} يوم}}',
   },
+  'limits.amount.hours': {
+    en: '{value, plural, one {# hour} other {# hours}}',
+    ckb: '{value} کاتژمێر',
+    ar: '{value, plural, one {ساعة واحدة} two {ساعتان} few {{value} ساعات} other {{value} ساعة}}',
+  },
   'limits.amount.packs': {
     en: '{value, plural, one {# pack} other {# packs}}',
     ckb: '{value} پاکەت',
@@ -2133,6 +2143,11 @@ export const messages = {
     en: 'Different medicines of a patient in 7 days',
     ckb: 'دەرمانی جیاوازی نەخۆشێک لە 7 ڕۆژدا',
     ar: 'الأدوية المختلفة للمريض خلال 7 أيام',
+  },
+  'limits.name.P-61': {
+    en: 'How long a phone counts as reached after an alert has arrived',
+    ckb: 'مۆبایلێک دوای گەیشتنی ئاگادارکردنەوە چەند کات بە گەیشتوو دادەنرێت',
+    ar: 'المدة التي يُعتبر فيها أن التنبيهات تصل إلى الهاتف بعد آخر تنبيه وصله',
   },
   'limits.name.P-63': {
     en: 'More time after a pharmacy did not keep a reservation',
@@ -2595,6 +2610,11 @@ export const messages = {
     ckb: '{count, plural, one {{count} دەرمانخانە کاتی کارکردنی هەفتانەی نییە} other {{count} دەرمانخانە کاتی کارکردنی هەفتانەیان نییە}}',
     ar: '{count, plural, one {صيدلية واحدة بلا أوقات عمل أسبوعية} two {صيدليتان بلا أوقات عمل أسبوعية} few {{count} صيدليات بلا أوقات عمل أسبوعية} many {{count} صيدلية بلا أوقات عمل أسبوعية} other {{count} صيدلية بلا أوقات عمل أسبوعية}}',
   },
+  'overview.unreached': {
+    en: '{count, plural, one {{count} open pharmacy gets no alerts} other {{count} open pharmacies get no alerts}}',
+    ckb: '{count, plural, one {{count} دەرمانخانەی کراوە ئاگادارکردنەوە وەرناگرێت} other {{count} دەرمانخانەی کراوە ئاگادارکردنەوە وەرناگرن}}',
+    ar: '{count, plural, one {صيدلية مفتوحة واحدة لا تصلها تنبيهات} two {صيدليتان مفتوحتان لا تصلهما تنبيهات} few {{count} صيدليات مفتوحة لا تصلها تنبيهات} many {{count} صيدلية مفتوحة لا تصلها تنبيهات} other {{count} صيدلية مفتوحة لا تصلها تنبيهات}}',
+  },
   'overview.licences': {
     en: '{count, plural, one {{count} licence ends soon} other {{count} licences end soon}}',
     ckb: '{count, plural, one {{count} مۆڵەت بەم زووانە بەسەردەچێت} other {{count} مۆڵەت بەم زووانە بەسەردەچن}}',
@@ -2669,6 +2689,21 @@ export const messages = {
     en: 'No weekly opening hours yet',
     ckb: 'هێشتا کاتی کارکردنی هەفتانەی نییە',
     ar: 'لا توجد أوقات عمل أسبوعية بعد',
+  },
+  'admin.unreached': {
+    en: 'Gets no alerts now',
+    ckb: 'ئێستا ئاگادارکردنەوە وەرناگرێت',
+    ar: 'لا تصلها تنبيهات الآن',
+  },
+  'staff.silent': {
+    en: 'Alerts reach no device of this pharmacy. Keep this page open, and send a test.',
+    ckb: 'ئاگادارکردنەوە بە هیچ ئامێرێکی ئەم دەرمانخانەیە ناگات. ئەم پەڕەیە بە کراوەیی بهێڵەوە و تاقیکردنەوەیەک بنێرە.',
+    ar: 'لا تصل التنبيهات إلى أي جهاز في هذه الصيدلية. أبقِ هذه الصفحة مفتوحة وأرسل تنبيهًا تجريبيًا.',
+  },
+  'staff.noDevices': {
+    en: 'No phone here gets alerts. New requests show only on an open page.',
+    ckb: 'هیچ مۆبایلێک لێرە ئاگادارکردنەوە وەرناگرێت. داواکاریی نوێ تەنها لە پەڕەیەکی کراوەدا دەردەکەوێت.',
+    ar: 'لا يتلقى أي هاتف هنا تنبيهات. تظهر الطلبات الجديدة في صفحة مفتوحة فقط.',
   },
   'staff.noHours': {
     en: 'No opening hours in the coming week, so no new requests arrive. The owner can set them.',

@@ -894,6 +894,15 @@ ul.rows {
   margin: 0;
 }
 
+a.notice {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a.notice > p {
+  flex: 1;
+}
+
 .notice[data-kind='good'] {
   background: var(--accent-soft);
 }

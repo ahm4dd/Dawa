@@ -13,6 +13,7 @@ import { ClosedNotice } from '@/features/pharmacy/components/closed-notice'
 import { ParticipationNotice, useTakesPart } from '@/features/pharmacy/components/participation'
 import { PauseNotice } from '@/features/pharmacy/components/pause'
 import { RequestCard } from '@/features/pharmacy/components/request-card'
+import { SilentNotice } from '@/features/pharmacy/components/silent-notice'
 import {
   isAnswered,
   isToAnswer,
@@ -43,6 +44,7 @@ export function RequestsPage(): ReactNode {
       <ParticipationNotice pharmacyId={id} />
       {takesPart ? <PauseNotice pharmacyId={id} /> : null}
       {takesPart ? <ClosedNotice pharmacyId={id} /> : null}
+      {takesPart ? <SilentNotice /> : null}
       <ErrorNotice error={requests.error} />
       {requests.isPending ? <Loader aria-label={t('app.loading')} /> : null}
       {takesPart && requests.data?.length === 0 ? (

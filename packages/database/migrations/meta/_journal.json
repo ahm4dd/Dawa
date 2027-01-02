@@ -225,6 +225,13 @@
       "when": 1798880000000,
       "tag": "0031_pharmacy_names",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798900000000,
+      "tag": "0032_check_alerts",
+      "breakpoints": true
     }
   ]
 }

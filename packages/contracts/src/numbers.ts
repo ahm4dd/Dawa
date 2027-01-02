@@ -61,15 +61,20 @@ export const requestOverview = z.strictObject({
 })
 export type RequestOverview = z.infer<typeof requestOverview>
 
-/** Alerts about work in the last 24 hours (FR-NOT-011). Tests do not count. */
+/** Alerts about work in the last 24 hours (FR-NOT-011). Tests and checks do not count. */
 export const alertOverview = z.strictObject({
   /** Without keys this server sends none at all. */
   isOn: z.boolean(),
   arrived: count,
-  /** The push service did not take them, or nobody tried. Not those that were not needed any more, unless they were refused before. */
+  /**
+   * The push service did not take them, or nobody tried. Not those that were not needed any more,
+   * unless they were refused before.
+   */
   failed: count,
   /** It did, but the device has not said in time that it showed them. */
   silent: count,
+  /** The numbers of those that are open and where no device gets alerts, or nobody has one. */
+  unreachedPharmacies: z.array(z.int()),
   /** Devices that get no alerts any more, until their owner switches them on again. */
   brokenDevices: count,
 })

@@ -16,6 +16,7 @@ export class AlertOverviewController {
   @Get()
   @Answers(alertOverview)
   async read(): Promise<AlertOverview> {
-    return this.overview.lastDay()
+    const { unreachedPharmacies, ...counts } = await this.overview.lastDay()
+    return { ...counts, unreachedPharmacies: [...unreachedPharmacies] }
   }
 }

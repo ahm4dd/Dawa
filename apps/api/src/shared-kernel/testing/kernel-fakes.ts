@@ -26,6 +26,7 @@ export const DEFAULT_PARAMETERS: ParameterSet = {
   reminderMinutes: 20,
   alertRetries: 5,
   medicinesPerWeek: 15,
+  workingHours: 24,
   wrongCodes: 5,
   afterFailedHoldMinutes: 20,
   reopenings: 3,

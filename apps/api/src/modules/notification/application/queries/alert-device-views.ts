@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 
 import { AlertDeviceReader } from '@/modules/notification/application/ports/alert-device-reader.js'
 import { PushGateway } from '@/modules/notification/application/ports/push-gateway.js'
+import { Parameters } from '@/shared-kernel/parameters.js'
 
 import type { AlertDeviceView } from '@/modules/notification/application/ports/alert-device-reader.js'
 
@@ -16,10 +17,12 @@ export class AlertDeviceViews {
   constructor(
     private readonly reader: AlertDeviceReader,
     private readonly push: PushGateway,
+    private readonly parameters: Parameters,
   ) {}
 
   async listFor(accountId: string): Promise<AlertDevicesView> {
     const { serverKey } = this.push
-    return { serverKey, devices: await this.reader.list(accountId, serverKey) }
+    const { workingHours } = await this.parameters.current()
+    return { serverKey, devices: await this.reader.list(accountId, serverKey, workingHours) }
   }
 }

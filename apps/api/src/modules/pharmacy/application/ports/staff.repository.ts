@@ -9,6 +9,8 @@ export abstract class StaffRepository {
   abstract add(member: Member, role: StaffRole): Promise<void>
   abstract changeRole(member: Member, role: StaffRole): Promise<void>
   abstract end(member: Member): Promise<void>
+  /** Who works at these pharmacies now. */
+  abstract listMembers(pharmacyIds: readonly string[]): Promise<Member[]>
   /** Where the person works now, by the number of the pharmacy. */
   abstract listWorkplaces(accountId: string): Promise<Membership[]>
 }
