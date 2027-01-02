@@ -13,6 +13,11 @@ export const pushTexts = {
     ckb: 'ئەمە تاقیکردنەوەیەکی دەوا بوو. پێویست ناکات هیچ بکەیت.',
     ar: 'كان هذا اختبارًا من دوا. ليس عليك فعل شيء.',
   },
+  'push.recall': {
+    en: 'A reserved medicine was recalled. Please check it now.',
+    ckb: 'دەرمانێکی دانراو کشێنراوەتەوە. تکایە ئێستا بیپشکنە.',
+    ar: 'سُحب دواء محجوز. يرجى فحصه الآن.',
+  },
   // An open page says these too.
   'news.request': { en: 'New request', ckb: 'داواکاریی نوێ', ar: 'طلب جديد' },
   'news.reserved': {

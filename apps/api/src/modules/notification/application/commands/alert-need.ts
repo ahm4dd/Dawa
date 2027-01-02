@@ -19,6 +19,9 @@ export class AlertNeed {
   /** Until when somebody can do something about it. Undefined if there is nothing to do any more. */
   async until(work: Work): Promise<Date | undefined> {
     if (work.kind === 'reservation') return this.reservations.waitsUntil(work.reservationId)
+    if (work.kind === 'recall') {
+      return this.reservations.recallMattersUntil(work.recallId, work.pharmacyId)
+    }
     // A pharmacy that is closed or paused is left in peace (FR-NOT-032). Its reservations go on.
     if (!(await this.pharmacies.takesRequests(work.pharmacyId))) return undefined
     return this.requests.waitsUntil(work.requestId, work.pharmacyId)

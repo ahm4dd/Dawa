@@ -12,6 +12,7 @@ import { Page } from '@/components/page'
 import { PharmacyFacts } from '@/components/pharmacy-facts'
 import { QrCode } from '@/components/qr-code'
 import { Quantity } from '@/components/quantity'
+import { RecallWarning } from '@/components/recall-warning'
 import { Reference } from '@/components/reference'
 import { Ring } from '@/components/ring'
 import { RollingNumber } from '@/components/rolling-number'
@@ -388,7 +389,7 @@ interface ReservedProps {
 
 function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
   const { t } = useTexts()
-  const held = heldIn(reservation, lines)
+  const held = heldIn(reservation, lines).filter(({ isKeptBack }) => !isKeptBack)
   const { state, pickupCode, endsAt } = reservation
   const pharmacy = t('pharmacy.name', { number: reservation.pharmacy.number })
   const names = isNamed ? (
@@ -405,6 +406,34 @@ function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
   ) : null
   return (
     <>
+      {/* Above the code: whoever is about to go there has to read it first (FR-ADM-044). */}
+      {reservation.medicines
+        // What was collected is only told about if all packs are recalled.
+        .filter(
+          ({ medicine, isKeptBack }) =>
+            state !== 'collected' || (isRecalled(medicine) && !isKeptBack),
+        )
+        .map(({ medicine }, index) => (
+          <RecallWarning
+            // Two names can mean the same medicine, so the place is the key.
+            // oxlint-disable-next-line react/no-array-index-key
+            key={index}
+            medicine={medicine}
+            all={state === 'collected' ? 'recall.collected' : 'recall.heldAll'}
+            some="recall.heldSome"
+            isNamed={lines.length > 1}
+          />
+        ))}
+      {/* Also after the recall has ended: nobody has given it to the patient (CR-40). */}
+      {reservation.medicines.map(({ medicine, isKeptBack }, index) =>
+        isKeptBack ? (
+          // Two names can mean the same medicine, so the place is the key.
+          // oxlint-disable-next-line react/no-array-index-key
+          <Notice key={index} kind="problem">
+            <bdi>{medicine.name}</bdi> – {t('recall.keptBack')}
+          </Notice>
+        ) : null,
+      )}
       <div role="status">
         {state === 'pending' ? (
           <div className="answers">

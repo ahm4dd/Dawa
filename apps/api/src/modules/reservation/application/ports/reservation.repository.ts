@@ -25,6 +25,8 @@ export abstract class ReservationRepository {
   abstract countActive(patientId: string): Promise<number>
   /** Locks nothing: the request comes first (SAD §10.5). */
   abstract requestOf(reservationId: string, owner: Owner): Promise<string | undefined>
+  /** What it holds. That never changes, so nothing is locked. */
+  abstract medicinesOf(reservationId: string, owner: Owner): Promise<string[]>
   /** Locks it. Only for whoever holds the lock of its request, so better use `ReservationLock`. */
   abstract load(reservationId: string, owner: Owner): Promise<Reservation | undefined>
   abstract save(reservation: Reservation): Promise<void>

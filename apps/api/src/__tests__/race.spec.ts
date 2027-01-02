@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { WrongCodes } from '@/modules/reservation/index.js'
 
 import { asAdministrator, Patient, refusal, sampleData } from './people.js'
-import { startServer } from './server.js'
+import { bySystem, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
 import type { TestServer } from './server.js'
@@ -414,6 +414,56 @@ describe('at the same moment', () => {
       await expect.poll(stopped, { timeout: 5000 }).toHaveLength(1).finally(goOn)
       await blocking
       expect((await answer).ok).toBe(true)
+    },
+  )
+
+  // Each of them is held at the moment when the other one comes.
+  it.runIf(process.env['TEST_DATABASE_URL']).each(['the recall', 'the handing over'])(
+    'QS-23 FR-ADM-044 a recall and the handing over wait for each other, first %s',
+    async (first) => {
+      const { patient, id } = await reserved()
+      await pharmacy.setAside(id)
+      const code = (await patient.reservations())[0]?.pickupCode ?? ''
+      const isRecallFirst = first === 'the recall'
+      const record = sql`
+        INSERT INTO catalogue.recall (product_id, batch, authority, reference, issued_on, recorded_at, recorded_by)
+        SELECT ${medicine.id}, 'B12', 'Ministry of Health', '1', '2026-12-30', now(), held.by
+        FROM (SELECT confirmed_by AS by FROM reservation.reservation WHERE id = ${id}) held`
+      const collect = sql`
+        UPDATE reservation.reservation SET state = 'COLLECTED', collected_at = now(),
+          collected_by = confirmed_by WHERE id = ${id}`
+      const { promise: done, resolve: isDone } = Promise.withResolvers<void>()
+      const { promise: waiting, resolve: goOn } = Promise.withResolvers<void>()
+      const blocking = bySystem(server, async () =>
+        server.database.transaction(async () => {
+          await run(isRecallFirst ? record : collect)
+          isDone()
+          await waiting
+        }),
+      )
+      await done
+      const second = isRecallFirst
+        ? pharmacy.tryToCollect(id, code)
+        : administer('/v1/recalls', {
+            medicineId: medicine.id,
+            brand: null,
+            batch: 'B12',
+            authority: 'Ministry of Health',
+            reference: '1',
+            issuedOn: '2026-12-30',
+          })
+      await expect.poll(stopped, { timeout: 5000 }).toHaveLength(1).finally(goOn)
+      await blocking
+      const { status } = await second
+      const [{ id: recallId } = { id: '' }] = recalls.parse(
+        await (await fetch(`${server.url}/v1/recalls`, asAdministrator)).json(),
+      )
+      await administer(`/v1/recalls/${recallId}/end`, {})
+      // Whoever comes second sees what the first one did.
+      expect(status).toBe(isRecallFirst ? 409 : 200)
+      expect((await patient.reservations())[0]?.state).toBe(
+        isRecallFirst ? 'confirmed' : 'collected',
+      )
     },
   )
 })

@@ -57,6 +57,8 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `offer-changed` | 409 | The medicine or the packs that the patient has accepted are not what the pharmacy offers now. Only for an offer that this patient has seen | `discovery` | The pharmacy has changed its answer. Look at the medicine again before you reserve it. |
 | `owner-exists` | 409 | A second owner would join | `pharmacy` | This pharmacy already has an owner. |
 | `owner-needed` | 409 | Staff would join before the owner, or the owner would leave staff behind | `pharmacy` `INV-16` | A pharmacy with staff needs its owner. The owner joins first and leaves last. |
+| `recall-unchecked` | 409 | A recall was recorded or has ended, and nobody has confirmed yet that the packs were checked for exactly the recalls in force (FR-ADM-044) | `reservation`, rule `FR-ADM-044` | The recalls of these medicines have changed. Read them and check the packs again. |
+| `all-recalled` | 409 | All packs of everything in this reservation are recalled, so nothing can be handed over (FR-ADM-044, CR-40) | `reservation` | All packs of these medicines were recalled, so nothing can be handed over. |
 | `recalled-already` | 409 | The same packs of this medicine are recalled already (FR-ADM-040) | `catalogue` | The same packs are recalled already. |
 | `asked-already` | 409 | The patient asked for the same medicines less than `P-08` minutes ago (FR-ABU-003). `requestId` says in which request | `discovery` | You have just asked for exactly these medicines. |
 | `too-many-open` | 409 | The patient has `P-07` open requests (FR-ABU-002, INV-29) | `discovery` `INV-29 requests` | You cannot have more open requests at the same time. Close one, or wait until one is over. |

@@ -1,4 +1,5 @@
 import {
+  collectedRecalls,
   created,
   done,
   medicineDetails,
@@ -47,6 +48,13 @@ export const usePharmacies = () =>
   useQuery({
     queryKey: ['patient', 'pharmacies'],
     queryFn: async () => get('/v1/reservations/pharmacies', patientPharmacyList),
+  })
+
+/** Medicines that the patient has collected, and that were recalled since (FR-ADM-044). */
+export const useCollectedRecalls = () =>
+  useQuery({
+    queryKey: ['patient', 'recalls'],
+    queryFn: async () => get('/v1/reservations/recalled', collectedRecalls),
   })
 
 /** The server sends at most so many older requests at once. Fewer are the last ones. */

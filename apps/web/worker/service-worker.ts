@@ -70,6 +70,15 @@ function toShow(message: Partial<AlertMessage>, language: Language): Shown {
       page: `/pharmacy/${pharmacy}/${isRequest ? 'requests' : 'reserved'}`,
     }
   }
+  if (message.kind === 'recall' && isNumber(message.pharmacy)) {
+    const { pharmacy } = message
+    return {
+      title: pushTexts['push.recall'][language],
+      body: pushTexts['pharmacy.name'][language].replace('{number}', String(pharmacy)),
+      tag: `recall-${pharmacy}`,
+      page: `/pharmacy/${pharmacy}/reserved`,
+    }
+  }
   // A browser demands that something is shown, also for a kind that only a newer worker knows.
   return { title: 'Dawa', body: pushTexts['push.news'][language], tag: 'news', page: '/' }
 }
@@ -86,8 +95,9 @@ async function show(message: Partial<AlertMessage>): Promise<void> {
     tag,
     // It rings like the first one. Without this, a browser changes only the words.
     renotify: true,
-    // On a computer it stays until somebody has seen it: a reservation has only a few minutes.
-    requireInteraction: message.kind === 'reservation',
+    // On a computer it stays until somebody has seen it: a reservation has only a few minutes, and a
+    // recalled medicine must not be handed over.
+    requireInteraction: message.kind === 'reservation' || message.kind === 'recall',
   } as NotificationOptions)
 }
 

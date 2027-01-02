@@ -35,32 +35,35 @@ export function RecallFacts({ recall }: { readonly recall: Notice }): ReactNode 
 
 interface RecallWarningProps {
   readonly medicine: Medicine | null | undefined
-  /** What the reader should do, if only some packs are recalled. */
+  /** What the reader should do if all packs are recalled, or only some. */
+  readonly all?: MessageKey
   readonly some?: MessageKey
+  /** Where several medicines stand together. */
+  readonly isNamed?: boolean
 }
 
-/** For staff, at the medicine itself and before they answer (DR-18, FR-ADM-042). */
+/** At the medicine itself. Without other words: for staff, before they answer (DR-18, FR-ADM-042). */
 export function RecallWarning({
   medicine,
+  all = 'recall.doNotGive',
   some = 'recall.checkPacks',
+  isNamed = false,
 }: RecallWarningProps): ReactNode {
   const { t } = useTexts()
   const recalls = recallsToShow(medicine)
   const [first] = recalls
   if (!first) return null
-  const isAll = isWhole(first)
+  const isWholly = isWhole(first)
   return (
     <div className="notice recall" data-kind="problem">
       <Icon name="warning" />
       <div>
-        <strong>{t(isAll ? 'recall.allPacks' : 'recall.somePacks')}</strong>
+        {isNamed ? <bdi>{medicine?.name}</bdi> : null}
+        <strong>{t(isWholly ? 'recall.allPacks' : 'recall.somePacks')}</strong>
         {recalls.map((recall) => (
-          <RecallFacts
-            key={[recall.brand, recall.batch, recall.reference].join(' ')}
-            recall={recall}
-          />
+          <RecallFacts key={recall.id} recall={recall} />
         ))}
-        <span>{t(isAll ? 'recall.doNotGive' : some)}</span>
+        <span>{t(isWholly ? all : some)}</span>
       </div>
     </div>
   )

@@ -55,7 +55,7 @@ const held: Activity = {
       id: 'v',
       requestId: 'r',
       lineIds: ['b'],
-      medicines: [{ medicine: line('b').medicine, packs: 1 }],
+      medicines: [{ medicine: line('b').medicine, packs: 1, isKeptBack: false }],
       pharmacy: {
         id: 'p2',
         number: 2,

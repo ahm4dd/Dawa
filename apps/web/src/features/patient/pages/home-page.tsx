@@ -5,6 +5,7 @@ import { ErrorNotice } from '@/components/error-notice'
 import { Notice } from '@/components/notice'
 import { Page } from '@/components/page'
 import { Section } from '@/components/section'
+import { CollectedRecalls } from '@/features/patient/components/collected-recalls'
 import { Entry } from '@/features/patient/components/entry'
 import { OwnList } from '@/features/patient/components/own-list'
 import { RunningEntry } from '@/features/patient/components/running-entry'
@@ -30,6 +31,7 @@ export function HomePage(): ReactNode {
     <Page title={t('home.title')}>
       {/* Above everything that somebody waits for (DR-12). */}
       <Notice role="none">{t('ask.emergency')}</Notice>
+      <CollectedRecalls />
       <ErrorNotice error={error} />
       {/* Nothing below moves once it stands there. */}
       {isPending ? <Loader aria-label={t('app.loading')} /> : null}

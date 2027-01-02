@@ -7,16 +7,18 @@ import type { Alerts, ReadyAlert, Work } from '@/modules/notification/applicatio
 
 const isNotOver = sql`${delivery.expiresAt} > now()`
 
-const KINDS = { request: 'REQUEST', reservation: 'RESERVATION' } as const
+const KINDS = { request: 'REQUEST', reservation: 'RESERVATION', recall: 'RECALL' } as const
 
-/** The database allows exactly these three (`delivery_about`). */
+/** The database allows exactly these four (`delivery_about`). */
 const aboutOf = (
   pharmacyId: string | null,
   requestId: string | null,
   reservationId: string | null,
+  recallId: string | null,
 ): ReadyAlert['about'] => {
   if (pharmacyId && requestId) return { kind: 'request', requestId, pharmacyId }
   if (pharmacyId && reservationId) return { kind: 'reservation', reservationId, pharmacyId }
+  if (pharmacyId && recallId) return { kind: 'recall', recallId, pharmacyId }
   return { kind: 'test' }
 }
 
@@ -81,10 +83,11 @@ export class DrizzleAlerts implements Alerts {
         pharmacyId: delivery.pharmacyId,
         requestId: delivery.requestId,
         reservationId: delivery.reservationId,
+        recallId: delivery.recallId,
       })
     if (!row) return undefined
-    const { pharmacyId, requestId, reservationId, ...alert } = row
-    return { ...alert, about: aboutOf(pharmacyId, requestId, reservationId) }
+    const { pharmacyId, requestId, reservationId, recallId, ...alert } = row
+    return { ...alert, about: aboutOf(pharmacyId, requestId, reservationId, recallId) }
   }
 
   async markSent(alertId: string): Promise<void> {

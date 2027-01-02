@@ -24,7 +24,12 @@ export type ReserveBody = z.infer<typeof reserveBody>
 export type ReserveInput = z.input<typeof reserveBody>
 
 /** One medicine of a reservation. */
-const reservedMedicine = z.strictObject({ medicine, packs })
+const reservedMedicine = z.strictObject({
+  medicine,
+  packs,
+  /** All packs were recalled when the patient came, so it stayed at the pharmacy (FR-ADM-044). */
+  isKeptBack: z.boolean(),
+})
 export type ReservedMedicine = z.infer<typeof reservedMedicine>
 const reservedMedicines = z.array(reservedMedicine).min(1)
 
@@ -87,6 +92,19 @@ export const patientEndedReservation = z.strictObject({
 export const patientEndedReservationList = z.array(patientEndedReservation)
 export type PatientEndedReservation = z.infer<typeof patientEndedReservation>
 
+/**
+ * A medicine that the patient has collected lately, and of which all packs are recalled now
+ * (FR-ADM-044). One line for each time.
+ */
+export const collectedRecall = z.strictObject({
+  requestId: z.uuid(),
+  medicine,
+  pharmacy: pharmacyRef,
+  collectedAt: z.iso.datetime(),
+})
+export const collectedRecalls = z.array(collectedRecall)
+export type CollectedRecall = z.infer<typeof collectedRecall>
+
 /** INV-03: strict, and without the code, because the patient has to bring it. */
 export const pharmacyReservation = z.strictObject({
   id: z.uuid(),
@@ -118,6 +136,12 @@ export type DeclineBody = z.infer<typeof declineBody>
 
 export const pickupBody = z.strictObject({ code: z.string().max(20) })
 export type PickupBody = z.infer<typeof pickupBody>
+/** Without the recalls that were checked, a recalled medicine is not handed over (FR-ADM-044). */
+export const collectBody = z.strictObject({
+  ...pickupBody.shape,
+  checkedRecalls: z.array(z.uuid().toLowerCase()).max(100).default([]),
+})
+export type CollectBody = z.infer<typeof collectBody>
 /** Why the pharmacist does not hand it over. Only a kind of reason, never a text (FR-RES-022). */
 export const refuseBody = z.strictObject({
   ...pickupBody.shape,

@@ -1,4 +1,4 @@
-import { isOver, stepsOf } from './request-state'
+import { isKeptBack, isOver, stepsOf } from './request-state'
 
 import type { Activity, Step } from './request-state'
 import type { PatientReservation, RequestLine } from '@dawa/contracts'
@@ -90,14 +90,20 @@ export function happeningsOf(activity: Activity): Happening[] {
     add({ key, kind: 'withdrawn', at: withdrawnAt, pharmacy: pharmacy.number }, [lineId])
   }
   for (const one of [...reservations, ...ended]) {
-    const tell = (kind: Happening['kind'], at: string | null): void => {
-      if (at)
-        add({ key: `${one.id} ${kind}`, kind, at, pharmacy: one.pharmacy.number }, one.lineIds)
+    const tell = (
+      kind: Happening['kind'],
+      at: string | null,
+      lineIds: readonly string[] = one.lineIds,
+    ): void => {
+      if (at) add({ key: `${one.id} ${kind}`, kind, at, pharmacy: one.pharmacy.number }, lineIds)
     }
     tell('reserved', one.reservedAt)
     tell('ready', one.setAsideAt)
     if ('endedAt' in one) tell(one.state, one.endedAt)
-    else tell('collected', one.collectedAt)
+    else {
+      const taken = one.lineIds.filter((id) => !isKeptBack(one, id))
+      tell('collected', one.collectedAt, taken)
+    }
   }
   const steps = stepsOf(activity)
   const last = steps.find((step) => isLast(step))

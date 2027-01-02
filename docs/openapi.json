@@ -1020,6 +1020,44 @@
         ]
       }
     },
+    "/v1/medicines/recalled": {
+      "get": {
+        "description": "Needs the permission `medicines.search`.",
+        "operationId": "Catalogue.recalled",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/recalledMedicines"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Catalogue"
+        ]
+      }
+    },
     "/v1/medicines/{id}": {
       "get": {
         "description": "Needs the permission `medicines.search`.",
@@ -2612,6 +2650,44 @@
         ]
       }
     },
+    "/v1/reservations/recalled": {
+      "get": {
+        "description": "Needs the permission `requests.manage`.",
+        "operationId": "PatientReservation.listCollectedRecalls",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/collectedRecalls"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PatientReservation"
+        ]
+      }
+    },
     "/v1/reservations/pharmacies": {
       "get": {
         "description": "Needs the permission `requests.manage`.",
@@ -3122,7 +3198,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/pickupBody"
+                "$ref": "#/components/schemas/collectBody"
               }
             }
           }
@@ -4222,6 +4298,10 @@
       "recallNotice": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "brand": {
             "type": [
               "string",
@@ -4246,11 +4326,57 @@
           }
         },
         "required": [
+          "id",
           "brand",
           "batch",
           "authority",
           "reference",
           "issuedOn"
+        ],
+        "additionalProperties": false
+      },
+      "recalledMedicines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/medicine"
+        }
+      },
+      "medicine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "string"
+          },
+          "form": {
+            "$ref": "#/components/schemas/medicineForm"
+          },
+          "officialForm": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "recalls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/recallNotice"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "strength",
+          "form",
+          "officialForm",
+          "route"
         ],
         "additionalProperties": false
       },
@@ -4400,6 +4526,10 @@
       "recall": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "brand": {
             "type": [
               "string",
@@ -4422,10 +4552,6 @@
             "type": "string",
             "format": "date"
           },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "medicine": {
             "$ref": "#/components/schemas/medicine"
           },
@@ -4446,54 +4572,15 @@
           }
         },
         "required": [
+          "id",
           "brand",
           "batch",
           "authority",
           "reference",
           "issuedOn",
-          "id",
           "medicine",
           "recordedAt",
           "endedAt"
-        ],
-        "additionalProperties": false
-      },
-      "medicine": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "strength": {
-            "type": "string"
-          },
-          "form": {
-            "$ref": "#/components/schemas/medicineForm"
-          },
-          "officialForm": {
-            "type": "string"
-          },
-          "route": {
-            "type": "string"
-          },
-          "recalls": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/recallNotice"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "strength",
-          "form",
-          "officialForm",
-          "route"
         ],
         "additionalProperties": false
       },
@@ -5775,11 +5862,15 @@
                 },
                 "packs": {
                   "$ref": "#/components/schemas/packs"
+                },
+                "isKeptBack": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "medicine",
-                "packs"
+                "packs",
+                "isKeptBack"
               ],
               "additionalProperties": false
             }
@@ -5933,6 +6024,38 @@
         ],
         "additionalProperties": false
       },
+      "collectedRecalls": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/collectedRecall"
+        }
+      },
+      "collectedRecall": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "medicine": {
+            "$ref": "#/components/schemas/medicine"
+          },
+          "pharmacy": {
+            "$ref": "#/components/schemas/pharmacyRef"
+          },
+          "collectedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "requestId",
+          "medicine",
+          "pharmacy",
+          "collectedAt"
+        ],
+        "additionalProperties": false
+      },
       "patientPharmacyList": {
         "type": "array",
         "items": {
@@ -6059,11 +6182,15 @@
                 },
                 "packs": {
                   "$ref": "#/components/schemas/packs"
+                },
+                "isKeptBack": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "medicine",
-                "packs"
+                "packs",
+                "isKeptBack"
               ],
               "additionalProperties": false
             }
@@ -6124,11 +6251,15 @@
                 },
                 "packs": {
                   "$ref": "#/components/schemas/packs"
+                },
+                "isKeptBack": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "medicine",
-                "packs"
+                "packs",
+                "isKeptBack"
               ],
               "additionalProperties": false
             }
@@ -6208,11 +6339,15 @@
                 },
                 "packs": {
                   "$ref": "#/components/schemas/packs"
+                },
+                "isKeptBack": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "medicine",
-                "packs"
+                "packs",
+                "isKeptBack"
               ],
               "additionalProperties": false
             }
@@ -6221,6 +6356,28 @@
         "required": [
           "reservationId",
           "medicines"
+        ],
+        "additionalProperties": false
+      },
+      "collectBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "checkedRecalls": {
+            "default": [],
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "code"
         ],
         "additionalProperties": false
       },
@@ -6589,6 +6746,8 @@
           "owner-exists",
           "owner-needed",
           "recalled-already",
+          "recall-unchecked",
+          "all-recalled",
           "asked-already",
           "too-many-open",
           "too-many-reserved",

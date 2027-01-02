@@ -25,6 +25,8 @@ export interface StoredReservation {
   readonly pickupCode: string
   /** Which medicines of the request it is about. */
   readonly lineIds: readonly string[]
+  /** What it holds. Two lines can hold the same medicine. */
+  readonly medicineIds: readonly string[]
 }
 
 /** What the database knows once the reservation is locked. */
@@ -45,6 +47,14 @@ export interface HoldTime {
   readonly paramVersion: number
 }
 
+/** What somebody at the counter has to know of a recall (FR-ADM-044). */
+export interface RecallInForce {
+  readonly id: string
+  readonly medicineId: string
+  /** Of every brand and batch, so there is no pack to hand over. */
+  readonly isWhole: boolean
+}
+
 /** What each step writes down, always together with the state. */
 export type Step =
   | {
@@ -62,7 +72,14 @@ export type Step =
       readonly endedAt: Date
     }
   | { readonly state: 'LAPSED' | 'EXPIRED'; readonly endedAt: Date }
-  | { readonly state: 'COLLECTED'; readonly collectedBy: string; readonly collectedAt: Date }
+  | {
+      readonly state: 'COLLECTED'
+      readonly collectedBy: string
+      readonly collectedAt: Date
+      readonly checkedRecalls: readonly string[]
+      /** Recalled entirely, so they stay at the pharmacy and the patient gets the others (CR-40). */
+      readonly keptBack: readonly string[]
+    }
   | {
       readonly state: 'CANCELLED_BY_PATIENT'
       /** The member who recorded that the patient took nothing. */
@@ -97,6 +114,7 @@ export class Reservation {
   readonly patientId: string
   readonly pharmacyId: string
   readonly lineIds: readonly string[]
+  readonly #medicineIds: readonly string[]
   readonly #facts: Facts
   /** Nobody can read it from outside, so it cannot get into a log or to the pharmacy (INV-03). */
   readonly #pickupCode: string
@@ -109,6 +127,7 @@ export class Reservation {
     this.patientId = stored.patientId
     this.pharmacyId = stored.pharmacyId
     this.lineIds = stored.lineIds
+    this.#medicineIds = stored.medicineIds
     this.#pickupCode = stored.pickupCode
     this.#stored = stored.state
     this.#facts = facts
@@ -144,10 +163,35 @@ export class Reservation {
     }
   }
 
-  /** The same answer for a wrong code and a wrong state, so nobody learns which one it was. */
-  collect(accountId: string, code: string): void {
+  /**
+   * The same answer for a wrong code and a wrong state, so nobody learns which one it was. Whoever
+   * hands it over has checked the packs for exactly the recalls in force (FR-ADM-044): one that has
+   * ended in between would say that a medicine stays, and the patient has it.
+   */
+  collect(
+    accountId: string,
+    code: string,
+    { inForce, checked }: { inForce: readonly RecallInForce[]; checked: readonly string[] },
+  ): void {
     this.#assertIsAtCounter(code)
-    this.#step = { state: 'COLLECTED', collectedBy: accountId, collectedAt: this.#facts.at }
+    const ids = new Set(inForce.map(({ id }) => id))
+    if (ids.symmetricDifference(new Set(checked)).size > 0) {
+      throw new DomainError(
+        'recall-unchecked',
+        'Somebody has to check the packs for a recall first',
+      )
+    }
+    const keptBack = new Set(inForce.flatMap((each) => (each.isWhole ? [each.medicineId] : [])))
+    if (this.#medicineIds.every((medicineId) => keptBack.has(medicineId))) {
+      throw new DomainError('all-recalled', 'All packs of these medicines are recalled')
+    }
+    this.#step = {
+      state: 'COLLECTED',
+      collectedBy: accountId,
+      collectedAt: this.#facts.at,
+      checkedRecalls: [...ids],
+      keptBack: [...keptBack],
+    }
   }
 
   /** The pharmacist decides not to hand it over (DR-17, FR-RES-022). Nobody is blamed for it. */

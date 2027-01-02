@@ -203,16 +203,21 @@ const typeName = async (name: string): Promise<number> =>
     lines: [{ typed: { name, strength: null, form: null }, packs: 1 }],
   })
 
+/** A limit, because this story needs more than a patient usually may. */
+const change = async (id: string, value: number): Promise<number> => {
+  const version = await admin.page.evaluate(
+    async () => (await (await fetch('/v1/parameters')).json()).version,
+  )
+  const changed = { id, value, reason: 'For this story', version }
+  return sendAs(admin, '/v1/parameters/change', changed)
+}
+
 /** Invented, so that no list will ever have them. The last one is as long as a name can be. */
 const TYPED = ['Zorvaqil', 'زۆرڤاکیل', `${'Trimozanid '.repeat(6)}Forte`]
 
 test('FR-CAT-021 what a patient types waits for the administrators', async () => {
   // Two in a day are usual. This story needs one for each language.
-  const version = await admin.page.evaluate(
-    async () => (await (await fetch('/v1/parameters')).json()).version,
-  )
-  const more = { id: 'P-68', value: 3, reason: 'For this story', version }
-  expect(await sendAs(admin, '/v1/parameters/change', more)).toBe(200)
+  expect(await change('P-68', 3)).toBe(200)
 
   const typed = TYPED.map((name) => ({ name, strength: '20 mg', form: null }))
   const lines = typed.map((each) => ({ typed: each, packs: 1 }))
@@ -309,12 +314,18 @@ const recordRecall = async (name: string, packs: { brand?: string; batch?: strin
     issuedOn: '2026-12-30',
     medicineId: await medicineId(patient, name),
   })
-const endRecalls = async (): Promise<number[]> => {
-  const inForce = await admin.page.evaluate(async () =>
-    (await (await fetch('/v1/recalls')).json())
-      .filter(({ endedAt }: { endedAt: string | null }) => endedAt === null)
-      .map(({ id }: { id: string }) => id),
+interface Recorded {
+  readonly id: string
+  readonly batch: string | null
+  readonly endedAt: string | null
+}
+const endRecalls = async (which: 'all' | 'whole' = 'all'): Promise<number[]> => {
+  const recorded: Recorded[] = await admin.page.evaluate(async () =>
+    (await fetch('/v1/recalls')).json(),
   )
+  const inForce = recorded
+    .filter(({ batch, endedAt }) => endedAt === null && (which === 'all' || batch === null))
+    .map(({ id }) => id)
   return Promise.all(inForce.map(async (id: string) => sendAs(admin, `/v1/recalls/${id}/end`, {})))
 }
 
@@ -478,6 +489,188 @@ for (const [language, colorScheme] of LOOKS) {
 
 test('FR-ADM-042 the recall is over', async () => {
   expect(await endRecalls()).toEqual([200])
+})
+
+/** Set by the next test: the patient then stands at the counter with it. */
+const atCounter = { code: '' }
+
+test('FR-ADM-044 a batch is recalled after it was set aside', async () => {
+  const [newest] = await patient.page.evaluate(async () => (await fetch('/v1/requests')).json())
+  const [offer] = newest.offers
+  const reserve = {
+    requestId: newest.id,
+    pharmacyId: offer.pharmacy.id,
+    lineIds: offer.lines.map(({ id }: { id: string }) => id),
+  }
+  expect(await sendAs(patient, '/v1/reservations', reserve)).toBe(201)
+  const mine = async () =>
+    patient.page.evaluate(async () => (await (await fetch('/v1/reservations')).json())[0])
+  const path = `/v1/pharmacies/${offer.pharmacy.id}/reservations/${(await mine()).id}`
+  expect(await sendAs(assistant, `${path}/confirm`, {})).toBe(200)
+  atCounter.code = (await mine()).pickupCode
+  expect(await recordRecall('Metformin', { batch: 'AB 12' })).toBe(200)
+})
+
+for (const [language, colorScheme] of LOOKS) {
+  test(`FR-ADM-044 H-05 somebody checks the packs first: ${language}`, async ({ browser }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/pharmacy/1/reserved', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await stateOfAssistant(),
+    })
+    await expect(page.getByText(text('recall.counterSome'))).toBeVisible()
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-recall-5-held.png`, fullPage: true })
+    await page.getByRole('button', { name: text('staff.pickup') }).click()
+    await page.getByLabel(text('staff.code')).pressSequentially(atCounter.code)
+    const sheet = page.getByRole('dialog')
+    const handOver = sheet.getByRole('button', { name: text('staff.collected') })
+    await expect(sheet).toContainText(text('staff.readRecall'))
+    await expect(sheet).toContainText('AB 12')
+    await expect(handOver).toBeDisabled()
+    // It can always be kept back.
+    await expect(sheet.getByRole('button', { name: text('staff.notHandedOver') })).toBeEnabled()
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-recall-6-counter.png` })
+    await sheet.getByLabel(text('recall.checked')).click()
+    await expect(handOver).toBeEnabled()
+    await sheet.getByLabel(text('recall.checked')).click()
+    await expect(handOver).toBeDisabled()
+    await page.context().close()
+  })
+
+  test(`FR-ADM-044 the patient reads it above the code: ${language}`, async ({ browser }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/patient', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await stateOfPatient(),
+    })
+    await page
+      .getByRole('link', { name: /Omeprazole|Metformin/u })
+      .first()
+      .click()
+    await expect(page.getByText(text('recall.heldSome'))).toBeVisible()
+    await expect(page.getByTestId('pickup-code')).toHaveText(atCounter.code)
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-recall-7-code.png`, fullPage: true })
+    await page.context().close()
+  })
+}
+
+test('CR-40 all packs of one are recalled while the patient stands at the counter', async ({
+  browser,
+}) => {
+  const text = textsIn('en')
+  const page = await open(browser, '/pharmacy/1/reserved', 'en', {
+    storageState: await stateOfAssistant(),
+  })
+  await page.getByRole('button', { name: text('staff.pickup') }).click()
+  await page.getByLabel(text('staff.code')).pressSequentially(atCounter.code)
+  await page.getByLabel(text('recall.checked')).click()
+  expect(await recordRecall('Metformin')).toBe(200)
+  const handOver = page.getByRole('button', { name: text('staff.collected') })
+  await handOver.click()
+  // Refused, and now the page says that this one stays here. The other one is handed over.
+  await expect(page.getByText(text('error.recallUnchecked'))).toBeVisible()
+  await expect(page.getByLabel(text('recall.stays'))).not.toBeChecked()
+  await expect(handOver).toBeDisabled()
+  await atRest(page)
+  await expectToFit(page)
+  await expectContrast(page)
+  await page.screenshot({ path: `${SCREENSHOTS}/recall-stays.png` })
+  await page.getByLabel(text('recall.stays')).click()
+  // It ends at this moment, and the recall of one batch stays: nobody has checked the packs for it.
+  expect(await endRecalls('whole')).toEqual([200])
+  await handOver.click()
+  await expect(page.getByLabel(text('recall.checked'))).not.toBeChecked()
+  await expect(handOver).toBeDisabled()
+  await page.getByLabel(text('recall.checked')).click()
+  expect(await recordRecall('Metformin')).toBe(200)
+  await handOver.click()
+  await page.getByLabel(text('recall.stays')).click()
+  await handOver.click()
+  await expect(page.getByText(text('staff.done'))).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText(text('recall.stayed'))).toBeVisible()
+  await page.context().close()
+  expect(await recordRecall('Omeprazole')).toBe(200)
+})
+
+for (const [language, colorScheme] of LOOKS) {
+  test(`FR-ADM-044 the patient reads at home what was recalled: ${language}`, async ({
+    browser,
+  }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/patient', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await stateOfPatient(),
+    })
+    const recalled = page.getByRole('article').filter({ hasText: text('recall.collected') })
+    await expect(recalled).toHaveCount(1)
+    await expect(recalled).toContainText('Omeprazole')
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-recall-8-home.png`, fullPage: true })
+    await recalled.getByRole('link').click()
+    await expect(page.getByText(text('recall.collected'))).toBeVisible()
+    // The other one never left the pharmacy.
+    await expect(page.getByText(text('recall.keptBack'))).toBeVisible()
+    const pharmacy = text('pharmacy.name', { number: 1 })
+    const stayed = page.getByRole('listitem').filter({ hasText: 'Metformin' }).first()
+    await expect(stayed).toContainText(text('recall.keptThere', { pharmacy }))
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({
+      path: `${SCREENSHOTS}/${language}-recall-10-kept.png`,
+      fullPage: true,
+    })
+    await page.context().close()
+  })
+}
+
+test('FR-RSP-014 a patient types a name that nobody knows', async () => {
+  // What was reserved still counts as open.
+  expect(await change('P-07', 3)).toBe(200)
+  expect(await change('P-68', 4)).toBe(200)
+  expect(await typeName('Metformen XR')).toBe(201)
+})
+
+for (const [language, colorScheme] of LOOKS) {
+  test(`FR-ADM-042 whoever chooses a medicine sees what is recalled: ${language}`, async ({
+    browser,
+  }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/pharmacy/1/requests', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await stateOfAssistant(),
+    })
+    const card = page.getByRole('article').filter({ hasText: 'Metformen' })
+    await card.getByRole('button', { name: text('staff.choose') }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByText(text('recall.now'))).toBeVisible()
+    await expect(sheet.getByText(/^Metformin/u)).toBeVisible()
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-recall-9-choose.png` })
+    await page.context().close()
+  })
+}
+
+test('FR-ADM-044 all recalls are over', async () => {
+  expect(await endRecalls()).toEqual([200, 200, 200])
 })
 
 test('CR-39 the owner does not see them while the study runs', async () => {

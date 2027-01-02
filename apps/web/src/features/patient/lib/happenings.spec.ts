@@ -286,7 +286,7 @@ describe('happeningsOf', () => {
 
 describe('packsIn: a notice says only a number that somebody has said', () => {
   const asked = { ...line('a'), packs: 3 }
-  const two = { medicine: asked.medicine, packs: 2 }
+  const two = { medicine: asked.medicine, packs: 2, isKeptBack: false }
   const some = offer(2, 1, 'a')
   const activity: Activity = {
     request: {
@@ -301,7 +301,9 @@ describe('packsIn: a notice says only a number that somebody has said', () => {
       ],
     },
     // The one medicine that this is about is not the first one in the bag.
-    reservations: [{ ...held('v', 2, 'b', 'a'), medicines: [{ ...two, packs: 1 }, two] }],
+    reservations: [
+      { ...held('v', 2, 'b', 'a'), medicines: [{ ...two, packs: 1, isKeptBack: false }, two] },
+    ],
     ended: [],
   }
 
@@ -336,6 +338,21 @@ describe('packsIn: a notice says only a number that somebody has said', () => {
 })
 
 describe('the end of a reservation', () => {
+  it('CR-40 says "collected" only of what the patient took home', () => {
+    const { medicine } = line('a')
+    const collected = {
+      ...held('v', 2, 'a', 'b'),
+      state: 'collected' as const,
+      collectedAt: at(7),
+      medicines: [
+        { medicine, packs: 1, isKeptBack: true },
+        { medicine, packs: 1, isKeptBack: false },
+      ],
+    }
+    const both = { ...request, lines: [line('a'), line('b')], offers: [] }
+    expect(tell({ request: both, reservations: [collected], ended: [] })).toContain('collected 2 b')
+  })
+
   it.each(['lapsed', 'expired'] as const)('%s: the offer of the pharmacy stays', (state) => {
     const end = {
       id: 'e',

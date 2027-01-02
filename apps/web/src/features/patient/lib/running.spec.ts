@@ -45,7 +45,7 @@ const reserved = (
   id: `s${number}`,
   requestId: 'r',
   lineIds,
-  medicines: lineIds.map(() => MEDICINE),
+  medicines: lineIds.map(() => ({ ...MEDICINE, isKeptBack: false })),
   state,
   pharmacy: pharmacy(number),
   pickupCode: state === 'confirmed' ? `CODE${number}` : null,

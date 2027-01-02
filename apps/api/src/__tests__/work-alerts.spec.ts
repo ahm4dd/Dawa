@@ -1,14 +1,16 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto'
 
-import { alertDevices, created } from '@dawa/contracts'
+import { alertDevices, created, recalls } from '@dawa/contracts'
 import { sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { AlertAboutRecallHandler } from '@/modules/notification/application/commands/alert-about-recall.handler.js'
 import { AlertAboutRequestHandler } from '@/modules/notification/application/commands/alert-about-request.handler.js'
 import { AlertAboutReservationHandler } from '@/modules/notification/application/commands/alert-about-reservation.handler.js'
 import { DeliverAlertHandler } from '@/modules/notification/application/commands/deliver-alert.handler.js'
+import { SpreadRecallHandler } from '@/modules/reservation/application/commands/spread-recall.handler.js'
 
-import { Patient, Pharmacy, sampleData } from './people.js'
+import { asAdministrator, Patient, Pharmacy, sampleData } from './people.js'
 import { PushService } from './push-service.js'
 import { bySystem, startServer } from './server.js'
 import { Subscriber } from './subscriber.js'
@@ -33,6 +35,7 @@ interface Stored {
 let server: TestServer
 let service: PushService
 let medicine: Medicine
+let another: Medicine
 let one: Pharmacy
 let two: Pharmacy
 
@@ -40,7 +43,7 @@ beforeAll(async () => {
   service = await PushService.start()
   server = await startServer(undefined, undefined, { demo: true, pushTestService: service.url })
   const { medicines, pharmacies } = await sampleData(server)
-  medicine = medicines[0] as Medicine
+  ;[medicine, another] = medicines as [Medicine, Medicine]
   ;[one, two] = pharmacies
 })
 afterEach(async () => {
@@ -88,9 +91,13 @@ const guessesOf = (endpoint: string, pharmacy: number): string[] =>
 const deliver = async (id = ''): Promise<void> =>
   server.app.get(DeliverAlertHandler, { strict: false }).execute(id)
 /** A request that this pharmacy has answered with yes, and a reservation there. */
-async function reserveAt(pharmacy: Pharmacy, phone?: Subscriber): Promise<string> {
+async function reserveAt(
+  pharmacy: Pharmacy,
+  phone?: Subscriber,
+  wanted = medicine,
+): Promise<string> {
   const patient = new Patient(server)
-  const requestId = await patient.ask(medicine)
+  const requestId = await patient.ask(wanted)
   // After the answer, nobody would need this alert any more.
   if (phone) await alertFor(phone)
   await pharmacy.answer('available')
@@ -153,6 +160,89 @@ describe('FR-NOT-001 a new request', () => {
     expect(await stored(phone)).toHaveLength(1)
     await deliver((await stored(phone))[0]?.id)
     expect(service.at(phone.path)).toHaveLength(1)
+  })
+})
+
+/** Returns its ID. */
+async function recallIt(batch: string): Promise<string> {
+  const headers = { ...asAdministrator.headers, 'content-type': 'application/json' }
+  const body = {
+    medicineId: medicine.id,
+    brand: null,
+    batch,
+    authority: 'Ministry of Health',
+    reference: '12/2027',
+    issuedOn: '2026-12-30',
+  }
+  const url = `${server.url}/v1/recalls`
+  const answer = await fetch(url, {
+    method: 'POST',
+    headers: { ...headers, 'idempotency-key': randomUUID() },
+    body: JSON.stringify(body),
+  })
+  expect(answer.status).toBe(200)
+  const [newest] = recalls.parse(await (await fetch(url, asAdministrator)).json())
+  return newest?.id ?? ''
+}
+
+describe('FR-ADM-044 a recall of a medicine that a pharmacy holds', () => {
+  it('rings there once, without the medicine, and not where nobody has reserved it', async () => {
+    // It holds another medicine. Nothing else may still be on its way to it later, so each pharmacy
+    // is asked alone.
+    const quiet = await phoneOf(two)
+    await one.pause(30)
+    await reserveAt(two, quiet, another)
+    await alertFor(quiet, 2)
+    await one.resume()
+    await two.pause(30)
+    const phone = await phoneOf(one)
+    // Twice: one alert is enough for both of them.
+    for (const _ of [1, 2]) {
+      service.taken.length = 0
+      await reserveAt(one, phone)
+      await alertFor(phone, 2)
+    }
+    await vi.waitFor(async () => expect(await stored(phone)).toHaveLength(4), SOON)
+    await vi.waitFor(async () => {
+      expect((await stored(phone)).every(({ isSent }) => isSent)).toBe(true)
+    }, SOON)
+    const before = service.at(phone.path).length
+    await two.resume()
+    service.taken.length = 0
+    const recallId = await recallIt('B12')
+    expect(phone.read(await alertFor(phone))).toEqual({
+      kind: 'recall',
+      pharmacy: one.number,
+      token: expect.any(String) as string,
+    })
+    expect(before).toBeGreaterThan(0)
+    // The job can run twice.
+    await server.app.get(AlertAboutRecallHandler, { strict: false }).execute(recallId, one.id)
+    await server.app.get(SpreadRecallHandler, { strict: false }).execute(recallId)
+    await vi.waitFor(
+      async () =>
+        expect((await stored(phone)).filter(({ kind }) => kind === 'RECALL')).toMatchObject([
+          { isSent: true },
+        ]),
+      SOON,
+    )
+    expect(service.at(phone.path)).toHaveLength(1)
+    expect(service.at(quiet.path)).toEqual([])
+  })
+
+  it('FR-NOT-032 is not sent any more once the recall has ended', async () => {
+    const phone = await phoneOf(one)
+    await reserveAt(one)
+    service.answers.set(phone.path, 500)
+    const recallId = await recallIt('B13')
+    const waiting = async (): Promise<Stored | undefined> =>
+      (await stored(phone)).find(({ kind }) => kind === 'RECALL')
+    await vi.waitFor(async () => expect((await waiting())?.failure).toBe('500'), SOON)
+    const headers = { ...asAdministrator.headers, 'idempotency-key': randomUUID() }
+    await fetch(`${server.url}/v1/recalls/${recallId}/end`, { method: 'POST', headers })
+    service.answers.clear()
+    await deliver((await waiting())?.id)
+    expect(await waiting()).toMatchObject({ failure: 'not needed', isSent: false })
   })
 })
 

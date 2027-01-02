@@ -1,4 +1,5 @@
 import {
+  collectedRecalls,
   created,
   done,
   historyPart,
@@ -20,6 +21,7 @@ import { ENDINGS_FOR_PATIENT } from '@/modules/reservation/interface/mappers/end
 import { toPatientPharmacy } from '@/modules/reservation/interface/mappers/patient-pharmacy.js'
 
 import type {
+  CollectedRecall,
   Created,
   Done,
   HistoryPart,
@@ -96,6 +98,17 @@ export class PatientReservationController {
       reservedAt: view.reservedAt.toISOString(),
       setAsideAt: view.setAsideAt?.toISOString() ?? null,
       endedAt: view.endedAt.toISOString(),
+    }))
+  }
+
+  /** What the patient has at home, and was recalled since (FR-ADM-044). */
+  @Get('recalled')
+  @Answers(collectedRecalls)
+  async listCollectedRecalls(@PatientId() patientId: string): Promise<CollectedRecall[]> {
+    const views = await this.views.listCollectedRecalls(patientId)
+    return views.map(({ collectedAt, ...view }) => ({
+      ...view,
+      collectedAt: collectedAt.toISOString(),
     }))
   }
 

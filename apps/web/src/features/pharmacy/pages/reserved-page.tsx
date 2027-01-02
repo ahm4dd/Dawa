@@ -4,6 +4,7 @@ import { ErrorNotice } from '@/components/error-notice'
 import { Icon } from '@/components/icon'
 import { MedicineList } from '@/components/medicine-list'
 import { Page } from '@/components/page'
+import { RecallWarning } from '@/components/recall-warning'
 import { RollingNumber } from '@/components/rolling-number'
 import { Section } from '@/components/section'
 import { CallOff } from '@/features/pharmacy/components/call-off'
@@ -75,6 +76,18 @@ export function ReservedPage(): ReactNode {
                   {endsAt ? <strong>{t('staff.keepUntil', { time: time(endsAt) })}</strong> : null}
                   <CallOff pharmacyId={id} reservationId={reservationId} />
                 </MedicineList>
+                {/* Below everything: beside the pictures there is no room for its words. */}
+                {medicines.map(({ medicine }, index) => (
+                  <RecallWarning
+                    // Two names can mean the same medicine, so the place is the key.
+                    // oxlint-disable-next-line react/no-array-index-key
+                    key={index}
+                    medicine={medicine}
+                    all="recall.keepHere"
+                    some="recall.counterSome"
+                    isNamed={medicines.length > 1}
+                  />
+                ))}
               </article>
             ))}
           </div>
@@ -90,6 +103,15 @@ export function ReservedPage(): ReactNode {
                     <Icon name={state === 'collected' ? 'check' : 'close'} size={16} />
                     {t(ENDED_TEXTS[state])}
                   </span>
+                  {medicines.map(({ medicine, isKeptBack }, index) =>
+                    isKeptBack ? (
+                      // Two names can mean the same medicine, so the place is the key.
+                      // oxlint-disable-next-line react/no-array-index-key
+                      <span key={index} className="soft">
+                        <bdi>{medicine.name}</bdi> – {t('recall.stayed')}
+                      </span>
+                    ) : null,
+                  )}
                 </MedicineList>
               </article>
             ))}

@@ -5,6 +5,7 @@ import { and, asc, desc, eq, inArray, max, or, sql } from 'drizzle-orm'
 
 import type {
   ActiveRow,
+  CollectedRow,
   Ending,
   OverdueRow,
   OverRow,
@@ -84,6 +85,57 @@ export class DrizzleReservationReader implements ReservationReader {
     return row?.until
   }
 
+  async listCollected(patientId: string, days: number): Promise<CollectedRow[]> {
+    return this.database.current
+      .select({
+        requestId: reservation.requestId,
+        pharmacyId: reservation.pharmacyId,
+        medicineId: reservationLine.productId,
+        collectedAt: sql<Date>`${reservation.collectedAt}`.mapWith(reservation.collectedAt),
+      })
+      .from(reservation)
+      .innerJoin(reservationLine, eq(reservationLine.reservationId, reservation.id))
+      .where(
+        and(
+          eq(reservation.patientId, patientId),
+          eq(reservation.state, 'COLLECTED'),
+          eq(reservationLine.isKeptBack, false),
+          sql`${reservation.collectedAt} > now() - make_interval(days => ${days}::int)`,
+        ),
+      )
+      .orderBy(desc(reservation.collectedAt), asc(reservationLine.requestLineId))
+  }
+
+  async pharmaciesHolding(medicineId: string): Promise<string[]> {
+    const rows = await this.#holding(medicineId)
+    return rows.map(({ pharmacyId }) => pharmacyId)
+  }
+
+  async holdsUntil(medicineId: string, pharmacyId: string): Promise<Date | undefined> {
+    const [row] = await this.#holding(medicineId, eq(reservation.pharmacyId, pharmacyId))
+    return row?.until
+  }
+
+  async #holding(medicineId: string, condition?: SQL) {
+    return this.database.current
+      .select({
+        pharmacyId: reservation.pharmacyId,
+        until: sql<Date>`max(${endsAt})`.mapWith(reservation.expiresAt),
+      })
+      .from(reservation)
+      .innerJoin(reservationLine, eq(reservationLine.reservationId, reservation.id))
+      .where(
+        and(
+          eq(reservationLine.productId, medicineId),
+          inArray(reservation.state, ACTIVE),
+          sql`${endsAt} > now()`,
+          condition,
+        ),
+      )
+      .groupBy(reservation.pharmacyId)
+      .orderBy(reservation.pharmacyId)
+  }
+
   async pharmaciesOf(patientId: string, days: number): Promise<string[]> {
     const rows = await this.database.current
       .select({ pharmacyId: reservation.pharmacyId })
@@ -143,6 +195,7 @@ export class DrizzleReservationReader implements ReservationReader {
         lineId: reservationLine.requestLineId,
         medicineId: reservationLine.productId,
         packs: reservationLine.quantity,
+        isKeptBack: reservationLine.isKeptBack,
       })
       .from(reservationLine)
       .where(inArray(reservationLine.reservationId, [...reservationIds]))
@@ -161,7 +214,11 @@ export class DrizzleReservationReader implements ReservationReader {
     const lines = await this.#linesOf(rows.map(({ id }) => id))
     return rows.map((row) => ({
       ...row,
-      medicines: (lines.get(row.id) ?? []).map(({ medicineId, packs }) => ({ medicineId, packs })),
+      medicines: (lines.get(row.id) ?? []).map(({ medicineId, packs, isKeptBack }) => ({
+        medicineId,
+        packs,
+        isKeptBack,
+      })),
     }))
   }
 

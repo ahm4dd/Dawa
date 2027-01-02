@@ -4,7 +4,7 @@ import type { PushAddress } from './alert-devices.js'
 export type AlertContent =
   | { readonly kind: 'test' }
   /** With the number of the pharmacy, because a person can work at two. */
-  | { readonly kind: 'request' | 'reservation'; readonly pharmacy: number }
+  | { readonly kind: 'request' | 'reservation' | 'recall'; readonly pharmacy: number }
 
 /** What the device gets. */
 export type PushMessage = AlertContent & { readonly token: string }

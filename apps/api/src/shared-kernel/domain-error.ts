@@ -31,6 +31,8 @@ export const ERRORS = {
   'owner-exists': 409,
   'owner-needed': 409,
   'recalled-already': 409,
+  'recall-unchecked': 409,
+  'all-recalled': 409,
   'asked-already': 409,
   'too-many-open': 409,
   'too-many-reserved': 409,

@@ -1,4 +1,4 @@
-import { foundMedicines, medicineDetails } from '@dawa/contracts'
+import { foundMedicines, medicineDetails, recalledMedicines } from '@dawa/contracts'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { get } from '@/lib/api'
@@ -24,6 +24,13 @@ export const useMedicines = (text: string, form: MedicineForm | 'all') =>
       return get(`/v1/medicines?${query}`, foundMedicines, signal)
     },
     placeholderData: keepPreviousData,
+  })
+
+/** Of which all packs are recalled. The search does not find them (FR-ADM-042). */
+export const useRecalledMedicines = () =>
+  useQuery({
+    queryKey: ['medicines', 'recalled'],
+    queryFn: async ({ signal }) => get('/v1/medicines/recalled', recalledMedicines, signal),
   })
 
 /** One medicine with all its strengths and forms. */

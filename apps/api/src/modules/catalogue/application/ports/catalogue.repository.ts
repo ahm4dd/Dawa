@@ -14,6 +14,7 @@ export type Form =
 
 /** An authority has recalled it. Without brand and batch: all packs (FR-ADM-042). */
 export interface RecallNotice {
+  readonly id: string
   readonly brand: string | null
   readonly batch: string | null
   readonly authority: string

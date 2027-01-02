@@ -6,6 +6,7 @@ import {
   pickup,
   pickupBody,
   refuseBody,
+  collectBody,
 } from '@dawa/contracts'
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 
@@ -24,6 +25,7 @@ import { ENDINGS_FOR_PHARMACY } from '@/modules/reservation/interface/mappers/en
 
 import type { Member } from '@/shared-kernel/actor.js'
 import type {
+  CollectBody,
   DeclineBody,
   Done,
   PharmacyEndedReservation,
@@ -144,9 +146,9 @@ export class PharmacyReservationController {
   async collect(
     @ActingMember() member: Member,
     @Param('reservationId', ID) reservationId: string,
-    @Body({ schema: pickupBody }) body: PickupBody,
+    @Body({ schema: collectBody }) { code, checkedRecalls }: CollectBody,
   ): Promise<Done> {
-    await this.collectReservation.execute(member, reservationId, body.code)
+    await this.collectReservation.execute(member, reservationId, code, checkedRecalls)
     return { done: true }
   }
 

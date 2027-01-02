@@ -1580,6 +1580,22 @@ ul.rows {
   margin-block-start: 8px;
 }
 
+/* In a line of its own, below the medicine. */
+.row:has(> .recall) {
+  flex-wrap: wrap;
+}
+
+.row > .recall {
+  flex: 1 0 100%;
+}
+
+.pickup__recall {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .recall > div,
 .recall__facts {
   display: flex;

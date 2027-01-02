@@ -1,17 +1,19 @@
-import { foundMedicines, medicineDetails, medicineSearch } from '@dawa/contracts'
+import { foundMedicines, medicineDetails, medicineSearch, recalledMedicines } from '@dawa/contracts'
 import { Controller, Get, Param, Query } from '@nestjs/common'
 
 import { Allow } from '@/app/access/allow.js'
 import { Answers, ID } from '@/app/http/shapes.js'
+import { RecalledMedicines } from '@/modules/catalogue/application/queries/recalled-medicines.js'
 import { CatalogueService } from '@/modules/catalogue/application/services/catalogue.service.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 
-import type { FoundMedicines, MedicineDetails, MedicineSearch } from '@dawa/contracts'
+import type { FoundMedicines, Medicine, MedicineDetails, MedicineSearch } from '@dawa/contracts'
 
 @Controller('v1/medicines')
 export class CatalogueController {
   constructor(
     private readonly catalogue: CatalogueService,
+    private readonly recalls: RecalledMedicines,
     private readonly parameters: Parameters,
   ) {}
 
@@ -29,6 +31,14 @@ export class CatalogueController {
       mostLines,
       medicines: [...medicines],
     }
+  }
+
+  /** Nobody finds these in the search. A recall is a public notice. */
+  @Get('recalled')
+  @Answers(recalledMedicines)
+  @Allow('medicines.search')
+  async recalled(): Promise<Medicine[]> {
+    return [...(await this.recalls.list())]
   }
 
   @Get(':id')

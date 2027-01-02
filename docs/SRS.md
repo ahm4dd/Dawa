@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.7.7 (draft for supervisor review) |
+| Version | 0.7.8 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -51,6 +51,7 @@
 | 0.7.5 | 2027-01-01 | A. E. Tariq | No requirement changed. Administrators see the numbers of every pharmacy on a page (FR-PHA-041), and Appendix F.3 says so |
 | 0.7.6 | 2027-01-01 | A. E. Tariq | No requirement changed. Administrators look at typed names on a page and can block them (FR-CAT-021), and Appendix F.3 says what is still missing |
 | 0.7.7 | 2027-01-01 | A. E. Tariq | No requirement changed. Administrators record recalls on a page (FR-ADM-040, FR-ADM-042), and Appendix F.3 says what a recall of one brand does, because the list names no brands |
+| 0.7.8 | 2027-01-02 | A. E. Tariq | **Recalled medicines at the counter (CR-40):** while all packs of a medicine are recalled, none of them is handed over, also not after a confirmation (FR-ADM-044). Agreed by both authors on 2027-01-02, as A. E. Tariq reports. A recall reaches the counter and the patients, and Appendix F.3 says how each of them hears of it |
 
 ### Approval
 
@@ -975,7 +976,7 @@ All B2B requirements apply only while the B2B feature flag is on (FR-ADM-030). O
 | FR-ADM-041 | On recording a recall, the system shall withdraw affected listings, cancel their `PROPOSED` and `ACCEPTED` offers, and notify affected sellers and buyers, including buyers of completed transfers (DR-10). | S | T |
 | FR-ADM-042 | On a whole-product recall, the system shall hide the product from patient search and new requests and refuse new reservations for it. Open requests for it stay open for their other lines, with a warning displayed to responding staff. | M | T |
 | FR-ADM-043 | The system shall reject new listings for recalled batches (INV-19). | S | T |
-| FR-ADM-044 | On any recall, the system shall warn the staff of every pharmacy holding an active reservation for the product, require them to acknowledge the recall (and check the batch) before they can mark it collected, and warn the patient. On a whole-product recall it shall also notify patients who collected the product through Dawa in the last `P-18a` days. | M | T |
+| FR-ADM-044 | On any recall, the system shall warn the staff of every pharmacy holding an active reservation for the product, require them to acknowledge the recall (and check the batch) before they can mark it collected, and warn the patient. While a whole-product recall is in force, the product shall stay at the pharmacy with a collected quantity of 0. The other lines of the reservation can be collected; without one, the reservation cannot be marked collected (CR-40). On a whole-product recall it shall also notify patients who collected the product through Dawa in the last `P-18a` days. | M | T |
 
 ### 5.11 Audit (AUD)
 
@@ -2098,7 +2099,8 @@ The prototype reduces these further:
 | FR-REQ-002, FR-REQ-004, FR-RSP-002 | Medicines of the national master list, never a controlled one, or a typed name (FR-REQ-017). No equivalence groups. For a medicine of the list, the answers are `AVAILABLE` (full quantity), `PARTIAL` and `UNAVAILABLE`; another brand waits for equivalence groups (issue 50) |
 | FR-REQ-017 | The names of controlled medicines, and their brands, still wait for a pharmacist's check (NFR-SAF-03). A text that is only nearly such a name is refused as well, with a request to check the spelling (ADR-0026); the authors still have to confirm this |
 | FR-CAT-021 | Administrators see typed names on a page, those with the answer `NOT_ASKABLE` first. They block a name or say that nothing is to do. They cannot add a product or connect a name with one yet, because a pharmacist has to check that (NFR-SAF-03, issue 84) |
-| FR-ADM-040, FR-ADM-042, FR-CAT-007 | The national list names substances and not brands. So a recall can also name one brand, with or without a batch number. Such a recall, and one of a batch, warns pharmacies at the medicine before they answer. Only a recall of all packs of every brand takes the medicine out of search, requests, typed names, offers and reservations: a recall of one brand only warns, also if all packs of that brand are recalled. At a reservation nobody is warned yet, whether it was made before the recall or after it (FR-ADM-044, issue 244) |
+| FR-ADM-040, FR-ADM-042, FR-CAT-007 | The national list names substances and not brands. So a recall can also name one brand, with or without a batch number. Such a recall, and one of a batch, warns pharmacies at the medicine before they answer. Only a recall of all packs of every brand takes the medicine out of search, requests, typed names, offers and reservations: a recall of one brand only warns, also if all packs of that brand are recalled. A typed name is compared as it is written, and once more without its strength and form. One that is misspelled, or of which another strength can still be asked for, reaches the pharmacies, and the page on which they choose a medicine lists what is recalled |
+| FR-ADM-044 | The warning to the pharmacies is an alert on their devices and a text at the reservation. Patients read the recall in the app, at the reservation and, after they have collected the medicine, on the first page. An alert to their phones follows with issue 44. Who collected a pack of a recalled batch is not told, because Dawa does not know which batch it was: whether that is enough is a question for the authors. A pharmacy can still set aside a medicine that was recalled after the reservation; it reads the recall there, and cannot hand it over |
 | FR-RES-003 | The patient sees name, strength, form and quantity and accepts them, also where a pharmacy has only some of the packs. The prescription status is not shown, because the list does not have it (issue 46) |
 | FR-CAT-001, FR-CAT-008 | Only what the national master list has: code, name, strength, form and route. No prescription status, cold-chain mark or pack size |
 | FR-CAT-010 | Brands and Arabic and Kurdish names from public registers for about 2,300 medicines (ADR-0027). Many well-known brands and most Kurdish names are still missing. A pharmacist must confirm each name; until then it exists only where the pharmacies are invented too. All medicines are found by the names of the national master list |
@@ -2127,7 +2129,7 @@ The prototype reduces these further:
 | FR-RSP-021 | Invented address, and a phone number that nobody can dial. The opening hours of the coming week with holidays and night duty. No distance, map link or prescription status |
 | FR-RES-005, FR-RES-018 | Typed, or scanned as a QR code. No bot command |
 | FR-RES-011 | Status, pharmacy details, code with its QR code, and the time that is left. The QR code holds only the pickup code |
-| FR-RES-019 | The full reserved quantity is collected |
+| FR-RES-019 | The full reserved quantity is collected, except of a medicine that stays at the pharmacy because all its packs are recalled (CR-40) |
 
 ### F.4 Quality requirements in the pilot
 

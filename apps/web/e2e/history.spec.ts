@@ -88,6 +88,7 @@ const reservationOf = (day: number) => {
     medicines: lines.map(({ medicine }) => ({
       medicine: medicine ?? medicineOf('Omeprazole'),
       packs: 1,
+      isKeptBack: false,
     })),
     pharmacy: {
       id: idOf(4000 + (day % 3)),

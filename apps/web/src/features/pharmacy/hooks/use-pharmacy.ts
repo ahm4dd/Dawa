@@ -165,10 +165,17 @@ export const useLookUp = (pharmacyId: string) =>
     mutationFn: async (code: string) => post(`${base(pharmacyId)}/pickup-lookup`, pickup, { code }),
   })
 
+interface Collected {
+  readonly reservationId: string
+  readonly code: string
+  /** The recalls that somebody has read before (FR-ADM-044). */
+  readonly checkedRecalls: readonly string[]
+}
+
 export const useCollect = (pharmacyId: string) =>
   useMutation({
-    mutationFn: async ({ reservationId, code }: { reservationId: string; code: string }) =>
-      command(`${base(pharmacyId)}/reservations/${reservationId}/collect`, done, { code }),
+    mutationFn: async ({ reservationId, ...body }: Collected) =>
+      command(`${base(pharmacyId)}/reservations/${reservationId}/collect`, done, body),
     onSettled: useRefresh(pharmacyId),
   })
 

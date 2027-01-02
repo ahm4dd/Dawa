@@ -2,6 +2,7 @@ import { Button, Loader, Radio } from '@mantine/core'
 import { useRef, useState } from 'react'
 
 import { ErrorNotice } from '@/components/error-notice'
+import { Icon } from '@/components/icon'
 import { nameOf } from '@/components/line-name'
 import { MedicineCard } from '@/components/medicine-card'
 import { MedicineSearch } from '@/components/medicine-search'
@@ -9,7 +10,7 @@ import { Quantity } from '@/components/quantity'
 import { RecallWarning } from '@/components/recall-warning'
 import { Sheet } from '@/components/sheet'
 import { Stepper } from '@/components/stepper'
-import { useMedicine } from '@/hooks/use-medicines'
+import { useMedicine, useRecalledMedicines } from '@/hooks/use-medicines'
 import { useTexts } from '@/lib/i18n'
 
 import type { LineAnswer, Medicine, PharmacyRequest } from '@dawa/contracts'
@@ -59,6 +60,7 @@ export function ChooseMedicine({
 function Chooser({ line, onChoose }: Pick<ChooseMedicineProps, 'line' | 'onChoose'>): ReactNode {
   const { t } = useTexts()
   const [foundId, setFoundId] = useState<string>()
+  const { data: recalled = [], error } = useRecalledMedicines()
   const wrote = useRef<HTMLParagraphElement>(null)
   /** The pressed button goes away with its page, so the focus needs a place that stays. */
   const turnTo = (id?: string): void => {
@@ -95,6 +97,19 @@ function Chooser({ line, onChoose }: Pick<ChooseMedicineProps, 'line' | 'onChoos
         <>
           <p className="soft">{t('staff.chooseHow')}</p>
           <MedicineSearch onFound={(id) => turnTo(id)} />
+          <ErrorNotice error={error} />
+          {/* The search does not find them, and "we have it" stands right below (H-05). */}
+          {recalled.length > 0 ? (
+            <div className="notice recall" data-kind="problem">
+              <Icon name="warning" />
+              <div>
+                <strong>{t('recall.now')}</strong>
+                {recalled.map(({ id, name, strength, officialForm }) => (
+                  <bdi key={id}>{[name, strength, officialForm].filter(Boolean).join(' · ')}</bdi>
+                ))}
+              </div>
+            </div>
+          ) : null}
           {(['unlisted', 'not-askable'] as const).map((answer) => (
             <button
               key={answer}

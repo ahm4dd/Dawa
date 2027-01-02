@@ -6,6 +6,7 @@ import { PharmacyModule } from '@/modules/pharmacy/index.js'
 import { ReservationModule } from '@/modules/reservation/index.js'
 
 import { AddDeviceHandler } from './application/commands/add-device.handler.js'
+import { AlertAboutRecallHandler } from './application/commands/alert-about-recall.handler.js'
 import { AlertAboutRequestHandler } from './application/commands/alert-about-request.handler.js'
 import { AlertAboutReservationHandler } from './application/commands/alert-about-reservation.handler.js'
 import { AlertNeed } from './application/commands/alert-need.js'
@@ -50,6 +51,7 @@ const NOBODY = 'https://dawa.example'
     AlertStaff,
     AlertAboutRequestHandler,
     AlertAboutReservationHandler,
+    AlertAboutRecallHandler,
     AlertDeviceViews,
     AlertDelivery,
     WorkAlerts,

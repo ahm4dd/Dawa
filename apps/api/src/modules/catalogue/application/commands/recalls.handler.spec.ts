@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { fakeLiveNews, fakeTime, fakeTransactions } from '@/shared-kernel/testing/kernel-fakes.js'
+import {
+  fakeJobs,
+  fakeLiveNews,
+  fakeTime,
+  fakeTransactions,
+} from '@/shared-kernel/testing/kernel-fakes.js'
 
 import { EndRecallHandler } from './end-recall.handler.js'
 import { RecordRecallHandler } from './record-recall.handler.js'
@@ -27,8 +32,10 @@ const fakeRecalls = ({ isThere = true, isNew = true, isInForce = true } = {}) =>
     },
     record: async (recall) => {
       steps.push(recall)
-      return isNew
+      return isNew ? 'recall-1' : undefined
     },
+    holdStill: async () => [],
+    medicineInForce: async () => undefined,
     medicineOf: async () => (isThere ? 'medicine-1' : undefined),
     end: async (recall) => {
       steps.push(recall)
@@ -36,11 +43,11 @@ const fakeRecalls = ({ isThere = true, isNew = true, isInForce = true } = {}) =>
     },
   }
   const live = fakeLiveNews()
-  return { recalls, steps, live, told: vi.spyOn(live, 'publishToEveryone') }
+  return { recalls, steps, live, jobs: fakeJobs(), told: vi.spyOn(live, 'publishToEveryone') }
 }
 
-const recorder = ({ recalls, live }: ReturnType<typeof fakeRecalls>) =>
-  new RecordRecallHandler(recalls, fakeTransactions(), fakeTime(AT), live)
+const recorder = ({ recalls, live, jobs }: ReturnType<typeof fakeRecalls>) =>
+  new RecordRecallHandler(recalls, fakeTransactions(), fakeTime(AT), live, jobs)
 const ender = ({ recalls, live }: ReturnType<typeof fakeRecalls>) =>
   new EndRecallHandler(recalls, fakeTransactions(), fakeTime(AT), live)
 
@@ -52,6 +59,10 @@ describe('FR-ADM-040 RecordRecallHandler', () => {
       'lock medicine-1',
       { ...RECALL, batch: 'AB 7', by: 'admin-1', at: new Date(AT) },
     ])
+    // Whoever holds it now hears of it (FR-ADM-044).
+    expect(fakes.jobs.added).toMatchObject([
+      { name: 'recall-recorded', data: { recallId: 'recall-1' } },
+    ])
     expect(fakes.told).toHaveBeenCalledExactlyOnceWith('changed')
   })
 
@@ -62,6 +73,7 @@ describe('FR-ADM-040 RecordRecallHandler', () => {
     const fakes = fakeRecalls(given)
     await expect(recorder(fakes).execute('admin-1', RECALL)).rejects.toMatchObject({ code })
     expect(fakes.told).not.toHaveBeenCalled()
+    expect(fakes.jobs.added).toEqual([])
   })
 
   it('refuses a batch that no pack has, before it asks anybody', async () => {
