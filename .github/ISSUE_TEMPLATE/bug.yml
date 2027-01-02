@@ -1,0 +1,35 @@
+name: Bug
+description: Something behaves differently from the SRS, an ADR or common sense.
+labels: ['type: bug']
+body:
+  - type: markdown
+    attributes:
+      value: Security problems go to SECURITY.md, not here. Never paste names, phone numbers or real requests.
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include the error `code` and `instance` if the server returned an error.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+      description: Name the requirement if you know it.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it
+      value: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Commit, device and language
+      placeholder: develop @ abc1234, Android 15 Chrome, Kurdish

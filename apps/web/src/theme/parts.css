@@ -1,0 +1,1641 @@
+/* Content: solid, calm, and coloured only by the medicines and the one accent. */
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[dir='rtl'] .icon--turns {
+  transform: scaleX(-1);
+}
+
+/* ---------- Lists and cards ---------- */
+
+.rows,
+.card {
+  border-radius: 28px;
+  background: var(--paper);
+}
+
+.rows {
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 18px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+
+.rows > * + * {
+  border-top: 1px solid var(--line);
+}
+
+a.row,
+button.row {
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+a.row:active,
+button.row:active {
+  background: var(--well);
+}
+
+a.row > .icon:last-child,
+button.row > .icon:last-child {
+  color: var(--ink-soft);
+}
+
+.row__label {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.45;
+}
+
+.row--tall {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding-block: 14px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+}
+
+.card--line {
+  gap: 10px;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card__facts {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+}
+
+.card__times {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  text-align: end;
+}
+
+/* ---------- Several medicines together ---------- */
+
+.card__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0;
+}
+
+.reference {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.together {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-width: min-content;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.item + .item {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.item > .named {
+  flex-basis: 100%;
+}
+
+.item__answer {
+  flex: 1 1 100%;
+}
+
+.item__answer > .kind {
+  flex: 1 1 8rem;
+  background: var(--well);
+}
+
+.item__answer > .kind[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+
+.wanted {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wanted > [role='status'] {
+  flex: 1;
+}
+
+.wanted .round {
+  background: var(--well);
+}
+
+/* A line ends between two names and not inside one. */
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.35em;
+  font-weight: 400;
+}
+
+:is(.answers, .ticket) .names {
+  justify-content: center;
+  color: inherit;
+}
+
+.offer[data-several='true'] {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.offered .mantine-Checkbox-label,
+.offered .mantine-Checkbox-description {
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.offered .mantine-Checkbox-description {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.offered [data-disabled] .mantine-Checkbox-label {
+  color: var(--ink-soft);
+}
+
+.offer__has {
+  display: block;
+}
+
+.offer__means {
+  display: flex;
+  flex-direction: column;
+}
+
+.offered__typed {
+  display: block;
+}
+
+/* The medicine that a pharmacist has chosen for a typed name. */
+.chosen {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* A medicine that the patient types, because the list does not have it. */
+.typed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.named .text-button {
+  padding: 0;
+  text-align: start;
+}
+
+ul.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The time that is left. Heavier in the last minutes, so colour is not the only sign. */
+.left {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.left[data-soon='true'] {
+  color: var(--danger);
+  font-weight: 650;
+}
+
+.pair .mantine-Button-root {
+  padding-inline: 10px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 10px;
+}
+
+.mantine-Button-root[data-variant='filled'] {
+  color: var(--on-accent);
+}
+
+/* The second button stays quiet, so that the green one is found first. */
+.mantine-Button-root[data-variant='default'] {
+  border-color: transparent;
+  background: var(--well);
+  color: var(--ink);
+}
+
+.mantine-Button-root {
+  transition: transform 0.45s var(--spring);
+}
+
+.mantine-Button-root:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Medicines ---------- */
+
+.picture {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 27%;
+}
+
+.picture > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.p-main {
+  fill: var(--main);
+}
+
+.p-deep {
+  fill: var(--deep);
+}
+
+.p-shine {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.65);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.p-line {
+  fill: none;
+  stroke: var(--main);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.named {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: min-content;
+}
+
+.named__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  /* Long names wrap between words and never lie on what is beside them. */
+  min-width: min-content;
+  line-height: 1.45;
+}
+
+.named__text strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.card .named__text strong {
+  font-size: 20px;
+}
+
+.card--line .named__text strong {
+  font-size: 17px;
+}
+
+.medicine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px 11px 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  transition: background-color 0.25s;
+}
+
+.rows > .medicine + .medicine {
+  border-top: 1px solid var(--line);
+}
+
+.medicine .picture {
+  transition: transform 0.55s var(--spring);
+}
+
+.medicine[data-checked] {
+  background: var(--accent-soft);
+}
+
+.medicine[data-checked] .picture {
+  transform: scale(1.1) rotate(-4deg);
+}
+
+.medicine:active .picture {
+  transform: scale(0.92);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink-soft) 65%, transparent);
+  color: transparent;
+  transition:
+    background-color 0.2s,
+    transform 0.5s var(--spring);
+}
+
+.mark > .icon {
+  stroke-width: 3;
+  transform: scale(0.2);
+  transition: transform 0.5s var(--spring);
+}
+
+.medicine[data-checked] .mark {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+  transform: scale(1.08);
+}
+
+.medicine[data-checked] .mark > .icon {
+  transform: none;
+}
+
+.small {
+  font-size: 15px;
+}
+
+/* ---------- Search results and the page of a medicine ---------- */
+
+/* Still the answer to what was typed before. Only a slow answer is seen, or it would flicker. */
+.rows[aria-busy='true'] {
+  opacity: 0.55;
+  transition: opacity 0.2s 0.4s;
+}
+
+.result {
+  padding-block: 12px;
+}
+
+.result__kinds::first-letter,
+.medicine .named__text > .soft::first-letter,
+.kind::first-letter {
+  text-transform: uppercase;
+}
+
+.about {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* One row that is pushed sideways would hide what there is, so they wrap. */
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kind {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    transform 0.4s var(--spring);
+}
+
+.kind:active {
+  transform: scale(0.96);
+}
+
+.kind[aria-pressed='true'] {
+  background: var(--accent-soft);
+  /* Not only the colour says what is chosen. */
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--accent);
+}
+
+.text-button {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sources > li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 18px;
+}
+
+.sources a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ---------- Numbers ---------- */
+
+.rolling {
+  display: inline-flex;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.rolling__digit {
+  display: block;
+  height: 1em;
+  overflow: hidden;
+  animation: pop 0.45s var(--spring);
+}
+
+.rolling__reel {
+  display: block;
+  transform: translateY(calc(var(--digit) * -1em));
+  transition: transform 0.6s var(--spring);
+}
+
+.rolling__reel > i {
+  display: block;
+  height: 1em;
+  font-style: normal;
+  text-align: center;
+}
+
+.rolling__reel > i::before {
+  content: attr(data-digit);
+}
+
+.quantity {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.quantity__unit {
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tally {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 19px;
+  line-height: 1.35;
+}
+
+.cells {
+  display: flex;
+  gap: 5px;
+}
+
+.cells > i {
+  flex: 1;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--drop);
+  transform: scaleY(0.6);
+  transition:
+    background-color 0.25s,
+    transform 0.45s var(--spring);
+}
+
+.cells > i[data-on='true'] {
+  background: var(--accent);
+  transform: none;
+}
+
+/* ---------- Answers ---------- */
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-block: 12px;
+  font-size: 17px;
+  text-align: center;
+}
+
+.answers > .ring {
+  margin-bottom: 14px;
+}
+
+/* The ring makes room for the pharmacies that one can choose now. */
+.answers[data-compact='true'] {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 2px 18px;
+  align-content: center;
+  align-items: center;
+  padding-block: 4px;
+  font-size: 16px;
+  text-align: start;
+}
+
+.answers[data-compact='true'] > .ring {
+  grid-row: 1 / span 3;
+  margin: 0;
+}
+
+.answers[data-compact='true'] > .legend {
+  justify-content: start;
+}
+
+.answers[data-compact='true'] .answers__count {
+  gap: 3px;
+  font-size: 15px;
+}
+
+.answers__count {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.ring {
+  position: relative;
+  width: min(100%, 232px);
+  aspect-ratio: 1;
+}
+
+.ring > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[dir='rtl'] .ring > svg {
+  transform: scaleX(-1);
+}
+
+.ring > svg path {
+  fill: none;
+  stroke-width: 17;
+  stroke-linecap: round;
+}
+
+.ring path[data-part='waiting'] {
+  stroke: color-mix(in srgb, var(--ink-soft) 26%, var(--ground));
+}
+
+.ring path[data-busy='true'] {
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+.ring path[data-part='yes'],
+.ring path[data-part='no'] {
+  stroke-dasharray: 1 2;
+  animation: draw 0.9s var(--soft) backwards;
+}
+
+.ring path[data-part='yes'] {
+  stroke: var(--accent);
+}
+
+.ring path[data-part='no'] {
+  stroke: var(--ink-soft);
+}
+
+.ring__inside {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  margin: 2px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.legend > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 550;
+}
+
+.legend > li::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink-soft) 40%, var(--ground));
+}
+
+.legend > li[data-part='yes']::before {
+  background: var(--accent);
+}
+
+.legend > li[data-part='no']::before {
+  background: var(--ink-soft);
+}
+
+.timeline {
+  gap: 0;
+  margin: 0;
+  padding: 8px 18px;
+  list-style: none;
+}
+
+.timeline > li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  padding-block: 9px;
+  line-height: 1.45;
+}
+
+/* The line from one sign to the next. */
+.timeline > li + li::before {
+  content: '';
+  position: absolute;
+  inset-block: -10px calc(50% + 16px);
+  inset-inline-start: 14px;
+  width: 2px;
+  background: var(--line);
+}
+
+.timeline__sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--well);
+  color: var(--ink-soft);
+}
+
+.timeline__sign > .icon {
+  stroke-width: 2.6;
+}
+
+.timeline
+  > :is([data-kind='offer'], [data-kind='ready'], [data-kind='collected'])
+  > .timeline__sign {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.timeline > [data-kind='declined'] > .timeline__sign {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.timeline__text {
+  flex: 1 1 9rem;
+  font-weight: 550;
+}
+
+/* On a small phone the code goes below the text, and never over the edge. */
+.entry {
+  flex-wrap: wrap;
+}
+
+.entry > .icon {
+  margin-inline-start: auto;
+}
+
+.entry__status {
+  font-weight: 600;
+}
+
+.entry__status:is([data-step='choose'], [data-step='confirmed']) {
+  color: var(--accent);
+}
+
+.entry__status[data-step='stopped'],
+.running[data-stopped='true'] [role='status'] {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.entry__status:is([data-step='none'], [data-step='closed'], [data-step='ended']) {
+  font-weight: 400;
+}
+
+.entry__code {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 5px 11px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+/* On the home tab the code can be read at arm's length, without opening anything. */
+.now__code,
+.now__go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 14px;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-align: center;
+}
+
+.now__code > bdi {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+}
+
+.tick {
+  display: grid;
+  color: var(--accent);
+  animation: pop 0.7s var(--spring) 0.35s backwards;
+}
+
+.offer {
+  justify-content: space-between;
+}
+
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.verdict > .icon {
+  stroke-width: 3;
+}
+
+.verdict[data-good='true'] {
+  color: var(--accent);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 72px 12px;
+  color: var(--ink-soft);
+  font-size: 17px;
+  text-align: center;
+}
+
+/* Something below it is worth seeing. */
+.empty:has(~ .section) {
+  padding-block: 32px;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 22px;
+  background: var(--paper);
+  font-weight: 550;
+  line-height: 1.5;
+}
+
+.notice > p {
+  margin: 0;
+}
+
+.notice[data-kind='good'] {
+  background: var(--accent-soft);
+}
+
+.notice[data-kind='good'] > .icon {
+  color: var(--accent);
+  stroke-width: 3;
+}
+
+.notice[data-kind='problem'] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* ---------- Pharmacies ---------- */
+
+.offer__about {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: min-content;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.5;
+  text-align: start;
+  cursor: pointer;
+}
+
+.offer__name {
+  /* The number of a pharmacy never stands alone on the second line. */
+  text-wrap: balance;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.offer__name > .icon {
+  margin-inline-start: 4px;
+  vertical-align: -2px;
+}
+
+.opening {
+  font-weight: 600;
+}
+
+.opening[data-open='true'] {
+  color: var(--accent);
+}
+
+.facts dl {
+  margin: 0;
+}
+
+.facts dl > * {
+  border-top: 1px solid var(--line);
+}
+
+/* The coming week folds out under today. */
+.week > summary {
+  justify-content: space-between;
+  list-style: none;
+  cursor: pointer;
+}
+
+.week > summary::-webkit-details-marker {
+  display: none;
+}
+
+.week > summary > .icon {
+  flex: none;
+  color: var(--ink-soft);
+  transition: rotate 0.25s var(--soft);
+}
+
+.week[open] > summary > .icon {
+  rotate: 180deg;
+}
+
+.week > dl {
+  padding: 4px 18px 14px;
+}
+
+.week > dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding-block: 6px;
+  border: 0;
+}
+
+.week [data-today='true'] {
+  font-weight: 650;
+}
+
+.periods {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.period {
+  display: grid;
+  /* On a small phone under each other: without its "PM", a time says something else. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 6px 10px;
+}
+
+.period .field {
+  padding-inline: 14px;
+}
+
+.period__foot {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.week__hours bdi {
+  white-space: nowrap;
+}
+
+.week__hours {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.facts dl > .row {
+  justify-content: space-between;
+}
+
+.facts dd {
+  margin: 0;
+  text-align: end;
+}
+
+.sheet .mantine-Button-root[data-variant='default'] {
+  background: var(--drop);
+}
+
+.sheet .facts,
+.sheet .card {
+  background: var(--paper);
+}
+
+.facts__note {
+  margin: 10px 18px 0 !important;
+  font-size: 14px;
+}
+
+.answered {
+  flex-wrap: wrap;
+}
+
+.answered > .notice {
+  width: 100%;
+}
+
+.answered .menu__button {
+  margin-top: 8px;
+  font-weight: 650;
+}
+
+.verdict[data-good='true'] .menu__button {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.notice--pause {
+  flex-wrap: wrap;
+}
+
+.notice--pause > p {
+  text-wrap: balance;
+  flex: 1 1 9rem;
+}
+
+.card__title {
+  font-size: 19px;
+  font-weight: 650;
+}
+
+/* Ending something: a red that is used for nothing else. */
+.mantine-Button-root.danger {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+.quiet-link.danger-link {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--danger);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- The pickup ticket ---------- */
+
+.ticket {
+  color: var(--on-accent);
+  transform-origin: top;
+  animation: unfold 0.8s var(--spring);
+}
+
+.ticket__top,
+.ticket__bottom {
+  padding: 24px;
+  background: var(--accent);
+  text-align: center;
+}
+
+/* Two halves with round notches, as if one could tear it. */
+.ticket__top {
+  border-radius: 30px 30px 0 0;
+  mask:
+    radial-gradient(circle 11px at 0 100%, transparent 98%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% 100%, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+}
+
+.ticket__bottom {
+  border-radius: 0 0 30px 30px;
+  background:
+    radial-gradient(circle, var(--on-accent) 1.6px, transparent 2px) 50% -4px / 11px 8px repeat-x,
+    var(--accent);
+  mask:
+    radial-gradient(circle 11px at 0 0, transparent 98%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% 0, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+}
+
+.ticket__title {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ticket__code {
+  display: flex;
+  justify-content: center;
+  gap: 0.13em;
+  margin-block: 10px 14px;
+  font-size: clamp(40px, 14.5vw, 62px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* White around the squares, also in the dark: a scanner needs that. */
+.ticket__bottom > svg {
+  display: block;
+  margin: 0 auto 14px;
+  border-radius: 14px;
+}
+
+.ticket__until {
+  margin-block-start: 12px;
+}
+
+.reserved__left {
+  text-align: center;
+}
+
+.ticket__code > span {
+  animation: pop 0.6s var(--spring) backwards;
+}
+
+.ticket__code > :nth-child(1) {
+  animation-delay: 0.25s;
+}
+
+.ticket__code > :nth-child(2) {
+  animation-delay: 0.31s;
+}
+
+.ticket__code > :nth-child(3) {
+  animation-delay: 0.37s;
+}
+
+.ticket__code > :nth-child(4) {
+  animation-delay: 0.43s;
+}
+
+.ticket__code > :nth-child(5) {
+  animation-delay: 0.49s;
+}
+
+.ticket__code > :nth-child(6) {
+  animation-delay: 0.55s;
+}
+
+/* ---------- Pickup ---------- */
+
+.pickup {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pickup .card {
+  padding: 14px;
+}
+
+.scan {
+  width: 100%;
+  /* In a low window, the button below it must stay in sight. */
+  max-height: max(140px, 38dvh);
+  aspect-ratio: 4 / 3;
+  border-radius: 24px;
+  background: var(--well);
+  object-fit: cover;
+}
+
+/* Official names can be long. They scroll behind the button, which always stays in reach. */
+.pickup__done {
+  position: sticky;
+  bottom: 8px;
+  z-index: 1;
+}
+
+.side .pickup .card {
+  background: var(--well);
+}
+
+.code {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+}
+
+.code > input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  border: 0;
+  outline: 0 !important;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+  /* Below 16 pixels an iPhone would zoom in. */
+  font-size: 16px;
+}
+
+.code > input::selection {
+  background: none;
+}
+
+.code > span {
+  display: grid;
+  place-items: center;
+  height: 62px;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font-size: 30px;
+  transition:
+    box-shadow 0.15s,
+    transform 0.4s var(--spring);
+}
+
+.side .code > span {
+  background: var(--well);
+}
+
+.code > span > b {
+  font-weight: 700;
+  line-height: 1;
+  animation: pop 0.4s var(--spring);
+}
+
+.code > input:focus ~ span[data-next='true'] {
+  box-shadow: inset 0 0 0 3px var(--accent);
+  transform: scale(1.06);
+}
+
+.code[data-busy='true'] > span {
+  animation: breathe 0.7s ease-in-out infinite;
+}
+
+.code[data-wrong='true'] {
+  animation: shake 0.42s ease-in-out;
+}
+
+.code[data-wrong='true'] > span {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+/* ---------- Settings ---------- */
+
+.switch input ~ .mantine-Switch-track:not(:checked ~ *) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ink-soft) 80%, var(--paper));
+}
+
+.segments {
+  padding: 4px;
+  background: var(--well);
+}
+
+.segments__drop {
+  background: var(--paper);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.16);
+}
+
+[data-mantine-color-scheme='dark'] .segments__drop {
+  background: #49514f;
+}
+
+.segments__label {
+  min-height: 40px;
+  padding: 7px 8px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.switch {
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.switch__text {
+  flex: 1;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: 4px 0 10px;
+  counter-reset: step;
+  list-style: none;
+}
+
+.steps > li {
+  display: flex;
+  gap: 16px;
+  font-size: 17px;
+  line-height: 1.5;
+  counter-increment: step;
+}
+
+.steps > li::before {
+  content: counter(step);
+  flex: none;
+  width: 1.1ch;
+  color: var(--accent);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ---------- Start ---------- */
+
+.shelf {
+  display: flex;
+  gap: 12px;
+  margin-inline: calc(var(--gutter) * -1);
+  padding: 14px var(--gutter);
+  overflow: hidden;
+}
+
+.shelf > :nth-child(odd) {
+  transform: translateY(12px) rotate(-5deg);
+}
+
+.shelf > :nth-child(even) {
+  transform: translateY(-4px) rotate(4deg);
+}
+
+.question {
+  margin: 14px 0 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.role--main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 84px;
+  padding: 14px 24px;
+  border-radius: 28px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 22px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.quiet-link {
+  align-self: center;
+  padding: 11px 16px;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Below the medicine it is about, it begins where the text begins. */
+.named__text > .quiet-link {
+  align-self: start;
+  padding-inline: 0;
+  text-align: start;
+}
+
+/* ---------- Demo ---------- */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 28px 36px;
+}
+
+.phone {
+  max-width: 390px;
+  margin: 12px 0 0;
+}
+
+.phone__screen {
+  /* The frame grows from the top left corner, also on a right-to-left page. */
+  direction: ltr;
+  overflow: hidden;
+  border-radius: 38px;
+  background: var(--ground);
+  box-shadow:
+    0 0 0 8px #0d1513,
+    0 0 0 9px #59635f,
+    0 26px 50px -18px rgb(0 0 0 / 0.5);
+}
+
+.phone iframe {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+.phone figcaption {
+  margin-top: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.code-tile {
+  flex-flow: row wrap;
+  align-items: center;
+}
+
+.code-tile > svg {
+  flex: none;
+  border-radius: 14px;
+}
+
+.code-tile > div {
+  display: flex;
+  flex: 1 1 120px;
+  flex-direction: column;
+  min-width: 0;
+  /* Network addresses have no spaces, so they may break anywhere. */
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Accounts and people ---------- */
+
+ul.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row__label > small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 450;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reading {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  /* Long texts are read on solid ground, not on glass. */
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--paper);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.reading > p {
+  margin: 0;
+}
+
+.field__label {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* It can still be read, on the ground and on a card. */
+.mantine-Button-root:disabled:not([data-loading]) {
+  background: var(--drop);
+  color: var(--ink-soft);
+}
+
+.field {
+  border-color: transparent;
+  background: var(--well);
+  color: var(--ink);
+}
+
+.field:focus {
+  border-color: var(--accent);
+}
+
+.field--code {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.issued {
+  align-items: center;
+  text-align: center;
+}
+
+.issued > .mantine-Button-root,
+.issued > .notice {
+  align-self: stretch;
+}
+
+.issued > svg {
+  width: 180px;
+  height: 180px;
+  border-radius: 18px;
+}
+
+.issued__code {
+  font-size: 27px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+/* Below the medicine that it is about. */
+.item__note {
+  flex: 1 1 100%;
+  margin: 0;
+  font-weight: 600;
+}
+
+/* ---------- Numbers of a pharmacy ---------- */
+
+.share {
+  gap: 10px;
+}
+
+.share__text strong {
+  font-size: 34px;
+  font-weight: 750;
+  line-height: 1.2;
+  margin-inline-end: 6px;
+}
+
+/* In ink and not in green: this is no "yes" and no next step. */
+.share__line {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--well);
+  overflow: hidden;
+}
+
+.share__line > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ink);
+}
+
+.numbers dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Limits ---------- */
+
+/* The names are long, so the value stands below and not beside them. */
+.limit > strong {
+  display: block;
+  font-size: 20px;
+}
+
+.change__reason {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Recalls ---------- */
+
+.recall {
+  align-items: start;
+  width: 100%;
+  margin-block-start: 8px;
+}
+
+/* In a line of its own, below the medicine. */
+.row:has(> .recall) {
+  flex-wrap: wrap;
+}
+
+.row > .recall {
+  flex: 1 0 100%;
+}
+
+.pickup__recall {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.recall > div,
+.recall__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

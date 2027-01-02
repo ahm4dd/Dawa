@@ -17,7 +17,7 @@ The project is both a product and a thesis. Decisions must survive team changes,
 
 ## Considered options
 
-1. MADR (Markdown Architectural Decision Records) in `docs/architecture/adr/`.
+1. MADR (Markdown Architectural Decision Records) in `docs/adr/`.
 2. Nygard's original short ADR format.
 3. Decisions only inside the SAD.
 

@@ -1,0 +1,19 @@
+{
+  "name": "@dawa/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./push": "./src/push.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript7": "catalog:",
+    "vitest": "catalog:"
+  }
+}

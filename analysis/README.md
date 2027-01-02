@@ -10,6 +10,7 @@ Chapter 4 comes from these scripts; outputs go to `output/`, figures to `../docs
 | `leakage_sim.py` | SQ3 leakage simulation (10,800 runs): Tables 4.3–4.4, Figure 4.2 |
 | `sq3_anova.py` | Two-way ANOVA on excess leakage at q = 100 |
 | `location_capacity.py` | H3 location error and notification load: Tables 4.5–4.6, Figures 4.3–4.4 |
+| `pilot_duration.py` | Planning check, not a report result: two against four pilot weeks (SRS D-13) → `output/pilot_duration.txt` |
 | `flowchart.py` | Figure 3.1, methodology flowchart |
 | `verify.py` | Independent checks of the outputs (Section 3.4.5); exits non-zero on failure |
 | `style.py` | Shared figure style |

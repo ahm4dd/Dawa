@@ -1,0 +1,805 @@
+/* Where things stand: on a phone, and from 62em also on a laptop. */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.frame {
+  max-width: 500px;
+  margin-inline: auto;
+  padding: 0 var(--gutter) calc(var(--bar) + var(--edge) + 36px);
+}
+
+.demo-notice {
+  margin: 0;
+  padding-top: max(10px, env(safe-area-inset-top, 0px));
+  color: var(--ink-soft);
+  font-size: 13px;
+  text-align: center;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.page p,
+.pickup p,
+.empty p {
+  margin: 0;
+}
+
+.lead {
+  text-wrap: pretty;
+}
+
+/* No single word or number alone on the last line. */
+.page h1,
+.question,
+.answers p,
+.empty p {
+  text-wrap: balance;
+}
+
+.page__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 18px;
+}
+
+.page__head h1 {
+  flex: 1 1 200px;
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* Beside a back button the title is only a place name. */
+.page__head .round + h1 {
+  flex-basis: 60px;
+  font-size: 22px;
+}
+
+.page__head + .lead {
+  margin-top: -10px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.section__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.soft {
+  color: var(--ink-soft);
+}
+
+/* Always there, so that a screen reader hears the text when it comes. */
+.hint:empty,
+.filter:has(> p:empty) {
+  position: absolute;
+}
+
+/* ---------- Tabs ---------- */
+
+.tabs,
+.running,
+.dock {
+  position: fixed;
+  z-index: 20;
+  inset-inline: 0;
+  bottom: var(--edge);
+  width: min(100% - 28px, 440px);
+  margin-inline: auto;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+}
+
+/* The pack counter is the glass of the tabs, which grows. Meanwhile the tabs have none. */
+.frame:has(.dock) .tabs__pill {
+  background: none;
+  box-shadow: none;
+}
+
+.frame:has(.dock) .tabs__pill > .lens,
+.frame:has(.dock) .tabs__pill::after {
+  visibility: hidden;
+}
+
+.tabs__tab {
+  transition:
+    opacity 0.26s 0.14s,
+    scale 0.4s 0.1s var(--soft),
+    visibility 0s;
+}
+
+.frame:has(.dock[data-open='true']) :is(.tabs__tab, .tabs__drop) {
+  visibility: hidden;
+  opacity: 0;
+  scale: 0.86;
+  transition:
+    opacity 0.14s,
+    scale 0.2s,
+    visibility 0s 0.2s;
+}
+
+.frame:has(.dock[data-open='true']) .tabs {
+  pointer-events: none;
+}
+
+.tabs__pill {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: var(--bar);
+  padding: 5px;
+  border-radius: calc(var(--bar) / 2);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.tabs__drop {
+  --turn: 1;
+  position: absolute;
+  inset-block: 5px;
+  inset-inline-start: 5px;
+  z-index: -1;
+  width: calc((100% - 10px) / var(--tabs));
+  transform: translateX(calc(var(--at) * var(--turn) * 100%));
+  transition:
+    transform 0.6s var(--spring),
+    opacity 0.26s 0.14s;
+}
+
+[dir='rtl'] .tabs__drop {
+  --turn: -1;
+}
+
+.tabs__drop > i {
+  display: block;
+  height: 100%;
+  border-radius: 28px;
+  background: var(--drop);
+  box-shadow: inset 0 1px 0 var(--rim-low);
+  animation: stretch 0.55s var(--soft);
+}
+
+.tabs__pill[data-dragged='true'] .tabs__drop {
+  transition-duration: 0.12s;
+  transition-timing-function: linear;
+}
+
+.tabs__pill[data-dragged='true'] .tabs__drop > i {
+  transform: scale(1.12, 1.2);
+}
+
+.tabs__tab,
+.tabs__action {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  border-radius: 28px;
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-touch-callout: none;
+}
+
+.tabs__tab[aria-current] .tabs__icon {
+  color: var(--accent-on-glass);
+}
+
+.tabs__icon {
+  position: relative;
+  display: block;
+  height: 26px;
+}
+
+.tabs__label {
+  max-width: 100%;
+  overflow: hidden;
+  padding-inline: 3px;
+  /* Tab names stay small, also with large text: the place is fixed and the sign helps. */
+  font-size: clamp(11px, 0.72rem, 14px);
+  font-weight: 600;
+  line-height: 1.55;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabs__action {
+  flex: 0 0 auto;
+  min-width: 78px;
+  height: var(--bar);
+  padding: 0 14px;
+  border: 0;
+  border-radius: calc(var(--bar) / 2);
+  background: var(--accent);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1px 1px rgb(255 255 255 / 0.4);
+  color: var(--on-accent);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.45s var(--spring);
+}
+
+.tabs__action:active {
+  transform: scale(1.06);
+}
+
+.badge {
+  position: absolute;
+  top: -5px;
+  inset-inline-start: calc(100% - 9px);
+  min-width: 19px;
+  height: 19px;
+  padding-inline: 5px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+  animation: pop 0.5s var(--spring);
+}
+
+@media (max-width: 350px) {
+  .tabs,
+  .dock {
+    width: calc(100% - 16px);
+  }
+
+  .tabs {
+    gap: 6px;
+  }
+
+  .tabs__action {
+    min-width: 62px;
+    padding-inline: 6px;
+  }
+
+  .tabs__label {
+    padding-inline: 0;
+    font-size: 10.5px;
+  }
+}
+
+/* ---------- Search ---------- */
+
+.finder {
+  position: sticky;
+  z-index: 10;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding-block: 4px;
+  padding-inline: 18px 4px;
+  border-radius: 28px;
+}
+
+.finder > input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  outline: 0 !important;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  /* Below 16 pixels an iPhone would zoom in. */
+  font-size: 17px;
+}
+
+.finder > input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.finder:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The count gives way first; the button moves below it only with very large text. */
+.filter > p {
+  flex: 1 1 8rem;
+}
+
+/* ---------- The small bar of a running request ---------- */
+
+.running {
+  bottom: calc(var(--edge) + var(--bar) + 8px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 28px;
+  color: var(--ink);
+  text-decoration: none;
+  z-index: 19;
+  transition:
+    transform 0.55s var(--spring),
+    visibility 0s;
+}
+
+/* It comes out from behind the tabs, and goes back there. */
+@starting-style {
+  .running {
+    transform: translateY(calc(100% + 8px)) scale(0.86);
+  }
+}
+
+[data-shown='false'] > .running,
+.frame:has(.dock[data-open='true']) .running {
+  visibility: hidden;
+  transform: translateY(calc(100% + 8px)) scale(0.86);
+  transition:
+    transform 0.34s var(--away),
+    visibility 0s 0.34s;
+}
+
+.running__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.frame:has([data-shown='true'] > .running) {
+  padding-bottom: calc(var(--bar) + var(--edge) + 104px);
+}
+
+.toast {
+  position: fixed;
+  z-index: 30;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  margin-inline: auto;
+  padding: 10px 18px;
+  border-radius: 24px;
+  color: var(--danger);
+  font-weight: 600;
+  transition:
+    transform 0.6s var(--spring),
+    visibility 0s;
+}
+
+@starting-style {
+  .toast {
+    transform: translateY(-160%) scale(0.7);
+  }
+}
+
+[data-shown='false'] > .toast {
+  visibility: hidden;
+  transform: translateY(-160%) scale(0.7);
+  transition:
+    transform 0.3s var(--away),
+    visibility 0s 0.3s;
+}
+
+/* ---------- Notices ---------- */
+
+.alerts {
+  position: fixed;
+  z-index: 40;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  inset-inline: 0;
+  /* All in one cell, so all are as high as the highest, and only transforms move them. */
+  display: grid;
+  width: min(100% - 20px, 440px);
+  margin-inline: auto;
+  pointer-events: none;
+  transition: transform 0.5s var(--soft);
+}
+
+.frame:has([data-shown='true'] > .toast) .alerts {
+  transform: translateY(56px);
+}
+
+/* Only position and size move: glass that fades shows no background until it is done. */
+.alert {
+  --glass: color-mix(in srgb, var(--glass-solid) 72%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 30px;
+  grid-area: 1 / 1;
+  z-index: calc(9 - var(--place));
+  transform: translateY(calc(var(--place) * (100% + 8px)));
+  transform-origin: bottom;
+  pointer-events: auto;
+  transition: transform 0.55s calc(var(--place) * 0.03s) var(--spring);
+  animation: drop-in 0.6s var(--spring);
+}
+
+/* Folded, the others show only their lower edge. Text behind glass would disturb the first. */
+.alert[data-behind='true'] {
+  --glass: color-mix(in srgb, var(--glass-solid) 92%, transparent);
+  transform: translateY(calc(var(--edge-at) * 9px)) scale(calc(1 - var(--edge-at) * 0.06));
+}
+
+.alert[data-deep='true'] {
+  visibility: hidden;
+  transition:
+    transform 0.55s var(--spring),
+    visibility 0s 0.3s;
+}
+
+.alert > :not(.lens) {
+  transition: opacity 0.2s;
+}
+
+.alert[data-behind='true'] > :not(.lens) {
+  opacity: 0;
+}
+
+.alert[data-leaving='true'] {
+  z-index: 10;
+  animation: lift-out 0.32s var(--away) forwards;
+}
+
+.alert__more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--drop);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  animation: pop 0.45s var(--spring);
+}
+
+.alert__more > svg {
+  transition: rotate 0.4s var(--spring);
+}
+
+.alert__more[aria-expanded='true'] > svg {
+  rotate: 180deg;
+}
+
+.alert__about {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.alert__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.alert__text > strong {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+/* Some official names fill half a screen. What floats stays small; a touch opens the whole name. */
+.short {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.3em;
+}
+
+.short > bdi {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ---------- Pack counter ---------- */
+
+.dock {
+  border-radius: 38px;
+}
+
+/* The content stands at the lower edge, and the growing glass uncovers it from there. */
+.dock {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: clip;
+}
+
+.dock__content {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+  /* With an error it can need more than a small phone has. */
+  max-height: calc(100dvh - 28px);
+  padding: 12px;
+  overflow-y: auto;
+  transition: opacity 0.24s 0.08s;
+}
+
+@starting-style {
+  .dock__content {
+    opacity: 0;
+  }
+}
+
+.dock[data-open='false'] .dock__content {
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+
+.dock__name {
+  margin: 0;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.dock__name > * {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.dock__name > bdi {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dock__name > small {
+  color: var(--ink-soft);
+  font-size: 14px;
+  -webkit-line-clamp: 1;
+}
+
+/* Above every button that asks. Small, so that the button stays on the screen. */
+.before {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.before > li {
+  display: flex;
+  gap: 8px;
+}
+
+.before .icon {
+  flex: none;
+  margin-block-start: 1px;
+}
+
+.dock__counter {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepper {
+  display: flex;
+  gap: 8px;
+  justify-self: end;
+}
+
+.stepper .round {
+  background: var(--drop);
+}
+
+/* Always, or the end of the list would jump when the counter goes. */
+.frame:has(.medicine) {
+  padding-bottom: 470px;
+}
+
+.medicine {
+  scroll-margin-block: 84px 456px;
+}
+
+/*
+ * A phone held sideways has little height, so the counter becomes low and wide. A window that is also
+ * narrow, as with very large text, has no room for two columns: there the counter scrolls.
+ */
+@media (max-height: 430px) and (min-width: 560px) {
+  .tabs,
+  .dock {
+    width: min(100% - 28px, 720px);
+  }
+
+  .dock__content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 6px 12px;
+  }
+
+  .dock__content > .cells {
+    display: none;
+  }
+
+  .dock__content > .before,
+  .dock__content > .notice {
+    grid-column: 1 / -1;
+  }
+
+  .dock__content > .before {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 12px;
+    font-size: 13px;
+  }
+
+  .dock__name > bdi {
+    -webkit-line-clamp: 1;
+  }
+
+  .dock__content > .mantine-Button-root {
+    --button-height-xl: 46px;
+    width: auto;
+  }
+
+  .medicine {
+    /* Together with the `scroll-padding` of the page. */
+    scroll-margin-block: 0 94px;
+  }
+}
+
+/* ---------- Laptop ---------- */
+
+.frame[data-layout='wide'] {
+  max-width: 1560px;
+  padding-bottom: 40px;
+}
+
+.side {
+  display: none;
+}
+
+@media (min-width: 62em) {
+  .frame[data-layout='work'] {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr) 372px;
+    gap: 0 36px;
+    align-items: start;
+    max-width: 1320px;
+    padding-bottom: 60px;
+  }
+
+  .frame[data-layout='work'] > .demo-notice {
+    grid-column: 1 / -1;
+  }
+
+  /* `Stays` holds only what floats, and must not take a column. */
+  .frame[data-layout='work'] > [data-shown] {
+    display: contents;
+  }
+
+  /* What it says stands beside the page already. */
+  .frame[data-layout='work'] .running {
+    display: none;
+  }
+
+  /* So no room is kept for it either, which would push the pickup out of the window. */
+  .frame[data-layout='work']:has([data-shown='true'] > .running) {
+    padding-bottom: 60px;
+  }
+
+  .frame[data-layout='work'] > .tabs {
+    position: sticky;
+    top: 24px;
+    inset-inline: auto;
+    width: auto;
+    margin: 24px 0 0;
+  }
+
+  .frame[data-layout='work'] .tabs__pill {
+    flex-direction: column;
+    height: auto;
+    padding: 8px;
+    border-radius: 32px;
+  }
+
+  .frame[data-layout='work'] .tabs__tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    flex: none;
+    height: 54px;
+    padding-inline: 18px;
+  }
+
+  .frame[data-layout='work'] .tabs__label {
+    font-size: 16px;
+  }
+
+  .frame[data-layout='work'] .tabs__drop {
+    inset-block: 8px auto;
+    inset-inline: 8px;
+    width: auto;
+    height: 54px;
+    transform: translateY(calc(var(--at) * 100%));
+  }
+
+  /* Scrolls by itself, so that the pickup stays in reach. The padding is room for shadows. */
+  .side {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    /* Less the room below the page, so that it fits at the end of the page too. */
+    max-height: calc(100dvh - 60px);
+    margin-inline: -16px;
+    padding: 24px 16px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .side > * {
+    flex: none;
+  }
+
+  .side .section {
+    margin: 0;
+  }
+}

@@ -1,0 +1,22 @@
+# Optional. The demo runs without it. Use it to work against real PostgreSQL:
+#   docker compose up -d
+#   DATABASE_URL=postgres://dawa:dawa@localhost:5432/dawa pnpm dev
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: dawa
+      POSTGRES_PASSWORD: dawa
+      POSTGRES_DB: dawa
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U dawa -d dawa']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:

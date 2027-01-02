@@ -1,12 +1,12 @@
 # ADR-0011: Telegram behind a channel port with a paced, prioritised, leader-elected dispatcher
 
 - **Status:** Proposed
-- **Date:** 2026-12-09
-- **Relates to:** D-02, D-03, FR-NOT-*, NFR-PERF-01, NFR-CAP-03, NFR-PERF-07, SAD §11.2, §15.4.2
+- **Date:** 2026-12-09 (amended 2026-12-25)
+- **Relates to:** D-02, D-03, FR-NOT-*, NFR-PERF-01, NFR-CAP-03, NFR-PERF-07, SAD §11.2, §15.4.2, ADR-0020
 
 ## Context and problem statement
 
-Telegram is the main staff channel, but its Bot FAQ limits bots to about one message per second per chat, 20 messages per minute per group, and about 30 messages per second in bulk on the free tier. Broadcasts fan out to up to 30 pharmacies per request. Sends must never be dropped silently, must respect 429 `retry_after`, and must not delay reservation alerts.
+Telegram is an optional staff channel (ADR-0020; it was the main one when this record was first written). This decision applies when it is enabled. Its Bot FAQ limits bots to about one message per second per chat, 20 messages per minute per group, and about 30 messages per second in bulk on the free tier. Broadcasts fan out to up to 30 pharmacies per request. Sends must never be dropped silently, must respect 429 `retry_after`, and must not delay reservation alerts.
 
 ## Decision drivers
 
@@ -28,7 +28,7 @@ Telegram is the main staff channel, but its Bot FAQ limits bots to about one mes
 ### Consequences
 
 - Good: limits respected globally; reservation alerts never wait behind broadcasts.
-- Good: the dashboard (SSE) is an unlimited parallel channel, so Telegram delays never hide work.
+- Good: the dashboard (SSE) and Web Push are parallel channels without this limit, so Telegram delays never hide work.
 - Bad: one sender bounds throughput at the configured global rate — that is Telegram's limit anyway (R-01, CR-02).
 - Bad: rare duplicate message if the leader dies after Telegram accepted a send but before recording it — harmless (buttons resolve to the same state).
 

@@ -1,0 +1,55 @@
+name: Medicine list
+
+# Looks every Monday whether the agency has changed its list, and tells the authors in an issue.
+# It changes no medicine by itself: a person reads the differences first (ADR-0024).
+on:
+  schedule:
+    - cron: '20 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medicine-list
+
+jobs:
+  compare:
+    name: Compare with the official list
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Read the official list
+        run: node packages/medicines/src/update.ts | tee "$RUNNER_TEMP/report.txt"
+      - name: Tell the authors
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: The official medicine list has changed
+        run: |
+          if git diff --quiet -- packages/medicines/data/official.tsv; then
+            echo "Nothing has changed."
+            exit 0
+          fi
+          {
+            echo "Run \`pnpm medicines:update\`, read the differences and open a pull request."
+            echo
+            echo '```text'
+            tail -n 90 "$RUNNER_TEMP/report.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+          number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+          fi

@@ -1,0 +1,275 @@
+/* The material of everything that floats: tabs, menus, sheets, round buttons. */
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass);
+  box-shadow:
+    var(--glass-shadow),
+    0 0 0 0.5px var(--glass-edge);
+}
+
+/* Bends and blurs what is behind. The bending is added by the Lens component. */
+.lens {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  -webkit-backdrop-filter: blur(12px) var(--tone);
+  backdrop-filter: blur(12px) var(--tone);
+}
+
+.lens > svg {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* Light runs along the rim: strong at the top, weak at the sides, back at the bottom. */
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(
+    168deg,
+    var(--rim),
+    var(--rim-low) 34%,
+    var(--rim-low) 66%,
+    var(--rim)
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+.round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.45s var(--spring);
+}
+
+.round:active:not(:disabled) {
+  transform: scale(1.12);
+}
+
+.round--clear {
+  background: none;
+}
+
+.round--plain {
+  background: var(--drop);
+}
+
+.round:disabled {
+  color: var(--ink-soft);
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* ---------- Menus ---------- */
+
+.menu {
+  /* Many lines of text lie on it, so it is less clear than a bar. */
+  --glass: color-mix(in srgb, var(--glass-solid) 70%, transparent);
+  position: absolute;
+  padding: 7px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--glass);
+  /* The middle of the button that opened it. */
+  transform-origin: calc(100% - 36px) -30px;
+}
+
+/* At least three choices and a part of the next one, which shows that there are more. */
+.menu__choices {
+  max-height: max(var(--free, 100vh) - 14px, 164px);
+  border-radius: 17px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[dir='rtl'] .menu {
+  transform-origin: 36px -30px;
+}
+
+.menu[data-position^='top'] {
+  transform-origin: calc(100% - 36px) calc(100% + 30px);
+}
+
+[dir='rtl'] .menu[data-position^='top'] {
+  transform-origin: 36px calc(100% + 30px);
+}
+
+.menu__item {
+  min-height: 46px;
+  padding: 8px 14px;
+  border-radius: 17px;
+  color: var(--ink);
+  font-size: 16px;
+  transition: background-color 0.15s;
+}
+
+.menu__item[data-hovered],
+.menu__item:hover,
+.menu__item:focus {
+  background: var(--drop);
+}
+
+.menu__button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--drop);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+  transition: transform 0.4s var(--spring);
+}
+
+.menu__item bdi,
+.menu__button bdi {
+  display: inline-block;
+}
+
+/* The names of the forms are written small, because elsewhere they stand inside a line. */
+.menu__item bdi::first-letter,
+.menu__button bdi::first-letter {
+  text-transform: uppercase;
+}
+
+.menu__button:active {
+  transform: scale(1.05);
+}
+
+.menu__button svg {
+  transition: rotate 0.4s var(--spring);
+}
+
+.menu__button[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+
+/* ---------- Sheets ---------- */
+
+.sheet-overlay {
+  background: var(--shade);
+}
+
+.sheet-inner {
+  padding: 0;
+}
+
+.sheet-content {
+  height: auto !important;
+  max-height: none;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+
+.sheet {
+  --glass: color-mix(in srgb, var(--glass-solid) 84%, transparent);
+  display: flex;
+  flex-direction: column;
+  width: min(100% - 16px, 520px);
+  max-height: calc(100dvh - 24px - var(--keyboard));
+  margin: 0 auto calc(8px + var(--keyboard));
+  border-radius: 36px;
+  transition: transform 0.45s var(--soft);
+}
+
+.sheet[data-pulled='true'] {
+  transition: none;
+}
+
+.sheet__body {
+  min-height: 0;
+  padding: 0 20px 22px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px 20px 12px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sheet__head::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 9px;
+  inset-inline: calc(50% - 20px);
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ink-soft);
+  opacity: 0.55;
+}
+
+.sheet__title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* ---------- When people ask for less ---------- */
+
+:root[data-calm] .lens {
+  display: none;
+}
+
+:root[data-calm] .glass,
+:root[data-calm] .menu {
+  background: var(--glass-solid);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .lens {
+    display: none;
+  }
+
+  .glass,
+  .menu {
+    background: var(--glass-solid);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .menu {
+    background: var(--glass-solid);
+  }
+}
+
+/* Above everything, also a question that has just opened. See `lib/second-tap.ts`. */
+.shield {
+  position: fixed;
+  z-index: 1000;
+  /* The place of the tap is measured from the left in every language. */
+  top: -32px;
+  left: -32px;
+  width: 64px;
+  height: 64px;
+}

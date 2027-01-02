@@ -25,7 +25,7 @@ Most state changes have side effects: Telegram sends, pushes, SMS, research even
 
 ## Decision outcome
 
-**Chosen: option 1.** pg-boss (version 12.17 or later) lets `send()` run inside an existing ORM transaction through its Drizzle adapter, so the job commits or rolls back with the state change; this is the outbox pattern without a separate relay. Jobs use `startAfter` for deadlines, `singletonKey` for de-duplication, priorities, retry with back-off, and dead-letter queues. All handlers are idempotent because delivery is at-least-once. The `JobEnqueuer` port hides pg-boss from application code.
+**Chosen: option 1.** pg-boss (version 12.17 or later) lets `send()` run inside an existing ORM transaction through its Drizzle adapter, so the job commits or rolls back with the state change; this is the outbox pattern without a separate relay. Jobs use `startAfter` for deadlines, `singletonKey` for de-duplication, priorities, retry with back-off, and dead-letter queues. All handlers are idempotent because delivery is at-least-once. The port `Jobs` hides pg-boss from application code.
 
 ### Consequences
 
@@ -33,7 +33,7 @@ Most state changes have side effects: Telegram sends, pushes, SMS, research even
 - Good: queue state is queryable with SQL for metrics and debugging.
 - Bad: throughput is bounded by PostgreSQL, adequate by a wide margin at design load (SAD §15.4.1).
 - Bad: dependence on a single open-source project (R-04) — Graphile Worker scored within 2% and can replace it behind the port.
-- Rule: every call site passes the transaction; a lint rule flags `boss.send` calls without the `db` option outside the `JobEnqueuer` adapter.
+- Rule: every call site passes the transaction; a lint rule flags `boss.send` calls without the `db` option outside its adapter in `apps/api/src/app/jobs/`.
 
 ## Confirmation
 
