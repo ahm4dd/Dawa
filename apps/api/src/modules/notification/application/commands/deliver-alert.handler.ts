@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 
 import { AlertDevices } from '@/modules/notification/application/ports/alert-devices.js'
-import { Alerts } from '@/modules/notification/application/ports/alerts.js'
+import { Alerts, NOT_NEEDED } from '@/modules/notification/application/ports/alerts.js'
 import { PushFailure } from '@/modules/notification/application/ports/push-failure.js'
 import { PushGateway } from '@/modules/notification/application/ports/push-gateway.js'
 import { Receipts } from '@/modules/notification/application/ports/receipts.js'
@@ -64,7 +64,7 @@ export class DeliverAlertHandler {
     const { about, accountId } = alert
     const content = about.kind === 'test' ? about : await this.need.contentFor(accountId, about)
     if (content) return { ...alert, content }
-    await this.alerts.markFailed(alertId, 'not needed')
+    await this.alerts.markFailed(alertId, NOT_NEEDED)
     return undefined
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { inGroups, whyNotYet, withoutLeft } from './standing'
+import { inGroups, toDoAt, whyNotYet, withoutLeft } from './standing'
 
 import type { RegisteredPharmacy } from '@dawa/contracts'
 
@@ -26,6 +26,20 @@ describe('FR-ADM-001 the list of pharmacies', () => {
 
   it('offers nobody a job at one that is over', () => {
     expect(numbers(withoutLeft(all))).toEqual([2, 3, 5, 6])
+  })
+})
+
+const counts = (pharmacies: readonly RegisteredPharmacy[]): number[] =>
+  toDoAt(pharmacies).map(({ count }) => count)
+
+describe('FR-ADM-008 what needs an administrator', () => {
+  it('counts those that wait, and nothing else if all is well', () => {
+    expect(counts(all)).toEqual([2, 0, 0])
+  })
+
+  it('counts missing hours and licences only where a pharmacy takes part', () => {
+    const wrong = all.map((each) => ({ ...each, hasHours: false, licenceEndsOn: '2027-01-09' }))
+    expect(counts(wrong)).toEqual([2, 1, 1])
   })
 })
 

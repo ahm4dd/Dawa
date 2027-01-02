@@ -16,6 +16,9 @@ export interface ReadyAlert {
   readonly expiresAt: Date
 }
 
+/** Nobody has to hear of it any more. That is no fault, unlike every other reason. */
+export const NOT_NEEDED = 'not needed'
+
 /** Alerts to single devices, and how each of them ended (FR-NOT-011). */
 export abstract class Alerts {
   /** In the place of the test before it. */

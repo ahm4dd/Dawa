@@ -2560,6 +2560,106 @@ export const messages = {
     ckb: 'هێشتا کاتی کارکردنی هەفتانەی نییە. تا خاوەنەکەی لە ئەپەکەدا دایدەنێت، تەنها لە ڕۆژە تایبەتەکاندا داواکاری بۆ دێت.',
     ar: 'لا توجد أوقات عمل أسبوعية بعد. إلى أن يحددها مالكها في التطبيق، لا تصلها طلبات إلا في الأيام الخاصة.',
   },
+  'overview.title': {
+    en: 'Overview',
+    ckb: 'پوختە',
+    ar: 'الملخص',
+  },
+  'overview.asOf': {
+    en: 'As of {time}',
+    ckb: 'تا {time}',
+    ar: 'حتى {time}',
+  },
+  'overview.again': {
+    en: 'Look again',
+    ckb: 'دووبارە سەیر بکە',
+    ar: 'تحديث',
+  },
+  'overview.toDo': {
+    en: 'Needs somebody',
+    ckb: 'پێویستی بە کەسێکە',
+    ar: 'يحتاج إلى متابعة',
+  },
+  'overview.nothing': {
+    en: 'Nothing waits for you.',
+    ckb: 'هیچ شتێک چاوەڕێت ناکات.',
+    ar: 'لا شيء ينتظرك.',
+  },
+  'overview.waiting': {
+    en: '{count, plural, one {{count} pharmacy waits for its check} other {{count} pharmacies wait for their check}}',
+    ckb: '{count, plural, one {{count} دەرمانخانە چاوەڕێی پشکنینە} other {{count} دەرمانخانە چاوەڕێی پشکنینن}}',
+    ar: '{count, plural, one {صيدلية واحدة تنتظر التحقق} two {صيدليتان تنتظران التحقق} few {{count} صيدليات تنتظر التحقق} many {{count} صيدلية تنتظر التحقق} other {{count} صيدلية تنتظر التحقق}}',
+  },
+  'overview.noHours': {
+    en: '{count, plural, one {{count} pharmacy has no weekly opening hours} other {{count} pharmacies have no weekly opening hours}}',
+    ckb: '{count, plural, one {{count} دەرمانخانە کاتی کارکردنی هەفتانەی نییە} other {{count} دەرمانخانە کاتی کارکردنی هەفتانەیان نییە}}',
+    ar: '{count, plural, one {صيدلية واحدة بلا أوقات عمل أسبوعية} two {صيدليتان بلا أوقات عمل أسبوعية} few {{count} صيدليات بلا أوقات عمل أسبوعية} many {{count} صيدلية بلا أوقات عمل أسبوعية} other {{count} صيدلية بلا أوقات عمل أسبوعية}}',
+  },
+  'overview.licences': {
+    en: '{count, plural, one {{count} licence ends soon} other {{count} licences end soon}}',
+    ckb: '{count, plural, one {{count} مۆڵەت بەم زووانە بەسەردەچێت} other {{count} مۆڵەت بەم زووانە بەسەردەچن}}',
+    ar: '{count, plural, one {ترخيص واحد ينتهي قريبًا} two {ترخيصان ينتهيان قريبًا} few {{count} تراخيص تنتهي قريبًا} many {{count} ترخيصًا ينتهي قريبًا} other {{count} ترخيص ينتهي قريبًا}}',
+  },
+  'overview.names': {
+    en: '{count, plural, one {{count} typed name to look at} other {{count} typed names to look at}}',
+    ckb: '{count, plural, one {{count} ناوی نووسراو بۆ سەیرکردن} other {{count} ناوی نووسراو بۆ سەیرکردن}}',
+    ar: '{count, plural, one {اسم مكتوب واحد للمراجعة} two {اسمان مكتوبان للمراجعة} few {{count} أسماء مكتوبة للمراجعة} many {{count} اسمًا مكتوبًا للمراجعة} other {{count} اسم مكتوب للمراجعة}}',
+  },
+  'overview.requests': {
+    en: 'Requests now',
+    ckb: 'داواکارییەکان لە ئێستادا',
+    ar: 'الطلبات الآن',
+  },
+  'overview.open': {
+    en: 'Open requests',
+    ckb: 'داواکاریی کراوە',
+    ar: 'طلبات مفتوحة',
+  },
+  'overview.unanswered': {
+    en: 'Of them, without any answer yet',
+    ckb: 'لەوانە، هێشتا بێ هیچ وەڵامێک',
+    ar: 'منها بلا أي إجابة بعد',
+  },
+  'overview.asked': {
+    en: 'Questions to pharmacies in the last hour',
+    ckb: 'پرسیار لە دەرمانخانەکان لە کاتژمێری ڕابردوودا',
+    ar: 'أسئلة إلى الصيدليات في الساعة الأخيرة',
+  },
+  'overview.alerts': {
+    en: 'Alerts to staff, last 24 hours',
+    ckb: 'ئاگادارکردنەوەکانی ستاف، 24 کاتژمێری ڕابردوو',
+    ar: 'تنبيهات الموظفين، آخر 24 ساعة',
+  },
+  'overview.off': {
+    en: 'This server sends no alerts. Staff see new requests only on an open page.',
+    ckb: 'ئەم سێرڤەرە هیچ ئاگادارکردنەوەیەک نانێرێت. ستاف داواکاریی نوێ تەنها لە پەڕەیەکی کراوەدا دەبینن.',
+    ar: 'هذا الخادم لا يرسل تنبيهات. يرى الموظفون الطلبات الجديدة في صفحة مفتوحة فقط.',
+  },
+  'overview.arrived': {
+    en: 'Shown on the device',
+    ckb: 'لە ئامێرەکەدا پیشان دراوە',
+    ar: 'ظهرت على الجهاز',
+  },
+  'overview.failed': {
+    en: 'Could not be sent',
+    ckb: 'نەتوانرا بنێردرێت',
+    ar: 'تعذّر إرسالها',
+  },
+  'overview.silent': {
+    en: 'Sent, but never confirmed',
+    ckb: 'نێردراوە، بەڵام پشتڕاست نەکراوەتەوە',
+    ar: 'أُرسلت ولم يُؤكد وصولها',
+  },
+  'overview.people': {
+    en: 'Patients, staff and administrators',
+    ckb: 'نەخۆش، ستاف و بەڕێوەبەر',
+    ar: 'المرضى والموظفون والمشرفون',
+  },
+  'overview.broken': {
+    en: 'Devices that get no alerts any more',
+    ckb: 'ئەو ئامێرانەی ئیتر ئاگادارکردنەوەیان بۆ نایەت',
+    ar: 'أجهزة لم تعد تصلها التنبيهات',
+  },
   'papers.needed': {
     en: 'This has to be filled in.',
     ckb: 'ئەمە دەبێت پڕ بکرێتەوە.',
