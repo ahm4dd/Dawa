@@ -6,6 +6,7 @@ export type {
   KnownPharmacy,
   NamedPharmacy,
   OpenCard,
+  OpenPharmacy,
 } from './application/ports/pharmacy-directory.js'
 export { toPharmacyDetails } from './interface/mappers/pharmacy-details.js'
 export { PharmacyModule } from './pharmacy.module.js'

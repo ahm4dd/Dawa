@@ -7,6 +7,7 @@ import type { Parameter, ParameterChange, ParameterList } from '@dawa/contracts'
 
 const UNITS: Readonly<Record<string, Parameter['unit']>> = {
   min: 'min',
+  h: 'hours',
   days: 'days',
   count: 'count',
   packs: 'packs',

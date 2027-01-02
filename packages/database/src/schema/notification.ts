@@ -25,12 +25,14 @@ export const target = notify.table('target', {
 export const delivery = notify.table('delivery', {
   id: uuid().primaryKey().defaultRandom(),
   targetId: uuid().notNull(),
-  kind: text({ enum: ['TEST', 'REQUEST', 'RESERVATION', 'RECALL'] }).notNull(),
+  kind: text({ enum: ['TEST', 'REQUEST', 'RESERVATION', 'RECALL', 'CHECK'] }).notNull(),
   /** What it is about. All null for a test. */
   pharmacyId: uuid(),
   requestId: uuid(),
   reservationId: uuid(),
   recallId: uuid(),
+  /** When a check was due. */
+  dueAt: time(),
   /** From 1. Only a reservation is announced more than once (FR-NOT-016). */
   round: integer().notNull().default(1),
   receiptHash: text(),

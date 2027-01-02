@@ -5,6 +5,8 @@ export type Work =
   | { readonly kind: 'request'; readonly requestId: string; readonly pharmacyId: string }
   | { readonly kind: 'reservation'; readonly reservationId: string; readonly pharmacyId: string }
   | { readonly kind: 'recall'; readonly recallId: string; readonly pharmacyId: string }
+  /** Do its devices get alerts at all? */
+  | { readonly kind: 'check'; readonly dueAt: Date; readonly pharmacyId: string }
 
 /** An alert that may go out now, if it is still needed. */
 export interface ReadyAlert {
@@ -25,7 +27,8 @@ export abstract class Alerts {
   abstract addTest(deviceId: string, now: Date, expiresAt: Date): Promise<string>
   /**
    * One for each working device of these people. Returns only the new ones: a device that has this
-   * alert already, in this round, does not get it again.
+   * alert already, in this round, does not get it again. A device that was
+   * added after a check was due has had its test, so that check does not go there.
    */
   abstract add(
     work: Work,

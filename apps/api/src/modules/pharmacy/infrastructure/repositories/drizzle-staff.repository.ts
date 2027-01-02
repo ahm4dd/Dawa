@@ -1,7 +1,7 @@
 import { Database } from '@dawa/database'
 import { pharmacy, staffMembership } from '@dawa/database/pharmacy'
 import { Injectable } from '@nestjs/common'
-import { and, asc, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
 import { Staff } from '@/modules/pharmacy/domain/policies/staff.js'
 
@@ -54,6 +54,15 @@ export class DrizzleStaffRepository implements StaffRepository {
       .update(staffMembership)
       .set({ endedAt: sql`now()` })
       .where(membership(member))
+  }
+
+  async listMembers(pharmacyIds: readonly string[]): Promise<Member[]> {
+    if (pharmacyIds.length === 0) return []
+    const { accountId, pharmacyId } = staffMembership
+    return this.database.current
+      .select({ accountId, pharmacyId })
+      .from(staffMembership)
+      .where(and(inArray(pharmacyId, [...pharmacyIds]), isEmployed))
   }
 
   async listWorkplaces(accountId: string): Promise<Membership[]> {

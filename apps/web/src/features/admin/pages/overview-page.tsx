@@ -74,8 +74,11 @@ function ToDo(): ReactNode {
   const { t } = useTexts()
   const pharmacies = useAllPharmacies()
   const names = useTypedNames()
+  // Its error stands at the alerts.
+  const unreached = useAlertOverview().data?.unreachedPharmacies ?? []
   const toDo = [
     ...toDoAt(pharmacies.data ?? []).map((each) => ({ ...each, to: '/admin/pharmacies' })),
+    { label: 'overview.unreached', count: unreached.length, to: '/admin/pharmacies' },
     { label: 'overview.names', count: names.data?.length ?? 0, to: '/admin/medicines' },
   ] as const
   const waiting = toDo.filter(({ count }) => count > 0)

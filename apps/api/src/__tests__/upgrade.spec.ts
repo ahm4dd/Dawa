@@ -391,7 +391,8 @@ it('FR-RES-010 FR-RES-015 migration 0019 ends what was over long ago, and leaves
   await upgraded.stop()
 })
 
-const RECORDS = sql`SELECT count(*)::int AS count FROM audit.record`
+const RECORDS = sql`
+  SELECT count(*)::int AS count FROM audit.record WHERE entity_type = 'pharmacy'`
 
 const rowsOf = async (database: Database, query: ReturnType<typeof sql>): Promise<unknown[]> =>
   ((await database.current.execute(query)) as unknown as { rows: unknown[] }).rows
@@ -411,6 +412,7 @@ it('FR-PHA-001 migration 0031 calls an old pharmacy by its number, and invents n
     await old.current.execute(sql`UPDATE pharmacy.pharmacy SET state = 'VERIFIED'`)
   })
   const before = await rowsOf(old, RECORDS)
+  expect(before).toEqual([{ count: 2 }])
   await old.close()
 
   const updated = await openDatabase(store)
@@ -433,5 +435,43 @@ it('FR-PHA-001 migration 0031 calls an old pharmacy by its number, and invents n
   ])
   // Nobody has decided anything.
   expect(await rowsOf(updated, RECORDS)).toEqual(before)
+  await updated.close()
+})
+
+it('FR-NOT-015 migration 0032 keeps the alerts of before, and allows checks from now on', async () => {
+  const store = await createStore()
+  const old = await openOldVersion(store, 32)
+  const device = id(1)
+  await old.transaction(async () => {
+    await old.current.execute(
+      sql`SELECT audit.act_as('system', NULL, NULL, 'system', gen_random_uuid())`,
+    )
+    await old.current.execute(sql`
+      WITH person AS (
+        INSERT INTO identity.account (kind, name) VALUES ('staff', 'Somebody') RETURNING id
+      ), phone AS (
+        INSERT INTO notify.target (id, account_id, endpoint, p256dh, auth, server_key, device, created_at)
+        SELECT ${device}, id, 'https://push.example/1', 'x', 'x', 'x', 'x', now() FROM person
+        RETURNING id
+      )
+      INSERT INTO notify.delivery (target_id, kind, created_at, expires_at)
+      SELECT id, 'TEST', now(), now() + interval '1 hour' FROM phone`)
+  })
+  await old.close()
+
+  const updated = await openDatabase(store)
+  const kinds = sql`SELECT kind, due_at FROM notify.delivery`
+  expect(await rowsOf(updated, kinds)).toEqual([{ kind: 'TEST', due_at: null }])
+  expect(
+    await rowsOf(updated, sql`SELECT standard, least, most FROM admin.parameter WHERE id = 'P-61'`),
+  ).toEqual([{ standard: 24, least: 12, most: 72 }])
+  // A check without the time at which it was due could be sent again and again.
+  await expect(
+    updated.current.execute(sql`
+      INSERT INTO notify.delivery (target_id, kind, pharmacy_id, created_at, expires_at)
+      VALUES (${device}, 'CHECK', gen_random_uuid(), now(), now() + interval '1 hour')`),
+  ).rejects.toMatchObject({
+    cause: { message: expect.stringContaining('delivery_about') as string },
+  })
   await updated.close()
 })

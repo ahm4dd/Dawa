@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.7.14 (draft for supervisor review) |
+| Version | 0.7.15 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-02 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -58,6 +58,7 @@
 | 0.7.12 | 2027-01-02 | A. E. Tariq | No requirement changed. Administrators see the queue of new pharmacies and decide about every pharmacy on a page (FR-ADM-001 to 004). Appendix F.3 says what is still a command |
 | 0.7.13 | 2027-01-02 | A. E. Tariq | No requirement changed. Administrators register a pharmacy and correct its papers on a page (FR-PHA-001, FR-PHA-008), and Appendix F.3 says so |
 | 0.7.14 | 2027-01-02 | A. E. Tariq | No requirement changed. Administrators have an overview of what happens now (FR-ADM-008), and Appendix F.3 says what it does not show yet |
+| 0.7.15 | 2027-01-02 | A. E. Tariq | No requirement changed. Open pharmacies get a check alert each day (FR-NOT-015), and Appendix F.3 says what does not follow from its result yet |
 
 ### Approval
 
@@ -2126,8 +2127,8 @@ The prototype reduces these further:
 | FR-RSP-022, FR-RSP-024 | No distance. If more than `P-11` pharmacies answer, the order can hide the only one with a certain medicine, or an open one behind closed ones. `P-11` counts the pharmacies shown at one time: when a better offer takes the place of a shown one, the history of the request still names the older pharmacy, so that over time a patient can see more than `P-11` (INV-11). Issue 92 decides both |
 | FR-RES-001 | A pharmacy sets all medicines of a reservation aside, or refuses all of them |
 | FR-RSP-013, FR-RES-009, FR-RES-017, FR-RES-020 | Notice and sound on an open page only; no push. A reservation that a pharmacy cancels is stored with its reason, and counted as broken only in the numbers of that pharmacy (FR-PHA-040): there is no reliability tier yet (FR-PHA-042) |
-| FR-NOT-001, FR-NOT-011…015 | Staff can switch on alerts for a device, and a test alert shows whether it arrives. New requests and reservations alert every device of the staff. An alert that could not be sent before its request was reserved elsewhere, or before the pharmacy paused, is not sent later, also when the request opens again; the request stays on the dashboard. There is no check alert at opening time, and no limit of alerts per hour (FR-NOT-030). A test is tried three more times within its two minutes, not `P-45` times. A waiting time that the push service asks for is not regarded. A broken device is shown only to the person it belongs to, not to the owner (issue 44) |
-| FR-ADM-008 | Counts only, of all pharmacies together. No open reports, because nobody can report anything in Dawa yet. It also shows what needs an administrator: pharmacies that wait for their check or have no weekly hours, licences that end soon, and typed names |
+| FR-NOT-001, FR-NOT-011…015, FR-PHA-037, FR-PHA-038 | Staff can switch on alerts for a device, and a test alert shows whether it arrives. New requests and reservations alert every device of the staff. An alert that could not be sent before its request was reserved elsewhere, or before the pharmacy paused, is not sent later, also when the request opens again; the request stays on the dashboard. An open pharmacy gets a check alert at its opening time, and again each `P-61` hours while it stays open. If no device there has shown an alert for so long, or nobody has one, its dashboard and the overview of administrators say so; the owner gets no message of their own. Such a pharmacy still receives requests and is counted among the pharmacies asked, and there is no dashboard-only mode yet (FR-PHA-038). That a device has shown an alert does not prove that it rang. There is no limit of alerts per hour (FR-NOT-030). A test is tried three more times within its two minutes, not `P-45` times. A waiting time that the push service asks for is not regarded. A broken device is shown only to the person it belongs to, not to the owner (issue 44) |
+| FR-ADM-008 | Counts only, of all pharmacies together, except which open pharmacies no alert reaches. No open reports, because nobody can report anything in Dawa yet. It also shows what needs an administrator: pharmacies that wait for their check or have no weekly hours, licences that end soon, and typed names |
 | FR-ADM-020, FR-ADM-022 | On a page for administrators, and as before with `pnpm parameters` on the server. Only the parameters that the software reads from the database, and only whole numbers; the others of Appendix B are not shown (issue 105). So two of its rules are not checked yet: `P-18a` ≤ `P-19` (issue 62) and `P-64` ≤ `P-18a` |
 | FR-PHA-040, FR-PHA-041 | Built, and switched off for pharmacies until the study is over (CR-39): the setting `OWN_NUMBERS` of the server. Administrators see the numbers of every pharmacy, also while the study runs, and are asked not to pass them on. No near-expiry units before trading (issue 93). Requests that were open when a pharmacy was stopped count as not answered |
 | FR-PHA-032 | Whoever is removed from a pharmacy is signed out and cannot manage devices any more. Their devices get no alert of that pharmacy from that moment, but are not deleted yet (issue 44) |

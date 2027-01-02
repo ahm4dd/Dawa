@@ -307,6 +307,70 @@ for (const language of languages) {
   })
 }
 
+for (const language of languages) {
+  const text = textsIn(language)
+  test(`FR-PHA-037 a pharmacy that no alert reaches is told so [${language}]`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const { page, phone } = await openWithPhone(browser, language, baseURL)
+    const shoot = async (name: string): Promise<void> => {
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme })
+        await atRest(page)
+        await expectContrast(page)
+        await expectToFit(page)
+        const path = `${SCREENSHOTS}/unreached-${name}-${language}-${colorScheme}.png`
+        await page.screenshot({ path, fullPage: true })
+      }
+    }
+    const requests = tab(page, text('staff.requests'))
+    const isAnswered = async () =>
+      page.waitForResponse((each) => /\/pharmacies\/[^/]+\/alerts$/u.test(each.url()))
+    await requests.click()
+    await expect(page.getByText(text('staff.noDevices'))).toBeVisible()
+    await shoot('none')
+
+    // The warning leads to where somebody can do something about it.
+    await page.getByRole('link', { name: text('staff.noDevices') }).click()
+    await page.getByRole('button', { name: text('push.switchOn') }).click()
+    await deliver(page, phone.read(await alertFor(phone)))
+    await expect(page.getByText(text('push.arrived'))).toBeVisible()
+    await expect(page.getByText(text('push.quiet'))).toHaveCount(0)
+    const answered = isAnswered()
+    await requests.click()
+    expect(await (await answered).json()).toEqual({ reach: 'works' })
+    await expect(page.getByText(text('staff.noDevices'))).toHaveCount(0)
+
+    await page.route('**/v1/pharmacies/*/alerts', async (route) =>
+      route.fulfill({ json: { reach: 'silent' } }),
+    )
+    await page.reload()
+    await expect(page.getByText(text('staff.silent'))).toBeVisible()
+    await shoot('silent')
+  })
+
+  test(`FR-NOT-015 the daily check makes no noise [${language}]`, async ({ browser, baseURL }) => {
+    const { page, phone } = await openWithPhone(browser, language, baseURL)
+    await page.goto(ALERTS)
+    await page.getByRole('button', { name: text('push.switchOn') }).click()
+    await alertFor(phone)
+    await deliver(page, { kind: 'check', pharmacy: 1, token: 'one' })
+    const found = await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready
+      const [first] = await registration.getNotifications({ tag: 'check-1' })
+      const { title, body, silent } = first ?? {}
+      return { title, body, silent, renotify: first && Reflect.get(first, 'renotify') }
+    })
+    expect(found).toEqual({
+      title: text('push.test.title'),
+      body: text('push.check.text', { number: 1 }),
+      silent: true,
+      renotify: false,
+    })
+  })
+}
+
 test('an alert cannot lead anywhere else', async ({ browser, baseURL }) => {
   const { page, phone } = await openWithPhone(browser, 'en', baseURL)
   const text = textsIn('en')

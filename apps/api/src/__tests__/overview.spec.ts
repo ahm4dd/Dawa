@@ -132,7 +132,8 @@ const alert = async (
 describe('FR-NOT-011 whether alerts arrive', () => {
   it('has nothing to count at first, and says that this server sends them', async () => {
     const nothing = { arrived: 0, failed: 0, silent: 0, brokenDevices: 0 }
-    expect(await alerts()).toEqual({ isOn: true, ...nothing })
+    // The pharmacies of the demo never close, and nobody there has a device.
+    expect(await alerts()).toEqual({ isOn: true, unreachedPharmacies: [1, 2, 3], ...nothing })
   })
 
   it('counts each alert once, by how it ended', async () => {

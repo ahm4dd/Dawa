@@ -18,7 +18,7 @@ export const LIMIT_GROUPS = {
     'P-68',
   ],
   reservations: ['P-22', 'P-67', 'P-04', 'P-44', 'P-09', 'P-10a', 'P-10b', 'P-27'],
-  pharmacies: ['P-35', 'P-34', 'P-45'],
+  pharmacies: ['P-35', 'P-34', 'P-45', 'P-61'],
   data: ['P-18a', 'P-71', 'P-69'],
 } as const
 

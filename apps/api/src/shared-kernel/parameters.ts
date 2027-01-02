@@ -22,6 +22,7 @@ export const PARAMETER_IDS = {
   reminderMinutes: 'P-44',
   alertRetries: 'P-45',
   medicinesPerWeek: 'P-53',
+  workingHours: 'P-61',
   afterFailedHoldMinutes: 'P-63',
   reopenings: 'P-66',
   ringAgainMinutes: 'P-67',

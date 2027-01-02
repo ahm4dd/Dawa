@@ -4,14 +4,13 @@ import { failureOf } from '@/app/logging/failure.js'
 
 import type { BeforeApplicationShutdown, OnApplicationBootstrap } from '@nestjs/common'
 
-const EVERY_MS = 10_000
-
 /**
  * Writes down what has ended because its time is over, and tells everyone (ADR-0006, the sweeper).
  * Nothing may depend on it being punctual: late actions are refused by the time itself.
  */
 @Injectable()
 export abstract class Clock implements OnApplicationBootstrap, BeforeApplicationShutdown {
+  protected readonly everyMs: number = 10_000
   protected readonly logger = new Logger(this.constructor.name)
   #timer: NodeJS.Timeout | undefined
   #running: Promise<void> = Promise.resolve()
@@ -33,7 +32,7 @@ export abstract class Clock implements OnApplicationBootstrap, BeforeApplication
   #plan(): void {
     this.#timer = setTimeout(() => {
       this.#running = this.#next()
-    }, EVERY_MS)
+    }, this.everyMs)
   }
 
   async #next(): Promise<void> {

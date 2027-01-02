@@ -6,3 +6,7 @@ export const DELIVER_ALERT: Job<{ readonly alertId: string }> = { name: 'alert-d
 export const DELIVER_RESERVATION_ALERT: Job<{ readonly alertId: string }> = {
   name: 'reservation-alert-delivery',
 }
+/** Many pharmacies open at the same minute, and their checks must not hold up a request. */
+export const DELIVER_CHECK_ALERT: Job<{ readonly alertId: string }> = {
+  name: 'check-alert-delivery',
+}

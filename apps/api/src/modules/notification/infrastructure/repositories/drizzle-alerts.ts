@@ -1,7 +1,7 @@
 import { Database } from '@dawa/database'
 import { delivery, target } from '@dawa/database/notification'
 import { Injectable } from '@nestjs/common'
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 
 import { NOT_NEEDED } from '@/modules/notification/application/ports/alerts.js'
 
@@ -9,18 +9,33 @@ import type { Alerts, ReadyAlert, Work } from '@/modules/notification/applicatio
 
 const isNotOver = sql`${delivery.expiresAt} > now()`
 
-const KINDS = { request: 'REQUEST', reservation: 'RESERVATION', recall: 'RECALL' } as const
+const KINDS = {
+  request: 'REQUEST',
+  reservation: 'RESERVATION',
+  recall: 'RECALL',
+  check: 'CHECK',
+} as const
 
-/** The database allows exactly these four (`delivery_about`). */
-const aboutOf = (
-  pharmacyId: string | null,
-  requestId: string | null,
-  reservationId: string | null,
-  recallId: string | null,
-): ReadyAlert['about'] => {
+interface Concerned {
+  readonly pharmacyId: string | null
+  readonly requestId: string | null
+  readonly reservationId: string | null
+  readonly recallId: string | null
+  readonly dueAt: Date | null
+}
+
+/** The database allows exactly these five (`delivery_about`). */
+const aboutOf = ({
+  pharmacyId,
+  requestId,
+  reservationId,
+  recallId,
+  dueAt,
+}: Concerned): ReadyAlert['about'] => {
   if (pharmacyId && requestId) return { kind: 'request', requestId, pharmacyId }
   if (pharmacyId && reservationId) return { kind: 'reservation', reservationId, pharmacyId }
   if (pharmacyId && recallId) return { kind: 'recall', recallId, pharmacyId }
+  if (pharmacyId && dueAt) return { kind: 'check', dueAt, pharmacyId }
   return { kind: 'test' }
 }
 
@@ -40,15 +55,18 @@ export class DrizzleAlerts implements Alerts {
   }
 
   async add(
-    { kind, pharmacyId, ...which }: Work,
+    work: Work,
     accountIds: readonly string[],
     { now, expiresAt, round }: { now: Date; expiresAt: Date; round: number },
   ): Promise<string[]> {
+    const { kind, pharmacyId, ...which } = work
+    const isThere = and(inArray(target.accountId, [...accountIds]), isNull(target.brokenAt))
+    const isOlder = work.kind === 'check' ? lt(target.createdAt, work.dueAt) : undefined
     const db = this.database.inTransaction
     const devices = await db
       .select({ targetId: target.id })
       .from(target)
-      .where(and(inArray(target.accountId, [...accountIds]), isNull(target.brokenAt)))
+      .where(and(isThere, isOlder))
       // The same order for everybody, so that two runs of one job do not wait for each other.
       .orderBy(target.id)
     if (devices.length === 0) return []
@@ -86,10 +104,11 @@ export class DrizzleAlerts implements Alerts {
         requestId: delivery.requestId,
         reservationId: delivery.reservationId,
         recallId: delivery.recallId,
+        dueAt: delivery.dueAt,
       })
     if (!row) return undefined
-    const { pharmacyId, requestId, reservationId, recallId, ...alert } = row
-    return { ...alert, about: aboutOf(pharmacyId, requestId, reservationId, recallId) }
+    const { to, deviceId, accountId, expiresAt, ...concerned } = row
+    return { to, deviceId, accountId, expiresAt, about: aboutOf(concerned) }
   }
 
   async markSent(alertId: string): Promise<void> {

@@ -6,9 +6,24 @@ import { Jobs } from '@/shared-kernel/jobs.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 import { Time } from '@/shared-kernel/time.js'
 
-import { DELIVER_ALERT, DELIVER_RESERVATION_ALERT } from './deliver-alert.job.js'
+import {
+  DELIVER_ALERT,
+  DELIVER_CHECK_ALERT,
+  DELIVER_RESERVATION_ALERT,
+} from './deliver-alert.job.js'
 
 import type { Work } from '@/modules/notification/application/ports/alerts.js'
+
+/**
+ * A medicine that waits to be set aside does not stand in line behind requests (FR-NOT-031), and
+ * neither does a recall.
+ */
+const JOBS = {
+  request: DELIVER_ALERT,
+  reservation: DELIVER_RESERVATION_ALERT,
+  recall: DELIVER_RESERVATION_ALERT,
+  check: DELIVER_CHECK_ALERT,
+} as const
 
 /**
  * One alert for each device of everybody who works there. Shared by the kinds of work, and runs in
@@ -30,9 +45,7 @@ export class AlertStaff {
     const alertIds = await this.alerts.add(work, staff, { now, expiresAt, round })
     if (alertIds.length === 0) return
     const { alertRetries: retries } = await this.parameters.current()
-    // A medicine that waits to be set aside does not stand in line behind requests (FR-NOT-031), and
-    // neither does a recall.
-    const job = work.kind === 'request' ? DELIVER_ALERT : DELIVER_RESERVATION_ALERT
+    const job = JOBS[work.kind]
     for (const alertId of alertIds) await this.jobs.add(job, { alertId }, { retries })
   }
 }

@@ -26,6 +26,14 @@ export interface Opening {
   readonly until: Date | null
 }
 
+/** A pharmacy that takes part and is open at this moment. Periods that touch are one. */
+export interface OpenPharmacy extends KnownPharmacy {
+  /** Null: more than three days ago, so it never closes. */
+  readonly since: Date | null
+  /** At most three days from now. */
+  readonly until: Date
+}
+
 export type OpenCard = PharmacyCard & { readonly openings: readonly Opening[] }
 
 /** What other modules may know of pharmacies. It changes nothing. */
@@ -47,6 +55,8 @@ export abstract class PharmacyDirectory {
   abstract lockActive(pharmacyId: string): Promise<boolean>
   /** At this moment. After `lockActive`, that cannot change before the transaction ends (INV-28). */
   abstract isOpen(pharmacyId: string): Promise<boolean>
+  /** Those that are open now, also if they are paused. Or only this one. */
+  abstract listOpen(pharmacyId?: string): Promise<OpenPharmacy[]>
   /** With the current period and those of the coming week, and whether it takes part (INV-21). */
   abstract cards(
     pharmacyIds: readonly string[],

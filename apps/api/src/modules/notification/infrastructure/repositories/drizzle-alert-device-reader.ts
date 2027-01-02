@@ -3,6 +3,8 @@ import { delivery, target } from '@dawa/database/notification'
 import { Injectable } from '@nestjs/common'
 import { and, desc, eq, sql } from 'drizzle-orm'
 
+import { isWorking } from './drizzle-alert-reach.js'
+
 import type {
   AlertDeviceReader,
   AlertDeviceView,
@@ -12,7 +14,11 @@ import type {
 export class DrizzleAlertDeviceReader implements AlertDeviceReader {
   constructor(private readonly database: Database) {}
 
-  async list(accountId: string, serverKey: string | null): Promise<AlertDeviceView[]> {
+  async list(
+    accountId: string,
+    serverKey: string | null,
+    hours: number,
+  ): Promise<AlertDeviceView[]> {
     return this.database.current
       .select({
         id: target.id,
@@ -23,6 +29,7 @@ export class DrizzleAlertDeviceReader implements AlertDeviceReader {
         // With other keys than those of this server, the push service refuses every alert.
         isBroken: sql<boolean>`${target.brokenAt} IS NOT NULL
           OR ${target.serverKey} IS DISTINCT FROM ${serverKey}`,
+        isProven: isWorking(serverKey, hours),
         test: sql<AlertDeviceView['test']>`CASE
           WHEN ${delivery.id} IS NULL THEN NULL
           WHEN ${delivery.confirmedAt} IS NOT NULL THEN 'arrived'

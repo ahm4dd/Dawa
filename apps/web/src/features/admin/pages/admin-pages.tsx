@@ -12,6 +12,7 @@ import { TeamSection } from '@/components/people/team'
 import { Section } from '@/components/section'
 import { Settings } from '@/components/settings'
 import { Registration } from '@/features/admin/components/registration'
+import { useAlertOverview } from '@/features/admin/hooks/use-overview'
 import { inGroups, STANDINGS, withoutLeft } from '@/features/admin/lib/standing'
 import { useLast } from '@/hooks/use-last'
 import {
@@ -83,6 +84,7 @@ interface PharmacyRowsProps {
 /** Under the name stands only what needs somebody, or why it gets no requests. */
 function PharmacyRows({ pharmacies }: PharmacyRowsProps): ReactNode {
   const { t } = useTexts()
+  const unreached = useAlertOverview().data?.unreachedPharmacies ?? []
   return (
     <div className="rows">
       {pharmacies.map(({ id, number, name, participation, licenceEndsOn, hasHours }) => (
@@ -101,6 +103,7 @@ function PharmacyRows({ pharmacies }: PharmacyRowsProps): ReactNode {
               <small>{t('admin.licenceEnds', { date: day(licenceEndsOn) })}</small>
             ) : null}
             {participation === 'active' && !hasHours ? <small>{t('admin.noHours')}</small> : null}
+            {unreached.includes(number) ? <small>{t('admin.unreached')}</small> : null}
           </span>
           <Icon name="next" size={20} />
         </Link>

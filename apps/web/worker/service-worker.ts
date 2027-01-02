@@ -70,6 +70,15 @@ function toShow(message: Partial<AlertMessage>, language: Language): Shown {
       page: `/pharmacy/${pharmacy}/${isRequest ? 'requests' : 'reserved'}`,
     }
   }
+  if (message.kind === 'check' && isNumber(message.pharmacy)) {
+    const { pharmacy } = message
+    return {
+      title: pushTexts['push.test.title'][language],
+      body: pushTexts['push.check.text'][language].replace('{number}', String(pharmacy)),
+      tag: `check-${pharmacy}`,
+      page: `/pharmacy/${pharmacy}/requests`,
+    }
+  }
   if (message.kind === 'recall' && isNumber(message.pharmacy)) {
     const { pharmacy } = message
     return {
@@ -94,7 +103,9 @@ async function show(message: Partial<AlertMessage>): Promise<void> {
     icon: '/icon-192.png',
     tag,
     // It rings like the first one. Without this, a browser changes only the words.
-    renotify: true,
+    renotify: message.kind !== 'check',
+    // A check only has to arrive. It must not sound like work, and some have a day off.
+    silent: message.kind === 'check',
     // On a computer it stays until somebody has seen it: a reservation has only a few minutes, and a
     // recalled medicine must not be handed over.
     requireInteraction: message.kind === 'reservation' || message.kind === 'recall',
