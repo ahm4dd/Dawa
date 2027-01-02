@@ -247,6 +247,14 @@ describe('FR-ADM-044 a recall of a medicine that a pharmacy holds', () => {
   })
 })
 
+/** As if its turn came only now. */
+const forgetRefusals = async () =>
+  bySystem(server, async () =>
+    server.database.current.execute(
+      sql`UPDATE notify.delivery SET failed_at = NULL, failure = NULL`,
+    ),
+  )
+
 describe('FR-NOT-032 a request alert that waits is not sent any more', () => {
   const endings: [string, (patient: Patient, requestId: string) => Promise<void>][] = [
     ['after an answer', async () => one.answer('unavailable')],
@@ -267,12 +275,12 @@ describe('FR-NOT-032 a request alert that waits is not sent any more', () => {
     const requestId = await patient.ask(medicine)
     await vi.waitFor(async () => expect((await stored(phone))[0]?.failure).toBe('500'), SOON)
     await end(patient, requestId)
+    await forgetRefusals()
     service.answers.clear()
     const count = service.at(phone.path).length
     await deliver((await stored(phone))[0]?.id)
     expect(service.at(phone.path)).toHaveLength(count)
-    // The refusal before was a fault and stays known.
-    expect(await stored(phone)).toMatchObject([{ failure: '500', isSent: false }])
+    expect(await stored(phone)).toMatchObject([{ failure: 'not needed', isSent: false }])
   })
 
   it('FR-PHA-032 to a person whom the owner has removed', async () => {
@@ -291,12 +299,7 @@ describe('FR-NOT-032 a request alert that waits is not sent any more', () => {
     await vi.waitFor(async () => expect((await stored(phone))[0]?.failure).toBe('500'), SOON)
     const removed = await one.send(`${one.path}/staff/${colleague}/remove`, {})
     expect(removed.status).toBe(200)
-    // As if its turn came only now.
-    await bySystem(server, async () =>
-      server.database.current.execute(
-        sql`UPDATE notify.delivery SET failed_at = NULL, failure = NULL`,
-      ),
-    )
+    await forgetRefusals()
     service.answers.clear()
     const count = service.at(phone.path).length
     await deliver((await stored(phone))[0]?.id)

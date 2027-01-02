@@ -7,8 +7,8 @@ import { get } from '@/lib/api'
 const SHOWN = [['overview'], ['people', 'pharmacies'], ['typed-names', 'waiting']]
 
 /**
- * No clock asks again, only somebody who taps or comes back, or a connection that does: each request counts as activity, and an administrator who has
- * gone away would never be signed out (NFR-SEC-10).
+ * No clock asks again, only somebody who taps or comes back, or a connection that does. Each request
+ * counts as activity, and an administrator who has gone away would never be signed out (NFR-SEC-10).
  */
 export function useLookAgain() {
   const client = useQueryClient()
