@@ -31,5 +31,7 @@ export abstract class ReservationRepository {
   abstract load(reservationId: string, owner: Owner): Promise<Reservation | undefined>
   abstract save(reservation: Reservation): Promise<void>
   /** Those that still wait, in the order of their requests (SAD §10.5). */
-  abstract listOpenAt(pharmacyId: string): Promise<{ id: string; requestId: string }[]>
+  abstract listOpenAt(
+    pharmacyId: string,
+  ): Promise<{ id: string; requestId: string; patientId: string }[]>
 }

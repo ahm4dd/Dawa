@@ -15,6 +15,6 @@ export abstract class DemoData {
   abstract listPharmacies(): Promise<NamedPharmacy[]>
   /** The invented person. A patient that nobody has seen before gets an account. */
   abstract findPerson(role: DemoRole): Promise<Actor | undefined>
-  /** Deletes every request, answer, reservation, pause and change of hours. Medicines and pharmacies stay. */
+  /** Deletes every request, answer, reservation, pause and change of hours or details. Medicines and pharmacies stay. */
   abstract deleteActivity(): Promise<void>
 }

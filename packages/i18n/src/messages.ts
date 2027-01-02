@@ -2401,6 +2401,61 @@ export const messages = {
     ckb: 'تەنها دەرمانسازەکان و خاوەنی ئەم دەرمانخانەیە ئەم پەڕەیە دەبینن، لەگەڵ بەڕێوەبەرانی دەوا. نەخۆش و دەرمانخانەکانی تر هەرگیز نایبینن.',
     ar: 'لا يرى هذه الصفحة إلا الصيادلة ومالك هذه الصيدلية، ومديرو دوا. لا يراها المرضى ولا الصيدليات الأخرى أبدًا.',
   },
+  'details.title': {
+    en: 'Name and contact',
+    ckb: 'ناو و پەیوەندی',
+    ar: 'الاسم والتواصل',
+  },
+  'details.hint': {
+    en: 'What patients read: name, address and phone',
+    ckb: 'ئەوەی نەخۆش دەیخوێنێتەوە: ناو، ناونیشان و تەلەفۆن',
+    ar: 'ما يقرؤه المرضى: الاسم والعنوان والهاتف',
+  },
+  'details.lead': {
+    en: 'Patients find you with this. A change counts at once.',
+    ckb: 'نەخۆش بەمە دەتاندۆزێتەوە. گۆڕانکاری یەکسەر کاری پێ دەکرێت.',
+    ar: 'بهذا يجدكم المرضى. يسري التغيير فورًا.',
+  },
+  'details.name': { en: 'Name', ckb: 'ناو', ar: 'الاسم' },
+  'details.nameIn.ckb': { en: 'Name in Kurdish', ckb: 'ناو بە کوردی', ar: 'الاسم بالكردية' },
+  'details.nameIn.ar': { en: 'Name in Arabic', ckb: 'ناو بە عەرەبی', ar: 'الاسم بالعربية' },
+  'details.nameIn.en': { en: 'Name in English', ckb: 'ناو بە ئینگلیزی', ar: 'الاسم بالإنجليزية' },
+  'details.addressIn.ckb': {
+    en: 'Address in Kurdish',
+    ckb: 'ناونیشان بە کوردی',
+    ar: 'العنوان بالكردية',
+  },
+  'details.addressIn.ar': {
+    en: 'Address in Arabic',
+    ckb: 'ناونیشان بە عەرەبی',
+    ar: 'العنوان بالعربية',
+  },
+  'details.addressIn.en': {
+    en: 'Address in English',
+    ckb: 'ناونیشان بە ئینگلیزی',
+    ar: 'العنوان بالإنجليزية',
+  },
+  'details.missing': {
+    en: 'Patients need it in every language.',
+    ckb: 'نەخۆش بە هەموو زمانێک پێویستی پێیەتی.',
+    ar: 'يحتاجه المرضى بكل لغة.',
+  },
+  'details.phoneHint': {
+    en: 'The number that patients can call',
+    ckb: 'ئەو ژمارەیەی نەخۆش دەتوانێت پەیوەندی پێوە بکات',
+    ar: 'الرقم الذي يمكن للمرضى الاتصال به',
+  },
+  'details.phoneWrong': {
+    en: 'Write one number with 6 to 15 digits, without words.',
+    ckb: 'تەنها یەک ژمارەی تەلەفۆن بنووسە، لە 6 تا 15 ڕەقەم، بەبێ وشە.',
+    ar: 'اكتب رقم هاتف واحدًا من 6 إلى 15 رقمًا، من دون كلمات.',
+  },
+  'details.papers': {
+    en: 'The legal name, the licence and the place on the map are not here. They change only after the administrators have read new papers.',
+    ckb: 'ناوی یاسایی، مۆڵەت و شوێن لەسەر نەخشە لێرە نین. تەنها دوای ئەوەی بەڕێوەبەران بەڵگەنامەی نوێ دەخوێننەوە دەگۆڕدرێن.',
+    ar: 'لا يظهر هنا الاسم القانوني والترخيص والموقع على الخريطة. لا تتغير إلا بعد أن يقرأ المديرون أوراقًا جديدة.',
+  },
+  'details.save': { en: 'Save', ckb: 'پاشەکەوت بکە', ar: 'حفظ' },
   'team.title': {
     en: 'Staff',
     ckb: 'ستاف',

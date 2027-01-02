@@ -18,5 +18,6 @@ export function useCurrentPharmacy(): PharmacyRef {
 export function useMay(capability: Capability): boolean {
   const { id } = useCurrentPharmacy()
   const here = usePerson().pharmacies.find((each) => each.id === id)
-  return !isDemo() && (here?.may.includes(capability) ?? false)
+  if (isDemo() && capability === 'staff.manage') return false
+  return here?.may.includes(capability) ?? false
 }

@@ -91,8 +91,8 @@ function assertLasts(daysLeft: number | null): void {
   }
 }
 
-/** A pharmacy that waits for its check enters its hours before. One that has left has none. */
-export function assertMayHaveHours({ state }: Pick<Standing, 'state'>): void {
+/** One that waits for its check prepares its hours and its details. One that has left has none. */
+export function assertMayComeBack({ state }: Pick<Standing, 'state'>): void {
   if (state === 'REJECTED' || state === 'DEACTIVATED') {
     throw new DomainError('wrong-state', 'This pharmacy does not come back')
   }

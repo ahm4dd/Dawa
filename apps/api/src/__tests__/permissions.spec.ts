@@ -33,6 +33,7 @@ const EXPECTED: Record<Capability, Partial<Record<Role, 'all' | 'own'>>> = {
   'live.listen': { patient: 'all', assistant: 'all', pharmacist: 'all', owner: 'all' },
   'pharmacy.serve': { assistant: 'own', pharmacist: 'own', owner: 'own' },
   'pharmacy.pause': { assistant: 'own', pharmacist: 'own', owner: 'own' },
+  'pharmacy.edit': { owner: 'own' },
   'metrics.view': { pharmacist: 'own', owner: 'own', admin: 'all' },
   'staff.manage': { owner: 'own', admin: 'all' },
   'pharmacies.list': { admin: 'all' },

@@ -57,6 +57,11 @@ export class PharmacyReservations implements OpenReservations {
   }
 
   async tellPatients(pharmacyId: string): Promise<void> {
-    await this.requests.tellWhoAsks(pharmacyId)
+    // Whoever has closed the request can still be on the way there.
+    const waiting = await this.reservations.listOpenAt(pharmacyId)
+    await this.requests.tellWhoAsks(
+      pharmacyId,
+      waiting.map(({ patientId }) => patientId),
+    )
   }
 }

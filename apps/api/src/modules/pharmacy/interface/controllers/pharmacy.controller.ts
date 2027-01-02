@@ -1,4 +1,5 @@
 import {
+  changedDetails,
   done,
   pauseBody,
   pharmacyList,
@@ -11,6 +12,7 @@ import { ActingMember, Allow } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
 import { Settings } from '@/app/config/settings.js'
 import { Answers, ID } from '@/app/http/shapes.js'
+import { ChangeDetailsHandler } from '@/modules/pharmacy/application/commands/change-details.handler.js'
 import { PausePharmacyHandler } from '@/modules/pharmacy/application/commands/pause-pharmacy.handler.js'
 import { ResumePharmacyHandler } from '@/modules/pharmacy/application/commands/resume-pharmacy.handler.js'
 import { PharmacyViews } from '@/modules/pharmacy/application/queries/pharmacy-views.js'
@@ -22,6 +24,7 @@ import {
 
 import type { Member } from '@/shared-kernel/actor.js'
 import type {
+  ChangedDetails,
   Done,
   NamedPharmacy,
   PauseBody,
@@ -33,6 +36,7 @@ import type {
 export class PharmacyController {
   constructor(
     private readonly views: PharmacyViews,
+    private readonly changeDetails: ChangeDetailsHandler,
     private readonly pausePharmacy: PausePharmacyHandler,
     private readonly resumePharmacy: ResumePharmacyHandler,
     private readonly settings: Settings,
@@ -67,6 +71,24 @@ export class PharmacyController {
       ringAgainMinutes,
       showsNumbers: this.settings.showsOwnNumbers,
     }
+  }
+
+  @Post(':pharmacyId/details')
+  @Answers(done)
+  @Allow('pharmacy.edit')
+  @HttpCode(200)
+  @Once()
+  async details(
+    @Param('pharmacyId', ID) pharmacyId: string,
+    @Body({ schema: changedDetails }) { address, ...details }: ChangedDetails,
+  ): Promise<Done> {
+    await this.changeDetails.execute(pharmacyId, {
+      ...details,
+      addressCkb: address.ckb,
+      addressAr: address.ar,
+      addressEn: address.en,
+    })
+    return { done: true }
   }
 
   @Post(':pharmacyId/pause')

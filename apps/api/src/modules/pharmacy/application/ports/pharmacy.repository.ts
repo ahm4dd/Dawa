@@ -18,6 +18,12 @@ export interface NewPharmacy {
   readonly phone: string
 }
 
+/** What patients read, and its owner changes without a new check (FR-PHA-018). */
+export type PublicDetails = Pick<
+  NewPharmacy,
+  'name' | 'addressCkb' | 'addressAr' | 'addressEn' | 'phone'
+>
+
 /** `load`, `loadById` and `save` refuse to run outside a transaction, and belong in the same one. */
 export abstract class PharmacyRepository {
   /** Waits for its check. Returns the number that everybody calls it by. */
@@ -30,6 +36,8 @@ export abstract class PharmacyRepository {
   abstract loadById(pharmacyId: string): Promise<Pharmacy | undefined>
   /** False if its state, its reason, its licence or its papers are not what was loaded. Then nothing is written. */
   abstract save(pharmacy: Pharmacy): Promise<boolean>
+  /** False if it is so already. Of two people at the same time, the last one counts. */
+  abstract changeDetails(pharmacyId: string, details: PublicDetails): Promise<boolean>
   /** False if there is no such pharmacy. Of two people at the same time, the last one counts. */
   abstract setPause(member: Member, pause: Pause): Promise<boolean>
 }

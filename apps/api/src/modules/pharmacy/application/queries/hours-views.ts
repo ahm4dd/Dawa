@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common'
 import { HoursRepository } from '@/modules/pharmacy/application/ports/hours.repository.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import { PharmacyReader } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
-import { assertMayHaveHours } from '@/modules/pharmacy/domain/policies/licence.js'
+import { assertMayComeBack } from '@/modules/pharmacy/domain/policies/licence.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 
 import type { Schedule } from '@/modules/pharmacy/domain/policies/hours.js'
@@ -37,7 +37,7 @@ export class HoursViews {
   async findPharmacy(number: number): Promise<string> {
     const found = await this.reader.find(number)
     if (!found) throw new DomainError('not-found', `There is no pharmacy ${number}`)
-    assertMayHaveHours(found)
+    assertMayComeBack(found)
     return found.id
   }
 }

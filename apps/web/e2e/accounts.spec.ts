@@ -133,6 +133,19 @@ test('FR-PHA-030 the owner and then an assistant join a pharmacy', async ({ brow
   await owner.page.screenshot({ path: `${SCREENSHOTS}/staff.png`, fullPage: true })
 })
 
+test('FR-PHA-018 §5.13 only the owner changes what patients read', async () => {
+  const details = '/pharmacy/1/settings/details'
+  await assistant.page.goto('/pharmacy/1/settings')
+  await expect(assistant.page.getByRole('link', { name: /^Alerts/u })).toBeVisible()
+  await expect(assistant.page.getByRole('link', { name: /^Name and contact/u })).toHaveCount(0)
+  await assistant.page.goto(details)
+  await expect(assistant.page).toHaveURL(/\/pharmacy\/1\/settings$/u)
+  await owner.page.goto(details)
+  await expect(owner.page.getByLabel('Name in English')).toHaveValue('Demo Pharmacy 1')
+  await owner.page.goto('/pharmacy/1/settings/staff')
+  await assistant.page.goto('/pharmacy/1/requests')
+})
+
 test('a patient joins, asks, reserves and collects', async ({ browser }) => {
   await tab(admin.page, 'Invitations').click()
   await admin.page.getByRole('button', { name: 'Invite somebody' }).click()

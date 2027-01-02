@@ -22,6 +22,7 @@ export function PharmacySettingsPage(): ReactNode {
   const profile = useProfile(id)
   const takesPart = useTakesPart(id)
   const isManager = useMay('staff.manage')
+  const isOwner = useMay('pharmacy.edit')
   const seesNumbers = useSeesNumbers(id)
   const getsAlerts = usePerson().may.includes('alerts.manage')
   return (
@@ -37,6 +38,19 @@ export function PharmacySettingsPage(): ReactNode {
         </>
       ) : null}
       <div className="rows">
+        {isOwner ? (
+          <Link
+            to="/pharmacy/$number/settings/details"
+            params={{ number: String(number) }}
+            className="row"
+          >
+            <span className="row__label">
+              {t('details.title')}
+              <small>{t('details.hint')}</small>
+            </span>
+            <Icon name="next" size={20} />
+          </Link>
+        ) : null}
         {getsAlerts ? (
           <Link
             to="/pharmacy/$number/settings/alerts"

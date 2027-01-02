@@ -1478,6 +1478,12 @@ ul.rows {
   font-weight: 600;
 }
 
+/* It can still be read, on the ground and on a card. */
+.mantine-Button-root:disabled:not([data-loading]) {
+  background: var(--drop);
+  color: var(--ink-soft);
+}
+
 .field {
   border-color: transparent;
   background: var(--well);
