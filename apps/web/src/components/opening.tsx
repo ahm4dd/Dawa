@@ -42,7 +42,7 @@ export function OpeningState({ openings }: Props): ReactNode {
   )
 }
 
-function Part({ from, until }: DayPart): ReactNode {
+export function HoursPart({ from, until }: DayPart): ReactNode {
   const { t } = useTexts()
   if (from && until) {
     return (
@@ -67,7 +67,7 @@ export function OpeningWeek({ openings }: Props): ReactNode {
             // The parts of a day have no other name than their place.
             // oxlint-disable-next-line react/no-array-index-key
             <span key={index}>
-              <Part {...part} />
+              <HoursPart {...part} />
             </span>
           ))
         : t('hours.closed'),

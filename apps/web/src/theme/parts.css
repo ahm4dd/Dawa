@@ -990,6 +990,29 @@ ul.rows {
   font-weight: 650;
 }
 
+.period {
+  display: grid;
+  /* On a small phone under each other: without its "PM", a time says something else. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 6px 10px;
+}
+
+.period .field {
+  padding-inline: 14px;
+}
+
+.period__foot {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.week__hours bdi {
+  white-space: nowrap;
+}
+
 .week__hours {
   display: flex;
   flex: 1;

@@ -121,7 +121,7 @@ This only shows what would happen, for example how many reservations would end. 
 
 ## Opening hours
 
-Only a pharmacy that is open is asked, and only there can a patient reserve (INV-01, INV-28). What has begun before closing time goes on. The invented pharmacies are open day and night, so that a demo works at any time. Stop the server before you change that:
+Only a pharmacy that is open is asked, and only there can a patient reserve (INV-01, INV-28). What has begun before closing time goes on. The invented pharmacies are open day and night, so that a demo works at any time. The owner changes that in the app: **Pharmacy → Opening hours**. Administrators have a command. Stop the server before you use it:
 
 ```bash
 pnpm pharmacy hours 1

@@ -12,6 +12,7 @@ import {
   patientRequestList,
   patientReservationList,
   pharmacyEndedReservationList,
+  pharmacyHours,
   pharmacyList,
   pharmacyProfile,
   requestNumbers,
@@ -191,6 +192,7 @@ export class Pharmacy extends Caller {
   reservations = async () => this.get(`${this.path}/reservations`, pharmacyReservationList)
   ended = async () => this.get(`${this.path}/reservations/ended`, pharmacyEndedReservationList)
   profile = async () => this.get(`${this.path}/profile`, pharmacyProfile)
+  hours = async () => this.get(`${this.path}/hours`, pharmacyHours)
   requestNumbers = async () => this.get(`${this.path}/broadcasts/numbers`, requestNumbers)
   reservationNumbers = async () => this.get(`${this.path}/reservations/numbers`, reservationNumbers)
 

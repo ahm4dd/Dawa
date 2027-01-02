@@ -5,6 +5,7 @@ import { PharmacyDirectory } from '@/modules/pharmacy/application/ports/pharmacy
 import { PharmacyReader } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
 import { assertMayComeBack } from '@/modules/pharmacy/domain/policies/licence.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
+import { Parameters } from '@/shared-kernel/parameters.js'
 
 import type { Schedule } from '@/modules/pharmacy/domain/policies/hours.js'
 
@@ -13,17 +14,24 @@ export interface HoursView {
   readonly isOpen: boolean
 }
 
-/** When a pharmacy is open, for administrators. */
+/** When a pharmacy is open, for administrators and its owner. */
 @Injectable()
 export class HoursViews {
   constructor(
     private readonly hours: HoursRepository,
     private readonly reader: PharmacyReader,
     private readonly directory: PharmacyDirectory,
+    private readonly parameters: Parameters,
   ) {}
 
   async show(number: number): Promise<HoursView> {
     return this.of(await this.findPharmacy(number))
+  }
+
+  /** For its owner, with what one day may have (P-35). */
+  async own(pharmacyId: string): Promise<Schedule & { readonly periodsPerDay: number }> {
+    const { periodsPerDay } = await this.parameters.current()
+    return { ...(await this.hours.find(pharmacyId)), periodsPerDay }
   }
 
   async of(pharmacyId: string): Promise<HoursView> {

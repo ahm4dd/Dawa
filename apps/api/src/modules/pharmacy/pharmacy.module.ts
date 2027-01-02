@@ -4,7 +4,9 @@ import { IdentityModule, Workplaces } from '@/modules/identity/index.js'
 
 import { ChangeDetailsHandler } from './application/commands/change-details.handler.js'
 import { ChangeHoursHandler } from './application/commands/change-hours.handler.js'
+import { ChangeOwnHoursHandler } from './application/commands/change-own-hours.handler.js'
 import { DecideOnPharmacyHandler } from './application/commands/decide-on-pharmacy.handler.js'
+import { HoursStep } from './application/commands/hours-step.js'
 import { PausePharmacyHandler } from './application/commands/pause-pharmacy.handler.js'
 import { RegisterPharmacyHandler } from './application/commands/register-pharmacy.handler.js'
 import { ResumePharmacyHandler } from './application/commands/resume-pharmacy.handler.js'
@@ -42,6 +44,8 @@ import { LicenceClock } from './interface/jobs/licence-clock.js'
     SuspendExpiredHandler,
     ChangeDetailsHandler,
     ChangeHoursHandler,
+    ChangeOwnHoursHandler,
+    HoursStep,
     PausePharmacyHandler,
     ResumePharmacyHandler,
     HoursViews,

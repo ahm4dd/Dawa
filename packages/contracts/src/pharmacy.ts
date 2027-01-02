@@ -106,6 +106,48 @@ export const changedDetails = z.strictObject({
 })
 export type ChangedDetails = z.infer<typeof changedDetails>
 
+/** `HH:MM` in Baghdad. Closing at or before opening means the next day, and equal means 24 hours. */
+const timeOfDay = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u)
+const openPeriod = z.strictObject({ opensAt: timeOfDay, closesAt: timeOfDay })
+export type OpenPeriod = z.infer<typeof openPeriod>
+
+/** P-35 can never be higher. How many there may be now is said by `periodsPerDay`. */
+const openPeriods = z.array(openPeriod).max(5)
+
+const specialDay = z.strictObject({
+  /** In Baghdad. A period belongs to the date on which it begins. */
+  day: z.iso.date(),
+  /** Null: as usual on that weekday. Empty: closed. */
+  hours: openPeriods.nullable(),
+  /** Night duty. It comes on top, also when the day is closed (FR-PHA-017). */
+  duty: openPeriods,
+})
+export type SpecialDay = z.infer<typeof specialDay>
+
+/** What its owner sees and changes (FR-PHA-015, FR-PHA-016). Patients get `openings`. */
+export const pharmacyHours = z.strictObject({
+  /** From Monday to Sunday. Empty: closed. */
+  week: z.array(openPeriods).length(7),
+  /** Dates that are not as usual, from yesterday on, because a night duty may still run. */
+  days: z.array(specialDay),
+  periodsPerDay: z.int().positive(),
+})
+export type PharmacyHours = z.infer<typeof pharmacyHours>
+
+/** The usual hours of some weekdays, or one date. What is not there stays as it is. */
+export const changedHours = z.union([
+  z.strictObject({
+    /** 1 is Monday, 7 is Sunday. */
+    weekdays: z.array(z.int().min(1).max(7)).min(1).max(7),
+    hours: openPeriods,
+  }),
+  specialDay.extend({
+    hours: specialDay.shape.hours.exactOptional(),
+    duty: specialDay.shape.duty.exactOptional(),
+  }),
+])
+export type ChangedHours = z.infer<typeof changedHours>
+
 /** FR-PHA-020. Null means until resumed. */
 export const pauseBody = z.strictObject({ minutes: z.literal([15, 30, 60]).nullable() })
 export type PauseBody = z.infer<typeof pauseBody>
