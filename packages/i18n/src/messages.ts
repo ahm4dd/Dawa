@@ -2555,6 +2555,76 @@ export const messages = {
     ckb: 'ئەمە ناگەڕێتەوە. بۆ گەڕانەوە، دەبێت دووبارە تۆمار بکرێت.',
     ar: 'لا يمكن التراجع عن هذا. للعودة، يجب تسجيلها من جديد.',
   },
+  'papers.noHours': {
+    en: 'No opening hours yet, so it gets no requests. Its owner sets them in the app.',
+    ckb: 'هێشتا کاتی کارکردنی نییە، بۆیە هیچ داواکارییەکی بۆ نایەت. خاوەنەکەی لە ئەپەکەدا دایدەنێت.',
+    ar: 'لا توجد أوقات عمل بعد، لذلك لا تصلها طلبات. يحددها مالكها في التطبيق.',
+  },
+  'papers.licenceOver': {
+    en: 'This licence has ended.',
+    ckb: 'ئەم مۆڵەتە بەسەرچووە.',
+    ar: 'انتهى هذا الترخيص.',
+  },
+  'papers.placeHint': {
+    en: 'Press long on the door in a map app, and copy the two numbers.',
+    ckb: 'لە ئەپی نەخشەدا پەنجەت لەسەر دەرگاکە ڕابگرە، و دوو ژمارەکە کۆپی بکە.',
+    ar: 'اضغط مطولًا على الباب في تطبيق الخرائط، وانسخ الرقمين.',
+  },
+  'papers.placeWrong': {
+    en: 'Write two numbers in Iraq, like 35.5600, 45.4300.',
+    ckb: 'دوو ژمارە بنووسە کە لە عێراق بن، وەک \u206635.5600, 45.4300\u2069.',
+    ar: 'اكتب رقمين داخل العراق، مثل \u206635.5600, 45.4300\u2069.',
+  },
+  'register.title': {
+    en: 'Register a pharmacy',
+    ckb: 'دەرمانخانەیەک تۆمار بکە',
+    ar: 'تسجيل صيدلية',
+  },
+  'register.hint': {
+    en: 'Copy it from its papers',
+    ckb: 'لە کاغەزەکانییەوە بینووسەوە',
+    ar: 'انقلها من أوراقها',
+  },
+  'register.lead': {
+    en: 'Copy everything from the papers. Another administrator then compares it with them and accepts the pharmacy.',
+    ckb: 'هەموو شتێک لە کاغەزەکانەوە بنووسەوە. دواتر بەڕێوەبەرێکی تر لەگەڵیان بەراوردی دەکات و دەرمانخانەکە قبوڵ دەکات.',
+    ar: 'انقل كل شيء من الأوراق. بعدها يقارنه مشرف آخر بها ويقبل الصيدلية.',
+  },
+  'register.licence': {
+    en: 'Licence',
+    ckb: 'مۆڵەت',
+    ar: 'الترخيص',
+  },
+  'register.papers': {
+    en: 'Other papers',
+    ckb: 'کاغەزەکانی تر',
+    ar: 'الأوراق الأخرى',
+  },
+  'register.missing': {
+    en: 'Still missing or wrong: {parts}',
+    ckb: 'هێشتا کەمە یان هەڵەیە: {parts}',
+    ar: 'ما زال ناقصًا أو خاطئًا: {parts}',
+  },
+  'register.yes': {
+    en: 'Register',
+    ckb: 'تۆماری بکە',
+    ar: 'تسجيل',
+  },
+  'decide.correct': {
+    en: 'Correct the papers',
+    ckb: 'کاغەزەکان ڕاست بکەرەوە',
+    ar: 'تصحيح الأوراق',
+  },
+  'decide.correctHint': {
+    en: 'Legal name, pharmacist, district or place',
+    ckb: 'ناوی یاسایی، دەرمانساز، گەڕەک یان شوێن',
+    ar: 'الاسم القانوني أو الصيدلي أو الحي أو الموقع',
+  },
+  'decide.correctText': {
+    en: 'Read the new paper first. The change counts at once, and the old text stays in the record.',
+    ckb: 'سەرەتا کاغەزە نوێیەکە بخوێنەرەوە. گۆڕانکارییەکە دەستبەجێ کاری پێ دەکرێت، و دەقە کۆنەکە لە تۆمارەکەدا دەمێنێتەوە.',
+    ar: 'اقرأ الورقة الجديدة أولًا. يسري التغيير فورًا، ويبقى النص القديم في السجل.',
+  },
   'decide.licence-ended': {
     en: 'The licence has ended',
     ckb: 'مۆڵەتەکە بەسەرچووە',

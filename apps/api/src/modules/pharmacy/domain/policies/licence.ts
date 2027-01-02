@@ -62,8 +62,8 @@ const RESULT = {
   deactivate: 'DEACTIVATED',
 } as const
 
-/** A new licence is not here: what it does depends on why the pharmacy was suspended. */
-const RESULT_OF_PAGE: Readonly<Record<string, PharmacyState>> = RESULT
+/** New papers are not here: they leave the state, or it depends on why it was suspended. */
+const RESULT_OF: Readonly<Record<string, PharmacyState>> = RESULT
 
 /** What a decision changes (SRS §7.3.6). Undefined if it is so already. */
 export function changeBy(now: Standing, decision: Decision): Change | undefined {
@@ -88,9 +88,16 @@ export function changeBy(now: Standing, decision: Decision): Change | undefined 
   return { state: RESULT[decision.to], reason }
 }
 
-/** What a page offers. Correcting the papers is still a command (issue 252). */
-const ON_A_PAGE = ['verify', 'reject', 'renew', 'suspend', 'reinstate', 'deactivate'] as const
-export type PageDecision = (typeof ON_A_PAGE)[number]
+/** In the order in which a page offers them. */
+const DECISIONS = [
+  'verify',
+  'reject',
+  'renew',
+  'correct',
+  'suspend',
+  'reinstate',
+  'deactivate',
+] as const satisfies readonly Decision['to'][]
 
 /** Where a pharmacy stands, for somebody who wants to decide about it. */
 export interface Situation extends Standing {
@@ -143,11 +150,11 @@ export const isLicenceOver = ({ daysLeft }: Pick<Standing, 'daysLeft'>): boolean
   daysLeft === null || daysLeft < 0
 
 /** What this person could decide now, so that a page offers nothing that is then refused. */
-export function possibleDecisions(now: Situation, accountId: string): PageDecision[] {
+export function possibleDecisions(now: Situation, accountId: string): Decision['to'][] {
   const isValid = !isLicenceOver(now)
-  return ON_A_PAGE.filter((to) => {
+  return DECISIONS.filter((to) => {
     if (!FROM[to].some((state) => state === now.state)) return false
-    if (RESULT_OF_PAGE[to] !== 'VERIFIED') return true
+    if (RESULT_OF[to] !== 'VERIFIED') return true
     return isValid && (to !== 'verify' || !whyNotVerify(now, accountId))
   })
 }

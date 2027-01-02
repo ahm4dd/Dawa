@@ -77,8 +77,7 @@ const fresh = (licence: string, name = 'Example'): NewPharmacy => ({
   addressCkb: 'نموونە',
   addressAr: 'مثال',
   addressEn: 'Example',
-  opensAt: '00:00',
-  closesAt: '00:00',
+  hours: { opensAt: '00:00', closesAt: '00:00' },
   phone: '+964 000 000 0009',
 })
 const register = async (licence: string, { by = COLLEAGUE, name = licence } = {}) =>
@@ -99,7 +98,7 @@ describe('FR-ADM-002 an administrator decides about a new pharmacy on its page',
     expect(await decide(id, { to: 'verify' })).toMatchObject(DONE)
     expect(await registration(id)).toMatchObject({
       participation: 'active',
-      may: ['renew', 'suspend', 'deactivate'],
+      may: ['renew', 'correct', 'suspend', 'deactivate'],
       decidedBy: signedIn.name,
     })
     const [record] = await server.database.current
@@ -158,7 +157,7 @@ describe('FR-ADM-004 an administrator stops a pharmacy on its page', () => {
     expect(await listed(one.id)).toMatchObject({ participation: 'suspended' })
     expect(await registration(one.id)).toMatchObject({
       reason: 'safety',
-      may: ['renew', 'suspend', 'reinstate', 'deactivate'],
+      may: ['renew', 'correct', 'suspend', 'reinstate', 'deactivate'],
     })
     expect(await decide(one.id, { to: 'reinstate' })).toMatchObject(DONE)
     expect(await listed(one.id)).toMatchObject({ participation: 'active' })

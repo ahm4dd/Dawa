@@ -143,8 +143,7 @@ const newPharmacy = (number: string): NewPharmacy => ({
   addressAr: 'مثال',
   addressEn: 'Example',
   // Day and night, so that the tests do not depend on the clock.
-  opensAt: '00:00',
-  closesAt: '00:00',
+  hours: { opensAt: '00:00', closesAt: '00:00' },
   phone: '+964 000 000 0009',
 })
 

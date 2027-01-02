@@ -276,6 +276,11 @@ const adminPages = [
   }),
   createRoute({
     getParentRoute: () => admin,
+    path: '/pharmacies/new',
+    component: lazyRouteComponent(adminPart, 'NewPharmacyPage'),
+  }),
+  createRoute({
+    getParentRoute: () => admin,
     path: '/pharmacies/$number',
     component: lazyRouteComponent(adminPart, 'PharmacyStaffPage'),
   }),

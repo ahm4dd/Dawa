@@ -14,7 +14,7 @@ function readInput(): Input {
   }
 }
 
-/** `pnpm pharmacy`: registers and corrects papers, and decides when nobody can sign in (SRS F.3). */
+/** `pnpm pharmacy`: what administrators do on a page, for when nobody can sign in. */
 const asked = readInput()
 const app = await openCommand(readSettings(process.env))
 try {

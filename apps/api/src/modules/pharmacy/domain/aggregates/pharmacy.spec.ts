@@ -131,6 +131,7 @@ describe('pharmacy', () => {
         { to: 'verify' },
         { to: 'reject', reason: 'OTHER' },
         { to: 'renew', licence, daysLeft: 9 },
+        { to: 'correct', papers },
         { to: 'suspend', reason: 'OTHER' },
         { to: 'reinstate' },
         { to: 'deactivate' },

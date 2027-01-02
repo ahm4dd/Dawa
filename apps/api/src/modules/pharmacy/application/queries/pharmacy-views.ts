@@ -22,7 +22,7 @@ import type {
 } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import type { RegisteredPharmacy } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
 import type {
-  PageDecision,
+  Decision,
   Participation,
   StateReason,
 } from '@/modules/pharmacy/domain/policies/licence.js'
@@ -35,7 +35,7 @@ export interface ListedPharmacy extends NamedPharmacy {
 
 export interface RegistrationView {
   readonly found: RegisteredPharmacy
-  readonly may: readonly PageDecision[]
+  readonly may: readonly Decision['to'][]
   /** The name of the administrator. Null for the clock. */
   readonly decidedBy: string | null
   readonly isLicenceOver: boolean

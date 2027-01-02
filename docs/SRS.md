@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.7.12 (draft for supervisor review) |
+| Version | 0.7.13 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-02 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -56,6 +56,7 @@
 | 0.7.10 | 2027-01-02 | A. E. Tariq | No requirement changed. Owners change the trade names, the address and the phone number of their pharmacy themselves (FR-PHA-018), so Appendix F.3 does not reduce it any more |
 | 0.7.11 | 2027-01-02 | A. E. Tariq | No requirement changed. Owners set the opening hours, holidays and night duty of their pharmacy on a page (FR-PHA-015 and 016). The command stays for administrators |
 | 0.7.12 | 2027-01-02 | A. E. Tariq | No requirement changed. Administrators see the queue of new pharmacies and decide about every pharmacy on a page (FR-ADM-001 to 004). Appendix F.3 says what is still a command |
+| 0.7.13 | 2027-01-02 | A. E. Tariq | No requirement changed. Administrators register a pharmacy and correct its papers on a page (FR-PHA-001, FR-PHA-008), and Appendix F.3 says so |
 
 ### Approval
 
@@ -2109,7 +2110,7 @@ The prototype reduces these further:
 | FR-CAT-001, FR-CAT-008 | Only what the national master list has: code, name, strength, form and route. No prescription status, cold-chain mark or pack size |
 | FR-CAT-010 | Brands and Arabic and Kurdish names from public registers for about 2,300 medicines (ADR-0027). Many well-known brands and most Kurdish names are still missing. A pharmacist must confirm each name; until then it exists only where the pharmacies are invented too. All medicines are found by the names of the national master list |
 | FR-CAT-012 | Results are grouped by brand or by content; the page of a medicine shows every strength, form and route. No packs, because the source has none. Lines with the same content form a group only so that they are easier to find: this is not the group of equal medicines of FR-CAT-002, which a pharmacist must confirm |
-| FR-PHA-001, FR-PHA-008, FR-ADM-001, FR-ADM-002 | An administrator types in what stands in the papers, with a command, and another one compares it on a page and verifies or refuses the pharmacy there. Nobody asks for more information in Dawa: the authors do that in person. Correcting the papers is still a command, renewing a licence is not. Each later change of the licence, the legal name, the pharmacist or the place needs one administrator who has read the new paper, without a second one, also if the place moves by less than `P-33`, and the pharmacy takes part meanwhile with its old data. Administrators read all of it on a page; patients read only the trade name. A pharmacy that was registered before has the trade name "Pharmacy" and its number |
+| FR-PHA-001, FR-PHA-008, FR-ADM-001, FR-ADM-002 | An administrator types in what stands in the papers, on a page, and another one compares it there and verifies or refuses the pharmacy. Nobody asks for more information in Dawa: the authors do that in person. A pharmacy begins without opening hours, which its owner then sets, and until then it gets no requests. Each later change of the licence, the legal name, the pharmacist or the place needs one administrator who has read the new paper, without a second one, also if the place moves by less than `P-33`, and the pharmacy takes part meanwhile with its old data. Administrators read all of it on a page; patients read only the trade name. A pharmacy that was registered before has the trade name "Pharmacy" and its number |
 | FR-PHA-020…023 | In the demo, whoever has the pharmacy's page open can pause it. With real sign-in only its staff. No bot command |
 | FR-RES-010, FR-RES-014, FR-RES-015 | Notice and sound on an open page only; no push. The reminder comes while the app is open; whoever opens it later sees the time that is left |
 | FR-RES-016, FR-ABU-020 | There is no separate no-show record: the expired reservations themselves are counted. The pause stops new requests; medicines of a request that is open already can still be reserved. Nobody can lift the pause of one patient yet |

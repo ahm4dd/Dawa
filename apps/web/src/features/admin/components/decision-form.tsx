@@ -1,18 +1,20 @@
-import { Button, TextInput } from '@mantine/core'
+import { Button } from '@mantine/core'
 import { useId, useState } from 'react'
 
 import { Question } from '@/components/confirm-sheet'
 import { ErrorNotice } from '@/components/error-notice'
-import { useDecision } from '@/features/admin/hooks/use-registration'
+import { LicenceFields, PaperFields } from '@/features/admin/components/paper-fields'
+import { isOutOfDate, useDecision } from '@/features/admin/hooks/use-registration'
+import { areOther, licenceFrom, papersFrom, typedPapersOf } from '@/features/admin/lib/papers'
 import { useNow } from '@/hooks/use-now'
 import { dateKey } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
 
+import type { TypedLicence } from '@/features/admin/lib/papers'
 import type { GivenReason, PharmacyDecision, PharmacyRegistration } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
 const REASONS = ['licence-problem', 'owner-request', 'safety', 'other'] as const
-const field = { input: 'field', label: 'field__label' }
 
 interface FormProps {
   /** As it was when the question came up. */
@@ -28,6 +30,8 @@ export function DecisionForm({
   switch (decision) {
     case 'renew':
       return <Renewal {...rest} />
+    case 'correct':
+      return <Correction {...rest} />
     case 'reject':
     case 'suspend':
       return <WithReason to={decision} {...rest} />
@@ -52,6 +56,7 @@ function Welcome({
       <Button
         size="lg"
         loading={decide.isPending}
+        disabled={isOutOfDate(decide.error)}
         onClick={() => decide.mutate({ to }, { onSuccess: onDone })}
       >
         {t(`decide.${to}`)}
@@ -68,6 +73,7 @@ function Farewell({ pharmacy, onDone }: FormProps): ReactNode {
       text={t(pharmacy.reason ? 'decide.deactivateLater' : 'decide.deactivateText')}
       yes={t('decide.deactivate')}
       busy={decide.isPending}
+      disabled={isOutOfDate(decide.error)}
       error={decide.error}
       onYes={() => decide.mutate({ to: 'deactivate' }, { onSuccess: onDone })}
       onClose={onDone}
@@ -118,7 +124,7 @@ function WithReason({
         type="submit"
         className="danger"
         loading={decide.isPending}
-        disabled={!isNew}
+        disabled={!isNew || isOutOfDate(decide.error)}
       >
         {t(`decide.${words}`)}
       </Button>
@@ -130,57 +136,61 @@ function Renewal({ pharmacy, onDone }: FormProps): ReactNode {
   const { t } = useTexts()
   const decide = useDecision(pharmacy)
   const today = dateKey(useNow())
-  const [number, setNumber] = useState(pharmacy.licence?.number ?? '')
-  const [authority, setAuthority] = useState(pharmacy.licence?.authority ?? '')
-  // Empty: the date is what is new, and has to be read from the paper.
-  const [expiresOn, setExpiresOn] = useState('')
-  const isReady = number.trim() !== '' && authority.trim() !== '' && expiresOn >= today
+  const [typed, setTyped] = useState<TypedLicence>({
+    number: pharmacy.licence?.number ?? '',
+    authority: pharmacy.licence?.authority ?? '',
+    // Empty: the date is what is new, and has to be read from the paper.
+    expiresOn: '',
+  })
+  const licence = licenceFrom(typed, today)
   return (
     <form
       className="pickup"
       onSubmit={(event) => {
         event.preventDefault()
-        if (!isReady) return
-        decide.mutate(
-          { to: 'renew', licence: { number, authority, expiresOn } },
-          { onSuccess: onDone },
-        )
+        if (licence) decide.mutate({ to: 'renew', licence }, { onSuccess: onDone })
       }}
     >
       {pharmacy.participation === 'suspended' ? <p>{t('decide.renewSafety')}</p> : null}
-      <TextInput
-        size="lg"
-        autoComplete="off"
-        maxLength={60}
-        classNames={field}
-        dir={number ? 'auto' : undefined}
-        label={t('papers.licence')}
-        value={number}
-        onChange={({ currentTarget }) => setNumber(currentTarget.value)}
-      />
-      <TextInput
-        size="lg"
-        autoComplete="off"
-        maxLength={120}
-        classNames={field}
-        dir={authority ? 'auto' : undefined}
-        label={t('papers.authority')}
-        value={authority}
-        onChange={({ currentTarget }) => setAuthority(currentTarget.value)}
-      />
-      <TextInput
-        size="lg"
-        type="date"
-        min={today}
-        max="2100-01-01"
-        classNames={field}
-        label={t('papers.until')}
-        value={expiresOn}
-        onChange={({ currentTarget }) => setExpiresOn(currentTarget.value)}
-      />
+      <LicenceFields typed={typed} onType={setTyped} />
       <ErrorNotice error={decide.error} />
-      <Button size="lg" type="submit" loading={decide.isPending} disabled={!isReady}>
+      <Button
+        size="lg"
+        type="submit"
+        loading={decide.isPending}
+        disabled={!licence || isOutOfDate(decide.error)}
+      >
         {t('decide.renew')}
+      </Button>
+    </form>
+  )
+}
+
+/** One administrator who has read the new paper is enough (FR-PHA-008, SRS F.3). */
+function Correction({ pharmacy, onDone }: FormProps): ReactNode {
+  const { t } = useTexts()
+  const decide = useDecision(pharmacy)
+  const [typed, setTyped] = useState(() => typedPapersOf(pharmacy.papers))
+  const papers = papersFrom(typed)
+  const isReady = areOther(pharmacy.papers, papers)
+  return (
+    <form
+      className="pickup"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (papers && isReady) decide.mutate({ to: 'correct', papers }, { onSuccess: onDone })
+      }}
+    >
+      <p>{t('decide.correctText')}</p>
+      <PaperFields typed={typed} onType={setTyped} />
+      <ErrorNotice error={decide.error} />
+      <Button
+        size="lg"
+        type="submit"
+        loading={decide.isPending}
+        disabled={!isReady || isOutOfDate(decide.error)}
+      >
+        {t('decide.correct')}
       </Button>
     </form>
   )

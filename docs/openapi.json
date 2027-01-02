@@ -1451,6 +1451,63 @@
         "tags": [
           "Pharmacy"
         ]
+      },
+      "post": {
+        "description": "Needs the permission `pharmacies.decide`.",
+        "operationId": "Pharmacy.register",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/newPharmacy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/created"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Pharmacy"
+        ]
       }
     },
     "/v1/pharmacies/{pharmacyId}/registration": {
@@ -5008,6 +5065,176 @@
         ],
         "additionalProperties": false
       },
+      "newPharmacy": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "object",
+            "properties": {
+              "ckb": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "[\\p{L}\\p{N}]"
+              },
+              "ar": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "[\\p{L}\\p{N}]"
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "[\\p{L}\\p{N}]"
+              }
+            },
+            "required": [
+              "ckb",
+              "ar",
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "address": {
+            "type": "object",
+            "properties": {
+              "ckb": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160,
+                "pattern": "[\\p{L}\\p{N}]"
+              },
+              "ar": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160,
+                "pattern": "[\\p{L}\\p{N}]"
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160,
+                "pattern": "[\\p{L}\\p{N}]"
+              }
+            },
+            "required": [
+              "ckb",
+              "ar",
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 24,
+            "pattern": "^(?=(?:\\D*\\d){6,15}$)\\+?[\\d(][\\d ().-]*$"
+          },
+          "licence": {
+            "$ref": "#/components/schemas/writtenLicence"
+          },
+          "papers": {
+            "$ref": "#/components/schemas/writtenPapers"
+          }
+        },
+        "required": [
+          "name",
+          "address",
+          "phone",
+          "licence",
+          "papers"
+        ],
+        "additionalProperties": false
+      },
+      "writtenLicence": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "[\\p{L}\\p{N}]"
+          },
+          "authority": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "[\\p{L}\\p{N}]"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "number",
+          "authority",
+          "expiresOn"
+        ],
+        "additionalProperties": false
+      },
+      "writtenPapers": {
+        "type": "object",
+        "properties": {
+          "legalName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "[\\p{L}\\p{N}]"
+          },
+          "ownerName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "[\\p{L}\\p{N}]"
+          },
+          "syndicateNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "[\\p{L}\\p{N}]"
+          },
+          "district": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "[\\p{L}\\p{N}]"
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 29,
+            "maximum": 37.5
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": 38.7,
+            "maximum": 48.7
+          }
+        },
+        "required": [
+          "legalName",
+          "ownerName",
+          "syndicateNumber",
+          "district",
+          "latitude",
+          "longitude"
+        ],
+        "additionalProperties": false
+      },
+      "created": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
       "pharmacyRegistration": {
         "type": "object",
         "properties": {
@@ -5166,6 +5393,7 @@
                 "verify",
                 "reject",
                 "renew",
+                "correct",
                 "suspend",
                 "reinstate",
                 "deactivate"
@@ -5179,6 +5407,9 @@
             ]
           },
           "isLicenceOver": {
+            "type": "boolean"
+          },
+          "hasHours": {
             "type": "boolean"
           },
           "sameName": {
@@ -5206,6 +5437,7 @@
           "may",
           "decidedBy",
           "isLicenceOver",
+          "hasHours",
           "sameName",
           "version"
         ],
@@ -5273,36 +5505,31 @@
                     ]
                   },
                   "licence": {
-                    "type": "object",
-                    "properties": {
-                      "number": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 60,
-                        "pattern": "[\\p{L}\\p{N}]"
-                      },
-                      "authority": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 120,
-                        "pattern": "[\\p{L}\\p{N}]"
-                      },
-                      "expiresOn": {
-                        "type": "string",
-                        "format": "date"
-                      }
-                    },
-                    "required": [
-                      "number",
-                      "authority",
-                      "expiresOn"
-                    ],
-                    "additionalProperties": false
+                    "$ref": "#/components/schemas/writtenLicence"
                   }
                 },
                 "required": [
                   "to",
                   "licence"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "correct"
+                    ]
+                  },
+                  "papers": {
+                    "$ref": "#/components/schemas/writtenPapers"
+                  }
+                },
+                "required": [
+                  "to",
+                  "papers"
                 ],
                 "additionalProperties": false
               }
@@ -5943,19 +6170,6 @@
         "type": "integer",
         "minimum": 1,
         "maximum": 50
-      },
-      "created": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "additionalProperties": false
       },
       "patientRequestList": {
         "type": "array",

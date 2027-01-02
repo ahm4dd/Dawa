@@ -51,6 +51,15 @@ export function PharmaciesPage(): ReactNode {
   return (
     <Page title={t('admin.pharmacies')}>
       <ErrorNotice error={pharmacies.error} />
+      <div className="rows">
+        <Link to="/admin/pharmacies/new" className="row">
+          <span className="row__label">
+            {t('register.title')}
+            <small>{t('register.hint')}</small>
+          </span>
+          <Icon name="next" size={20} />
+        </Link>
+      </div>
       {waiting.length > 0 ? (
         <>
           <Section title={t('admin.waiting')}>

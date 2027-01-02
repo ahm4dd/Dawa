@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 
 import { pharmacyRegistration, registeredPharmacyList } from '@dawa/contracts'
+import { languages } from '@dawa/i18n'
 import { expect, test } from '@playwright/test'
 
 import {
@@ -15,7 +16,7 @@ import {
   textsIn,
 } from './helpers'
 
-import type { Language } from '@dawa/i18n'
+import type { Language, MessageKey } from '@dawa/i18n'
 import type { Browser, Page } from '@playwright/test'
 
 /** One story from an empty system to a collected medicine. Each step needs the one before. */
@@ -376,6 +377,9 @@ for (const [language, colorScheme] of [
     }
     await refuse()
     await expect(sheet.getByRole('alert')).toContainText(text('error.changed'))
+    await expect(
+      sheet.getByRole('button', { name: text('decide.reject'), exact: true }),
+    ).toBeDisabled()
     await expect(page.getByText(text('decide.title'), { exact: true })).toHaveCount(0)
     await atRest(page)
     await expectToFit(page)
@@ -388,6 +392,93 @@ for (const [language, colorScheme] of [
     await refuse()
     await expect(sheet).toBeHidden()
     await expect(row).toHaveCount(0)
+    await page.context().close()
+  })
+}
+
+for (const [language, colorScheme] of [
+  ['ckb', 'dark'],
+  ['ar', 'light'],
+  ['en', 'dark'],
+] as const) {
+  test(`FR-PHA-001 an administrator registers a pharmacy from its papers: ${language}`, async ({
+    browser,
+  }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/admin/pharmacies', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await signedIn(),
+    })
+    const shoot = async (name: string): Promise<void> => {
+      await atRest(page)
+      await expectToFit(page)
+      await expectContrast(page)
+      const path = `${SCREENSHOTS}/${language}-register-${name}.png`
+      await page.screenshot({ path, fullPage: true })
+    }
+    const write = async (label: MessageKey, value: string): Promise<void> =>
+      page.getByLabel(text(label), { exact: true }).fill(value)
+
+    await page.getByRole('link', { name: text('register.title') }).click()
+    const register = page.getByRole('button', { name: text('register.yes'), exact: true })
+    await expect(register).toBeDisabled()
+    await shoot('1-empty')
+    await write('papers.licence', `NEW-${language}`)
+    await write('papers.authority', 'Example authority')
+    await write('papers.until', '2020-01-01')
+    await expect(page.getByText(text('papers.licenceOver'))).toBeVisible()
+    await write('papers.until', '2099-12-31')
+    await write('papers.legalName', 'Example Ltd')
+    await write('papers.owner', 'Example pharmacist')
+    await write('papers.syndicate', 'S-1')
+    await write('papers.district', 'Example')
+    await write('papers.place', '45.4301, 35.5612')
+    await expect(page.getByText(text('papers.placeWrong'))).toBeVisible()
+    await shoot('2-wrong')
+    await write('papers.place', '35.5612, 45.4301')
+    const name = { ckb: 'نموونەی نوێ', ar: 'مثال جديد', en: 'New example' }
+    for (const each of languages) {
+      await write(`details.nameIn.${each}`, `${name[each]} ${language}`)
+      await write(`details.addressIn.${each}`, name[each])
+    }
+    await expect(register).toBeDisabled()
+    await expect(
+      page.getByText(text('register.missing', { parts: text('pharmacy.phone') })),
+    ).toBeVisible()
+    const phone = page.getByRole('textbox', { name: text('pharmacy.phone'), exact: true })
+    await phone.fill('+964 000 000 0009')
+    await shoot('3-filled')
+    await register.click()
+
+    // Its own page: whoever has typed it cannot accept it.
+    await expect(page.getByRole('heading', { name: `${name[language]} ${language}` })).toBeVisible()
+    await expect(page.getByText(text('decide.somebodyElse'))).toBeVisible()
+    await expect(page.getByText(text('papers.noHours'))).toBeVisible()
+    await expect(page.getByText('35.5612, 45.4301')).toBeVisible()
+    await shoot('4-waiting')
+    await page.goBack()
+    const queue = page.getByRole('region', { name: text('admin.waiting') })
+    await expect(queue.getByRole('link', { name: `${name[language]} ${language}` })).toBeVisible()
+
+    // FR-PHA-008: one that takes part gets another legal name.
+    await page.goto('/admin/pharmacies')
+    await page.getByRole('link', { name: sampleName(language, 2) }).click()
+    await page.getByRole('button', { name: text('decide.correct') }).click()
+    const sheet = page.getByRole('dialog')
+    const save = sheet.getByRole('button', { name: text('decide.correct'), exact: true })
+    await expect(save).toBeDisabled()
+    await sheet.getByLabel(text('papers.legalName')).fill(`Corrected ${language}`)
+    // The sheet is longer than a small phone.
+    await save.scrollIntoViewIfNeeded()
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-register-5-correct.png` })
+    await save.click()
+    await expect(sheet).toBeHidden()
+    const facts = page.getByRole('region', { name: text('papers.title') })
+    await expect(facts).toContainText(`Corrected ${language}`)
     await page.context().close()
   })
 }

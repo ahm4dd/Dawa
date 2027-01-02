@@ -49,10 +49,12 @@ export class DrizzlePharmacyRepository implements PharmacyRepository {
   constructor(private readonly database: Database) {}
 
   async register(
-    { name, licence, papers, opensAt, closesAt, ...details }: NewPharmacy,
+    { name, licence, papers, hours, ...details }: NewPharmacy,
     decidedBy: string,
-  ): Promise<number> {
-    const db = this.database.current
+  ): Promise<{ id: string; number: number }> {
+    const db = this.database.inTransaction
+    // One after the other, so that two at the same time do not get the same number.
+    await db.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended('pharmacy.number', 0))`)
     const [row] = await db
       .insert(pharmacy)
       .values({
@@ -62,15 +64,16 @@ export class DrizzlePharmacyRepository implements PharmacyRepository {
         ...toPaperColumns(papers),
         decidedBy,
         decidedAt: NOW,
-        // Two at the same time: the second one is refused, because a number is unique.
         number: sql`(SELECT coalesce(max(p.number), 0) + 1 FROM pharmacy.pharmacy p)`,
       })
       .returning({ id: pharmacy.id, number: pharmacy.number })
     if (!row) throw new Error('The pharmacy was not stored')
-    await db
-      .insert(openingInterval)
-      .values(WEEKDAYS.map((weekday) => ({ pharmacyId: row.id, weekday, opensAt, closesAt })))
-    return row.number
+    if (hours) {
+      await db
+        .insert(openingInterval)
+        .values(WEEKDAYS.map((weekday) => ({ pharmacyId: row.id, weekday, ...hours })))
+    }
+    return row
   }
 
   async load(number: number): Promise<Pharmacy | undefined> {
