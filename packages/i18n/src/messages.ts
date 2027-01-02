@@ -2556,9 +2556,24 @@ export const messages = {
     ar: 'لا يمكن التراجع عن هذا. للعودة، يجب تسجيلها من جديد.',
   },
   'papers.noHours': {
-    en: 'No opening hours yet, so it gets no requests. Its owner sets them in the app.',
-    ckb: 'هێشتا کاتی کارکردنی نییە، بۆیە هیچ داواکارییەکی بۆ نایەت. خاوەنەکەی لە ئەپەکەدا دایدەنێت.',
-    ar: 'لا توجد أوقات عمل بعد، لذلك لا تصلها طلبات. يحددها مالكها في التطبيق.',
+    en: 'No weekly opening hours yet. Until its owner sets them in the app, it gets requests only on special days.',
+    ckb: 'هێشتا کاتی کارکردنی هەفتانەی نییە. تا خاوەنەکەی لە ئەپەکەدا دایدەنێت، تەنها لە ڕۆژە تایبەتەکاندا داواکاری بۆ دێت.',
+    ar: 'لا توجد أوقات عمل أسبوعية بعد. إلى أن يحددها مالكها في التطبيق، لا تصلها طلبات إلا في الأيام الخاصة.',
+  },
+  'papers.needed': {
+    en: 'This has to be filled in.',
+    ckb: 'ئەمە دەبێت پڕ بکرێتەوە.',
+    ar: 'يجب ملء هذا الحقل.',
+  },
+  'admin.noHours': {
+    en: 'No weekly opening hours yet',
+    ckb: 'هێشتا کاتی کارکردنی هەفتانەی نییە',
+    ar: 'لا توجد أوقات عمل أسبوعية بعد',
+  },
+  'staff.noHours': {
+    en: 'No opening hours in the coming week, so no new requests arrive. The owner can set them.',
+    ckb: 'لە هەفتەی داهاتوودا هیچ کاتێکی کارکردن نییە، بۆیە داواکاریی نوێ نایەت. خاوەنەکەی دەتوانێت دایبنێت.',
+    ar: 'لا توجد أوقات عمل في الأسبوع القادم، لذلك لا تصل طلبات جديدة. يمكن للمالك تحديدها.',
   },
   'papers.licenceOver': {
     en: 'This licence has ended.',
@@ -2621,9 +2636,9 @@ export const messages = {
     ar: 'الاسم القانوني أو الصيدلي أو الحي أو الموقع',
   },
   'decide.correctText': {
-    en: 'Read the new paper first. The change counts at once, and the old text stays in the record.',
-    ckb: 'سەرەتا کاغەزە نوێیەکە بخوێنەرەوە. گۆڕانکارییەکە دەستبەجێ کاری پێ دەکرێت، و دەقە کۆنەکە لە تۆمارەکەدا دەمێنێتەوە.',
-    ar: 'اقرأ الورقة الجديدة أولًا. يسري التغيير فورًا، ويبقى النص القديم في السجل.',
+    en: 'Read the new paper first. The change counts at once. The record keeps the old text, but not the old name of the pharmacist.',
+    ckb: 'سەرەتا کاغەزە نوێیەکە بخوێنەرەوە. گۆڕانکارییەکە دەستبەجێ کاری پێ دەکرێت. دەقە کۆنەکە لە تۆمارەکەدا دەمێنێتەوە، بەڵام ناوی کۆنی دەرمانسازەکە نا.',
+    ar: 'اقرأ الورقة الجديدة أولًا. يسري التغيير فورًا. يبقى النص القديم في السجل، لكن ليس الاسم القديم للصيدلي.',
   },
   'decide.licence-ended': {
     en: 'The licence has ended',

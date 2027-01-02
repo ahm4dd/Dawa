@@ -120,6 +120,10 @@ describe('FR-PHA-001 an administrator registers a pharmacy on a page', () => {
     const other = server.app.get(DecideOnPharmacyHandler)
     await other.execute(COLLEAGUE, number, { to: 'verify' }, { store: true })
     expect((await registration(id)).participation).toBe('active')
+    // FR-PHA-015: accepted, but without hours nobody asks it, and the list says so.
+    const listed = await all()
+    expect(listed.find((each) => each.id === id)).toMatchObject({ hasHours: false })
+    expect(listed.find((each) => each.id === one.id)).toMatchObject({ hasHours: true })
   })
 
   it('INV-18 not with the licence of another one, and then nothing is stored', async () => {

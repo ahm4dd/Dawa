@@ -1,12 +1,14 @@
 import { PAPER_LENGTH } from '@dawa/contracts'
 import { TextInput } from '@mantine/core'
+import { useState } from 'react'
 
-import { readPlace } from '@/features/admin/lib/papers'
+import { placeFrom } from '@/features/admin/lib/papers'
 import { useNow } from '@/hooks/use-now'
 import { dateKey } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
 
 import type { TypedLicence, TypedPapers } from '@/features/admin/lib/papers'
+import type { PharmacyRegistration } from '@dawa/contracts'
 import type { MessageKey } from '@dawa/i18n'
 import type { ReactNode } from 'react'
 
@@ -22,6 +24,7 @@ interface LineProps {
 /** It can be in any of the three languages, so the text itself says in which direction it runs. */
 function Line({ label, most, value, onType }: LineProps): ReactNode {
   const { t } = useTexts()
+  const [isTouched, setIsTouched] = useState(false)
   return (
     <TextInput
       size="lg"
@@ -31,7 +34,11 @@ function Line({ label, most, value, onType }: LineProps): ReactNode {
       dir={value ? 'auto' : undefined}
       label={t(label)}
       value={value}
-      onChange={({ currentTarget }) => onType(currentTarget.value)}
+      error={isTouched && value.trim() === '' ? t('papers.needed') : null}
+      onChange={({ currentTarget }) => {
+        setIsTouched(true)
+        onType(currentTarget.value)
+      }}
     />
   )
 }
@@ -77,10 +84,14 @@ export function LicenceFields({ typed, onType }: FieldsProps<TypedLicence>): Rea
 }
 
 /** What stands in the other papers (FR-PHA-001, DR-01). */
-export function PaperFields({ typed, onType }: FieldsProps<TypedPapers>): ReactNode {
+export function PaperFields({
+  typed,
+  now,
+  onType,
+}: FieldsProps<TypedPapers> & { readonly now: PharmacyRegistration['papers'] }): ReactNode {
   const { t } = useTexts()
   const { place } = typed
-  const isPlace = place === '' || readPlace(place) !== undefined
+  const isPlace = place === '' || placeFrom(place, now) !== undefined
   const line = (part: keyof TypedPapers, label: MessageKey): ReactNode => (
     <Line
       label={label}

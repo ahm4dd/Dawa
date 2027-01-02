@@ -31,6 +31,7 @@ export interface ListedPharmacy extends NamedPharmacy {
   readonly participation: Participation
   /** The last day of its licence, if that is close (FR-PHA-009). */
   readonly licenceEndsOn: string | null
+  readonly hasHours: boolean
 }
 
 export interface RegistrationView {
@@ -68,13 +69,16 @@ export class PharmacyViews {
   /** All of them, in the order in which they were registered (FR-ADM-001). */
   async list(): Promise<ListedPharmacy[]> {
     const { licenceWarningDays } = await this.parameters.current()
-    return (await this.reader.list()).map(({ id, number, name, licence, ...standing }) => ({
-      id,
-      number,
-      name,
-      participation: participationOf(standing),
-      licenceEndsOn: endsSoon(standing, licenceWarningDays) ? (licence?.expiresOn ?? null) : null,
-    }))
+    return (await this.reader.list()).map(
+      ({ id, number, name, licence, hasHours, ...standing }) => ({
+        id,
+        number,
+        name,
+        hasHours,
+        participation: participationOf(standing),
+        licenceEndsOn: endsSoon(standing, licenceWarningDays) ? (licence?.expiresOn ?? null) : null,
+      }),
+    )
   }
 
   /** With their licences, for administrators. */

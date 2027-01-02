@@ -122,6 +122,9 @@ test('FR-PHA-017 closing counts at once', async ({ browser }) => {
   }
   await sheet.getByRole('button', { name: text('details.save') }).click()
   await expect(page.getByText(text('pharmacy.closedNow'))).toBeVisible()
+  // Its requests say why none arrive, and who can change that.
+  await page.getByRole('link', { name: text('staff.requests') }).click()
+  await expect(page.getByText(text('staff.noHours'))).toBeVisible()
 })
 
 test('midnight can be typed, and what was taken back deletes nothing', async ({ browser }) => {

@@ -16,8 +16,11 @@ export interface TypedLicence {
   readonly expiresOn: string
 }
 
-/** `35.5600, 45.4300` as a map writes it, also with the digits and the comma of an Arabic keyboard. */
-const PLACE = /^(?<latitude>-?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*(?<longitude>-?\d{1,3}(?:\.\d+)?)$/u
+/**
+ * `35.5600, 45.4300` as a map writes it, also with the digits and the comma of an Arabic keyboard.
+ * Both need a point: `35,45` is most likely one number, and a whole degree is 100 km wide.
+ */
+const PLACE = /^(?<latitude>-?\d{1,2}\.\d+)\s*[,\s]\s*(?<longitude>-?\d{1,3}\.\d+)$/u
 
 export function readPlace(text: string): Pick<WrittenPapers, 'latitude' | 'longitude'> | undefined {
   const plain = withPlainDigits(text)
@@ -39,9 +42,20 @@ export const typedPapersOf = (papers: PharmacyRegistration['papers']): TypedPape
   place: papers ? `${papers.latitude}, ${papers.longitude}` : '',
 })
 
+/** What nobody has touched stays as it is, however it is written. */
+export const placeFrom = (
+  text: string,
+  now: PharmacyRegistration['papers'],
+): Pick<WrittenPapers, 'latitude' | 'longitude'> | undefined =>
+  now && text === typedPapersOf(now).place
+    ? { latitude: now.latitude, longitude: now.longitude }
+    : readPlace(text)
+
 /** Undefined as long as something is missing or wrong. */
-export const papersFrom = ({ place, ...texts }: TypedPapers): WrittenPapers | undefined =>
-  writtenPapers.safeParse({ ...texts, ...readPlace(place) }).data
+export const papersFrom = (
+  { place, ...texts }: TypedPapers,
+  now: PharmacyRegistration['papers'],
+): WrittenPapers | undefined => writtenPapers.safeParse({ ...texts, ...placeFrom(place, now) }).data
 
 /** Undefined as long as something is missing, or if it has ended already. */
 export function licenceFrom(

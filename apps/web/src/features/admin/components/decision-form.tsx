@@ -171,7 +171,7 @@ function Correction({ pharmacy, onDone }: FormProps): ReactNode {
   const { t } = useTexts()
   const decide = useDecision(pharmacy)
   const [typed, setTyped] = useState(() => typedPapersOf(pharmacy.papers))
-  const papers = papersFrom(typed)
+  const papers = papersFrom(typed, pharmacy.papers)
   const isReady = areOther(pharmacy.papers, papers)
   return (
     <form
@@ -182,7 +182,7 @@ function Correction({ pharmacy, onDone }: FormProps): ReactNode {
       }}
     >
       <p>{t('decide.correctText')}</p>
-      <PaperFields typed={typed} onType={setTyped} />
+      <PaperFields typed={typed} now={pharmacy.papers} onType={setTyped} />
       <ErrorNotice error={decide.error} />
       <Button
         size="lg"

@@ -15,7 +15,9 @@ export function ClosedNotice({ pharmacyId }: { readonly pharmacyId: string }): R
   if (!profile || openingAt(profile.openings, now).isOpen) return null
   return (
     <Notice>
-      {openingText(profile, now, t)}. {t('staff.closedNow')}
+      {profile.openings.length === 0
+        ? t('staff.noHours')
+        : `${openingText(profile, now, t)}. ${t('staff.closedNow')}`}
     </Notice>
   )
 }

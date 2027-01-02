@@ -29,7 +29,7 @@ export function NewPharmacyPage(): ReactNode {
   const { shape } = changedDetails
   const wanted = {
     licence: licenceFrom(licence, today),
-    papers: papersFrom(papers),
+    papers: papersFrom(papers, null),
     ...details,
   }
   const { data } = newPharmacy.safeParse(wanted)
@@ -68,7 +68,7 @@ export function NewPharmacyPage(): ReactNode {
         </Section>
         <Section title={t('register.papers')}>
           <div className="card">
-            <PaperFields typed={papers} onType={setPapers} />
+            <PaperFields typed={papers} now={null} onType={setPapers} />
           </div>
         </Section>
         <DetailFields

@@ -256,7 +256,7 @@ for (const [language, colorScheme] of [
     const facts = page.getByRole('region', { name: text('papers.title') })
     const sheet = page.getByRole('dialog')
     await decisions.scrollIntoViewIfNeeded()
-    await expect(decisions.getByRole('button')).toHaveCount(3)
+    await expect(decisions.getByRole('button')).toHaveCount(4)
     await shoot('1-rows')
 
     await decisions.getByRole('button', { name: text('decide.suspend') }).click()
@@ -297,9 +297,9 @@ for (const [language, colorScheme] of [
     await page.context().close()
   })
 
-  // Registering is still a command, and the embedded database lets no second program in while the
-  // server runs. So here the answers of the server are changed on their way; the real steps are in
-  // `decisions.spec.ts` of the API.
+  // Whoever registers a pharmacy cannot accept it, and this story has one administrator. So here the
+  // answers of the server are changed on their way; the real steps are in `decisions.spec.ts` of the
+  // API.
   test(`FR-ADM-001 FR-ADM-003 a pharmacy waits for somebody else: ${language}`, async ({
     browser,
   }) => {

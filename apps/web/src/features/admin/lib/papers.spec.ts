@@ -33,6 +33,8 @@ describe('FR-PHA-001 the place, as people copy it from a map', () => {
     ['a place outside Iraq', '52.52, 13.405'],
     ['a link', 'https://example.com/@35.5612,45.4301'],
     ['a comma inside a number', '35,5612, 45,4301'],
+    ['one number with a comma', '35,45'],
+    ['a whole degree', '35.5612, 45'],
   ])('refuses %s', (_, text) => {
     expect(readPlace(text)).toBeUndefined()
   })
@@ -40,7 +42,7 @@ describe('FR-PHA-001 the place, as people copy it from a map', () => {
 
 describe('FR-PHA-008 the other papers', () => {
   it('come back as they were stored', () => {
-    const same = papersFrom(typedPapersOf(papers))
+    const same = papersFrom(typedPapersOf(papers), papers)
     expect(same).toEqual(papers)
     expect(areOther(papers, same)).toBe(false)
   })
@@ -53,12 +55,24 @@ describe('FR-PHA-008 the other papers', () => {
     { place: '35.5613, 45.4301' },
     { place: '35.5612, 45.4302' },
   ])('are others with %o', (changed) => {
-    expect(areOther(papers, papersFrom({ ...typedPapersOf(papers), ...changed }))).toBe(true)
+    expect(areOther(papers, papersFrom({ ...typedPapersOf(papers), ...changed }, papers))).toBe(
+      true,
+    )
+  })
+
+  it('keep a place of whole degrees that nobody has touched', () => {
+    const whole = { ...papers, latitude: 35, longitude: 45 }
+    const typed = typedPapersOf(whole)
+    expect(papersFrom({ ...typed, district: 'Other' }, whole)).toEqual({
+      ...whole,
+      district: 'Other',
+    })
+    expect(papersFrom({ ...typed, place: '35, 46' }, whole)).toBeUndefined()
   })
 
   it('are nothing as long as one is missing', () => {
-    expect(papersFrom({ ...typedPapersOf(papers), ownerName: ' ' })).toBeUndefined()
-    expect(papersFrom(typedPapersOf(null))).toBeUndefined()
+    expect(papersFrom({ ...typedPapersOf(papers), ownerName: ' ' }, papers)).toBeUndefined()
+    expect(papersFrom(typedPapersOf(null), null)).toBeUndefined()
     expect(areOther(null, undefined)).toBe(false)
   })
 

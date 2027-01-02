@@ -62,11 +62,18 @@ export const pharmacyProfile = pharmacyDetails.extend({
 })
 export type PharmacyProfile = z.infer<typeof pharmacyProfile>
 
+/**
+ * On any weekday. Without them it gets requests only on special days, and only its owner knows them
+ * (FR-PHA-015).
+ */
+const hasHours = z.boolean()
+
 /** For administrators, in the order in which they were registered (FR-ADM-001). */
 export const registeredPharmacy = namedPharmacy.extend({
   participation: standing.participation,
   /** The last day of the licence, once that is close (FR-PHA-009, `P-34`). */
   licenceEndsOn: z.iso.date().nullable(),
+  hasHours,
 })
 export const registeredPharmacyList = z.array(registeredPharmacy)
 export type RegisteredPharmacy = z.infer<typeof registeredPharmacy>
@@ -107,8 +114,7 @@ export const pharmacyRegistration = namedPharmacy.extend({
   /** Who decided last, or registered it. Null for the clock, and for one from before. */
   decidedBy: z.string().nullable(),
   isLicenceOver: z.boolean(),
-  /** Without opening hours it gets no requests, and only its owner knows them (FR-PHA-015). */
-  hasHours: z.boolean(),
+  hasHours,
   /** Others that take part and have the same name. Patients could not tell them apart. */
   sameName: z.array(z.int()),
   /** What a decision now would be about. It goes back with the decision. */

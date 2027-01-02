@@ -85,7 +85,7 @@ function PharmacyRows({ pharmacies }: PharmacyRowsProps): ReactNode {
   const { t } = useTexts()
   return (
     <div className="rows">
-      {pharmacies.map(({ id, number, name, participation, licenceEndsOn }) => (
+      {pharmacies.map(({ id, number, name, participation, licenceEndsOn, hasHours }) => (
         <Link
           key={id}
           className="row"
@@ -100,6 +100,7 @@ function PharmacyRows({ pharmacies }: PharmacyRowsProps): ReactNode {
             {licenceEndsOn ? (
               <small>{t('admin.licenceEnds', { date: day(licenceEndsOn) })}</small>
             ) : null}
+            {participation === 'active' && !hasHours ? <small>{t('admin.noHours')}</small> : null}
           </span>
           <Icon name="next" size={20} />
         </Link>
