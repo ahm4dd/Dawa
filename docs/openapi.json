@@ -5054,6 +5054,9 @@
                 "type": "null"
               }
             ]
+          },
+          "hasHours": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -5061,7 +5064,8 @@
           "number",
           "name",
           "participation",
-          "licenceEndsOn"
+          "licenceEndsOn",
+          "hasHours"
         ],
         "additionalProperties": false
       },
