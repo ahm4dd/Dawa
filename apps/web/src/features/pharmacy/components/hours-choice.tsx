@@ -25,9 +25,10 @@ export function HoursChoice({
   most,
 }: HoursChoiceProps): ReactNode {
   const { t } = useTexts()
-  // Whoever types midnight twice still wants to type: the fields must not go away under them.
-  const [picked, setPicked] = useState<Choice>()
-  const chosen = picked ?? choiceOf(hours)
+  // Midnight twice means 24 hours. Whoever types it still wants to type: the fields must not go away
+  // under them. The other choices say themselves what they are.
+  const [isTyping, setIsTyping] = useState(false)
+  const chosen = isTyping ? 'times' : choiceOf(hours)
   return (
     <>
       <div className="kinds" role="group" aria-label={label}>
@@ -39,7 +40,7 @@ export function HoursChoice({
             aria-pressed={choice === chosen}
             onClick={() => {
               if (choice === chosen) return
-              setPicked(choice)
+              setIsTyping(choice === 'times')
               onChange(startOf(choice))
             }}
           >
@@ -51,7 +52,10 @@ export function HoursChoice({
         <Periods
           name={label}
           periods={hours ?? []}
-          onChange={onChange}
+          onChange={(typed) => {
+            setIsTyping(true)
+            onChange(typed)
+          }}
           most={most}
           more={t('schedule.more')}
         />

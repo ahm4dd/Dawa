@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { choiceOf, comingDays, isOvernight, problemOf, sameHours, startOf } from './hours'
+import {
+  choiceOf,
+  comingDays,
+  isOvernight,
+  problemOf,
+  problemOfChange,
+  sameHours,
+  startOf,
+} from './hours'
 
 import type { OpenPeriod } from '@dawa/contracts'
 
@@ -32,6 +40,12 @@ describe('FR-PHA-015 the hours of a day in the form', () => {
     [['08:00-09:00', '10:00-11:00', '12:00-13:00'], 'tooMany'],
   ])('%s has the problem %s', (texts, problem) => {
     expect(problemOf(periods(...texts), 2)).toBe(problem)
+  })
+
+  it('P-35 what nobody has changed is no problem, also if there are more than allowed now', () => {
+    const three = periods('08:00-09:00', '10:00-11:00', '12:00-13:00')
+    expect(problemOfChange(three, three, 2)).toBeNull()
+    expect(problemOfChange(null, three, 2)).toBe('tooMany')
   })
 
   it('the order does not matter, and closed is not "as usual"', () => {

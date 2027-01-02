@@ -7,7 +7,7 @@ import { HoursChoice } from '@/features/pharmacy/components/hours-choice'
 import { HoursProblem } from '@/features/pharmacy/components/hours-problem'
 import { Periods } from '@/features/pharmacy/components/periods'
 import { useChangeHours } from '@/features/pharmacy/hooks/use-hours'
-import { problemOf, sameHours } from '@/features/pharmacy/lib/hours'
+import { problemOfChange, sameHours } from '@/features/pharmacy/lib/hours'
 import { useLast } from '@/hooks/use-last'
 import { useNow } from '@/hooks/use-now'
 import { dateKey, day as written, weekdayOf } from '@/lib/format'
@@ -56,21 +56,25 @@ function DateForm({ pharmacyId, schedule, date, onDone }: DateFormProps): ReactN
   const now = useNow()
   const change = useChangeHours(pharmacyId)
   const [chosen, setChosen] = useState(date)
-  // Until somebody touches them, both follow the server, also for another date. What was typed and
-  // taken back was not touched: otherwise it would delete the duty of the next date.
+  // Until somebody touches them, both follow the server. What was typed and taken back was not
+  // touched, so that the other one of the two is never sent by mistake.
   const [typed, setTyped] = useState<{
     hours?: Hours | undefined
     duty?: NonNullable<Hours> | undefined
   }>({})
-  const stored = schedule.days.find(({ day }) => day === chosen)
+  const storedOn = (day: string) => schedule.days.find((each) => each.day === day)
+  const stored = storedOn(chosen)
   const usual = stored?.hours ?? null
   const hours = typed.hours === undefined ? usual : typed.hours
   const duty = typed.duty ?? stored?.duty ?? []
   const most = schedule.periodsPerDay
-  const problems = [problemOf(hours, most), problemOf(duty, most)]
-  const problem = problems.find((each) => each !== null && each !== 'missing') ?? null
   const isOtherHours = !sameHours(usual, hours)
   const isOtherDuty = !sameHours(stored?.duty ?? [], duty)
+  const problems = [
+    problemOfChange(usual, hours, most),
+    problemOfChange(stored?.duty ?? [], duty, most),
+  ]
+  const problem = problems.find((each) => each !== null && each !== 'missing') ?? null
   const isReady = chosen !== '' && problems.every((each) => each === null)
   const [first, last] = [now, new Date(now.getTime() + DAYS_AHEAD * DAY_MS)].map((moment) =>
     dateKey(moment),
@@ -100,7 +104,11 @@ function DateForm({ pharmacyId, schedule, date, onDone }: DateFormProps): ReactN
           classNames={{ input: 'field', label: 'field__label' }}
           label={t('schedule.date')}
           value={chosen}
-          onChange={({ currentTarget }) => setChosen(currentTarget.value)}
+          onChange={({ currentTarget: { value } }) => {
+            // What was changed on a date that has its own hours must not delete those of another.
+            if (stored ?? storedOn(value)) setTyped({})
+            setChosen(value)
+          }}
         />
       )}
       <HoursChoice

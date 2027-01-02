@@ -155,6 +155,41 @@ test('midnight can be typed, and what was taken back deletes nothing', async ({ 
   await hours.getByLabel(text('schedule.until')).fill('00:05')
   await save.click()
   await expect(page.getByText('00:00 – 00:05')).toBeVisible()
+
+  // The same with times that were there already.
+  await page.getByRole('button', { name: '00:00 – 00:05' }).click()
+  await hours.getByLabel(text('schedule.until')).fill('00:00')
+  await hours.getByLabel(text('schedule.until')).fill('00:10')
+  await save.click()
+  await expect(page.getByText('00:00 – 00:10')).toBeVisible()
+})
+
+test('a duty removed on one date stays on another', async ({ browser }) => {
+  const text = textsIn('en')
+  const page = await open(browser, HOURS, 'en')
+  const sheet = page.getByRole('dialog')
+  const save = sheet.getByRole('button', { name: text('details.save') })
+  const addDate = page.getByRole('button', { name: text('schedule.addDate') })
+  const date = sheet.getByLabel(text('schedule.date'))
+  const duty = sheet.getByRole('group', { name: `${text('schedule.duty')} 1` })
+  for (const [day, from] of [
+    [dateIn(7), '21:00'],
+    [dateIn(8), '23:00'],
+  ] as const) {
+    await addDate.click()
+    await date.fill(day)
+    await sheet.getByRole('button', { name: text('schedule.addDuty') }).click()
+    await duty.getByLabel(text('schedule.from')).fill(from)
+    await duty.getByLabel(text('schedule.until')).fill('07:00')
+    await save.click()
+    await expect(sheet).toBeHidden()
+  }
+  await addDate.click()
+  await date.fill(dateIn(7))
+  await duty.getByRole('button', { name: text('schedule.remove') }).click()
+  await date.fill(dateIn(8))
+  await expect(duty.getByLabel(text('schedule.from'))).toHaveValue('23:00')
+  await expect(save).toBeDisabled()
 })
 
 test('a form that was left open brings no old hours back', async ({ browser }) => {

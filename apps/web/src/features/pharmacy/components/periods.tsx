@@ -36,7 +36,7 @@ export function Periods({
   const change = (at: number, part: Partial<OpenPeriod>): void =>
     onChange(periods.map((each, index) => (index === at ? { ...each, ...part } : each)))
   return (
-    <div ref={place} tabIndex={-1} className="periods">
+    <div ref={place} tabIndex={-1} className="periods" role="group" aria-label={name}>
       {periods.map((period, index) => (
         // The periods of a day have no other name than their place.
         // oxlint-disable-next-line react/no-array-index-key

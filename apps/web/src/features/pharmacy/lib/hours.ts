@@ -56,6 +56,13 @@ export function problemOf(hours: Hours, most: number): 'missing' | 'overlap' | '
   return overlaps ? 'overlap' : null
 }
 
+/** Only what is sent: P-35 may be lower by now than when the rest was stored. */
+export const problemOfChange = (
+  stored: Hours,
+  hours: Hours,
+  most: number,
+): ReturnType<typeof problemOf> => (sameHours(stored, hours) ? null : problemOf(hours, most))
+
 /** Those from today on, and yesterday while one of its nights may still run. */
 export const comingDays = (days: PharmacyHours['days'], today: string): PharmacyHours['days'] =>
   days.filter(
