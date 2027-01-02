@@ -100,7 +100,7 @@ The data of the demo are in `.data/database`, the accounts in `.data/accounts`. 
 
 ## Licences of pharmacies
 
-Only a pharmacy whose licence somebody has checked is asked and can answer. On the day after the licence ends it is out, without anybody doing anything (FR-PHA-009). There is no screen for this in the pilot ([SRS](SRS.md) F.2), only a command on the server. Stop the server first; with PostgreSQL it can go on, if it runs the same version.
+Only a pharmacy whose licence somebody has checked is asked and can answer. On the day after the licence ends it is out, without anybody doing anything (FR-PHA-009). Administrators decide on the page of the pharmacy. The demo has no such page, because nobody signs in there; for it there is a command on the server. Stop the server first; with PostgreSQL it can go on, if it runs the same version.
 
 ```bash
 pnpm pharmacy list

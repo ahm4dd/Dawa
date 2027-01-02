@@ -3,7 +3,7 @@ import {
   issuedInvitation,
   ownPasskeyList,
   passkeyOptions,
-  pharmacyList,
+  registeredPharmacyList,
   signInPlaceList,
   staffList,
 } from '@dawa/contracts'
@@ -38,7 +38,7 @@ beforeAll(async () => {
     trustedProxies: 1,
   })
   admin = await firstAdministrator(server)
-  const [first, second] = await admin.get('/v1/pharmacies', pharmacyList)
+  const [first, second] = await admin.get('/v1/pharmacies', registeredPharmacyList)
   if (!first || !second) throw new Error('No sample pharmacies')
   one = first
   two = second
@@ -524,7 +524,7 @@ describe('what a lost or removed account has sent out', () => {
   })
 
   it('FR-PHA-032 an owner who was removed cannot come back with an old code', async () => {
-    const three = (await admin.get('/v1/pharmacies', pharmacyList))[2]
+    const three = (await admin.get('/v1/pharmacies', registeredPharmacyList))[2]
     if (!three) throw new Error('No third pharmacy')
     const invite = { kind: 'staff', role: 'owner', pharmacyId: three.id } as const
     const first = await joined({ ...invite, name: 'Old owner' })

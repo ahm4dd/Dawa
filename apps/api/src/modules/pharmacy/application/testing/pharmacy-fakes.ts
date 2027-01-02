@@ -2,6 +2,7 @@ import type { HoursRepository } from '@/modules/pharmacy/application/ports/hours
 import type { OpenReservations } from '@/modules/pharmacy/application/ports/open-reservations.js'
 import type { PharmacyReader } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
 import type { PharmacyRepository } from '@/modules/pharmacy/application/ports/pharmacy.repository.js'
+import type { Pharmacy } from '@/modules/pharmacy/domain/aggregates/pharmacy.js'
 import type { PharmacyState } from '@/modules/pharmacy/domain/policies/licence.js'
 
 /** `steps` remembers what was done, and in which order. */
@@ -26,16 +27,28 @@ export const fakeHours = (steps: string[], differs = true): HoursRepository =>
     },
   }) as unknown as HoursRepository
 
-export const fakePharmacies = (steps: string[], differs = true): PharmacyRepository =>
+export const fakePharmacies = (
+  steps: string[],
+  differs = true,
+  pharmacy?: Pharmacy,
+): PharmacyRepository =>
   ({
     changeDetails: async (pharmacyId: string) => {
       steps.push(`details of ${pharmacyId}`)
       return differs
     },
+    loadById: async () => pharmacy,
+    save: async ({ id, standing }: Pharmacy) => {
+      steps.push(`save ${id} as ${standing.state}`)
+      return differs
+    },
   }) as unknown as PharmacyRepository
 
 export const fakeReservations = (steps: string[]): OpenReservations => ({
-  endAt: async () => 0,
+  endAt: async (pharmacyId) => {
+    steps.push(`end reservations of ${pharmacyId}`)
+    return 2
+  },
   tellPatients: async (pharmacyId) => {
     steps.push(`tell patients of ${pharmacyId}`)
   },

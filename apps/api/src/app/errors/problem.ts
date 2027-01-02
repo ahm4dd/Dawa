@@ -72,9 +72,17 @@ export const RULES = {
   'P-68': 'too-many-typed-names',
 } as const
 
+/** The same for unique indexes: PostgreSQL writes their message, so only the name says which one. */
+export const INDEXES = { inv18_one_licence: 'licence-taken' } as const
+
+type Broken = (typeof RULES)[keyof typeof RULES] | (typeof INDEXES)[keyof typeof INDEXES]
+
 /** An error at the end of a transaction comes without the wrapper of a query. */
-function ruleBroken(error: Error): (typeof RULES)[keyof typeof RULES] | undefined {
-  const { message } = error.cause instanceof Error ? error.cause : error
+function ruleBroken(error: Error): Broken | undefined {
+  const cause = error.cause instanceof Error ? error.cause : error
+  const { message } = cause
+  const index = 'constraint' in cause ? String(cause.constraint) : ''
+  if (index in INDEXES) return INDEXES[index as keyof typeof INDEXES]
   const [name = ''] = message.split(':')
   return name in RULES ? RULES[name as keyof typeof RULES] : undefined
 }

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ERRORS } from '@/shared-kernel/domain-error.js'
 
-import { RULES } from './problem.js'
+import { INDEXES, RULES } from './problem.js'
 
 const SOURCE = fileURLToPath(new URL('../../', import.meta.url))
 const DOCS = new URL('../../../../../docs/', import.meta.url)
@@ -45,7 +45,7 @@ function originsOf(): Map<string, Set<string>> {
     const named = [...text.matchAll(/new DomainError\(\s*'/gu)].length
     expect(named, `${file} throws a code that is not written out`).toBe(all)
   }
-  for (const [rule, code] of Object.entries(RULES)) add(code, rule)
+  for (const [rule, code] of Object.entries({ ...RULES, ...INDEXES })) add(code, rule)
   return origins
 }
 

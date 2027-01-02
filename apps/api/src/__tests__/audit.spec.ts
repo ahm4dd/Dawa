@@ -4,7 +4,7 @@ import {
   foundMedicines,
   issuedInvitation,
   passkeyOptions,
-  pharmacyList,
+  registeredPharmacyList,
   patientRequestList,
   pharmacyRequestList,
 } from '@dawa/contracts'
@@ -71,7 +71,7 @@ const reason = async (work: Promise<unknown>): Promise<string> =>
 beforeAll(async () => {
   server = await startServer(undefined, undefined, { port: 4000, trustedProxies: 1 })
   admin = await firstAdministrator(server)
-  const [pharmacy] = await admin.get('/v1/pharmacies', pharmacyList)
+  const [pharmacy] = await admin.get('/v1/pharmacies', registeredPharmacyList)
   pharmacyId = pharmacy?.id ?? ''
   const invited = await admin.invite({ kind: 'staff', name: 'Dilan', role: 'owner', pharmacyId })
   owner = await new Browser(server).join(invited.code)

@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 
+import { pharmacyRegistration, registeredPharmacyList } from '@dawa/contracts'
 import { expect, test } from '@playwright/test'
 
 import {
@@ -224,6 +225,140 @@ for (const [language, colorScheme] of [
     await expectToFit(page)
     await expectContrast(page)
     await page.screenshot({ path: `${SCREENSHOTS}/${language}-admin-papers.png`, fullPage: true })
+    await page.context().close()
+  })
+}
+
+for (const [language, colorScheme] of [
+  ['ckb', 'light'],
+  ['ar', 'dark'],
+  ['en', 'light'],
+] as const) {
+  test(`FR-ADM-004 an administrator stops a pharmacy and brings it back: ${language}`, async ({
+    browser,
+  }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/admin/pharmacies', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await signedIn(),
+    })
+    const shoot = async (name: string): Promise<void> => {
+      await atRest(page)
+      await expectToFit(page)
+      await expectContrast(page)
+      await page.screenshot({ path: `${SCREENSHOTS}/${language}-decide-${name}.png` })
+    }
+    const row = page.getByRole('link', { name: sampleName(language, 3) })
+    await row.click()
+    const decisions = page.getByRole('region', { name: text('decide.title') })
+    const facts = page.getByRole('region', { name: text('papers.title') })
+    const sheet = page.getByRole('dialog')
+    await decisions.scrollIntoViewIfNeeded()
+    await expect(decisions.getByRole('button')).toHaveCount(3)
+    await shoot('1-rows')
+
+    await decisions.getByRole('button', { name: text('decide.suspend') }).click()
+    const yes = sheet.getByRole('button', { name: text('decide.suspend'), exact: true })
+    await expect(yes).toBeDisabled()
+    await sheet.getByRole('button', { name: text('decide.safety') }).click()
+    await shoot('2-suspend')
+    await yes.click()
+    await expect(sheet).toBeHidden()
+    await expect(facts).toContainText(text('papers.suspended'))
+    await expect(facts).toContainText(text('decide.safety'))
+    await expect(facts).toContainText('Shilan')
+
+    await decisions.getByRole('button', { name: text('decide.otherReason') }).click()
+    await expect(sheet.getByText(text('decide.otherReasonText'))).toBeVisible()
+    await shoot('8-reason')
+    await sheet.getByRole('button', { name: text('decide.other'), exact: true }).click()
+    await sheet.getByRole('button', { name: text('decide.otherReason') }).click()
+    await expect(sheet).toBeHidden()
+    await expect(facts).toContainText(text('decide.other'))
+
+    await decisions.getByRole('button', { name: text('decide.renew') }).click()
+    await expect(sheet.getByLabel(text('papers.licence'))).toHaveValue(/DEMO/u)
+    await expect(sheet.getByText(text('decide.renewSafety'))).toBeVisible()
+    await shoot('3-renew')
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+
+    await page.goto('/admin/pharmacies')
+    await expect(row).toContainText(text('papers.suspended'))
+    await shoot('4-list')
+    await row.click()
+    await decisions.getByRole('button', { name: text('decide.reinstate') }).click()
+    await sheet.getByRole('button', { name: text('decide.reinstate') }).click()
+    await expect(sheet).toBeHidden()
+    await expect(facts).toContainText(text('papers.active'))
+    await expect(facts).not.toContainText(text('decide.other'))
+    await page.context().close()
+  })
+
+  // Registering is still a command, and the embedded database lets no second program in while the
+  // server runs. So here the answers of the server are changed on their way; the real steps are in
+  // `decisions.spec.ts` of the API.
+  test(`FR-ADM-001 FR-ADM-003 a pharmacy waits for somebody else: ${language}`, async ({
+    browser,
+  }) => {
+    const text = textsIn(language)
+    const page = await open(browser, 'about:blank', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await signedIn(),
+    })
+    const waiting = { participation: 'waiting', reason: null }
+    await page.route('**/v1/pharmacies', async (route) => {
+      const response = await route.fetch()
+      const all = registeredPharmacyList.parse(await response.json())
+      await route.fulfill({
+        response,
+        json: all.map((each) => (each.number === 2 ? { ...each, participation: 'waiting' } : each)),
+      })
+    })
+    let may = ['verify', 'reject']
+    let isOwnDecision = false
+    await page.route('**/registration', async (route) => {
+      const response = await route.fetch()
+      const found = pharmacyRegistration.parse(await response.json())
+      await route.fulfill({
+        response,
+        json: { ...found, ...waiting, may, isOwnDecision, sameName: [7] },
+      })
+    })
+    await page.goto('/admin/pharmacies')
+    const queue = page.getByRole('region', { name: text('admin.waiting') })
+    await expect(queue.getByRole('link')).toHaveCount(1)
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-decide-5-queue.png` })
+    await queue.getByRole('link').click()
+    await expect(page.getByText(text('decide.compare'))).toBeVisible()
+    await expect(page.getByText(text('decide.sameName', { numbers: '7' }))).toBeVisible()
+    await page.getByRole('button', { name: text('decide.verify') }).click()
+    await expect(page.getByRole('dialog').getByText(text('decide.verifyText'))).toBeVisible()
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-decide-6-accept.png` })
+
+    may = ['reject']
+    isOwnDecision = true
+    await page.reload()
+    await expect(page.getByText(text('decide.somebodyElse'))).toBeVisible()
+    await expect(page.getByRole('button', { name: text('decide.verify') })).toHaveCount(0)
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({
+      path: `${SCREENSHOTS}/${language}-decide-7-own.png`,
+      fullPage: true,
+    })
+    isOwnDecision = false
+    await page.reload()
+    await expect(page.getByText(text('decide.ended'))).toBeVisible()
     await page.context().close()
   })
 }

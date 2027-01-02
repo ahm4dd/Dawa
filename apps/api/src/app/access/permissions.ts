@@ -39,6 +39,8 @@ export const PERMISSIONS = {
   'metrics.view': { pharmacist: 'pharmacy', owner: 'pharmacy', administrator: 'yes' },
   'staff.manage': { owner: 'pharmacy', administrator: 'yes' },
   'pharmacies.list': { administrator: 'yes' },
+  /** Who may take part: accept, refuse, suspend, bring back, renew and let go. */
+  'pharmacies.decide': { administrator: 'yes' },
   'people.invite': { administrator: 'yes' },
   /** Limits and times for everyone. */
   'parameters.manage': { administrator: 'yes' },

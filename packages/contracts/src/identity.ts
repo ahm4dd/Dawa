@@ -14,6 +14,7 @@ export const capability = z.enum([
   'metrics.view',
   'staff.manage',
   'pharmacies.list',
+  'pharmacies.decide',
   'people.invite',
   'parameters.manage',
   'catalogue.manage',

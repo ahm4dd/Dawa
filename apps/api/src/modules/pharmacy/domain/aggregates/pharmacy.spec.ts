@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { possibleDecisions } from '@/modules/pharmacy/domain/policies/licence.js'
+
 import { Pharmacy } from './pharmacy.js'
 
 import type { StoredPharmacy } from './pharmacy.js'
@@ -114,4 +116,34 @@ describe('pharmacy', () => {
       to: { state: 'VERIFIED' },
     })
   })
+
+  // Every state, with and without papers and a valid licence, by whoever decided last or not.
+  const situations = (['PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED', 'DEACTIVATED'] as const)
+    .flatMap((state) => [null, papers].map((read) => ({ state, papers: read })))
+    .flatMap((each) => [null, -1, 0].map((daysLeft) => ({ ...each, daysLeft })))
+    .flatMap((each) => ['first', 'second'].map((who) => ({ ...each, who })))
+
+  it.each(situations)(
+    'FR-ADM-002 offers exactly what it then accepts: $state $daysLeft $who',
+    ({ who, ...situation }) => {
+      const reason = situation.state === 'SUSPENDED' ? ('SAFETY' as const) : null
+      const decisions = [
+        { to: 'verify' },
+        { to: 'reject', reason: 'OTHER' },
+        { to: 'renew', licence, daysLeft: 9 },
+        { to: 'suspend', reason: 'OTHER' },
+        { to: 'reinstate' },
+        { to: 'deactivate' },
+      ] as const
+      const accepted = decisions.filter((decision) => {
+        try {
+          return load({ ...situation, reason }).decide(decision, who) !== undefined
+        } catch {
+          return false
+        }
+      })
+      const offered = possibleDecisions({ ...situation, reason, decidedBy: 'first' }, who)
+      expect(offered).toEqual(accepted.map(({ to }) => to))
+    },
+  )
 })

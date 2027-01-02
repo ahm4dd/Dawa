@@ -1,3 +1,5 @@
+import type { PharmacyState } from './licence.js'
+
 /** Kurdish and Arabic write these two letters differently, and nobody sees it. */
 const SAME_LETTERS: Readonly<Record<string, string>> = { ي: 'ی', ى: 'ی', ك: 'ک' }
 
@@ -18,3 +20,16 @@ export function soundsLike(
   const names = new Set(Object.values(one).map((name) => simple(name)))
   return Object.values(other).some((name) => names.has(simple(name)))
 }
+
+interface Named {
+  readonly id: string
+  readonly name: { readonly ckb: string; readonly ar: string; readonly en: string }
+  readonly state: PharmacyState
+}
+
+/** Others that patients could take for this one. Those that do not come back count no more. */
+export const namesakesOf = <One extends Named>({ id, name }: Named, all: readonly One[]): One[] =>
+  all
+    .filter((other) => other.id !== id)
+    .filter(({ state }) => state !== 'REJECTED' && state !== 'DEACTIVATED')
+    .filter((other) => soundsLike({ ...name }, { ...other.name }))
