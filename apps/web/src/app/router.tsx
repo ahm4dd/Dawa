@@ -221,6 +221,11 @@ const pharmacyPages = [
   }),
   createRoute({
     getParentRoute: () => pharmacy,
+    path: '/settings/details',
+    component: lazyRouteComponent(pharmacyPart, 'DetailsPage'),
+  }),
+  createRoute({
+    getParentRoute: () => pharmacy,
     path: '/settings/alerts',
     component: lazyRouteComponent(pharmacyPart, 'AlertDevicesPage'),
   }),

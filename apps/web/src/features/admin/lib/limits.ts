@@ -1,3 +1,5 @@
+import { withPlainDigits } from '@dawa/contracts'
+
 import type { Parameter } from '@dawa/contracts'
 
 /** In the order of what happens, and the ones that belong together beside each other. */
@@ -45,16 +47,8 @@ export function grouped(all: readonly Parameter[]): Shown[] {
   )
 }
 
-/** The digits of Arabic and Kurdish keyboards, both beginning with zero. */
-const DIGITS = ['٠١٢٣٤٥٦٧٨٩', '۰۱۲۳۴۵۶۷۸۹']
-
 /** What somebody has typed, or null if it is not a whole number. */
 export function typedNumber(text: string): number | null {
-  const plain = [...text.trim()]
-    .map((letter) => {
-      const row = DIGITS.find((digits) => digits.includes(letter))
-      return row ? String(row.indexOf(letter)) : letter
-    })
-    .join('')
+  const plain = withPlainDigits(text.trim())
   return /^\d{1,6}$/u.test(plain) ? Number(plain) : null
 }

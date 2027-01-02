@@ -23,6 +23,7 @@ import { nameOfPharmacy } from '@/lib/pharmacy-name'
 
 import type { CounterReason } from '@/features/pharmacy/lib/reasons'
 import type {
+  ChangedDetails,
   DeclineBody,
   EarlierSearch,
   LineAnswer,
@@ -149,6 +150,13 @@ export const useCallOff = (pharmacyId: string, reservationId: string) =>
   useMutation({
     mutationFn: async (reason: DeclineBody['reason']) =>
       command(`${base(pharmacyId)}/reservations/${reservationId}/call-off`, done, { reason }),
+    onSettled: useRefresh(pharmacyId),
+  })
+
+export const useChangeDetails = (pharmacyId: string) =>
+  useMutation({
+    mutationFn: async (details: ChangedDetails) =>
+      command(`${base(pharmacyId)}/details`, done, details),
     onSettled: useRefresh(pharmacyId),
   })
 

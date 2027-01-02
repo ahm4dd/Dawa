@@ -7,9 +7,11 @@ import { Pharmacy } from '@/modules/pharmacy/domain/aggregates/pharmacy.js'
 
 import { daysLeft, paperColumns, toLicence, toPapers } from './pharmacy-sql.js'
 
+import type { TradeName } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import type {
   NewPharmacy,
   PharmacyRepository,
+  PublicDetails,
 } from '@/modules/pharmacy/application/ports/pharmacy.repository.js'
 import type { Licence } from '@/modules/pharmacy/domain/policies/licence.js'
 import type { Papers } from '@/modules/pharmacy/domain/policies/papers.js'
@@ -32,6 +34,12 @@ const toPaperColumns = ({ syndicateNumber, ...papers }: Papers) => ({
   syndicateNo: syndicateNumber,
 })
 
+const toNameColumns = (name: TradeName) => ({
+  tradeNameCkb: name.ckb,
+  tradeNameAr: name.ar,
+  tradeNameEn: name.en,
+})
+
 /** Also when both are empty: the first pharmacies have no licence. */
 const isStill = (column: AnyColumn, value: string | number | null): SQL =>
   sql`${column} IS NOT DISTINCT FROM ${value}`
@@ -49,9 +57,7 @@ export class DrizzlePharmacyRepository implements PharmacyRepository {
       .insert(pharmacy)
       .values({
         ...details,
-        tradeNameCkb: name.ckb,
-        tradeNameAr: name.ar,
-        tradeNameEn: name.en,
+        ...toNameColumns(name),
         ...toColumns(licence),
         ...toPaperColumns(papers),
         decidedBy,
@@ -113,6 +119,20 @@ export class DrizzlePharmacyRepository implements PharmacyRepository {
     if (saved.length === 0) return false
     changed.markStored()
     return true
+  }
+
+  async changeDetails(pharmacyId: string, { name, ...details }: PublicDetails): Promise<boolean> {
+    const wanted = { ...details, ...toNameColumns(name) }
+    const isSame = (Object.keys(wanted) as (keyof typeof wanted)[]).map((column) =>
+      isStill(pharmacy[column], wanted[column]),
+    )
+    // Otherwise a second tap would be news for every patient.
+    const changed = await this.database.inTransaction
+      .update(pharmacy)
+      .set(wanted)
+      .where(and(eq(pharmacy.id, pharmacyId), sql`NOT (${and(...isSame)})`))
+      .returning({ id: pharmacy.id })
+    return changed.length > 0
   }
 
   async setPause({ pharmacyId, accountId }: Member, pause: Pause): Promise<boolean> {

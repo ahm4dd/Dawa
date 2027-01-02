@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common'
 
 import { IdentityModule, Workplaces } from '@/modules/identity/index.js'
 
+import { ChangeDetailsHandler } from './application/commands/change-details.handler.js'
 import { ChangeHoursHandler } from './application/commands/change-hours.handler.js'
 import { DecideOnPharmacyHandler } from './application/commands/decide-on-pharmacy.handler.js'
 import { PausePharmacyHandler } from './application/commands/pause-pharmacy.handler.js'
@@ -39,6 +40,7 @@ import { LicenceClock } from './interface/jobs/licence-clock.js'
     RegisterPharmacyHandler,
     DecideOnPharmacyHandler,
     SuspendExpiredHandler,
+    ChangeDetailsHandler,
     ChangeHoursHandler,
     PausePharmacyHandler,
     ResumePharmacyHandler,

@@ -10,6 +10,7 @@ export const capability = z.enum([
   'live.listen',
   'pharmacy.serve',
   'pharmacy.pause',
+  'pharmacy.edit',
   'metrics.view',
   'staff.manage',
   'pharmacies.list',

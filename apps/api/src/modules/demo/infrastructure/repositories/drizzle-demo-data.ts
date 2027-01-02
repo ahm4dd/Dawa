@@ -33,23 +33,7 @@ export class DrizzleDemoData implements DemoData {
 
   async addSamples(): Promise<void> {
     const db = this.database.current
-    await db
-      .insert(pharmacy)
-      .values([...SAMPLE_PHARMACIES])
-      .onConflictDoUpdate({
-        target: pharmacy.number,
-        set: {
-          tradeNameCkb: sql`excluded.trade_name_ckb`,
-          tradeNameAr: sql`excluded.trade_name_ar`,
-          tradeNameEn: sql`excluded.trade_name_en`,
-          addressCkb: sql`excluded.address_ckb`,
-          addressAr: sql`excluded.address_ar`,
-          addressEn: sql`excluded.address_en`,
-          phone: sql`excluded.phone`,
-        },
-        // A pharmacy that an administrator has registered is not a sample, whatever its number.
-        setWhere: sql`${pharmacy.licenceNo} IS NULL OR ${pharmacy.licenceNo} LIKE ${`${SAMPLE_LICENCE.prefix}%`}`,
-      })
+    await this.#describeSamples()
     // Only once, so that a restart does not undo what an administrator has decided.
     await db.execute(sql`SELECT set_config('dawa.licence_checked', 'yes', true)`)
     const added = await db
@@ -73,6 +57,27 @@ export class DrizzleDemoData implements DemoData {
       )
       .returning({ id: pharmacy.id })
     await this.#openAlways(added.map(({ id }) => id))
+  }
+
+  /** What patients read of them. Their owner can have changed it. */
+  async #describeSamples(): Promise<void> {
+    await this.database.current
+      .insert(pharmacy)
+      .values([...SAMPLE_PHARMACIES])
+      .onConflictDoUpdate({
+        target: pharmacy.number,
+        set: {
+          tradeNameCkb: sql`excluded.trade_name_ckb`,
+          tradeNameAr: sql`excluded.trade_name_ar`,
+          tradeNameEn: sql`excluded.trade_name_en`,
+          addressCkb: sql`excluded.address_ckb`,
+          addressAr: sql`excluded.address_ar`,
+          addressEn: sql`excluded.address_en`,
+          phone: sql`excluded.phone`,
+        },
+        // A pharmacy that an administrator has registered is not a sample, whatever its number.
+        setWhere: sql`${pharmacy.licenceNo} IS NULL OR ${pharmacy.licenceNo} LIKE ${`${SAMPLE_LICENCE.prefix}%`}`,
+      })
   }
 
   /** Changes only what differs. */
@@ -186,6 +191,7 @@ export class DrizzleDemoData implements DemoData {
     const db = this.database.current
     await db.execute(sql`TRUNCATE ${request}, ${reservation} CASCADE`)
     await db.update(pharmacy).set({ pausedAt: null, pausedUntil: null })
+    await this.#describeSamples()
     const samples = await db
       .select({ id: pharmacy.id })
       .from(pharmacy)

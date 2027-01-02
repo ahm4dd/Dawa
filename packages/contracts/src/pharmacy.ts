@@ -1,3 +1,4 @@
+import { typedLine, typedText, withPlainDigits } from './text.ts'
 import { z } from './zod.ts'
 
 export const pharmacyRef = z.strictObject({ id: z.uuid(), number: z.int() })
@@ -83,6 +84,23 @@ export const pharmacyRegistration = namedPharmacy.extend({
     .nullable(),
 })
 export type PharmacyRegistration = z.infer<typeof pharmacyRegistration>
+
+/** The database takes no longer name. An address has to fit under it on a phone. */
+export const DETAIL_LENGTHS = { name: 80, address: 160, phone: 20 } as const
+const typedInThree = (most: number) =>
+  z.strictObject({ ckb: typedLine(most), ar: typedLine(most), en: typedLine(most) })
+
+/** What its owner changes without a new check (FR-PHA-018). What is in its papers is not here. */
+export const changedDetails = z.strictObject({
+  name: typedInThree(DETAIL_LENGTHS.name),
+  address: typedInThree(DETAIL_LENGTHS.address),
+  /** As people write it. Somebody has to be able to dial it. */
+  phone: typedText()
+    .overwrite(withPlainDigits)
+    .max(DETAIL_LENGTHS.phone)
+    .regex(/^\+?\d(?:[ -]?\d){5,14}$/u),
+})
+export type ChangedDetails = z.infer<typeof changedDetails>
 
 /** FR-PHA-020. Null means until resumed. */
 export const pauseBody = z.strictObject({ minutes: z.literal([15, 30, 60]).nullable() })

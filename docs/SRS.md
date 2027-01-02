@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.7.9 (draft for supervisor review) |
+| Version | 0.7.10 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-02 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -53,6 +53,7 @@
 | 0.7.7 | 2027-01-01 | A. E. Tariq | No requirement changed. Administrators record recalls on a page (FR-ADM-040, FR-ADM-042), and Appendix F.3 says what a recall of one brand does, because the list names no brands |
 | 0.7.8 | 2027-01-02 | A. E. Tariq | **Recalled medicines at the counter (CR-40):** while all packs of a medicine are recalled, none of them is handed over, also not after a confirmation (FR-ADM-044). Agreed by both authors on 2027-01-02, as A. E. Tariq reports. A recall reaches the counter and the patients, and Appendix F.3 says how each of them hears of it |
 | 0.7.9 | 2027-01-02 | A. E. Tariq | No requirement changed. A pharmacy has its trade name in three languages, its legal name, the responsible pharmacist with the number in the syndicate, its district and its place (FR-PHA-001, FR-RSP-021). Appendix F.3 says how they get into Dawa, and F.4 that the authors now write them down from the papers |
+| 0.7.10 | 2027-01-02 | A. E. Tariq | No requirement changed. Owners change the trade names, the address and the phone number of their pharmacy themselves (FR-PHA-018), so Appendix F.3 does not reduce it any more |
 
 ### Approval
 
@@ -2106,7 +2107,7 @@ The prototype reduces these further:
 | FR-CAT-001, FR-CAT-008 | Only what the national master list has: code, name, strength, form and route. No prescription status, cold-chain mark or pack size |
 | FR-CAT-010 | Brands and Arabic and Kurdish names from public registers for about 2,300 medicines (ADR-0027). Many well-known brands and most Kurdish names are still missing. A pharmacist must confirm each name; until then it exists only where the pharmacies are invented too. All medicines are found by the names of the national master list |
 | FR-CAT-012 | Results are grouped by brand or by content; the page of a medicine shows every strength, form and route. No packs, because the source has none. Lines with the same content form a group only so that they are easier to find: this is not the group of equal medicines of FR-CAT-002, which a pharmacist must confirm |
-| FR-PHA-001, FR-PHA-008, FR-PHA-018, FR-ADM-002 | An administrator types in what stands in the papers, with a command, and another one compares it before the pharmacy is verified. Each later change of the licence, the legal name, the pharmacist or the place needs one administrator who has read the new paper, without a second one, also if the place moves by less than `P-33`, and the pharmacy takes part meanwhile with its old data. Administrators read all of it on a page; patients read only the trade name. The owner cannot change trade names and contact details yet. A pharmacy that was registered before has the trade name "Pharmacy" and its number |
+| FR-PHA-001, FR-PHA-008, FR-ADM-002 | An administrator types in what stands in the papers, with a command, and another one compares it before the pharmacy is verified. Each later change of the licence, the legal name, the pharmacist or the place needs one administrator who has read the new paper, without a second one, also if the place moves by less than `P-33`, and the pharmacy takes part meanwhile with its old data. Administrators read all of it on a page; patients read only the trade name. A pharmacy that was registered before has the trade name "Pharmacy" and its number |
 | FR-PHA-020…023 | In the demo, whoever has the pharmacy's page open can pause it. With real sign-in only its staff. No bot command |
 | FR-RES-010, FR-RES-014, FR-RES-015 | Notice and sound on an open page only; no push. The reminder comes while the app is open; whoever opens it later sees the time that is left |
 | FR-RES-016, FR-ABU-020 | There is no separate no-show record: the expired reservations themselves are counted. The pause stops new requests; medicines of a request that is open already can still be reserved. Nobody can lift the pause of one patient yet |

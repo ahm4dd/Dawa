@@ -1,5 +1,6 @@
 import { medicine } from './medicine.ts'
 import { namedPharmacy, pharmacyDetails } from './pharmacy.ts'
+import { typedText } from './text.ts'
 import { z } from './zod.ts'
 
 /** The end of the range of `P-23`. The server knows the limit in force. */
@@ -16,10 +17,6 @@ export const MOST_LINES = 10
 
 /** `P-70`: the longest name, strength and form that a patient can type. */
 export const TYPED_LENGTHS = { name: 80, strength: 30, form: 30 } as const
-
-/** Signs that only say in which direction to read. Nobody sees them, and pasted text has them. */
-const DIRECTIONS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/gu
-const typedText = () => z.string().overwrite((text) => text.replaceAll(DIRECTIONS, '').trim())
 
 const typedPart = (most: number) =>
   typedText()

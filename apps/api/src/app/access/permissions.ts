@@ -33,6 +33,8 @@ export const PERMISSIONS = {
   'live.listen': { patient: 'yes', assistant: 'yes', pharmacist: 'yes', owner: 'yes' },
   'pharmacy.serve': { assistant: 'pharmacy', pharmacist: 'pharmacy', owner: 'pharmacy' },
   'pharmacy.pause': { assistant: 'pharmacy', pharmacist: 'pharmacy', owner: 'pharmacy' },
+  /** What patients read of it. What is in its papers needs a check (INV-18). */
+  'pharmacy.edit': { owner: 'pharmacy' },
   /** Of a pharmacy, not of a person. During the study only administrators (`OwnNumbersGuard`). */
   'metrics.view': { pharmacist: 'pharmacy', owner: 'pharmacy', administrator: 'yes' },
   'staff.manage': { owner: 'pharmacy', administrator: 'yes' },
