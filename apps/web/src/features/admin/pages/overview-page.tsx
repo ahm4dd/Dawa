@@ -1,4 +1,4 @@
-import { Loader } from '@mantine/core'
+import { Button, Loader } from '@mantine/core'
 import { Link } from '@tanstack/react-router'
 
 import { ErrorNotice } from '@/components/error-notice'
@@ -7,10 +7,15 @@ import { Notice } from '@/components/notice'
 import { NumberRow } from '@/components/numbers/number-row'
 import { Page } from '@/components/page'
 import { Section } from '@/components/section'
-import { useAlertOverview, useRequestOverview } from '@/features/admin/hooks/use-overview'
+import {
+  useAlertOverview,
+  useLookAgain,
+  useRequestOverview,
+} from '@/features/admin/hooks/use-overview'
 import { useTypedNames } from '@/features/admin/hooks/use-typed-names'
 import { toDoAt } from '@/features/admin/lib/standing'
 import { useAllPharmacies } from '@/hooks/use-people'
+import { time } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
 
 import type { ReactNode } from 'react'
@@ -23,6 +28,7 @@ export function OverviewPage(): ReactNode {
   const { t } = useTexts()
   return (
     <Page title={t('overview.title')}>
+      <AsOf />
       <ToDo />
       <Requests />
       <Alerts />
@@ -36,6 +42,27 @@ export function OverviewPage(): ReactNode {
         </Link>
       </div>
     </Page>
+  )
+}
+
+/** Numbers that stand still look like a service that stands still. So the page says how old they are. */
+function AsOf(): ReactNode {
+  const { t } = useTexts()
+  const { isLooking, lookAgain } = useLookAgain()
+  const shown = [useRequestOverview(), useAlertOverview(), useAllPharmacies(), useTypedNames()]
+  const loaded = shown.filter(({ data }) => data !== undefined)
+  const oldest = Math.min(...loaded.map(({ dataUpdatedAt }) => dataUpdatedAt))
+  return (
+    <>
+      {loaded.length > 0 ? (
+        <p className="soft lead">
+          {t('overview.asOf', { time: time(new Date(oldest).toISOString()) })}
+        </p>
+      ) : null}
+      <Button variant="default" loading={isLooking} onClick={() => void lookAgain()}>
+        {t('overview.again')}
+      </Button>
+    </>
   )
 }
 
@@ -54,7 +81,9 @@ function ToDo(): ReactNode {
     <Section title={t('overview.toDo')}>
       <ErrorNotice error={error} />
       {hasAll || error ? null : <Loader aria-label={t('app.loading')} />}
-      {hasAll && waiting.length === 0 ? <p className="soft">{t('overview.nothing')}</p> : null}
+      {hasAll && !error && waiting.length === 0 ? (
+        <p className="soft">{t('overview.nothing')}</p>
+      ) : null}
       {waiting.length > 0 ? (
         <div className="rows">
           {waiting.map(({ label, count, to }) => (

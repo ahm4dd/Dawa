@@ -1,21 +1,38 @@
 import { alertOverview, requestOverview } from '@dawa/contracts'
-import { useQuery } from '@tanstack/react-query'
+import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { get } from '@/lib/api'
 
-/** Nothing tells an administrator of a change, so an open page asks again. Not while it is hidden. */
-const AGAIN = { refetchInterval: 60_000, refetchOnMount: 'always' } as const
+/** Everything that the overview shows. Two of them belong to other pages as well. */
+const SHOWN = [['overview'], ['people', 'pharmacies'], ['typed-names', 'waiting']]
+
+/**
+ * The page never asks again by itself: each request counts as activity, and an administrator who has
+ * gone away would never be signed out (NFR-SEC-10).
+ */
+export function useLookAgain() {
+  const client = useQueryClient()
+  const isLooking = useIsFetching({
+    predicate: ({ queryKey }) =>
+      SHOWN.some((key) => key.every((part, at) => queryKey[at] === part)),
+  })
+  return {
+    isLooking: isLooking > 0,
+    lookAgain: async () =>
+      Promise.all(
+        SHOWN.map(async (queryKey) => client.refetchQueries({ queryKey, type: 'active' })),
+      ),
+  }
+}
 
 export const useRequestOverview = () =>
   useQuery({
     queryKey: ['overview', 'requests'],
     queryFn: async () => get('/v1/overview/requests', requestOverview),
-    ...AGAIN,
   })
 
 export const useAlertOverview = () =>
   useQuery({
     queryKey: ['overview', 'alerts'],
     queryFn: async () => get('/v1/overview/alerts', alertOverview),
-    ...AGAIN,
   })

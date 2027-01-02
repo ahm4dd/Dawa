@@ -17,6 +17,9 @@ export interface ReadyAlert {
 }
 
 /** Alerts to single devices, and how each of them ended (FR-NOT-011). */
+/** Nobody has to hear of it any more. That is no fault, unlike every other reason. */
+export const NOT_NEEDED = 'not needed'
+
 export abstract class Alerts {
   /** In the place of the test before it. */
   abstract addTest(deviceId: string, now: Date, expiresAt: Date): Promise<string>

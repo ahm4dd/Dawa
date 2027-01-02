@@ -3,14 +3,19 @@ import { delivery, target } from '@dawa/database/notification'
 import { Injectable } from '@nestjs/common'
 import { and, gt, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm'
 
+import { NOT_NEEDED } from '@/modules/notification/application/ports/alerts.js'
+
 import type {
   AlertCounts,
   AlertOverviewReader,
 } from '@/modules/notification/application/ports/alert-overview-reader.js'
 import type { SQL } from 'drizzle-orm'
 
-const { confirmedAt, sentAt, failedAt, expiresAt, createdAt, kind } = delivery
+const { confirmedAt, sentAt, failedAt, failure, expiresAt, createdAt, kind } = delivery
 const isSilentSoFar = isNull(confirmedAt)
+const isOver = lte(expiresAt, sql`now()`)
+/** Also if no one has even tried: that is how it looks when the jobs stand still. */
+const wasNeeded = sql`${failure} IS DISTINCT FROM ${NOT_NEEDED}`
 
 @Injectable()
 export class DrizzleAlertOverview implements AlertOverviewReader {
@@ -22,8 +27,10 @@ export class DrizzleAlertOverview implements AlertOverviewReader {
       .select({
         // The device itself is the best witness, whatever the push service has said.
         arrived: count(isNotNull(confirmedAt)),
-        failed: count(and(isSilentSoFar, isNull(sentAt), isNotNull(failedAt))),
-        silent: count(and(isSilentSoFar, isNotNull(sentAt), lte(expiresAt, sql`now()`))),
+        failed: count(
+          and(isSilentSoFar, isNull(sentAt), wasNeeded, or(isNotNull(failedAt), isOver)),
+        ),
+        silent: count(and(isSilentSoFar, isNotNull(sentAt), isOver)),
       })
       .from(delivery)
       .where(and(ne(kind, 'TEST'), gt(createdAt, sql`now() - interval '24 hours'`)))

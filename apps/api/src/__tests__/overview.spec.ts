@@ -101,9 +101,23 @@ const when = (is: boolean): SQL => (is ? sql`now()` : sql`NULL`)
 /** An alert about the one request that there is, unless `test`. Each on a device of its own. */
 const alert = async (
   name: string,
-  times: { age?: string; sent?: boolean; failed?: boolean; confirmed?: boolean; test?: boolean },
+  times: {
+    age?: string
+    sent?: boolean
+    failed?: boolean
+    confirmed?: boolean
+    test?: boolean
+    failure?: string
+  },
 ): Promise<void> => {
-  const { age = '1 hour', sent = false, failed = false, confirmed = false, test = false } = times
+  const {
+    age = '1 hour',
+    sent = false,
+    failed = false,
+    confirmed = false,
+    test = false,
+    failure = 'refused',
+  } = times
   await device(name)
   await run(sql`
     INSERT INTO notify.delivery (target_id, kind, pharmacy_id, request_id, created_at, expires_at,
@@ -111,7 +125,7 @@ const alert = async (
     SELECT t.id, ${test ? 'TEST' : 'REQUEST'}, ${test ? null : one.id}::uuid,
       CASE WHEN ${test} THEN NULL ELSE (SELECT id FROM discovery.request) END,
       now() - ${age}::interval, now() - ${age}::interval + interval '30 minutes',
-      ${when(sent)}, ${when(failed)}, ${failed ? 'refused' : null}, ${when(confirmed)}
+      ${when(sent)}, ${when(failed)}, ${failed ? failure : null}, ${when(confirmed)}
     FROM notify.target t WHERE t.endpoint = ${name}`)
 }
 
@@ -130,9 +144,11 @@ describe('FR-NOT-011 whether alerts arrive', () => {
     await alert('silent', { sent: true })
     await alert('can still arrive', { sent: true, age: '29 minutes' })
     // Somebody has answered before it was sent.
-    await alert('not needed any more', {})
+    await alert('not needed any more', { failed: true, failure: 'not needed' })
+    await alert('nobody has tried', {})
+    await alert('its turn comes', { age: '1 minute' })
     await alert('a test', { failed: true, test: true })
-    expect(await alerts()).toMatchObject({ arrived: 2, failed: 1, silent: 1 })
+    expect(await alerts()).toMatchObject({ arrived: 2, failed: 2, silent: 1 })
   })
 
   it('the last day ends after 24 hours', async () => {

@@ -23,11 +23,16 @@ export class DrizzleRequestOverview implements RequestOverviewReader {
       .select({ one: sql`1` })
       .from(response)
       .where(eq(response.requestId, request.id))
-    const [open, unanswered, askedLastHour] = [
-      await db.$count(request, isOpen),
-      await db.$count(request, and(isOpen, notExists(answers))),
-      await db.$count(broadcast, gt(broadcast.createdAt, sql`now() - interval '1 hour'`)),
-    ]
-    return { open, unanswered, askedLastHour }
+    // In one statement, so that never more are without an answer than are open.
+    const [requests] = await db
+      .select({
+        open: sql<number>`count(*)::int`,
+        unanswered: sql<number>`count(*) FILTER (WHERE ${notExists(answers)})::int`,
+      })
+      .from(request)
+      .where(isOpen)
+    if (!requests) throw new Error('Counting gave no row')
+    const lastHour = gt(broadcast.createdAt, sql`now() - interval '1 hour'`)
+    return { ...requests, askedLastHour: await db.$count(broadcast, lastHour) }
   }
 }

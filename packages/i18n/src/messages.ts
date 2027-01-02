@@ -2565,6 +2565,16 @@ export const messages = {
     ckb: 'پوختە',
     ar: 'الملخص',
   },
+  'overview.asOf': {
+    en: 'As of {time}',
+    ckb: 'تا کاتژمێر {time}',
+    ar: 'حتى الساعة {time}',
+  },
+  'overview.again': {
+    en: 'Look again',
+    ckb: 'دووبارە سەیر بکە',
+    ar: 'تحديث',
+  },
   'overview.toDo': {
     en: 'Needs somebody',
     ckb: 'پێویستی بە کەسێکە',
@@ -2611,9 +2621,9 @@ export const messages = {
     ar: 'منها بلا أي إجابة بعد',
   },
   'overview.asked': {
-    en: 'Pharmacies asked in the last hour',
-    ckb: 'دەرمانخانەی پرسیارلێکراو لە کاتژمێری ڕابردوودا',
-    ar: 'صيدليات سُئلت في الساعة الأخيرة',
+    en: 'Questions to pharmacies in the last hour',
+    ckb: 'پرسیار لە دەرمانخانەکان لە کاتژمێری ڕابردوودا',
+    ar: 'أسئلة إلى الصيدليات في الساعة الأخيرة',
   },
   'overview.alerts': {
     en: 'Alerts to staff, last 24 hours',
@@ -2631,9 +2641,9 @@ export const messages = {
     ar: 'ظهرت على الجهاز',
   },
   'overview.failed': {
-    en: 'Not accepted by the alert service',
-    ckb: 'خزمەتگوزاریی ئاگادارکردنەوە وەری نەگرتووە',
-    ar: 'لم تقبلها خدمة التنبيهات',
+    en: 'Could not be sent',
+    ckb: 'نەتوانرا بنێردرێت',
+    ar: 'تعذّر إرسالها',
   },
   'overview.silent': {
     en: 'Sent, but never confirmed',

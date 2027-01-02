@@ -56,7 +56,7 @@ export const requestOverview = z.strictObject({
   open: count,
   /** Of them, those to which no pharmacy has said anything yet. */
   unanswered: count,
-  /** One for each pharmacy that was asked in the last hour. */
+  /** In the last hour, one for each request and pharmacy. */
   askedLastHour: count,
 })
 export type RequestOverview = z.infer<typeof requestOverview>
@@ -66,7 +66,7 @@ export const alertOverview = z.strictObject({
   /** Without keys this server sends none at all. */
   isOn: z.boolean(),
   arrived: count,
-  /** The push service did not take them. */
+  /** The push service did not take them, or nobody tried. Not those that were not needed any more. */
   failed: count,
   /** It did, but the device has not said in time that it showed them. */
   silent: count,

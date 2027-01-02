@@ -437,10 +437,12 @@ for (const [language, colorScheme] of [
     // One part that fails hides nothing of the others.
     await page.route('**/v1/overview/requests', async (route) => route.abort())
     let isOn = true
+    let asked = 0
     const alerts = { arrived: 41, failed: 2, silent: 3, brokenDevices: 1 }
-    await page.route('**/v1/overview/alerts', async (route) =>
-      route.fulfill({ json: { isOn, ...alerts } }),
-    )
+    await page.route('**/v1/overview/alerts', async (route) => {
+      asked += 1
+      await route.fulfill({ json: { isOn, ...alerts } })
+    })
     await page.reload()
     const toDo = part('overview.toDo')
     await expect(toDo.getByText(text('overview.noHours', { count: 1 }))).toBeVisible()
@@ -448,8 +450,14 @@ for (const [language, colorScheme] of [
     await expect(part('overview.alerts')).toContainText('41')
     await shoot('2-busy')
     isOn = false
-    await page.reload()
+    // NFR-SEC-10: asking by itself would keep somebody signed in who has gone away.
+    const before = asked
+    await page.clock.install()
+    await page.clock.fastForward('20:00')
+    await page.getByRole('button', { name: text('overview.again') }).click()
     await expect(part('overview.alerts')).toContainText(text('overview.off'))
+    expect(asked).toBe(before + 1)
+    await page.clock.resume()
     await shoot('3-off')
     await toDo.getByRole('link', { name: text('overview.waiting', { count: 1 }) }).click()
     await expect(page.getByRole('region', { name: text('admin.waiting') })).toBeVisible()
