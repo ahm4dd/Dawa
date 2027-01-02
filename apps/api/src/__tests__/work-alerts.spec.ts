@@ -187,6 +187,14 @@ async function recallIt(batch: string): Promise<string> {
 
 describe('FR-ADM-044 a recall of a medicine that a pharmacy holds', () => {
   it('rings there once, without the medicine, and not where nobody has reserved it', async () => {
+    // It holds another medicine. Nothing else may still be on its way to it later, so each pharmacy
+    // is asked alone.
+    const quiet = await phoneOf(two)
+    await one.pause(30)
+    await reserveAt(two, quiet, another)
+    await alertFor(quiet, 2)
+    await one.resume()
+    await two.pause(30)
     const phone = await phoneOf(one)
     // Twice: one alert is enough for both of them.
     for (const _ of [1, 2]) {
@@ -199,9 +207,7 @@ describe('FR-ADM-044 a recall of a medicine that a pharmacy holds', () => {
       expect((await stored(phone)).every(({ isSent }) => isSent)).toBe(true)
     }, SOON)
     const before = service.at(phone.path).length
-    // It holds another medicine.
-    await reserveAt(two, undefined, another)
-    const quiet = await phoneOf(two)
+    await two.resume()
     service.taken.length = 0
     const recallId = await recallIt('B12')
     expect(phone.read(await alertFor(phone))).toEqual({
