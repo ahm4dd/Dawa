@@ -2,9 +2,9 @@ import { Button, TextInput } from '@mantine/core'
 import { useState } from 'react'
 
 import { ErrorNotice } from '@/components/error-notice'
-import { Notice } from '@/components/notice'
 import { Sheet } from '@/components/sheet'
 import { HoursChoice } from '@/features/pharmacy/components/hours-choice'
+import { HoursProblem } from '@/features/pharmacy/components/hours-problem'
 import { Periods } from '@/features/pharmacy/components/periods'
 import { useChangeHours } from '@/features/pharmacy/hooks/use-hours'
 import { problemOf, sameHours } from '@/features/pharmacy/lib/hours'
@@ -56,13 +56,19 @@ function DateForm({ pharmacyId, schedule, date, onDone }: DateFormProps): ReactN
   const now = useNow()
   const change = useChangeHours(pharmacyId)
   const [chosen, setChosen] = useState(date)
-  // Until somebody touches them, both follow the server, also for another date.
-  const [typed, setTyped] = useState<{ hours?: Hours; duty?: NonNullable<Hours> }>({})
+  // Until somebody touches them, both follow the server, also for another date. What was typed and
+  // taken back was not touched: otherwise it would delete the duty of the next date.
+  const [typed, setTyped] = useState<{
+    hours?: Hours | undefined
+    duty?: NonNullable<Hours> | undefined
+  }>({})
   const stored = schedule.days.find(({ day }) => day === chosen)
   const usual = stored?.hours ?? null
   const hours = typed.hours === undefined ? usual : typed.hours
   const duty = typed.duty ?? stored?.duty ?? []
-  const problems = [problemOf(hours), problemOf(duty)]
+  const most = schedule.periodsPerDay
+  const problems = [problemOf(hours, most), problemOf(duty, most)]
+  const problem = problems.find((each) => each !== null && each !== 'missing') ?? null
   const isOtherHours = !sameHours(usual, hours)
   const isOtherDuty = !sameHours(stored?.duty ?? [], duty)
   const isReady = chosen !== '' && problems.every((each) => each === null)
@@ -98,24 +104,28 @@ function DateForm({ pharmacyId, schedule, date, onDone }: DateFormProps): ReactN
         />
       )}
       <HoursChoice
+        key={chosen}
         label={t('pharmacy.hours')}
         choices={['usual', 'closed', 'wholeDay', 'times']}
         hours={hours}
-        onChange={(wanted) => setTyped({ ...typed, hours: wanted })}
-        most={schedule.periodsPerDay}
+        onChange={(wanted) =>
+          setTyped({ ...typed, hours: sameHours(wanted, usual) ? undefined : wanted })
+        }
+        most={most}
       />
       <p className="field__label">{t('schedule.duty')}</p>
       <p className="soft">{t('schedule.dutyHint')}</p>
       <Periods
+        name={t('schedule.duty')}
         periods={duty}
-        onChange={(wanted) => setTyped({ ...typed, duty: wanted })}
-        most={schedule.periodsPerDay}
+        onChange={(wanted) =>
+          setTyped({ ...typed, duty: sameHours(wanted, stored?.duty ?? []) ? undefined : wanted })
+        }
+        most={most}
         more={t('schedule.addDuty')}
         canBeEmpty
       />
-      {problems.includes('overlap') ? (
-        <Notice kind="problem">{t('schedule.overlap')}</Notice>
-      ) : null}
+      <HoursProblem problem={problem} most={most} />
       <ErrorNotice error={change.error} />
       <Button
         size="lg"

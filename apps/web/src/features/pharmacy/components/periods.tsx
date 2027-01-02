@@ -1,4 +1,5 @@
 import { TextInput } from '@mantine/core'
+import { useRef } from 'react'
 
 import { EMPTY, isOvernight } from '@/features/pharmacy/lib/hours'
 import { useTexts } from '@/lib/i18n'
@@ -9,6 +10,8 @@ import type { ReactNode } from 'react'
 const field = { input: 'field', label: 'field__label' }
 
 interface PeriodsProps {
+  /** What they are, for whoever does not see where they stand. */
+  readonly name: string
   readonly periods: readonly OpenPeriod[]
   readonly onChange: (periods: readonly OpenPeriod[]) => void
   /** P-35 */
@@ -21,6 +24,7 @@ interface PeriodsProps {
 
 /** From when until when, once or several times a day. */
 export function Periods({
+  name,
   periods,
   onChange,
   most,
@@ -28,14 +32,15 @@ export function Periods({
   canBeEmpty = false,
 }: PeriodsProps): ReactNode {
   const { t } = useTexts()
-  const change = (place: number, part: Partial<OpenPeriod>): void =>
-    onChange(periods.map((each, index) => (index === place ? { ...each, ...part } : each)))
+  const place = useRef<HTMLDivElement>(null)
+  const change = (at: number, part: Partial<OpenPeriod>): void =>
+    onChange(periods.map((each, index) => (index === at ? { ...each, ...part } : each)))
   return (
-    <>
+    <div ref={place} tabIndex={-1} className="periods">
       {periods.map((period, index) => (
         // The periods of a day have no other name than their place.
         // oxlint-disable-next-line react/no-array-index-key
-        <div key={index} className="period">
+        <div key={index} className="period" role="group" aria-label={`${name} ${index + 1}`}>
           <TextInput
             size="lg"
             type="time"
@@ -58,7 +63,11 @@ export function Periods({
               <button
                 type="button"
                 className="text-button"
-                onClick={() => onChange(periods.filter((_, place) => place !== index))}
+                onClick={() => {
+                  onChange(periods.filter((_, at) => at !== index))
+                  // The button goes away, and the keyboard would begin at the top again.
+                  place.current?.focus()
+                }}
               >
                 {t('schedule.remove')}
               </button>
@@ -71,6 +80,6 @@ export function Periods({
           {more}
         </button>
       ) : null}
-    </>
+    </div>
   )
 }

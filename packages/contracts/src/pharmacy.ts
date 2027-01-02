@@ -116,7 +116,7 @@ const openPeriods = z.array(openPeriod).max(5)
 
 const specialDay = z.strictObject({
   /** In Baghdad. A period belongs to the date on which it begins. */
-  day: z.iso.date(),
+  day: z.iso.date().refine((day) => day >= '2000-01-01', 'Nobody needs a day so long ago'),
   /** Null: as usual on that weekday. Empty: closed. */
   hours: openPeriods.nullable(),
   /** Night duty. It comes on top, also when the day is closed (FR-PHA-017). */

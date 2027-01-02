@@ -124,6 +124,39 @@ test('FR-PHA-017 closing counts at once', async ({ browser }) => {
   await expect(page.getByText(text('pharmacy.closedNow'))).toBeVisible()
 })
 
+test('midnight can be typed, and what was taken back deletes nothing', async ({ browser }) => {
+  const text = textsIn('en')
+  const page = await open(browser, HOURS, 'en')
+  const sheet = page.getByRole('dialog')
+  const save = sheet.getByRole('button', { name: text('details.save') })
+  const [first, second] = [dateIn(5), dateIn(6)]
+  const addDate = page.getByRole('button', { name: text('schedule.addDate') })
+  const duty = sheet.getByRole('group', { name: `${text('schedule.duty')} 1` })
+  await addDate.click()
+  await sheet.getByLabel(text('schedule.date')).fill(first)
+  await sheet.getByRole('button', { name: text('schedule.addDuty') }).click()
+  await duty.getByLabel(text('schedule.from')).fill('22:00')
+  await duty.getByLabel(text('schedule.until')).fill('08:00')
+  await save.click()
+  await expect(sheet).toBeHidden()
+
+  await addDate.click()
+  await sheet.getByRole('button', { name: text('schedule.addDuty') }).click()
+  await duty.getByRole('button', { name: text('schedule.remove') }).click()
+  await sheet.getByLabel(text('schedule.date')).fill(first)
+  await expect(duty.getByLabel(text('schedule.from'))).toHaveValue('22:00')
+  await sheet.getByLabel(text('schedule.date')).fill(second)
+  await expect(duty).toBeHidden()
+
+  await sheet.getByRole('button', { name: text('schedule.times') }).click()
+  const hours = sheet.getByRole('group', { name: `${text('pharmacy.hours')} 1` })
+  await hours.getByLabel(text('schedule.from')).fill('00:00')
+  await hours.getByLabel(text('schedule.until')).fill('00:00')
+  await hours.getByLabel(text('schedule.until')).fill('00:05')
+  await save.click()
+  await expect(page.getByText('00:00 – 00:05')).toBeVisible()
+})
+
 test('a form that was left open brings no old hours back', async ({ browser }) => {
   const text = textsIn('en')
   const [old, fresh] = await Promise.all([open(browser, HOURS, 'en'), open(browser, HOURS, 'en')])

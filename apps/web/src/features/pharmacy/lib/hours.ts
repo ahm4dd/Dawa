@@ -41,9 +41,10 @@ const minutes = (time: string): number => {
   return hour * 60 + minute
 }
 
-/** What still has to be corrected. The server checks it again. */
-export function problemOf(hours: Hours): 'missing' | 'overlap' | null {
+/** What still has to be corrected. The server checks it again. `most` is P-35, which can get lower. */
+export function problemOf(hours: Hours, most: number): 'missing' | 'overlap' | 'tooMany' | null {
   const periods = hours ?? []
+  if (periods.length > most) return 'tooMany'
   if (periods.some(({ opensAt, closesAt }) => !opensAt || !closesAt)) return 'missing'
   const sorted = periods
     .map((period) => {

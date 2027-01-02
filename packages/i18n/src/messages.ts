@@ -2504,6 +2504,11 @@ export const messages = {
     ckb: 'ئەم کاتانە تێکەڵ دەبن. کاتی کردنەوە و داخستن بپشکنە.',
     ar: 'هذه الأوقات متداخلة. تحقق من وقت الفتح والإغلاق.',
   },
+  'schedule.tooMany': {
+    en: 'Possible in one day: {count}. Remove the others.',
+    ckb: 'لە یەک ڕۆژدا ئەوپەڕی {count} کات دەکرێت. ئەوانی تر لابە.',
+    ar: 'الحد الأقصى في اليوم الواحد: {count}. أزل الباقي.',
+  },
   'team.title': {
     en: 'Staff',
     ckb: 'ستاف',

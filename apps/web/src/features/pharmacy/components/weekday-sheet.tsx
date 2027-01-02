@@ -2,9 +2,9 @@ import { Button } from '@mantine/core'
 import { useState } from 'react'
 
 import { ErrorNotice } from '@/components/error-notice'
-import { Notice } from '@/components/notice'
 import { Sheet } from '@/components/sheet'
 import { HoursChoice } from '@/features/pharmacy/components/hours-choice'
+import { HoursProblem } from '@/features/pharmacy/components/hours-problem'
 import { useChangeHours } from '@/features/pharmacy/hooks/use-hours'
 import { problemOf, sameHours, WEEK } from '@/features/pharmacy/lib/hours'
 import { useLast } from '@/hooks/use-last'
@@ -46,7 +46,7 @@ function WeekdayForm({ pharmacyId, schedule, weekday, onDone }: WeekdayFormProps
   const [others, setOthers] = useState<readonly Weekday[]>([])
   const now = (day: Weekday): Hours => schedule.week[day - 1] ?? []
   const hours = typed ?? now(weekday)
-  const problem = problemOf(hours)
+  const problem = problemOf(hours, schedule.periodsPerDay)
   const weekdays = [weekday, ...others]
   const isNew = weekdays.some((day) => !sameHours(now(day), hours))
   return (
@@ -84,7 +84,7 @@ function WeekdayForm({ pharmacyId, schedule, weekday, onDone }: WeekdayFormProps
           </button>
         ))}
       </div>
-      {problem === 'overlap' ? <Notice kind="problem">{t('schedule.overlap')}</Notice> : null}
+      <HoursProblem problem={problem} most={schedule.periodsPerDay} />
       <ErrorNotice error={change.error} />
       <Button
         size="lg"

@@ -990,6 +990,12 @@ ul.rows {
   font-weight: 650;
 }
 
+.periods {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .period {
   display: grid;
   /* On a small phone under each other: without its "PM", a time says something else. */

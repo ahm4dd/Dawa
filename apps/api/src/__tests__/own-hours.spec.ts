@@ -123,6 +123,24 @@ describe('FR-PHA-016 the owner marks one date', () => {
     expect((await patient.send('/v1/reservations', body)).status).toBe(201)
   })
 
+  it('a date without any change stays as it is', async () => {
+    const day = await dayIn(3)
+    await store({ day, hours: [], duty: NIGHT })
+    await store({ day })
+    expect((await one.hours()).days).toEqual([{ day, hours: [], duty: NIGHT }])
+  })
+
+  it('two devices at the same moment leave one of both, and no mixture', async () => {
+    const day = await dayIn(3)
+    await Promise.all([
+      store({ day, hours: SHIFTS, duty: [] }),
+      store({ day, hours: [], duty: NIGHT }),
+    ])
+    expect([[{ day, hours: SHIFTS, duty: [] }], [{ day, hours: [], duty: NIGHT }]]).toContainEqual(
+      (await one.hours()).days,
+    )
+  })
+
   it.each([
     [-1, 200],
     [-2, 400],
@@ -143,6 +161,7 @@ describe('what is not taken', () => {
       { weekdays: [1], hours: [{ opensAt: '08:00', closesAt: '24:00' }] },
       'request-invalid',
     ],
+    ['a year that the database does not know', { day: '0000-01-01', hours: [] }, 'request-invalid'],
     ['a date that does not exist', { day: '2027-02-30', hours: [] }, 'request-invalid'],
     ['a date and weekdays', { day: '2027-02-03', weekdays: [1], hours: [] }, 'request-invalid'],
     ['a duty every week', { weekdays: [1], hours: [], duty: NIGHT }, 'request-invalid'],

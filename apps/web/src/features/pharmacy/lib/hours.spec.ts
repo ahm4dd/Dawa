@@ -13,12 +13,12 @@ const periods = (...texts: string[]): OpenPeriod[] =>
 describe('FR-PHA-015 the hours of a day in the form', () => {
   it.each(['usual', 'closed', 'wholeDay'] as const)('%s is what it was chosen as', (choice) => {
     expect(choiceOf(startOf(choice))).toBe(choice)
-    expect(problemOf(startOf(choice))).toBeNull()
+    expect(problemOf(startOf(choice), 1)).toBeNull()
   })
 
   it('times begin empty, because nobody guesses them', () => {
     expect(choiceOf(startOf('times'))).toBe('times')
-    expect(problemOf(startOf('times'))).toBe('missing')
+    expect(problemOf(startOf('times'), 1)).toBe('missing')
   })
 
   it.each([
@@ -28,8 +28,10 @@ describe('FR-PHA-015 the hours of a day in the form', () => {
     [['22:00-06:00', '23:00-23:30'], 'overlap'],
     [['08:00-08:00', '10:00-11:00'], 'overlap'],
     [['08:00-'], 'missing'],
+    // P-35 was higher when this day was stored.
+    [['08:00-09:00', '10:00-11:00', '12:00-13:00'], 'tooMany'],
   ])('%s has the problem %s', (texts, problem) => {
-    expect(problemOf(periods(...texts))).toBe(problem)
+    expect(problemOf(periods(...texts), 2)).toBe(problem)
   })
 
   it('the order does not matter, and closed is not "as usual"', () => {
