@@ -5156,17 +5156,20 @@
               "ckb": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 80
+                "maxLength": 80,
+                "pattern": "[\\p{L}\\p{N}]"
               },
               "ar": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 80
+                "maxLength": 80,
+                "pattern": "[\\p{L}\\p{N}]"
               },
               "en": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 80
+                "maxLength": 80,
+                "pattern": "[\\p{L}\\p{N}]"
               }
             },
             "required": [
@@ -5182,17 +5185,20 @@
               "ckb": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 160
+                "maxLength": 160,
+                "pattern": "[\\p{L}\\p{N}]"
               },
               "ar": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 160
+                "maxLength": 160,
+                "pattern": "[\\p{L}\\p{N}]"
               },
               "en": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 160
+                "maxLength": 160,
+                "pattern": "[\\p{L}\\p{N}]"
               }
             },
             "required": [
@@ -5204,8 +5210,8 @@
           },
           "phone": {
             "type": "string",
-            "maxLength": 20,
-            "pattern": "^\\+?\\d(?:[ -]?\\d){5,14}$"
+            "maxLength": 24,
+            "pattern": "^(?=(?:\\D*\\d){6,15}$)\\+?[\\d(][\\d ().-]*$"
           }
         },
         "required": [

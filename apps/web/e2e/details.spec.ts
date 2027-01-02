@@ -86,6 +86,26 @@ for (const [index, language] of languages.entries()) {
   })
 }
 
+test('FR-PHA-018 a form that was left open brings no old number back', async ({ browser }) => {
+  const text = textsIn('en')
+  const details = '/pharmacy/1/settings/details'
+  const [old, fresh] = await Promise.all([
+    open(browser, details, 'en'),
+    open(browser, details, 'en'),
+  ])
+  const phoneOf = (page: Page) => page.getByRole('textbox', { name: text('pharmacy.phone') })
+  const save = (page: Page) => page.getByRole('button', { name: text('details.save') })
+  await expect(phoneOf(old)).toHaveValue('+964 000 000 0001')
+  await phoneOf(fresh).fill('0770 000 0009')
+  await save(fresh).click()
+  await expect(phoneOf(old)).toHaveValue('0770 000 0009')
+  await expect(save(old)).toBeDisabled()
+  await old.getByLabel(text('details.nameIn.en')).fill('Spring Pharmacy')
+  await save(old).click()
+  await expect(old.getByRole('heading', { level: 1, name: 'Spring Pharmacy' })).toBeVisible()
+  await expect(old.getByText('0770 000 0009')).toBeVisible()
+})
+
 test('FR-PHA-018 what somebody types stays when something else happens there', async ({
   browser,
 }) => {

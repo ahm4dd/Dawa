@@ -86,7 +86,7 @@ export const pharmacyRegistration = namedPharmacy.extend({
 export type PharmacyRegistration = z.infer<typeof pharmacyRegistration>
 
 /** The database takes no longer name. An address has to fit under it on a phone. */
-export const DETAIL_LENGTHS = { name: 80, address: 160, phone: 20 } as const
+export const DETAIL_LENGTHS = { name: 80, address: 160, phone: 24 } as const
 const typedInThree = (most: number) =>
   z.strictObject({ ckb: typedLine(most), ar: typedLine(most), en: typedLine(most) })
 
@@ -96,9 +96,13 @@ export const changedDetails = z.strictObject({
   address: typedInThree(DETAIL_LENGTHS.address),
   /** As people write it. Somebody has to be able to dial it. */
   phone: typedText()
-    .overwrite(withPlainDigits)
+    .overwrite((text) =>
+      withPlainDigits(text)
+        .replaceAll(/\s+/gu, ' ')
+        .replaceAll(/\p{Pd}/gu, '-'),
+    )
     .max(DETAIL_LENGTHS.phone)
-    .regex(/^\+?\d(?:[ -]?\d){5,14}$/u),
+    .regex(/^(?=(?:\D*\d){6,15}$)\+?[\d(][\d ().-]*$/u),
 })
 export type ChangedDetails = z.infer<typeof changedDetails>
 

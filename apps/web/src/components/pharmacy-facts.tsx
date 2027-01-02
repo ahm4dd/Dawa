@@ -1,3 +1,4 @@
+import { isDemo } from '@/lib/demo-actor'
 import { useTexts } from '@/lib/i18n'
 
 import { OpeningWeek } from './opening'
@@ -11,7 +12,7 @@ interface PharmacyFactsProps {
     Partial<Pick<PharmacyDetails, 'openings' | 'phone'>>
 }
 
-/** Address, hours and phone. The phone is plain text, because the number is invented. */
+/** Address, hours and phone. In the demo, nobody can dial the number. */
 export function PharmacyFacts({ pharmacy }: PharmacyFactsProps): ReactNode {
   const { t, language } = useTexts()
   const { address, openings, phone } = pharmacy
@@ -34,7 +35,7 @@ export function PharmacyFacts({ pharmacy }: PharmacyFactsProps): ReactNode {
           ) : null}
         </dl>
       </div>
-      {phone ? <p className="soft facts__note">{t('pharmacy.invented')}</p> : null}
+      {phone && isDemo() ? <p className="soft facts__note">{t('pharmacy.invented')}</p> : null}
     </div>
   )
 }

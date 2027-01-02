@@ -24,12 +24,13 @@ const DETAILS = {
 
 let server: TestServer
 let medicine: Medicine
+let another: Medicine
 let one: Pharmacy
 
 beforeAll(async () => {
   server = await startServer()
   const sample = await sampleData(server)
-  medicine = sample.medicines[0] as Medicine
+  ;[medicine, another] = sample.medicines as [Medicine, Medicine]
   ;[one] = sample.pharmacies
 })
 beforeEach(async () => {
@@ -71,15 +72,17 @@ describe('FR-PHA-018 the owner changes what patients read', () => {
 
   it('is news for a patient who is on the way there, and not twice', async () => {
     const patient = new Patient(server)
-    const requestId = await patient.ask(medicine)
+    const requestId = await patient.ask([medicine, another])
     await one.answer('available')
-    await patient.reserve(requestId, one)
+    await patient.reserve(requestId, one, [0])
+    // The patient looks for nothing else, and is on the way with the code.
+    await patient.send(`/v1/requests/${requestId}/close`)
     const publish = vi.spyOn(server.app.get(LiveNews, { strict: false }), 'publish')
     await change(DETAILS)
     const told = publish.mock.calls.flatMap(([topics]) => topics)
     expect(told.toSorted()).toEqual([`patient:${patient.id}`, `pharmacy:${one.id}`])
-    const [request] = await patient.requests()
-    expect(request?.offers[0]?.pharmacy).toMatchObject(DETAILS)
+    const [reservation] = await patient.reservations()
+    expect(reservation?.pharmacy).toMatchObject(DETAILS)
     publish.mockClear()
     expect((await change(DETAILS)).status).toBe(200)
     expect(publish).not.toHaveBeenCalled()
@@ -113,7 +116,21 @@ describe('FR-PHA-018 the owner changes what patients read', () => {
   })
 
   it.each([
+    ['0770\u00A0123  4567', '0770 123 4567'],
+    ['0770\u2011123\u20134567', '0770-123-4567'],
+    ['(053) 312 1234', '(053) 312 1234'],
+    ['+964 (0)770.123.4567', '+964 (0)770.123.4567'],
+    ['123456', '123456'],
+    ['+123456789012345', '+123456789012345'],
+  ])('takes the phone number %s', async (typed, stored) => {
+    expect((await change({ ...DETAILS, phone: typed })).status).toBe(200)
+    expect((await shown()).phone).toBe(stored)
+  })
+
+  it.each([
     ['a language without a name', { ...DETAILS, name: { ...DETAILS.name, ar: '\u200F ' } }],
+    ['a name that nobody sees', { ...DETAILS, name: { ...DETAILS.name, en: '\u200B' } }],
+    ['a name of one dot', { ...DETAILS, name: { ...DETAILS.name, en: '.' } }],
     ['a name of 81 letters', { ...DETAILS, name: { ...DETAILS.name, en: 'x'.repeat(81) } }],
     ['no address', { ...DETAILS, address: { ...DETAILS.address, ckb: '' } }],
     ['an address of 161', { ...DETAILS, address: { ...DETAILS.address, en: 'x'.repeat(161) } }],

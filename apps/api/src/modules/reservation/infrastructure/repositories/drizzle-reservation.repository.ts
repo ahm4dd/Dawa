@@ -151,9 +151,15 @@ export class DrizzleReservationRepository implements ReservationRepository {
     changed.markStored()
   }
 
-  async listOpenAt(pharmacyId: string): Promise<{ id: string; requestId: string }[]> {
+  async listOpenAt(
+    pharmacyId: string,
+  ): Promise<{ id: string; requestId: string; patientId: string }[]> {
     return this.database.current
-      .select({ id: reservation.id, requestId: reservation.requestId })
+      .select({
+        id: reservation.id,
+        requestId: reservation.requestId,
+        patientId: reservation.patientId,
+      })
       .from(reservation)
       .where(and(eq(reservation.pharmacyId, pharmacyId), inArray(reservation.state, ACTIVE)))
       .orderBy(asc(reservation.requestId))

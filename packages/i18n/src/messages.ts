@@ -2446,9 +2446,9 @@ export const messages = {
     ar: 'الرقم الذي يمكن للمرضى الاتصال به',
   },
   'details.phoneWrong': {
-    en: 'Write one phone number, with 6 to 15 digits.',
-    ckb: 'یەک ژمارەی تەلەفۆن بنووسە، لە 6 تا 15 ژمارە.',
-    ar: 'اكتب رقم هاتف واحدًا، من 6 إلى 15 رقمًا.',
+    en: 'Write one number with 6 to 15 digits, without words.',
+    ckb: 'تەنها یەک ژمارەی تەلەفۆن بنووسە، لە 6 تا 15 ڕەقەم، بەبێ وشە.',
+    ar: 'اكتب رقم هاتف واحدًا من 6 إلى 15 رقمًا، من دون كلمات.',
   },
   'details.papers': {
     en: 'The legal name, the licence and the place on the map are not here. They change only after the administrators have read new papers.',

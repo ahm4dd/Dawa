@@ -2129,7 +2129,7 @@ The prototype reduces these further:
 | FR-NOT-004, FR-NOT-005 | An alert on a phone says that something was reserved, without the last characters of the pickup code and without buttons. After a colleague has answered, it stays on the other phones until somebody opens or removes it (issue 44) |
 | FR-NOT-016 | Alert on the devices of the staff, and notice and sound on an open page, both repeated every `P-67` minutes until the reservation is set aside or refused. A browser allows sound only after the page was touched once; until then the page says that it is silent |
 | FR-NOT-020 | Notice and sound on an open page only, for a positive answer, an answer that is taken back, set aside, refused, collected, when no pharmacy has the medicine, and when the time of the request is over. A new notice about a request replaces the older one instead of waiting `P-46` seconds. The time to collect is announced `P-44` minutes before its end. A pharmacy without the medicine is counted and never named (FR-RSP-009) |
-| FR-RSP-021 | Invented address, and a phone number that nobody can dial. The opening hours of the coming week with holidays and night duty. No distance, map link or prescription status |
+| FR-RSP-021 | In the demo, an invented address and a phone number that nobody can dial. The opening hours of the coming week with holidays and night duty. No distance, map link or prescription status |
 | FR-RES-005, FR-RES-018 | Typed, or scanned as a QR code. No bot command |
 | FR-RES-011 | Status, pharmacy details, code with its QR code, and the time that is left. The QR code holds only the pickup code |
 | FR-RES-019 | The full reserved quantity is collected, except of a medicine that stays at the pharmacy because all its packs are recalled (CR-40) |

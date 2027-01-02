@@ -129,9 +129,9 @@ export class RequestReservations {
   }
 
   /** Whoever has a request there sees this pharmacy as it is now. */
-  async tellWhoAsks(pharmacyId: string): Promise<void> {
-    const patients = await this.reader.patientsAskingAt(pharmacyId)
-    await this.live.publish(patients.map((patientId) => `patient:${patientId}` as const))
+  async tellWhoAsks(pharmacyId: string, others: readonly string[] = []): Promise<void> {
+    const patients = new Set([...(await this.reader.patientsAskingAt(pharmacyId)), ...others])
+    await this.live.publish([...patients].map((patientId) => `patient:${patientId}` as const))
   }
 
   async #openAgain(requestId: string, since?: Date): Promise<Request> {

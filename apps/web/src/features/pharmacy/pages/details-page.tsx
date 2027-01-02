@@ -13,6 +13,7 @@ import { isOtherThan } from '@/features/pharmacy/lib/details'
 import { useTexts } from '@/lib/i18n'
 
 import type { PharmacyProfile } from '@dawa/contracts'
+import type { Language } from '@dawa/i18n'
 import type { ReactNode } from 'react'
 
 const field = { input: 'field', label: 'field__label' }
@@ -37,9 +38,19 @@ export function DetailsPage(): ReactNode {
   )
 }
 
+/**
+ * Only the fields that somebody has touched. The others follow the server: otherwise a form that was
+ * left open would bring an old phone number back.
+ */
+interface Typed {
+  readonly name: Partial<Record<Language, string>>
+  readonly address: Partial<Record<Language, string>>
+  readonly phone?: string
+}
+
 interface DetailsFormProps {
   readonly pharmacyId: string
-  /** What is there now. What somebody types stays, also when this is loaded again. */
+  /** What is there now, also after somebody has changed it on another device. */
   readonly profile: PharmacyProfile
   readonly settings: string
 }
@@ -48,25 +59,31 @@ function DetailsForm({ pharmacyId, profile, settings }: DetailsFormProps): React
   const { t } = useTexts()
   const navigate = useNavigate()
   const change = useChangeDetails(pharmacyId)
-  const [name, setName] = useState(profile.name)
-  const [address, setAddress] = useState(profile.address)
-  const [phone, setPhone] = useState(profile.phone)
+  const [typed, setTyped] = useState<Typed>({ name: {}, address: {} })
+  const wanted = {
+    name: { ...profile.name, ...typed.name },
+    address: { ...profile.address, ...typed.address },
+    phone: typed.phone ?? profile.phone,
+  }
+  const { name, address, phone } = wanted
   const { shape } = changedDetails
-  const typed = changedDetails.safeParse({ name, address, phone })
-  const missing = (text: string): string | null => (text.trim() ? null : t('details.missing'))
+  const checked = changedDetails.safeParse(wanted)
+  const problem = (part: 'name' | 'address', language: Language): string | null =>
+    shape[part].shape[language].safeParse(wanted[part][language]).success
+      ? null
+      : t('details.missing')
   const isPhone = shape.phone.safeParse(phone).success
   return (
     <form
       className="pickup"
       onSubmit={(event) => {
         event.preventDefault()
-        if (!typed.success) return
-        change.mutate(typed.data, { onSuccess: async () => navigate({ to: settings }) })
+        if (!checked.success) return
+        change.mutate(checked.data, { onSuccess: async () => navigate({ to: settings }) })
       }}
     >
       <Section title={t('details.name')}>
         <div className="card">
-          {' '}
           {languages.map((language) => (
             <TextInput
               key={language}
@@ -77,18 +94,17 @@ function DetailsForm({ pharmacyId, profile, settings }: DetailsFormProps): React
               maxLength={DETAIL_LENGTHS.name}
               classNames={field}
               label={t(`details.nameIn.${language}`)}
-              error={missing(name[language])}
+              error={problem('name', language)}
               value={name[language]}
               onChange={({ currentTarget }) =>
-                setName({ ...name, [language]: currentTarget.value })
+                setTyped({ ...typed, name: { ...typed.name, [language]: currentTarget.value } })
               }
             />
           ))}
-        </div>{' '}
+        </div>
       </Section>
       <Section title={t('pharmacy.address')}>
         <div className="card">
-          {' '}
           {languages.map((language) => (
             <Textarea
               key={language}
@@ -102,18 +118,20 @@ function DetailsForm({ pharmacyId, profile, settings }: DetailsFormProps): React
               maxLength={DETAIL_LENGTHS.address}
               classNames={field}
               label={t(`details.addressIn.${language}`)}
-              error={missing(address[language])}
+              error={problem('address', language)}
               value={address[language]}
               onChange={({ currentTarget }) =>
-                setAddress({ ...address, [language]: currentTarget.value })
+                setTyped({
+                  ...typed,
+                  address: { ...typed.address, [language]: currentTarget.value },
+                })
               }
             />
           ))}
-        </div>{' '}
+        </div>
       </Section>
       <Section title={t('pharmacy.phone')}>
         <div className="card">
-          {' '}
           <TextInput
             size="lg"
             type="tel"
@@ -125,9 +143,9 @@ function DetailsForm({ pharmacyId, profile, settings }: DetailsFormProps): React
             description={isPhone ? t('details.phoneHint') : null}
             error={isPhone ? null : t('details.phoneWrong')}
             value={phone}
-            onChange={({ currentTarget }) => setPhone(currentTarget.value)}
+            onChange={({ currentTarget }) => setTyped({ ...typed, phone: currentTarget.value })}
           />
-        </div>{' '}
+        </div>
       </Section>
       <p className="soft">{t('details.papers')}</p>
       <ErrorNotice error={change.error} />
@@ -135,7 +153,7 @@ function DetailsForm({ pharmacyId, profile, settings }: DetailsFormProps): React
         size="lg"
         type="submit"
         loading={change.isPending}
-        disabled={!typed.success || !isOtherThan(profile, typed.data)}
+        disabled={!checked.success || !isOtherThan(profile, checked.data)}
       >
         {t('details.save')}
       </Button>
