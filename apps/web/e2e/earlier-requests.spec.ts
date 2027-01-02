@@ -5,8 +5,8 @@ import {
   foundMedicines,
   KEY_HEADER,
   patientRequestList,
-  pharmacyList,
   pharmacyRequestList,
+  registeredPharmacyList,
 } from '@dawa/contracts'
 import { languages } from '@dawa/i18n'
 import { expect } from '@playwright/test'
@@ -66,7 +66,7 @@ async function asked(
   const own = await request.get('/v1/requests', { headers: as })
   const [created] = patientRequestList.parse(await own.json())
   if (answer) {
-    const all = pharmacyList.parse(
+    const all = registeredPharmacyList.parse(
       await (await request.get('/v1/pharmacies', { headers: { 'x-demo-as': 'admin' } })).json(),
     )
     const path = `/v1/pharmacies/${all[0]?.id}/broadcasts`

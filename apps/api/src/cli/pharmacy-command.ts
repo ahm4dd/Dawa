@@ -6,10 +6,10 @@ import {
   ChangeHoursHandler,
   DecideOnPharmacyHandler,
   HoursViews,
+  namesakesOf,
   PharmacyViews,
   REASONS,
   RegisterPharmacyHandler,
-  soundsLike,
 } from '@/modules/pharmacy/index.js'
 
 import type {
@@ -55,7 +55,8 @@ const USAGE = `Usage: pnpm pharmacy <what> [number] --as "Your name" [options] [
 
 Give this pharmacy's own data only: nothing about patients.`
 
-const text = z.string().trim().min(1)
+/** A page shows it and sends it back with a decision, so it cannot be as long as somebody likes. */
+const text = z.string().trim().min(1).max(200)
 const tradeName = text.max(80)
 const time = z.iso.time({ precision: -1 })
 const reason = z
@@ -275,17 +276,10 @@ function toHoursChange({ weekdays: days, day, open, duty }: HoursInput): HoursCh
 }
 
 /** Once it takes part, no command changes its name. */
-function sayWhoElse({ id, name: called }: RegisteredPharmacy, all: RegisteredPharmacy[]): string[] {
-  return all
-    .filter(
-      (other) => other.id !== id && other.state !== 'REJECTED' && other.state !== 'DEACTIVATED',
-    )
-    .filter((other) => soundsLike({ ...called }, { ...other.name }))
-    .map(
-      ({ number }) =>
-        `Pharmacy ${number} has the same name. Add the street or the district to one.`,
-    )
-}
+const sayWhoElse = (registered: RegisteredPharmacy, all: RegisteredPharmacy[]): string[] =>
+  namesakesOf(registered, all).map(
+    ({ number }) => `Pharmacy ${number} has the same name. Add the street or the district to one.`,
+  )
 
 /** The next day is written out, so that whoever types 08:00-02:00 by mistake notices it. */
 const showPeriods = (hours: readonly Period[]): string =>

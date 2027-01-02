@@ -13,7 +13,7 @@ import {
   patientReservationList,
   pharmacyEndedReservationList,
   pharmacyHours,
-  pharmacyList,
+  registeredPharmacyList,
   pharmacyProfile,
   requestNumbers,
   reservationNumbers,
@@ -344,7 +344,7 @@ export async function sampleData(
   const read = async <T>(path: string, shape: ZodType<T>): Promise<T> =>
     shape.parse(await (await fetch(server.url + path, asAdministrator)).json())
   const { medicines } = await read('/v1/medicines?text=insulin%20glargine', foundMedicines)
-  const [one, two, three] = await read('/v1/pharmacies', pharmacyList)
+  const [one, two, three] = await read('/v1/pharmacies', registeredPharmacyList)
   if (!one || !two || !three) throw new Error('Expected three sample pharmacies')
   return {
     // Only what every other answer says of a medicine too.

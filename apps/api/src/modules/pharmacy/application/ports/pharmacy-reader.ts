@@ -8,6 +8,8 @@ export interface RegisteredPharmacy extends Standing, PharmacyCard {
   readonly licence: Licence | null
   readonly papers: Papers | null
   readonly hasOwner: boolean
+  /** The administrator who decided last, or registered it. Null for the clock. */
+  readonly decidedBy: string | null
 }
 
 export type OwnPharmacy = PharmacyCard &
@@ -17,7 +19,6 @@ export type OwnPharmacy = PharmacyCard &
 export abstract class PharmacyReader {
   abstract list(): Promise<RegisteredPharmacy[]>
   abstract find(number: number): Promise<RegisteredPharmacy | undefined>
-  abstract findById(pharmacyId: string): Promise<RegisteredPharmacy | undefined>
   abstract findOwn(pharmacyId: string): Promise<OwnPharmacy | undefined>
   /** The pharmacies that take part although their licence has ended. */
   abstract listExpired(): Promise<string[]>

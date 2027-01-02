@@ -3,8 +3,8 @@ import {
   done,
   issuedInvitation,
   openInvitationList,
-  pharmacyList,
   staffList,
+  registeredPharmacyList,
 } from '@dawa/contracts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -37,7 +37,7 @@ export const useAdministrators = () =>
 export const useAllPharmacies = () =>
   useQuery({
     queryKey: ['people', 'pharmacies'],
-    queryFn: async () => get('/v1/pharmacies', pharmacyList),
+    queryFn: async () => get('/v1/pharmacies', registeredPharmacyList),
   })
 
 const useRefresh = () => {

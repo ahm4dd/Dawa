@@ -25,11 +25,6 @@ export class DrizzlePharmacyReader implements PharmacyReader {
     return row
   }
 
-  async findById(pharmacyId: string): Promise<RegisteredPharmacy | undefined> {
-    const [row] = await this.#where(eq(pharmacy.id, pharmacyId))
-    return row
-  }
-
   async findOwn(pharmacyId: string): Promise<OwnPharmacy | undefined> {
     const [row] = await this.database.current
       .select({
@@ -76,6 +71,7 @@ export class DrizzlePharmacyReader implements PharmacyReader {
         authority: pharmacy.licenceAuthority,
         expiresOn: pharmacy.licenceExpiresOn,
         papers: paperColumns,
+        decidedBy: pharmacy.decidedBy,
         ownerAt: owner.pharmacyId,
       })
       .from(pharmacy)

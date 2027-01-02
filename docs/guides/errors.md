@@ -49,6 +49,7 @@ Three answers are not problems: `/health/ready` says 503 in its own shape, and F
 | `already-answered` | 409 | A colleague of this pharmacy was faster | `discovery` | This has already changed. The page now shows the newest state. |
 | `already-reserved` | 409 | The medicine has an active reservation (INV-04) | `discovery` `reservation` | This has already changed. The page now shows the newest state. |
 | `last-passkey` | 409 | It is the only passkey of the account | `identity` | This is your only key. Add another one first. |
+| `licence-taken` | 409 | The licence number belongs to another pharmacy that takes part or waits | `inv18_one_licence` | Another pharmacy already has this licence number. |
 | `name-listed` | 409 | A typed name is one of the list | `discovery` | This medicine is in the list. Choose it there, so that every pharmacy knows exactly what you mean. |
 | `name-recalled` | 409 | A typed name belongs only to medicines of which all packs are recalled (FR-ADM-042) | `discovery` | This medicine was recalled, so it cannot be asked for now. Ask a pharmacist what you can do. |
 | `name-not-blockable` | 409 | The name that an administrator wants to block has fewer than three letters, or stands in the name of a medicine that everybody can ask for, or in a form or route of the list | `catalogue` | This name cannot be blocked. It is too short, or it also stands in the list, as a medicine or a form. Write the whole name, without strength and form. |

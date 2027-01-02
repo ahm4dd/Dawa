@@ -1,5 +1,4 @@
-import { changeBy, hasLeft } from '@/modules/pharmacy/domain/policies/licence.js'
-import { DomainError } from '@/shared-kernel/domain-error.js'
+import { changeBy, hasLeft, whyNotVerify } from '@/modules/pharmacy/domain/policies/licence.js'
 
 import type { Decision, Licence, Standing } from '@/modules/pharmacy/domain/policies/licence.js'
 import type { Papers } from '@/modules/pharmacy/domain/policies/papers.js'
@@ -56,17 +55,8 @@ export class Pharmacy {
     const before = this.#now
     const change = changeBy(before, decision)
     if (!change) return undefined
-    // FR-ADM-003: two people have looked at the licence.
-    if (decision.to === 'verify' && before.decidedBy === accountId) {
-      throw new DomainError(
-        'forbidden',
-        'Another administrator than the one who typed it checks it',
-      )
-    }
-    // DR-01: nobody can have checked who answers for it if that is not written down.
-    if (decision.to === 'verify' && !before.papers) {
-      throw new DomainError('wrong-state', 'It was registered without a legal name or a pharmacist')
-    }
+    const refusal = decision.to === 'verify' ? whyNotVerify(before, accountId) : undefined
+    if (refusal) throw refusal
     this.#now = {
       ...before,
       ...change,

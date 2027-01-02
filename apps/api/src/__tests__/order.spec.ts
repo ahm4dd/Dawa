@@ -5,7 +5,7 @@ import {
   foundMedicines,
   KEY_HEADER,
   patientRequestList,
-  pharmacyList,
+  registeredPharmacyList,
   problem,
 } from '@dawa/contracts'
 import { sql } from 'drizzle-orm'
@@ -27,7 +27,7 @@ beforeAll(async () => {
   // Not the demo, because the demo has no limits.
   server = await startServer(undefined, undefined, { port: 4000, trustedProxies: 1 })
   admin = await firstAdministrator(server)
-  const [pharmacy] = await admin.get('/v1/pharmacies', pharmacyList)
+  const [pharmacy] = await admin.get('/v1/pharmacies', registeredPharmacyList)
   const pharmacyId = pharmacy?.id ?? ''
   const joinAs = async (invitation: Parameters<Browser['invite']>[0]): Promise<Browser> =>
     new Browser(server).join((await admin.invite(invitation)).code)

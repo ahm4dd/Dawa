@@ -1,4 +1,4 @@
-import { capability, pharmacyList } from '@dawa/contracts'
+import { capability, registeredPharmacyList } from '@dawa/contracts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { Browser, firstAdministrator } from './browser.js'
@@ -37,6 +37,7 @@ const EXPECTED: Record<Capability, Partial<Record<Role, 'all' | 'own'>>> = {
   'metrics.view': { pharmacist: 'own', owner: 'own', admin: 'all' },
   'staff.manage': { owner: 'own', admin: 'all' },
   'pharmacies.list': { admin: 'all' },
+  'pharmacies.decide': { admin: 'all' },
   'people.invite': { admin: 'all' },
   'parameters.manage': { admin: 'all' },
   'catalogue.manage': { admin: 'all' },
@@ -72,7 +73,7 @@ beforeAll(async () => {
   })
   routes = routesOf(server)
   const admin = await firstAdministrator(server)
-  const [first, second] = await admin.get('/v1/pharmacies', pharmacyList)
+  const [first, second] = await admin.get('/v1/pharmacies', registeredPharmacyList)
   own = first?.id ?? ''
   foreign = second?.id ?? ''
   people.set('admin', admin)

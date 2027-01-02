@@ -12,6 +12,7 @@ import { TeamSection } from '@/components/people/team'
 import { Section } from '@/components/section'
 import { Settings } from '@/components/settings'
 import { Registration } from '@/features/admin/components/registration'
+import { inGroups, STANDINGS, withoutLeft } from '@/features/admin/lib/standing'
 import { useLast } from '@/hooks/use-last'
 import {
   useAdministrators,
@@ -19,11 +20,12 @@ import {
   useInvitations,
   useNewDevice,
 } from '@/hooks/use-people'
+import { day } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
 import { nameOfPharmacy } from '@/lib/pharmacy-name'
 import { usePerson } from '@/lib/session'
 
-import type { Administrator, IssuedInvitation } from '@dawa/contracts'
+import type { Administrator, IssuedInvitation, RegisteredPharmacy } from '@dawa/contracts'
 import type { ReactNode } from 'react'
 
 export function PeoplePage(): ReactNode {
@@ -33,7 +35,10 @@ export function PeoplePage(): ReactNode {
   return (
     <Page title={t('admin.people')}>
       <ErrorNotice error={invitations.error ?? pharmacies.error} />
-      <Invite pharmacies={pharmacies.data ?? []} roles={['owner', 'pharmacist', 'assistant']} />
+      <Invite
+        pharmacies={withoutLeft(pharmacies.data ?? [])}
+        roles={['owner', 'pharmacist', 'assistant']}
+      />
       {invitations.data ? <OpenInvitations invitations={invitations.data} /> : null}
     </Page>
   )
@@ -42,23 +47,55 @@ export function PeoplePage(): ReactNode {
 export function PharmaciesPage(): ReactNode {
   const { t } = useTexts()
   const pharmacies = useAllPharmacies()
+  const { waiting, checked } = inGroups(pharmacies.data ?? [])
   return (
     <Page title={t('admin.pharmacies')}>
       <ErrorNotice error={pharmacies.error} />
-      <div className="rows">
-        {pharmacies.data?.map(({ id, number, name }) => (
-          <Link
-            key={id}
-            className="row"
-            to="/admin/pharmacies/$number"
-            params={{ number: String(number) }}
-          >
-            <span className="row__label">{nameOfPharmacy({ name })}</span>
-            <Icon name="next" size={20} />
-          </Link>
-        ))}
-      </div>
+      {waiting.length > 0 ? (
+        <>
+          <Section title={t('admin.waiting')}>
+            <PharmacyRows pharmacies={waiting} />
+          </Section>
+          <Section title={t('admin.checked')}>
+            <PharmacyRows pharmacies={checked} />
+          </Section>
+        </>
+      ) : (
+        <PharmacyRows pharmacies={checked} />
+      )}
     </Page>
+  )
+}
+
+interface PharmacyRowsProps {
+  readonly pharmacies: readonly RegisteredPharmacy[]
+}
+
+/** Under the name stands only what needs somebody, or why it gets no requests. */
+function PharmacyRows({ pharmacies }: PharmacyRowsProps): ReactNode {
+  const { t } = useTexts()
+  return (
+    <div className="rows">
+      {pharmacies.map(({ id, number, name, participation, licenceEndsOn }) => (
+        <Link
+          key={id}
+          className="row"
+          to="/admin/pharmacies/$number"
+          params={{ number: String(number) }}
+        >
+          <span className="row__label">
+            {nameOfPharmacy({ name })}
+            {participation === 'active' || participation === 'waiting' ? null : (
+              <small>{t(STANDINGS[participation])}</small>
+            )}
+            {licenceEndsOn ? (
+              <small>{t('admin.licenceEnds', { date: day(licenceEndsOn) })}</small>
+            ) : null}
+          </span>
+          <Icon name="next" size={20} />
+        </Link>
+      ))}
+    </div>
   )
 }
 
@@ -85,8 +122,9 @@ export function PharmacyStaffPage(): ReactNode {
       </div>
       {found ? (
         <>
-          <TeamSection pharmacy={found} />
+          {found.participation === 'waiting' ? null : <TeamSection pharmacy={found} />}
           <Registration pharmacyId={found.id} />
+          {found.participation === 'waiting' ? <TeamSection pharmacy={found} /> : null}
         </>
       ) : null}
     </Page>

@@ -3,19 +3,21 @@ import {
   changedHours,
   done,
   pauseBody,
+  pharmacyDecisionBody,
   pharmacyHours,
-  pharmacyList,
   pharmacyProfile,
   pharmacyRegistration,
+  registeredPharmacyList,
 } from '@dawa/contracts'
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 
-import { ActingMember, Allow } from '@/app/access/allow.js'
+import { ActingMember, Allow, Me, RecentlyConfirmed } from '@/app/access/allow.js'
 import { Once } from '@/app/commands/once.js'
 import { Settings } from '@/app/config/settings.js'
 import { Answers, ID } from '@/app/http/shapes.js'
 import { ChangeDetailsHandler } from '@/modules/pharmacy/application/commands/change-details.handler.js'
 import { ChangeOwnHoursHandler } from '@/modules/pharmacy/application/commands/change-own-hours.handler.js'
+import { DecideAsAdministratorHandler } from '@/modules/pharmacy/application/commands/decide-as-administrator.handler.js'
 import { PausePharmacyHandler } from '@/modules/pharmacy/application/commands/pause-pharmacy.handler.js'
 import { ResumePharmacyHandler } from '@/modules/pharmacy/application/commands/resume-pharmacy.handler.js'
 import { HoursViews } from '@/modules/pharmacy/application/queries/hours-views.js'
@@ -23,26 +25,29 @@ import { PharmacyViews } from '@/modules/pharmacy/application/queries/pharmacy-v
 import { toPharmacyDetails } from '@/modules/pharmacy/interface/mappers/pharmacy-details.js'
 import { toPharmacyHours } from '@/modules/pharmacy/interface/mappers/pharmacy-hours.js'
 import {
+  toAskedDecision,
   toReason,
   toRegistration,
 } from '@/modules/pharmacy/interface/mappers/pharmacy-registration.js'
 
-import type { Member } from '@/shared-kernel/actor.js'
+import type { Actor, Member } from '@/shared-kernel/actor.js'
 import type {
   ChangedDetails,
   ChangedHours,
+  PharmacyDecisionBody,
   Done,
-  NamedPharmacy,
   PauseBody,
   PharmacyHours,
   PharmacyProfile,
   PharmacyRegistration,
+  RegisteredPharmacy,
 } from '@dawa/contracts'
 
 @Controller('v1/pharmacies')
 export class PharmacyController {
   constructor(
     private readonly views: PharmacyViews,
+    private readonly decideOn: DecideAsAdministratorHandler,
     private readonly changeDetails: ChangeDetailsHandler,
     private readonly hoursViews: HoursViews,
     private readonly changeHours: ChangeOwnHoursHandler,
@@ -52,17 +57,36 @@ export class PharmacyController {
   ) {}
 
   @Get()
-  @Answers(pharmacyList)
+  @Answers(registeredPharmacyList)
   @Allow('pharmacies.list')
-  async list(): Promise<NamedPharmacy[]> {
+  async list(): Promise<RegisteredPharmacy[]> {
     return this.views.list()
   }
 
   @Get(':pharmacyId/registration')
   @Answers(pharmacyRegistration)
   @Allow('pharmacies.list')
-  async registration(@Param('pharmacyId', ID) pharmacyId: string): Promise<PharmacyRegistration> {
-    return toRegistration(await this.views.registration(pharmacyId))
+  async registration(
+    @Me() actor: Actor,
+    @Param('pharmacyId', ID) pharmacyId: string,
+  ): Promise<PharmacyRegistration> {
+    return toRegistration(await this.views.registration(pharmacyId, actor.accountId))
+  }
+
+  @Post(':pharmacyId/decision')
+  @Answers(done)
+  @Allow('pharmacies.decide')
+  @HttpCode(200)
+  @Once()
+  @RecentlyConfirmed()
+  async decide(
+    @Me() actor: Actor,
+    @Param('pharmacyId', ID) pharmacyId: string,
+    @Body({ schema: pharmacyDecisionBody }) { decision, version }: PharmacyDecisionBody,
+  ): Promise<Done> {
+    const asked = toAskedDecision(decision)
+    await this.decideOn.execute(actor.accountId, pharmacyId, asked, version)
+    return { done: true }
   }
 
   @Get(':pharmacyId/profile')

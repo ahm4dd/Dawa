@@ -1,4 +1,9 @@
-import { parameterChanges, parameterList } from '@dawa/contracts'
+import {
+  parameterChanges,
+  parameterList,
+  pharmacyRegistration,
+  registeredPharmacyList,
+} from '@dawa/contracts'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -133,5 +138,28 @@ describe('NFR-SEC-13 a change needs the passkey of the last 15 minutes', () => {
     await careful.confirm()
     expect((await change(asked, careful)).status).toBe(200)
     expect((await changes())[0]).toMatchObject({ by: 'Careful' })
+  })
+
+  it('FR-ADM-002 a decision about a pharmacy needs it too', async () => {
+    const { code } = await admin.invite({ kind: 'admin', name: 'Late' })
+    const late = await new Browser(server).join(code)
+    const id = (await late.person())?.id
+    await server.database.current.execute(sql`
+      UPDATE identity.session SET created_at = created_at - interval '16 minutes'
+      WHERE account_id = ${id}`)
+    const [pharmacy] = await late.get('/v1/pharmacies', registeredPharmacyList)
+    const path = `/v1/pharmacies/${pharmacy?.id}`
+    const suspend = async () =>
+      late.send(`${path}/decision`, {
+        version: (await late.get(`${path}/registration`, pharmacyRegistration)).version,
+        decision: { to: 'suspend', reason: 'safety' },
+      })
+    expect(await refusal(suspend())).toEqual({ status: 403, code: 'confirm-first' })
+    await late.confirm()
+    expect((await suspend()).status).toBe(200)
+    expect(await late.get(`${path}/registration`, pharmacyRegistration)).toMatchObject({
+      participation: 'suspended',
+      decidedBy: 'Late',
+    })
   })
 })

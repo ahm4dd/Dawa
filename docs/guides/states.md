@@ -53,7 +53,7 @@ A reservation that ends by time keeps the deadline as its end, also if the clock
 
 ## Pharmacy
 
-`apps/api/src/modules/pharmacy/domain/aggregates/pharmacy.ts`, SRS §7.3.6. It begins as `PENDING` in `register-pharmacy.handler.ts`. Every decision comes from the terminal (`pnpm pharmacy`) with the name of an administrator, through `decide-on-pharmacy.handler.ts`. The pharmacy hears of each step. If it leaves or comes back, the patients who have a request there hear of it too.
+`apps/api/src/modules/pharmacy/domain/aggregates/pharmacy.ts`, SRS §7.3.6. It begins as `PENDING` in `register-pharmacy.handler.ts`. An administrator decides on a page, through `decide-as-administrator.handler.ts`, or with a name in the terminal (`pnpm pharmacy`), through `decide-on-pharmacy.handler.ts`. Both use `decision-step.ts`. The pharmacy hears of each step. If it leaves or comes back, the patients who have a request there hear of it too.
 
 | From | To | When | Method | Called by | Then its reservations |
 |---|---|---|---|---|---|

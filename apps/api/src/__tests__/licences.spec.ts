@@ -815,6 +815,8 @@ describe('the command pnpm pharmacy', () => {
       )
     }
     expect(() => readCommand(['correct', '1', ...as])).toThrow('Say what was wrong')
+    const long = ['--district', 'x'.repeat(201)]
+    expect(() => readCommand(['correct', '1', ...as, ...long])).toThrow('district')
   })
 
   it('says in plain words that a licence is taken', async () => {

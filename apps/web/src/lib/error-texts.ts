@@ -21,6 +21,7 @@ const SERVER_TEXTS: Record<ProblemCode, MessageKey> = {
   'wrong-address': 'error.address',
   'last-passkey': 'error.lastKey',
   'owner-exists': 'error.ownerExists',
+  'licence-taken': 'error.licenceTaken',
   'owner-needed': 'error.ownerNeeded',
   'too-many-tries': 'error.tooMany',
   'code-unknown': 'error.code',

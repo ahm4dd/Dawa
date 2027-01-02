@@ -100,7 +100,7 @@ The data of the demo are in `.data/database`, the accounts in `.data/accounts`. 
 
 ## Licences of pharmacies
 
-Only a pharmacy whose licence somebody has checked is asked and can answer. On the day after the licence ends it is out, without anybody doing anything (FR-PHA-009). There is no screen for this in the pilot ([SRS](SRS.md) F.2), only a command on the server. Stop the server first; with PostgreSQL it can go on, if it runs the same version.
+Only a pharmacy whose licence somebody has checked is asked and can answer. On the day after the licence ends it is out, without anybody doing anything (FR-PHA-009). Administrators decide on the page of the pharmacy. The demo has no such page, because nobody signs in there; for it there is a command on the server. Stop the server first; with PostgreSQL it can go on, if it runs the same version.
 
 ```bash
 pnpm pharmacy list
@@ -115,7 +115,7 @@ This only shows what would happen, for example how many reservations would end. 
 - The name after `--as` is written into the record, but it proves nothing. Whoever can run commands on the server can type any name.
 - A suspension ends the reservations at this pharmacy. The patients are told not to go there, as soon as they have the page open. They can choose another pharmacy if one has the medicine and there is time.
 - A new pharmacy needs two administrators: one registers it, the other one compares the licence and verifies it (FR-ADM-003).
-- `deactivate` cannot be undone. The pharmacy has to be registered again.
+- `deactivate` cannot be undone. The pharmacy has to be registered again. In the demo, neither **Reset demo** nor a restart brings back a pharmacy that was suspended or ended: use `reinstate`, or delete `.data/database`, which holds only invented data.
 - `register` also asks for the names, the pharmacist, the number in the syndicate, the district and the place, for example `--place 35.5600,45.4300`: on a map, press long on the door and copy the two numbers. `correct` changes one of them after a look at the new paper. Administrators read all of it in the app under Pharmacies.
 - Type only what stands on the licence and the other papers. Never store a picture of them (SRS F.4).
 

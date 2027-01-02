@@ -1426,7 +1426,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/pharmacyList"
+                  "$ref": "#/components/schemas/registeredPharmacyList"
                 }
               }
             }
@@ -1475,6 +1475,74 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/pharmacyRegistration"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Pharmacy"
+        ]
+      }
+    },
+    "/v1/pharmacies/{pharmacyId}/decision": {
+      "post": {
+        "description": "Needs the permission `pharmacies.decide`.",
+        "operationId": "Pharmacy.decide",
+        "parameters": [
+          {
+            "name": "pharmacyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "New for each wish. A repeat with the same key does nothing twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/pharmacyDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/done"
                 }
               }
             }
@@ -4870,13 +4938,13 @@
         ],
         "additionalProperties": false
       },
-      "pharmacyList": {
+      "registeredPharmacyList": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/namedPharmacy"
+          "$ref": "#/components/schemas/registeredPharmacy"
         }
       },
-      "namedPharmacy": {
+      "registeredPharmacy": {
         "type": "object",
         "properties": {
           "id": {
@@ -4907,12 +4975,36 @@
               "en"
             ],
             "additionalProperties": false
+          },
+          "participation": {
+            "type": "string",
+            "enum": [
+              "active",
+              "waiting",
+              "refused",
+              "licence-ended",
+              "suspended",
+              "left"
+            ]
+          },
+          "licenceEndsOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "id",
           "number",
-          "name"
+          "name",
+          "participation",
+          "licenceEndsOn"
         ],
         "additionalProperties": false
       },
@@ -5065,6 +5157,40 @@
                 "type": "null"
               }
             ]
+          },
+          "may": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "verify",
+                "reject",
+                "renew",
+                "suspend",
+                "reinstate",
+                "deactivate"
+              ]
+            }
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isLicenceOver": {
+            "type": "boolean"
+          },
+          "sameName": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "version": {
+            "type": "string"
           }
         },
         "required": [
@@ -5076,7 +5202,116 @@
           "address",
           "phone",
           "licence",
-          "papers"
+          "papers",
+          "may",
+          "decidedBy",
+          "isLicenceOver",
+          "sameName",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "pharmacyDecisionBody": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "decision": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "verify",
+                      "reinstate",
+                      "deactivate"
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "reject",
+                      "suspend"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "licence-problem",
+                      "owner-request",
+                      "safety",
+                      "other"
+                    ]
+                  }
+                },
+                "required": [
+                  "to",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "renew"
+                    ]
+                  },
+                  "licence": {
+                    "type": "object",
+                    "properties": {
+                      "number": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60,
+                        "pattern": "[\\p{L}\\p{N}]"
+                      },
+                      "authority": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120,
+                        "pattern": "[\\p{L}\\p{N}]"
+                      },
+                      "expiresOn": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "required": [
+                      "number",
+                      "authority",
+                      "expiresOn"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "to",
+                  "licence"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "decision"
         ],
         "additionalProperties": false
       },
@@ -6070,6 +6305,46 @@
           "address",
           "openings",
           "phone"
+        ],
+        "additionalProperties": false
+      },
+      "namedPharmacy": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "object",
+            "properties": {
+              "ckb": {
+                "type": "string"
+              },
+              "ar": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ckb",
+              "ar",
+              "en"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "name"
         ],
         "additionalProperties": false
       },
@@ -7518,6 +7793,7 @@
           "not-offered",
           "offer-changed",
           "owner-exists",
+          "licence-taken",
           "owner-needed",
           "recalled-already",
           "recall-unchecked",

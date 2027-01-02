@@ -1,9 +1,17 @@
 import { Injectable } from '@nestjs/common'
 
+import { PeopleService } from '@/modules/identity/index.js'
 import { PharmacyDirectory } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import { PharmacyReader } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
-import { endsSoon, participationOf } from '@/modules/pharmacy/domain/policies/licence.js'
+import {
+  endsSoon,
+  isLicenceOver,
+  participationOf,
+  possibleDecisions,
+  versionOf,
+} from '@/modules/pharmacy/domain/policies/licence.js'
 import { isPaused } from '@/modules/pharmacy/domain/policies/pause.js'
+import { namesakesOf } from '@/modules/pharmacy/domain/policies/trade-name.js'
 import { DomainError } from '@/shared-kernel/domain-error.js'
 import { Parameters } from '@/shared-kernel/parameters.js'
 import { Time } from '@/shared-kernel/time.js'
@@ -13,7 +21,27 @@ import type {
   OpenCard,
 } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import type { RegisteredPharmacy } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
-import type { Participation, StateReason } from '@/modules/pharmacy/domain/policies/licence.js'
+import type {
+  PageDecision,
+  Participation,
+  StateReason,
+} from '@/modules/pharmacy/domain/policies/licence.js'
+
+export interface ListedPharmacy extends NamedPharmacy {
+  readonly participation: Participation
+  /** The last day of its licence, if that is close (FR-PHA-009). */
+  readonly licenceEndsOn: string | null
+}
+
+export interface RegistrationView {
+  readonly found: RegisteredPharmacy
+  readonly may: readonly PageDecision[]
+  /** The name of the administrator. Null for the clock. */
+  readonly decidedBy: string | null
+  readonly isLicenceOver: boolean
+  readonly sameName: readonly number[]
+  readonly version: string
+}
 
 export interface PharmacyProfileView {
   readonly card: OpenCard
@@ -34,10 +62,19 @@ export class PharmacyViews {
     private readonly reader: PharmacyReader,
     private readonly parameters: Parameters,
     private readonly time: Time,
+    private readonly people: PeopleService,
   ) {}
 
-  async list(): Promise<NamedPharmacy[]> {
-    return this.directory.list()
+  /** All of them, in the order in which they were registered (FR-ADM-001). */
+  async list(): Promise<ListedPharmacy[]> {
+    const { licenceWarningDays } = await this.parameters.current()
+    return (await this.reader.list()).map(({ id, number, name, licence, ...standing }) => ({
+      id,
+      number,
+      name,
+      participation: participationOf(standing),
+      licenceEndsOn: endsSoon(standing, licenceWarningDays) ? (licence?.expiresOn ?? null) : null,
+    }))
   }
 
   /** With their licences, for administrators. */
@@ -45,11 +82,21 @@ export class PharmacyViews {
     return this.reader.list()
   }
 
-  /** What stands in its papers (FR-ADM-002). */
-  async registration(pharmacyId: string): Promise<RegisteredPharmacy> {
-    const found = await this.reader.findById(pharmacyId)
+  /** What stands in its papers, and what this administrator can decide (FR-ADM-002). */
+  async registration(pharmacyId: string, accountId: string): Promise<RegistrationView> {
+    const all = await this.reader.list()
+    const found = all.find(({ id }) => id === pharmacyId)
     if (!found) throw unknownPharmacy()
-    return found
+    const { decidedBy } = found
+    const names = await this.people.names(decidedBy ? [decidedBy] : [])
+    return {
+      found,
+      may: possibleDecisions(found, accountId),
+      decidedBy: (decidedBy && names.get(decidedBy)) ?? null,
+      isLicenceOver: isLicenceOver(found),
+      sameName: namesakesOf(found, all).map(({ number }) => number),
+      version: versionOf(found),
+    }
   }
 
   /** For the clock: those that take part although their licence has ended. */

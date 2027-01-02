@@ -30,12 +30,13 @@ Business-rule failures throw `DomainError(code, safeDetail)`. Programmer asserti
 | `too-many-reserved` | 409 | `P-09` active reservations (`FR-RES-012`, `INV-29`) |
 | `already-answered` | 409 | This pharmacy has answered before, perhaps a moment ago (`INV-05`) |
 | `already-reserved` | 409 | Line already held/collected (`INV-04`), or request has no free lines |
-| `last-passkey` | 409 | Attempt to delete caller's sole remaining passkey |
+| `last-passkey` | 409 | Caller's only passkey |
+| `licence-taken` | 409 | Licence number of another pharmacy (`INV-18`) |
 | `no-pharmacy-available` | 409 | Eligible set `E` is empty on request submit (`FR-REQ-024`) |
 | `not-offered` | 409 | Line not currently positively offered (`INV-05`, `INV-09`, `INV-28`) |
 | `owner-exists` | 409 | Pharmacy already has an active Owner (`INV-16`) |
 | `owner-needed` | 409 | Action would leave non-deactivated pharmacy without an Owner (`INV-16`) |
-| `pharmacy-closed` | 409 | Pharmacy closed outside opening/duty hours (`FR-RSP-025`, `INV-28`) |
+| `pharmacy-closed` | 409 | Outside opening/duty hours (`FR-RSP-025`, `INV-28`) |
 | `pharmacy-not-active` | 409 | Pharmacy not `VERIFIED`, or its licence is over (`INV-21`) |
 | `wrong-state` | 409 | Invalid state transition (`INV-08`), expired broadcast (`INV-07`), or concurrent change |
 | `key-used` | 422 | `idempotency-key` reused with different route or body fingerprint (`@Once()`) |

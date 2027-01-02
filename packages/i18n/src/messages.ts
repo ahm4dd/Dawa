@@ -2385,6 +2385,201 @@ export const messages = {
   },
   'papers.district': { en: 'District', ckb: 'گەڕەک', ar: 'الحي' },
   'papers.place': { en: 'Place on the map', ckb: 'شوێن لەسەر نەخشە', ar: 'الموقع على الخريطة' },
+  'admin.waiting': {
+    en: 'Waiting for a check',
+    ckb: 'چاوەڕێی پشکنینن',
+    ar: 'بانتظار التحقق',
+  },
+  'admin.checked': {
+    en: 'Registered',
+    ckb: 'تۆمارکراوەکان',
+    ar: 'المسجّلة',
+  },
+  'admin.licenceEnds': {
+    en: 'Licence ends on {date}',
+    ckb: 'مۆڵەتەکەی لە {date} بەسەردەچێت',
+    ar: 'ينتهي ترخيصها في {date}',
+  },
+  'papers.reason': {
+    en: 'Reason',
+    ckb: 'هۆکار',
+    ar: 'السبب',
+  },
+  'papers.decidedBy': {
+    en: 'Last decision by',
+    ckb: 'دوایین بڕیار لەلایەن',
+    ar: 'آخر قرار من',
+  },
+  'decide.title': {
+    en: 'Decision',
+    ckb: 'بڕیار',
+    ar: 'القرار',
+  },
+  'decide.compare': {
+    en: 'Compare everything above with the papers first.',
+    ckb: 'سەرەتا هەموو ئەوەی سەرەوە لەگەڵ بەڵگەنامەکان بەراورد بکە.',
+    ar: 'قارن أولًا كل ما سبق بالأوراق.',
+  },
+  'decide.somebodyElse': {
+    en: 'You registered this pharmacy, so another administrator has to accept it.',
+    ckb: 'تۆ ئەم دەرمانخانەیەت تۆمار کردووە، بۆیە دەبێت بەڕێوەبەرێکی تر قبووڵی بکات.',
+    ar: 'أنت سجّلت هذه الصيدلية، لذلك يجب أن يقبلها مشرف آخر.',
+  },
+  'decide.ended': {
+    en: 'The licence ended while the pharmacy waited. Refuse it, and register it again with the new one.',
+    ckb: 'مۆڵەتەکە بەسەرچوو لە کاتێکدا دەرمانخانەکە چاوەڕێ بوو. ڕەتی بکەرەوە، و بە مۆڵەتە نوێیەکەوە دووبارە تۆماری بکە.',
+    ar: 'انتهى الترخيص بينما كانت الصيدلية تنتظر. ارفضها، ثم سجّلها من جديد بالترخيص الجديد.',
+  },
+  'decide.renewFirst': {
+    en: 'Its licence has ended too. Renew it before you bring the pharmacy back.',
+    ckb: 'مۆڵەتەکەشی بەسەرچووە. پێش ئەوەی دەرمانخانەکە بگەڕێنیتەوە، مۆڵەتەکە نوێ بکەرەوە.',
+    ar: 'انتهى ترخيصها أيضًا. جدّده قبل أن تعيد الصيدلية.',
+  },
+  'decide.sameName': {
+    en: 'Another pharmacy has the same name: {numbers}. Patients could mix them up.',
+    ckb: 'دەرمانخانەیەکی تر هەمان ناوی هەیە: {numbers}. نەخۆشەکان لەوانەیە تێکەڵیان بکەن.',
+    ar: 'صيدلية أخرى لها الاسم نفسه: {numbers}. قد يخلط المرضى بينهما.',
+  },
+  'decide.why': {
+    en: 'Why?',
+    ckb: 'بۆچی؟',
+    ar: 'لماذا؟',
+  },
+  'decide.verify': {
+    en: 'Accept',
+    ckb: 'قبووڵی بکە',
+    ar: 'قبول',
+  },
+  'decide.verifyHint': {
+    en: 'It gets requests from then on',
+    ckb: 'لەو کاتەوە داواکاری بۆ دێت',
+    ar: 'تصلها الطلبات من ذلك الحين',
+  },
+  'decide.verifyText': {
+    en: 'You have compared the licence, the pharmacist, the legal name and the place with the papers. From now on, patients are sent there.',
+    ckb: 'مۆڵەت، دەرمانساز، ناوی یاسایی و شوێنەکەت لەگەڵ بەڵگەنامەکان بەراورد کردووە. لە ئێستاوە نەخۆش بۆ ئەوێ دەنێردرێت.',
+    ar: 'قارنتَ الترخيص والصيدلي والاسم القانوني والموقع بالأوراق. من الآن يُرسَل المرضى إليها.',
+  },
+  'decide.reject': {
+    en: 'Refuse',
+    ckb: 'ڕەتی بکەرەوە',
+    ar: 'رفض',
+  },
+  'decide.rejectHint': {
+    en: 'It has to be registered again',
+    ckb: 'دەبێت دووبارە تۆمار بکرێتەوە',
+    ar: 'يجب تسجيلها من جديد',
+  },
+  'decide.rejectText': {
+    en: 'This registration ends here. With correct papers, the pharmacy is registered again.',
+    ckb: 'ئەم تۆمارکردنە لێرەدا کۆتایی دێت. بە بەڵگەنامەی ڕاستەوە، دەرمانخانەکە دووبارە تۆمار دەکرێتەوە.',
+    ar: 'ينتهي هذا التسجيل هنا. بالأوراق الصحيحة تُسجَّل الصيدلية من جديد.',
+  },
+  'decide.renew': {
+    en: 'Renew the licence',
+    ckb: 'مۆڵەتەکە نوێ بکەرەوە',
+    ar: 'تجديد الترخيص',
+  },
+  'decide.renewHint': {
+    en: 'After you have read the new one',
+    ckb: 'دوای ئەوەی نوێیەکەت خوێندەوە',
+    ar: 'بعد أن تقرأ الترخيص الجديد',
+  },
+  'decide.renewSafety': {
+    en: 'The pharmacy stays suspended, because the reason was not the licence date.',
+    ckb: 'دەرمانخانەکە هەر بە ڕاگیراوی دەمێنێتەوە، چونکە هۆکارەکە بەرواری مۆڵەتەکە نەبوو.',
+    ar: 'تبقى الصيدلية موقوفة، لأن السبب لم يكن تاريخ الترخيص.',
+  },
+  'decide.suspend': {
+    en: 'Suspend',
+    ckb: 'ڕایبگرە',
+    ar: 'إيقاف',
+  },
+  'decide.suspendHint': {
+    en: 'At once, until somebody brings it back',
+    ckb: 'دەستبەجێ، تا کەسێک دەیگەڕێنێتەوە',
+    ar: 'فورًا، إلى أن يعيدها أحد',
+  },
+  'decide.otherReason': {
+    en: 'Change the reason',
+    ckb: 'هۆکارەکە بگۆڕە',
+    ar: 'تغيير السبب',
+  },
+  'decide.otherReasonHint': {
+    en: 'Why it is suspended',
+    ckb: 'بۆچی ڕاگیراوە',
+    ar: 'سبب الإيقاف',
+  },
+  'decide.otherReasonText': {
+    en: 'It stays suspended. With any of these reasons, a new licence alone does not bring it back.',
+    ckb: 'هەر بە ڕاگیراوی دەمێنێتەوە. بە هەر یەکێک لەم هۆکارانە، مۆڵەتی نوێ بە تەنیا نایگەڕێنێتەوە.',
+    ar: 'تبقى موقوفة. مع أي من هذه الأسباب، لا يعيدها ترخيص جديد وحده.',
+  },
+  'decide.suspendText': {
+    en: 'It gets no more requests. Its open reservations end now, and those patients are told not to go there.',
+    ckb: 'ئیتر داواکاری بۆ نایەت. دانراوە کراوەکانی ئێستا کۆتاییان دێت، و بەو نەخۆشانە دەگوترێت نەچن بۆ ئەوێ.',
+    ar: 'لن تصلها طلبات. تنتهي حجوزاتها المفتوحة الآن، ويُبلَّغ أولئك المرضى بألا يذهبوا إليها.',
+  },
+  'decide.reinstate': {
+    en: 'Bring it back',
+    ckb: 'بیگەڕێنەرەوە',
+    ar: 'إعادتها',
+  },
+  'decide.reinstateHint': {
+    en: 'It gets requests again',
+    ckb: 'دووبارە داواکاری بۆ دێت',
+    ar: 'تصلها الطلبات من جديد',
+  },
+  'decide.reinstateText': {
+    en: 'The reason is gone, and its licence is still valid. Patients are sent there again.',
+    ckb: 'هۆکارەکە نەماوە، و مۆڵەتەکەی هێشتا کارپێکراوە. دووبارە نەخۆش بۆ ئەوێ دەنێردرێت.',
+    ar: 'زال السبب، وما زال ترخيصها صالحًا. يُرسَل المرضى إليها من جديد.',
+  },
+  'decide.deactivate': {
+    en: 'End for good',
+    ckb: 'بۆ هەمیشە کۆتایی پێ بهێنە',
+    ar: 'إنهاء نهائي',
+  },
+  'decide.deactivateHint': {
+    en: 'The pharmacy leaves Dawa',
+    ckb: 'دەرمانخانەکە دەوا بەجێ دەهێڵێت',
+    ar: 'تغادر الصيدلية دوا',
+  },
+  'decide.deactivateText': {
+    en: 'This cannot be undone. Its open reservations end now, and those patients are told not to go there. To come back, it has to be registered again.',
+    ckb: 'ئەمە ناگەڕێتەوە. دانراوە کراوەکانی ئێستا کۆتاییان دێت، و بەو نەخۆشانە دەگوترێت نەچن بۆ ئەوێ. بۆ گەڕانەوە، دەبێت دووبارە تۆمار بکرێتەوە.',
+    ar: 'لا يمكن التراجع عن هذا. تنتهي حجوزاتها المفتوحة الآن، ويُبلَّغ أولئك المرضى بألا يذهبوا إليها. ولتعود يجب تسجيلها من جديد.',
+  },
+  'decide.deactivateLater': {
+    en: 'This cannot be undone. To come back, it has to be registered again.',
+    ckb: 'ئەمە ناگەڕێتەوە. بۆ گەڕانەوە، دەبێت دووبارە تۆمار بکرێت.',
+    ar: 'لا يمكن التراجع عن هذا. للعودة، يجب تسجيلها من جديد.',
+  },
+  'decide.licence-ended': {
+    en: 'The licence has ended',
+    ckb: 'مۆڵەتەکە بەسەرچووە',
+    ar: 'انتهت صلاحية الترخيص',
+  },
+  'decide.licence-problem': {
+    en: 'A problem with the licence',
+    ckb: 'کێشەیەک لە مۆڵەتەکەدا',
+    ar: 'مشكلة في الترخيص',
+  },
+  'decide.owner-request': {
+    en: 'The owner asked for it',
+    ckb: 'خاوەنەکەی داوای کردووە',
+    ar: 'طلب المالك ذلك',
+  },
+  'decide.safety': {
+    en: 'The safety of patients',
+    ckb: 'سەلامەتیی نەخۆشەکان',
+    ar: 'سلامة المرضى',
+  },
+  'decide.other': {
+    en: 'Another reason',
+    ckb: 'هۆکارێکی تر',
+    ar: 'سبب آخر',
+  },
   'numbers.row': { en: 'Numbers', ckb: 'ژمارەکان', ar: 'الأرقام' },
   'numbers.rowHint': {
     en: 'How quickly this pharmacy answers, and what becomes of reservations',
@@ -2619,6 +2814,11 @@ export const messages = {
     en: 'This pharmacy already has an owner.',
     ckb: 'ئەم دەرمانخانەیە پێشتر خاوەنی هەیە.',
     ar: 'لهذه الصيدلية مالك من قبل.',
+  },
+  'error.licenceTaken': {
+    en: 'Another pharmacy already has this licence number.',
+    ckb: 'دەرمانخانەیەکی تر ئەم ژمارەی مۆڵەتەی هەیە.',
+    ar: 'رقم الترخيص هذا مسجَّل لصيدلية أخرى.',
   },
   'error.ownerNeeded': {
     en: 'A pharmacy with staff needs its owner. The owner joins first and leaves last.',

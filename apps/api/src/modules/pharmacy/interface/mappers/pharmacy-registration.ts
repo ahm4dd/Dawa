@@ -1,8 +1,9 @@
 import { participationOf } from '@/modules/pharmacy/domain/policies/licence.js'
 
-import type { RegisteredPharmacy } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
-import type { StateReason } from '@/modules/pharmacy/domain/policies/licence.js'
-import type { PharmacyRegistration } from '@dawa/contracts'
+import type { AskedDecision } from '@/modules/pharmacy/application/commands/decision-step.js'
+import type { RegistrationView } from '@/modules/pharmacy/application/queries/pharmacy-views.js'
+import type { GivenReason, StateReason } from '@/modules/pharmacy/domain/policies/licence.js'
+import type { DecidedPharmacy, PharmacyRegistration } from '@dawa/contracts'
 
 const REASON_NAMES = {
   LICENCE_EXPIRED: 'licence-ended',
@@ -15,8 +16,25 @@ const REASON_NAMES = {
 export const toReason = (reason: StateReason | null): PharmacyRegistration['reason'] =>
   reason && REASON_NAMES[reason]
 
+const GIVEN = {
+  'licence-problem': 'LICENCE_PROBLEM',
+  'owner-request': 'OWNER_REQUEST',
+  'safety': 'SAFETY',
+  'other': 'OTHER',
+} as const satisfies Record<string, GivenReason>
+
+export const toAskedDecision = (body: DecidedPharmacy): AskedDecision =>
+  'reason' in body ? { to: body.to, reason: GIVEN[body.reason] } : body
+
 /** For administrators only: it names the pharmacist who answers for the pharmacy. */
-export const toRegistration = (found: RegisteredPharmacy): PharmacyRegistration => ({
+export const toRegistration = ({
+  found,
+  may,
+  decidedBy,
+  isLicenceOver,
+  sameName,
+  version,
+}: RegistrationView): PharmacyRegistration => ({
   id: found.id,
   number: found.number,
   name: found.name,
@@ -26,4 +44,9 @@ export const toRegistration = (found: RegisteredPharmacy): PharmacyRegistration 
   phone: found.phone,
   licence: found.licence,
   papers: found.papers,
+  may: [...may],
+  decidedBy,
+  isLicenceOver,
+  sameName: [...sameName],
+  version,
 })
