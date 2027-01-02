@@ -55,7 +55,8 @@ const USAGE = `Usage: pnpm pharmacy <what> [number] --as "Your name" [options] [
 
 Give this pharmacy's own data only: nothing about patients.`
 
-const text = z.string().trim().min(1)
+/** A page shows it and sends it back with a decision, so it cannot be as long as somebody likes. */
+const text = z.string().trim().min(1).max(200)
 const tradeName = text.max(80)
 const time = z.iso.time({ precision: -1 })
 const reason = z
