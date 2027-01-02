@@ -67,6 +67,7 @@ async function seen(
             {
               id,
               number: Number(id.slice(1)),
+              name: id,
               phone: 'secret',
               openings: [{ from: null, until: null }],
               isActive: !inactive.includes(id),
@@ -105,10 +106,15 @@ describe('INV-11 FR-RSP-024 the patient sees at most five pharmacies', () => {
     expect(view).toMatchObject({ asked: 10, answered: 5 })
   })
 
-  it('FR-RSP-013 hears of one that was shown, and only the number of the pharmacy', async () => {
+  it('FR-RSP-013 hears of one that was shown, and only the name of the pharmacy', async () => {
     const view = await seen([answered(1, { shownAt: at(2), withdrawnAt: at(10) })])
     expect(view.earlierOffers).toEqual([
-      { pharmacy: { id: 'p1', number: 1 }, lineId: 'l', answeredAt: at(1), withdrawnAt: at(10) },
+      {
+        pharmacy: { id: 'p1', number: 1, name: 'p1' },
+        lineId: 'l',
+        answeredAt: at(1),
+        withdrawnAt: at(10),
+      },
     ])
   })
 

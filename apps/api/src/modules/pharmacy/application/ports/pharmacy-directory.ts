@@ -3,8 +3,15 @@ export interface KnownPharmacy {
   readonly number: number
 }
 
+/** What everybody calls it (FR-PHA-001). */
+export type TradeName = Readonly<Record<'ckb' | 'ar' | 'en', string>>
+
+export interface NamedPharmacy extends KnownPharmacy {
+  readonly name: TradeName
+}
+
 /** What a patient may see of a pharmacy (FR-RSP-021). */
-export interface PharmacyCard extends KnownPharmacy {
+export interface PharmacyCard extends NamedPharmacy {
   readonly addressCkb: string
   readonly addressAr: string
   readonly addressEn: string
@@ -24,7 +31,7 @@ export type OpenCard = PharmacyCard & { readonly openings: readonly Opening[] }
 /** What other modules may know of pharmacies. It changes nothing. */
 export abstract class PharmacyDirectory {
   /** Every pharmacy, without its details or its pause. */
-  abstract list(): Promise<KnownPharmacy[]>
+  abstract list(): Promise<NamedPharmacy[]>
   /**
    * The pharmacies that get a new request (INV-01): they take part, are open and are not paused
    * (FR-PHA-022). Distance does not count yet (SRS Appendix F.3). None of it can change before the

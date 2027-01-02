@@ -11,6 +11,7 @@ import { OpenInvitations } from '@/components/people/open-invitations'
 import { TeamSection } from '@/components/people/team'
 import { Section } from '@/components/section'
 import { Settings } from '@/components/settings'
+import { Registration } from '@/features/admin/components/registration'
 import { useLast } from '@/hooks/use-last'
 import {
   useAdministrators,
@@ -19,6 +20,7 @@ import {
   useNewDevice,
 } from '@/hooks/use-people'
 import { useTexts } from '@/lib/i18n'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 import { usePerson } from '@/lib/session'
 
 import type { Administrator, IssuedInvitation } from '@dawa/contracts'
@@ -44,14 +46,14 @@ export function PharmaciesPage(): ReactNode {
     <Page title={t('admin.pharmacies')}>
       <ErrorNotice error={pharmacies.error} />
       <div className="rows">
-        {pharmacies.data?.map(({ id, number }) => (
+        {pharmacies.data?.map(({ id, number, name }) => (
           <Link
             key={id}
             className="row"
             to="/admin/pharmacies/$number"
             params={{ number: String(number) }}
           >
-            <span className="row__label">{t('pharmacy.name', { number })}</span>
+            <span className="row__label">{nameOfPharmacy({ name })}</span>
             <Icon name="next" size={20} />
           </Link>
         ))}
@@ -67,7 +69,10 @@ export function PharmacyStaffPage(): ReactNode {
   const found = pharmacies.data?.find((each) => String(each.number) === number)
   if (pharmacies.data && !found) return <Navigate to="/admin/pharmacies" replace />
   return (
-    <Page title={t('pharmacy.name', { number })} back="/admin/pharmacies">
+    <Page
+      title={found ? nameOfPharmacy(found) : t('pharmacy.name', { number })}
+      back="/admin/pharmacies"
+    >
       <ErrorNotice error={pharmacies.error} />
       <div className="rows">
         <Link to="/admin/pharmacies/$number/numbers" params={{ number }} className="row">
@@ -78,7 +83,12 @@ export function PharmacyStaffPage(): ReactNode {
           <Icon name="next" size={20} />
         </Link>
       </div>
-      {found ? <TeamSection pharmacy={found} /> : null}
+      {found ? (
+        <>
+          <TeamSection pharmacy={found} />
+          <Registration pharmacyId={found.id} />
+        </>
+      ) : null}
     </Page>
   )
 }

@@ -11,6 +11,7 @@ import { Entry } from '@/features/patient/components/entry'
 import { useAllActivity, usePharmacies } from '@/features/patient/hooks/use-patient'
 import { wasAt } from '@/features/patient/lib/earlier'
 import { useTexts } from '@/lib/i18n'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 
 import type { ReactNode } from 'react'
 
@@ -32,7 +33,7 @@ export function PharmacyPage(): ReactNode {
   const requests = all.filter((each) => wasAt(each, pharmacyId))
   return (
     <Page
-      title={pharmacy ? t('pharmacy.name', { number: pharmacy.number }) : t('pharmacies.title')}
+      title={pharmacy ? nameOfPharmacy(pharmacy) : t('pharmacies.title')}
       back="/patient/activity"
       returns
     >

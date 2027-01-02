@@ -1,4 +1,10 @@
-import { done, pauseBody, pharmacyList, pharmacyProfile } from '@dawa/contracts'
+import {
+  done,
+  pauseBody,
+  pharmacyList,
+  pharmacyProfile,
+  pharmacyRegistration,
+} from '@dawa/contracts'
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common'
 
 import { ActingMember, Allow } from '@/app/access/allow.js'
@@ -9,17 +15,19 @@ import { PausePharmacyHandler } from '@/modules/pharmacy/application/commands/pa
 import { ResumePharmacyHandler } from '@/modules/pharmacy/application/commands/resume-pharmacy.handler.js'
 import { PharmacyViews } from '@/modules/pharmacy/application/queries/pharmacy-views.js'
 import { toPharmacyDetails } from '@/modules/pharmacy/interface/mappers/pharmacy-details.js'
+import {
+  toReason,
+  toRegistration,
+} from '@/modules/pharmacy/interface/mappers/pharmacy-registration.js'
 
 import type { Member } from '@/shared-kernel/actor.js'
-import type { Done, PauseBody, PharmacyProfile, PharmacyRef } from '@dawa/contracts'
-
-const REASON_NAMES = {
-  LICENCE_EXPIRED: 'licence-ended',
-  LICENCE_PROBLEM: 'licence-problem',
-  OWNER_REQUEST: 'owner-request',
-  SAFETY: 'safety',
-  OTHER: 'other',
-} as const
+import type {
+  Done,
+  NamedPharmacy,
+  PauseBody,
+  PharmacyProfile,
+  PharmacyRegistration,
+} from '@dawa/contracts'
 
 @Controller('v1/pharmacies')
 export class PharmacyController {
@@ -33,8 +41,15 @@ export class PharmacyController {
   @Get()
   @Answers(pharmacyList)
   @Allow('pharmacies.list')
-  async list(): Promise<PharmacyRef[]> {
+  async list(): Promise<NamedPharmacy[]> {
     return this.views.list()
+  }
+
+  @Get(':pharmacyId/registration')
+  @Answers(pharmacyRegistration)
+  @Allow('pharmacies.list')
+  async registration(@Param('pharmacyId', ID) pharmacyId: string): Promise<PharmacyRegistration> {
+    return toRegistration(await this.views.registration(pharmacyId))
   }
 
   @Get(':pharmacyId/profile')
@@ -47,7 +62,7 @@ export class PharmacyController {
       ...toPharmacyDetails(card),
       pause: pause && { until: pause.until?.toISOString() ?? null },
       participation,
-      reason: reason && REASON_NAMES[reason],
+      reason: toReason(reason),
       licenceEndsOn,
       ringAgainMinutes,
       showsNumbers: this.settings.showsOwnNumbers,

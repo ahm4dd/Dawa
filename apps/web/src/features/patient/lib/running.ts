@@ -1,3 +1,5 @@
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
+
 import {
   areAllClosed,
   describeStep,
@@ -49,8 +51,8 @@ function canReserve(activity: Activity, now: Date): boolean {
 function partsOf(activity: Activity, now: Date, t: Texts['t']): Running[] {
   const { request, reservations } = activity
   const { lines } = request
-  const places = doNotGoTo(activity).map(({ id, number, why, lineIds }): Running => {
-    const pharmacy = t('pharmacy.name', { number })
+  const places = doNotGoTo(activity).map(({ id, name, why, lineIds }): Running => {
+    const pharmacy = nameOfPharmacy({ name })
     return {
       ...NOTHING,
       key: `${request.id} not to ${id}`,

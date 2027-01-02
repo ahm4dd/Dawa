@@ -276,6 +276,16 @@ export async function expectContrast(page: Page): Promise<void> {
   expect(faults, 'texts with too little contrast').toEqual([])
 }
 
+const SAMPLE_NAMES = {
+  en: 'Demo Pharmacy',
+  ckb: 'دەرمانخانەی نموونەیی',
+  ar: 'الصيدلية التجريبية',
+} as const satisfies Record<Language, string>
+
+/** The trade name of an invented pharmacy of the demo. */
+export const sampleName = (language: Language, number: number): string =>
+  `${SAMPLE_NAMES[language]} ${number}`
+
 /** The texts of the app with their values filled in, as the app does it: also "1 pack, 2 packs". */
 export const textsIn =
   (language: Language) =>

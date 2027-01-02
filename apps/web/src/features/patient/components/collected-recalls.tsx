@@ -6,6 +6,7 @@ import { RecallWarning } from '@/components/recall-warning'
 import { useCollectedRecalls } from '@/features/patient/hooks/use-patient'
 import { dayAndMonth } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 
 import type { ReactNode } from 'react'
 
@@ -29,7 +30,7 @@ export function CollectedRecalls(): ReactNode {
       >
         {t('recall.collectedOn', {
           day: dayAndMonth(new Date(collectedAt)),
-          pharmacy: t('pharmacy.name', { number: pharmacy.number }),
+          pharmacy: nameOfPharmacy(pharmacy),
         })}
       </Link>
     </article>

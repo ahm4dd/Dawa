@@ -19,7 +19,7 @@ import type {
   PatientRow,
 } from '@/modules/discovery/application/ports/request-reader.js'
 import type { GoodNews } from '@/modules/discovery/domain/policies/answers.js'
-import type { KnownPharmacy, OpenCard } from '@/modules/pharmacy/index.js'
+import type { NamedPharmacy, OpenCard } from '@/modules/pharmacy/index.js'
 
 type WithMedicine<Line extends LineRow> = Omit<Line, 'medicineId'> & {
   /** Null for a typed name. */
@@ -48,7 +48,7 @@ export interface PatientRequestView extends Omit<
     }[]
   }[]
   readonly earlierOffers: readonly {
-    readonly pharmacy: KnownPharmacy
+    readonly pharmacy: NamedPharmacy
     readonly lineId: string
     readonly answeredAt: Date
     readonly withdrawnAt: Date | null
@@ -140,8 +140,8 @@ export class RequestViews {
         earlierOffers: answers
           .filter((answer) => !isNew(answer) && !visible.has(answer.id))
           .map(({ pharmacyId, lineId, answeredAt, withdrawnAt }) => {
-            const { id, number } = known(pharmacies, pharmacyId)
-            return { pharmacy: { id, number }, lineId, answeredAt, withdrawnAt }
+            const { id, number, name } = known(pharmacies, pharmacyId)
+            return { pharmacy: { id, number, name }, lineId, answeredAt, withdrawnAt }
           }),
       }
     })

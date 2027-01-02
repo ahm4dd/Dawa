@@ -8,6 +8,7 @@ import { OpeningState } from '@/components/opening'
 import { Section } from '@/components/section'
 import { usePharmacies } from '@/features/patient/hooks/use-patient'
 import { useTexts } from '@/lib/i18n'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 
 import type { ReactNode } from 'react'
 
@@ -22,7 +23,7 @@ export function OwnPharmacies(): ReactNode {
   return (
     <Section title={t('pharmacies.title')}>
       <div className="rows">
-        {data.slice(0, isAll ? data.length : HERE).map(({ id, number, address, current }) => (
+        {data.slice(0, isAll ? data.length : HERE).map(({ id, name, address, current }) => (
           <Link
             key={id}
             className="row"
@@ -31,7 +32,7 @@ export function OwnPharmacies(): ReactNode {
           >
             <Icon name="pharmacy" size={28} />
             <span className="named__text">
-              <strong>{t('pharmacy.name', { number })}</strong>
+              <strong>{nameOfPharmacy({ name })}</strong>
               {current ? (
                 <OpeningState openings={current.openings} />
               ) : (

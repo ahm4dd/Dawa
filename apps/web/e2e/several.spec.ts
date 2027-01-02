@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import { languages, messagesIn } from '@dawa/i18n'
 import { expect } from '@playwright/test'
 
-import { atRest, expectToFit, open, SCREENSHOTS, tab, pick, test } from './helpers'
+import { atRest, expectToFit, open, pick, sampleName, SCREENSHOTS, tab, test } from './helpers'
 
 import type { MessageKey } from '@dawa/i18n'
 import type { Page } from '@playwright/test'
@@ -32,8 +32,7 @@ const marks = async (page: Page, answers: readonly boolean[]): Promise<void> => 
 for (const language of languages) {
   test(`FR-REQ-001 three medicines from two pharmacies: ${language}`, async ({ browser }) => {
     const texts = messagesIn(language)
-    const pharmacy = (number: number): string =>
-      texts['pharmacy.name'].replace('{number}', String(number))
+    const pharmacy = (number: number): string => sampleName(language, number)
     const button = (page: Page, key: MessageKey) =>
       page.getByRole('button', { name: texts[key], exact: true })
     const shot = async (page: Page, name: string): Promise<void> => {

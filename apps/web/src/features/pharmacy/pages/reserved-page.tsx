@@ -11,7 +11,12 @@ import { CallOff } from '@/features/pharmacy/components/call-off'
 import { ParticipationNotice } from '@/features/pharmacy/components/participation'
 import { ReservationCard } from '@/features/pharmacy/components/reservation-card'
 import { useNextCard } from '@/features/pharmacy/hooks/use-next-card'
-import { toSetAside, useEnded, useReservations } from '@/features/pharmacy/hooks/use-pharmacy'
+import {
+  toSetAside,
+  useEnded,
+  useOwnName,
+  useReservations,
+} from '@/features/pharmacy/hooks/use-pharmacy'
 import { useCurrentPharmacy } from '@/features/pharmacy/lib/current-pharmacy'
 import { time } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
@@ -32,7 +37,8 @@ const ENDED_TEXTS = {
 
 export function ReservedPage(): ReactNode {
   const { t } = useTexts()
-  const { id, number } = useCurrentPharmacy()
+  const { id } = useCurrentPharmacy()
+  const name = useOwnName()
   const reservations = useReservations(id)
   const ended = useEnded(id).data ?? []
   const pending = toSetAside(reservations.data ?? [])
@@ -40,7 +46,7 @@ export function ReservedPage(): ReactNode {
   const ready = reservations.data?.filter(({ state }) => state === 'confirmed') ?? []
   return (
     <Page title={t('staff.reservations')}>
-      <p className="soft lead">{t('pharmacy.name', { number })}</p>
+      <p className="soft lead">{name}</p>
       <ParticipationNotice pharmacyId={id} />
       <ErrorNotice error={reservations.error} />
       {reservations.isPending ? <Loader aria-label={t('app.loading')} /> : null}

@@ -390,3 +390,48 @@ it('FR-RES-010 FR-RES-015 migration 0019 ends what was over long ago, and leaves
   ])
   await upgraded.stop()
 })
+
+const RECORDS = sql`SELECT count(*)::int AS count FROM audit.record`
+
+const rowsOf = async (database: Database, query: ReturnType<typeof sql>): Promise<unknown[]> =>
+  ((await database.current.execute(query)) as unknown as { rows: unknown[] }).rows
+
+it('FR-PHA-001 migration 0031 calls an old pharmacy by its number, and invents no papers', async () => {
+  const store = await createStore()
+  const old = await openOldVersion(store, 31)
+  await old.transaction(async () => {
+    await old.current.execute(
+      sql`SELECT audit.act_as('system', NULL, NULL, 'system', gen_random_uuid())`,
+    )
+    await old.current.execute(sql`
+      INSERT INTO pharmacy.pharmacy
+        (number, address_ckb, address_ar, address_en, phone, licence_no, licence_authority,
+         licence_expires_on)
+      VALUES (12, 'x', 'x', 'x', '0', 'X-1', 'X', '2099-01-01')`)
+    await old.current.execute(sql`UPDATE pharmacy.pharmacy SET state = 'VERIFIED'`)
+  })
+  const before = await rowsOf(old, RECORDS)
+  await old.close()
+
+  const updated = await openDatabase(store)
+  const rows = await rowsOf(
+    updated,
+    sql`
+      SELECT state, trade_name_ckb, trade_name_ar, trade_name_en, legal_name, owner_name, latitude
+      FROM pharmacy.pharmacy`,
+  )
+  expect(rows).toEqual([
+    {
+      state: 'VERIFIED',
+      trade_name_ckb: 'دەرمانخانەی ژمارە 12',
+      trade_name_ar: 'الصيدلية رقم 12',
+      trade_name_en: 'Pharmacy 12',
+      legal_name: null,
+      owner_name: null,
+      latitude: null,
+    },
+  ])
+  // Nobody has decided anything.
+  expect(await rowsOf(updated, RECORDS)).toEqual(before)
+  await updated.close()
+})

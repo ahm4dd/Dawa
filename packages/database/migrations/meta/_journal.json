@@ -218,6 +218,13 @@
       "when": 1798870000000,
       "tag": "0030_recalls_at_the_counter",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798880000000,
+      "tag": "0031_pharmacy_names",
+      "breakpoints": true
     }
   ]
 }

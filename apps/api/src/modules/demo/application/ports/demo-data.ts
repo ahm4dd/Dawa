@@ -1,3 +1,4 @@
+import type { NamedPharmacy } from '@/modules/pharmacy/index.js'
 import type { Actor } from '@/shared-kernel/actor.js'
 
 /** Whom a page of the demo pretends to be. */
@@ -11,7 +12,7 @@ export abstract class DemoData {
   abstract addSamples(): Promise<void>
   /** Adds an owner for each sample pharmacy, and an administrator. */
   abstract addPeople(): Promise<void>
-  abstract listPharmacies(): Promise<{ id: string; number: number }[]>
+  abstract listPharmacies(): Promise<NamedPharmacy[]>
   /** The invented person. A patient that nobody has seen before gets an account. */
   abstract findPerson(role: DemoRole): Promise<Actor | undefined>
   /** Deletes every request, answer, reservation, pause and change of hours. Medicines and pharmacies stay. */

@@ -1,13 +1,14 @@
 import { serverNow } from '@/lib/clock'
 import { time } from '@/lib/format'
 import { openingAt } from '@/lib/opening'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 
 import type { Texts } from '@/lib/i18n'
 import type {
   PatientEndedReservation,
   PatientRequest,
   PatientReservation,
-  PharmacyRef,
+  NamedPharmacy,
   RequestLine,
 } from '@dawa/contracts'
 import type { MessageKey } from '@dawa/i18n'
@@ -137,7 +138,7 @@ type Broken = keyof typeof DO_NOT_GO_TEXTS
 
 export const isBroken = (state: string): state is Broken => state in DO_NOT_GO_TEXTS
 
-export interface DoNotGo extends PharmacyRef {
+export interface DoNotGo extends NamedPharmacy {
   readonly why: Broken
   /** The medicines that are not there for the patient. */
   readonly lineIds: readonly string[]
@@ -189,7 +190,7 @@ export function describeStep(
   const offers = openOffers(activity).filter((offer) => offer.lines.some(({ id }) => ids.has(id)))
   const holder = activity.reservations.find((each) => each.lineIds.some((id) => ids.has(id)))
   const named = holder?.pharmacy ?? offers[0]?.pharmacy
-  const pharmacy = t('pharmacy.name', { number: named?.number ?? 0 })
+  const pharmacy = named ? nameOfPharmacy(named) : ''
   switch (step) {
     case 'waiting':
       return t('patient.answers', activity.request.progress)
@@ -226,7 +227,7 @@ export interface Status {
 export function statusOf(activity: Activity, now: Date, t: Texts['t']): Status {
   const [first] = doNotGoTo(activity)
   if (!first) return progressOf(activity, now, t)
-  const pharmacy = t('pharmacy.name', { number: first.number })
+  const pharmacy = nameOfPharmacy(first)
   return { text: t(DO_NOT_GO_TEXTS[first.why], { pharmacy }), step: 'stopped', code: null }
 }
 

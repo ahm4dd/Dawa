@@ -9,6 +9,7 @@ import { Page } from '@/components/page'
 import { useLive } from '@/hooks/use-live'
 import { useDemoPharmacies } from '@/hooks/use-pharmacies'
 import { useTexts } from '@/lib/i18n'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 
 import type { ReactNode } from 'react'
 
@@ -41,14 +42,14 @@ export function StartPage(): ReactNode {
           <Icon name="next" />
         </Link>
         <div className="rows">
-          {pharmacies.data?.map(({ id, number }) => (
+          {pharmacies.data?.map(({ id, number, name }) => (
             <Link
               key={id}
               className="row"
               to="/pharmacy/$number"
               params={{ number: String(number) }}
             >
-              <span className="row__label">{t('pharmacy.name', { number })}</span>
+              <span className="row__label">{nameOfPharmacy({ name })}</span>
               <Icon name="next" size={20} />
             </Link>
           ))}

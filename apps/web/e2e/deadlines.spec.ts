@@ -9,6 +9,7 @@ import {
   expectToFit,
   open,
   pick,
+  sampleName,
   SCREENSHOTS,
   tab,
   test,
@@ -55,7 +56,7 @@ async function reserved(browser: Browser, language: Language) {
   await tab(one, text('staff.reservations')).click()
   const setAside = one.getByRole('button', { name: text('staff.setAside'), exact: true })
   await expect(setAside).toBeVisible()
-  return { text, patient, one, setAside, pharmacy: text('pharmacy.name', { number: 1 }) }
+  return { text, patient, one, setAside, pharmacy: sampleName(language, 1) }
 }
 
 for (const language of languages) {

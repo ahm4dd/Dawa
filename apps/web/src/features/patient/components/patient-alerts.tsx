@@ -17,6 +17,7 @@ import { useNews } from '@/hooks/use-news'
 import { useNow } from '@/hooks/use-now'
 import { time } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 
 import type { Alert } from '@/components/alerts'
 import type { Happening } from '@/features/patient/lib/happenings'
@@ -61,7 +62,7 @@ export function PatientAlerts(): ReactNode {
   useNews(happenings, (fresh) => {
     const newest = new Map<string, Alert>()
     for (const { activity: about, ...happening } of fresh) {
-      const { kind, pharmacy = 0, lineIds } = happening
+      const { kind, pharmacy = 0, name: called, lineIds } = happening
       const { request } = about
       const medicines = medicinesOf(about, happening, t)
       const tune = TUNES[kind]
@@ -69,7 +70,7 @@ export function PatientAlerts(): ReactNode {
       // Other offers do not matter for what is reserved already (FR-REQ-044).
       if (!tune || (isOffer && !lineIds.some((id) => isFree(about, id)))) continue
       const to = pageOf(about)
-      const name = t('pharmacy.name', { number: pharmacy })
+      const name = called ? nameOfPharmacy({ name: called }) : ''
       if (isBroken(kind)) {
         // Nobody may go there, so no later news takes its place, and it does not leave by itself.
         const key = doNotGoKey(request.id, pharmacy)
@@ -116,7 +117,7 @@ export function PatientAlerts(): ReactNode {
           key: topicOf(ready, about),
           tune: 'news',
           title: t('patient.reminder', {
-            pharmacy: t('pharmacy.name', { number }),
+            pharmacy: nameOfPharmacy(reservation.pharmacy),
             time: time(until),
           }),
           medicines: medicinesOf(about, ready, t),

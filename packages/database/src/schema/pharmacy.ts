@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm'
-import { date, integer, pgSchema, smallint, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
+import {
+  date,
+  doublePrecision,
+  integer,
+  pgSchema,
+  smallint,
+  text,
+  time,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core'
 
 export const pharmacySchema = pgSchema('pharmacy')
 
@@ -10,6 +20,18 @@ export const pharmacy = pharmacySchema.table('pharmacy', {
   /** Null while `pausedAt` is set means "until resumed". */
   pausedUntil: timestamp({ withTimezone: true }),
   pausedBy: uuid(),
+  tradeNameCkb: text().notNull(),
+  tradeNameAr: text().notNull(),
+  tradeNameEn: text().notNull(),
+  /** This and the next five are from its papers: all or none, and only for administrators. */
+  legalName: text(),
+  ownerName: text(),
+  syndicateNo: text(),
+  district: text(),
+  latitude: doublePrecision(),
+  longitude: doublePrecision(),
+  /** Written by a trigger. */
+  ownerChangedAt: timestamp({ withTimezone: true }),
   addressCkb: text().notNull(),
   addressAr: text().notNull(),
   addressEn: text().notNull(),
@@ -65,10 +87,18 @@ export const staffMembership = pharmacySchema.table('staff_membership', {
   endedAt: timestamp({ withTimezone: true }),
 })
 
+/** What everybody calls it (FR-PHA-001). */
+export const pharmacyName = {
+  ckb: pharmacy.tradeNameCkb,
+  ar: pharmacy.tradeNameAr,
+  en: pharmacy.tradeNameEn,
+}
+
 /** What a patient may see of a pharmacy. The pause is missing on purpose (FR-PHA-022). */
 export const pharmacyCard = {
   id: pharmacy.id,
   number: pharmacy.number,
+  name: pharmacyName,
   addressCkb: pharmacy.addressCkb,
   addressAr: pharmacy.addressAr,
   addressEn: pharmacy.addressEn,

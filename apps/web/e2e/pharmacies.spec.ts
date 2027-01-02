@@ -9,6 +9,7 @@ import {
   expectToFit,
   open,
   pick,
+  sampleName,
   SCREENSHOTS,
   tab,
   test,
@@ -34,6 +35,22 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${SCREENSHOTS}/${name}.png`, fullPage: true })
 }
 
+/** As long as a name can be: 80 letters, and one word of it that is longer than usual. */
+const LONGEST = {
+  en: `${'Example Neighbourhood '.repeat(3)}Pharmacy 12345`,
+  ckb: `دەرمانخانەی ${'نموونەییەکانمان '.repeat(4)}1234`,
+  ar: `صيدلية ${'المستشفيات التجريبية '.repeat(3)}1234567890`,
+} as const satisfies Record<Language, string>
+
+/** Every answer of the server calls pharmacy 1 by that name. */
+async function callItLong(page: Page, language: Language): Promise<void> {
+  await page.route(/\/v1\/(requests|reservations|pharmacies)/u, async (route) => {
+    const answer = await route.fetch()
+    const body = (await answer.text()).replaceAll(sampleName(language, 1), LONGEST[language])
+    await route.fulfill({ response: answer, body })
+  })
+}
+
 /** Asks, and reserves at pharmacy 1. */
 async function reserve(patient: Page, one: Page, language: Language): Promise<void> {
   const text = textsIn(language)
@@ -52,7 +69,7 @@ for (const [index, language] of languages.entries()) {
   const viewport = index === 2 ? { width: 320, height: 568 } : { width: 360, height: 740 }
   test(`FR-ACC-020 the way back to a pharmacy: ${language}`, async ({ browser }) => {
     const text = textsIn(language)
-    const name = text('pharmacy.name', { number: 1 })
+    const name = sampleName(language, 1)
     const [patient, one] = await Promise.all([
       open(browser, '/patient/find', language, { colorScheme, viewport }),
       open(browser, '/pharmacy/1', language),
@@ -81,9 +98,42 @@ for (const [index, language] of languages.entries()) {
     await expect(patient).toHaveURL(/\/patient\/activity$/u)
   })
 
+  test(`FR-PHA-001 the longest name fits everywhere: ${language}`, async ({ browser }) => {
+    const text = textsIn(language)
+    const name = LONGEST[language]
+    expect(name.length).toBe(80)
+    const small = { colorScheme, viewport: { width: 320, height: 568 } } as const
+    const [patient, one] = await Promise.all([
+      open(browser, '/patient/find', language, small),
+      open(browser, '/pharmacy/1', language, small),
+    ])
+    await Promise.all([callItLong(patient, language), callItLong(one, language)])
+    await one.reload()
+    await expect(one.getByText(name)).toBeVisible()
+    await shot(one, `${language}-long-1-staff`)
+    await pick(patient, 'Salbutamol')
+    await button(patient, text('patient.ask')).click()
+    await button(one, text('staff.available')).click()
+    await expect(patient.getByText(name).first()).toBeVisible()
+    await shot(patient, `${language}-long-2-offer`)
+    await patient.getByRole('button', { name: text('patient.reserve') }).click()
+    await tab(one, text('staff.reservations')).click()
+    await button(one, text('staff.setAside')).click()
+    await expect(patient.getByText(text('patient.code')).first()).toBeVisible()
+    await shot(patient, `${language}-long-3-code`)
+    await tab(patient, text('home.title')).click()
+    await expect(patient.getByText(name).first()).toBeVisible()
+    await shot(patient, `${language}-long-4-home`)
+    await tab(patient, text('patient.activity')).click()
+    await shot(patient, `${language}-long-5-list`)
+    await ownPharmacies(patient, language).getByRole('link', { name }).click()
+    await expect(patient.getByRole('heading', { level: 1, name })).toBeVisible()
+    await shot(patient, `${language}-long-6-page`)
+  })
+
   test(`INV-21 one that does not take part never looks open: ${language}`, async ({ browser }) => {
     const text = textsIn(language)
-    const name = text('pharmacy.name', { number: 1 })
+    const name = sampleName(language, 1)
     const [patient, one] = await Promise.all([
       open(browser, '/patient/find', language, { colorScheme, viewport }),
       open(browser, '/pharmacy/1', language),

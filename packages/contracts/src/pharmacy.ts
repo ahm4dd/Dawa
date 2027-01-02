@@ -1,12 +1,18 @@
 import { z } from './zod.ts'
 
 export const pharmacyRef = z.strictObject({ id: z.uuid(), number: z.int() })
-export const pharmacyList = z.array(pharmacyRef)
 export type PharmacyRef = z.infer<typeof pharmacyRef>
 
+const inThreeLanguages = z.strictObject({ ckb: z.string(), ar: z.string(), en: z.string() })
+
+/** The trade name is what people know it by (FR-PHA-001). The number stands in addresses of pages. */
+export const namedPharmacy = pharmacyRef.extend({ name: inThreeLanguages })
+export const pharmacyList = z.array(namedPharmacy)
+export type NamedPharmacy = z.infer<typeof namedPharmacy>
+
 /** What a patient sees of a pharmacy that has the medicine (FR-RSP-021). */
-export const pharmacyDetails = pharmacyRef.extend({
-  address: z.strictObject({ ckb: z.string(), ar: z.string(), en: z.string() }),
+export const pharmacyDetails = namedPharmacy.extend({
+  address: inThreeLanguages,
   /**
    * When it is open: the current period, if it is open, and those of the coming week, in order.
    * Periods that touch are one. `from` is null if it began more than a day ago, and `until` if it
@@ -32,16 +38,20 @@ export const patientPharmacy = pharmacyDetails.omit({ openings: true, phone: tru
 export const patientPharmacyList = z.array(patientPharmacy)
 export type PatientPharmacy = z.infer<typeof patientPharmacy>
 
-/** What a pharmacy sees of itself. Patients never get the pause. */
-export const pharmacyProfile = pharmacyDetails.extend({
-  /** Null while the pharmacy gets new requests. `until` is null when it is paused until resumed. */
-  pause: z.strictObject({ until: z.iso.datetime().nullable() }).nullable(),
+const standing = {
   /** Only an active pharmacy is asked and can answer (INV-21). */
   participation: z.enum(['active', 'waiting', 'refused', 'licence-ended', 'suspended', 'left']),
   /** Why it was refused or suspended (FR-PHA-006). */
   reason: z
     .enum(['licence-ended', 'licence-problem', 'owner-request', 'safety', 'other'])
     .nullable(),
+}
+
+/** What a pharmacy sees of itself. Patients never get the pause. */
+export const pharmacyProfile = pharmacyDetails.extend({
+  /** Null while the pharmacy gets new requests. `until` is null when it is paused until resumed. */
+  pause: z.strictObject({ until: z.iso.datetime().nullable() }).nullable(),
+  ...standing,
   /** The last day of the licence, once that is close (FR-PHA-009, `P-34`). */
   licenceEndsOn: z.iso.date().nullable(),
   /** After how long a reservation that nobody has seen rings again (FR-NOT-016, `P-67`). */
@@ -50,6 +60,29 @@ export const pharmacyProfile = pharmacyDetails.extend({
   showsNumbers: z.boolean(),
 })
 export type PharmacyProfile = z.infer<typeof pharmacyProfile>
+
+/** What administrators have from its papers (FR-ADM-002). Nobody else gets it. */
+export const pharmacyRegistration = namedPharmacy.extend({
+  ...standing,
+  address: inThreeLanguages,
+  phone: z.string(),
+  /** Null, like the papers, for a pharmacy from before they were asked for. */
+  licence: z
+    .strictObject({ number: z.string(), authority: z.string(), expiresOn: z.iso.date() })
+    .nullable(),
+  papers: z
+    .strictObject({
+      legalName: z.string(),
+      /** The pharmacist who answers for it (DR-01). */
+      ownerName: z.string(),
+      syndicateNumber: z.string(),
+      district: z.string(),
+      latitude: z.number(),
+      longitude: z.number(),
+    })
+    .nullable(),
+})
+export type PharmacyRegistration = z.infer<typeof pharmacyRegistration>
 
 /** FR-PHA-020. Null means until resumed. */
 export const pauseBody = z.strictObject({ minutes: z.literal([15, 30, 60]).nullable() })

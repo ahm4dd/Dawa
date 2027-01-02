@@ -15,6 +15,7 @@ import { Section } from '@/components/section'
 import { useDemoPharmacies } from '@/hooks/use-pharmacies'
 import { get, post } from '@/lib/api'
 import { useTexts } from '@/lib/i18n'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 
 import type { ReactNode } from 'react'
 
@@ -28,9 +29,9 @@ export function DemoPage(): ReactNode {
   const reset = useMutation({ mutationFn: async () => post('/v1/demo/reset', done) })
   const screens = [
     { path: '/patient', name: t('start.patient') },
-    ...(pharmacies.data ?? []).map(({ number }) => ({
+    ...(pharmacies.data ?? []).map(({ number, name }) => ({
       path: `/pharmacy/${number}`,
-      name: t('pharmacy.name', { number }),
+      name: nameOfPharmacy({ name }),
     })),
   ]
   return (

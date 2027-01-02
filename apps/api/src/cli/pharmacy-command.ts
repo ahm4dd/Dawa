@@ -9,6 +9,7 @@ import {
   PharmacyViews,
   REASONS,
   RegisterPharmacyHandler,
+  soundsLike,
 } from '@/modules/pharmacy/index.js'
 
 import type {
@@ -24,10 +25,13 @@ const USAGE = `Usage: pnpm pharmacy <what> [number] --as "Your name" [options] [
 
   list                                  every pharmacy with its licence
   register   --licence --authority --expires --phone --opens 08:00 --closes 22:00
-             --address-ckb --address-ar --address-en
+             --name-ckb --name-ar --name-en --address-ckb --address-ar --address-en
+             --legal-name --owner --syndicate --district --place 35.5600,45.4300
   verify     <number>                   another administrator has compared it with the paper
   reject     <number> --reason          the registration is refused
   renew      <number> --expires [--licence] [--authority]
+  correct    <number> [--legal-name] [--owner] [--syndicate] [--district] [--place]
+                                        after you have read the new papers
   suspend    <number> --reason          ends its reservations and tells the patients
   reinstate  <number>                   it takes part again
   deactivate <number>                   it leaves for good, which cannot be undone
@@ -37,6 +41,9 @@ const USAGE = `Usage: pnpm pharmacy <what> [number] --as "Your name" [options] [
   hours      <number> --day 2027-03-21 --open closed --duty 22:00-08:00
 
   --as       the name of your administrator account, which is written into the record
+  --name-…   the trade name, which patients read
+  --owner    the pharmacist who answers for it, with the number in the --syndicate
+  --place    latitude and longitude of the door, as a map shows them
   --expires  the last day of the licence, for example 2027-12-31
   --reason   licence-problem, owner-request, safety or other
   --weekdays all, or some of sat,sun,mon,tue,wed,thu,fri
@@ -49,6 +56,7 @@ const USAGE = `Usage: pnpm pharmacy <what> [number] --as "Your name" [options] [
 Give this pharmacy's own data only: nothing about patients.`
 
 const text = z.string().trim().min(1)
+const tradeName = text.max(80)
 const time = z.iso.time({ precision: -1 })
 const reason = z
   .string()
@@ -72,6 +80,15 @@ const weekdays = z
   .transform((typed) => (typed === 'all' ? [...WEEKDAYS] : typed.split(',')))
   .pipe(z.array(z.enum(WEEKDAYS)))
   .transform((names) => names.map((name) => WEEKDAYS.indexOf(name) + 1))
+/** As every map writes it: the latitude first. */
+const place = z
+  .string()
+  .regex(/^-?\d{1,2}(\.\d+)?, ?-?\d{1,3}(\.\d+)?$/u, 'Write it like 35.5600,45.4300')
+  .transform((typed) => {
+    const [latitude = Number.NaN, longitude = Number.NaN] = typed.split(',').map(Number)
+    return { latitude, longitude }
+  })
+const papers = { 'legal-name': text, 'owner': text, 'syndicate': text, 'district': text, place }
 const given = { as: text, yes: z.boolean().default(false) }
 const known = z.coerce.number().int().positive()
 
@@ -86,6 +103,10 @@ const input = z.discriminatedUnion('what', [
     'phone': text,
     'opens': time,
     'closes': time,
+    'name-ckb': tradeName,
+    'name-ar': tradeName,
+    'name-en': tradeName,
+    ...papers,
     'address-ckb': text,
     'address-ar': text,
     'address-en': text,
@@ -98,6 +119,13 @@ const input = z.discriminatedUnion('what', [
     authority: text.optional(),
     expires: z.iso.date(),
   }),
+  z
+    .strictObject({ what: z.literal('correct'), number: known, ...given })
+    .extend(z.strictObject(papers).partial().shape)
+    .refine(
+      (asked) => Object.keys(papers).some((key) => key in asked),
+      'Say what was wrong, for example --place',
+    ),
   z.strictObject({ what: z.enum(['reject', 'suspend']), number: known, ...given, reason }),
   z.strictObject({
     what: z.enum(['verify', 'reinstate', 'deactivate']),
@@ -150,6 +178,14 @@ const TEXTS = [
   'phone',
   'opens',
   'closes',
+  'name-ckb',
+  'name-ar',
+  'name-en',
+  'legal-name',
+  'owner',
+  'syndicate',
+  'district',
+  'place',
   'address-ckb',
   'address-ar',
   'address-en',
@@ -189,6 +225,19 @@ function toDecision(asked: DecisionInput): AskedDecision {
         licence: { expiresOn: expires, ...(number && { number }), ...(authority && { authority }) },
       }
     }
+    case 'correct': {
+      const { 'legal-name': legalName, owner, syndicate, district, 'place': door } = asked
+      return {
+        to: 'correct',
+        papers: {
+          ...(legalName && { legalName }),
+          ...(owner && { ownerName: owner }),
+          ...(syndicate && { syndicateNumber: syndicate }),
+          ...(district && { district }),
+          ...door,
+        },
+      }
+    }
     case 'reject':
     case 'suspend':
       return { to: asked.what, reason: asked.reason }
@@ -197,17 +246,45 @@ function toDecision(asked: DecisionInput): AskedDecision {
   }
 }
 
-function show({ number, state, reason: why, licence, daysLeft, hasOwner }: RegisteredPharmacy) {
+function show(found: RegisteredPharmacy): string {
+  const { number, name: called, state, reason: why, licence, daysLeft, hasOwner } = found
   const paper = licence
     ? `licence ${licence.number} from ${licence.authority}, until ${licence.expiresOn} (${daysLeft} days)`
     : 'no licence'
-  return `Pharmacy ${number}: ${state}${why ? ` (${why})` : ''}, ${paper}${hasOwner ? '' : ', nobody has an account there yet'}`
+  return `Pharmacy ${number} (${called.en}): ${state}${why ? ` (${why})` : ''}, ${paper}${hasOwner ? '' : ', nobody has an account there yet'}`
+}
+
+/** All of it, so that somebody can compare it with the papers. */
+function showWhole(found: RegisteredPharmacy): string[] {
+  const { name: called, papers: read } = found
+  const names = `Called ${called.en}, ${called.ckb}, ${called.ar}`
+  if (!read) return [show(found), names, 'No legal name, no pharmacist and no place yet']
+  const { legalName, ownerName, syndicateNumber, district, latitude, longitude } = read
+  return [
+    show(found),
+    names,
+    `In its papers: ${legalName}, pharmacist ${ownerName}, syndicate ${syndicateNumber}`,
+    `In ${district}, at ${latitude},${longitude}`,
+  ]
 }
 
 function toHoursChange({ weekdays: days, day, open, duty }: HoursInput): HoursChange | undefined {
   if (days && open) return { weekdays: days, hours: open }
   if (day === undefined) return undefined
   return { day, ...(open !== undefined && { hours: open }), ...(duty && { duty }) }
+}
+
+/** Once it takes part, no command changes its name. */
+function sayWhoElse({ id, name: called }: RegisteredPharmacy, all: RegisteredPharmacy[]): string[] {
+  return all
+    .filter(
+      (other) => other.id !== id && other.state !== 'REJECTED' && other.state !== 'DEACTIVATED',
+    )
+    .filter((other) => soundsLike({ ...called }, { ...other.name }))
+    .map(
+      ({ number }) =>
+        `Pharmacy ${number} has the same name. Add the street or the district to one.`,
+    )
 }
 
 /** The next day is written out, so that whoever types 08:00-02:00 by mistake notices it. */
@@ -272,6 +349,14 @@ export async function runCommand(services: Services, asked: Input): Promise<stri
     const registered = await services.register.execute(
       asked.as,
       {
+        name: { ckb: asked['name-ckb'], ar: asked['name-ar'], en: asked['name-en'] },
+        papers: {
+          legalName: asked['legal-name'],
+          ownerName: asked.owner,
+          syndicateNumber: asked.syndicate,
+          district: asked.district,
+          ...asked.place,
+        },
         licence: { number: asked.licence, authority: asked.authority, expiresOn: asked.expires },
         phone: asked.phone,
         opensAt: asked.opens,
@@ -282,8 +367,9 @@ export async function runCommand(services: Services, asked: Input): Promise<stri
       },
       { store },
     )
+    const namesakes = sayWhoElse(registered, await services.pharmacies.listRegistered())
     const everyDay = showPeriods([{ opensAt: asked.opens, closesAt: asked.closes }])
-    return [show(registered), `Open every day ${everyDay}`, lastLine(store)]
+    return [...showWhole(registered), ...namesakes, `Open every day ${everyDay}`, lastLine(store)]
   }
   const { changed, pharmacy, endedReservations } = await services.decide.execute(
     asked.as,
@@ -292,7 +378,14 @@ export async function runCommand(services: Services, asked: Input): Promise<stri
     { store },
   )
   if (!changed) return [show(pharmacy), UNCHANGED]
-  return [show(pharmacy), `Reservations that end: ${endedReservations}`, lastLine(store)]
+  const namesakes =
+    asked.what === 'verify' ? sayWhoElse(pharmacy, await services.pharmacies.listRegistered()) : []
+  return [
+    ...showWhole(pharmacy),
+    ...namesakes,
+    `Reservations that end: ${endedReservations}`,
+    lastLine(store),
+  ]
 }
 
 /** A refusal by the database says more in its cause. */

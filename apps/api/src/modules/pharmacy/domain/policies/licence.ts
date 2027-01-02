@@ -1,5 +1,9 @@
 import { DomainError } from '@/shared-kernel/domain-error.js'
 
+import { assertInIraq } from './papers.js'
+
+import type { Papers } from './papers.js'
+
 /** SRS §7.3.6. PENDING_CHANGE needs a queue for administrators and comes with the public launch. */
 export type PharmacyState = 'PENDING' | 'VERIFIED' | 'REJECTED' | 'SUSPENDED' | 'DEACTIVATED'
 
@@ -28,11 +32,14 @@ export type Decision =
   | { readonly to: 'verify' | 'reinstate' | 'deactivate' }
   | { readonly to: 'reject' | 'suspend'; readonly reason: GivenReason }
   | { readonly to: 'renew'; readonly licence: Licence; readonly daysLeft: number }
+  /** FR-PHA-008: another legal name, pharmacist or place, after somebody has read the papers. */
+  | { readonly to: 'correct'; readonly papers: Papers }
 
 export interface Change {
   readonly state: PharmacyState
   readonly reason: StateReason | null
   readonly licence?: Licence
+  readonly papers?: Papers
 }
 
 const FROM = {
@@ -41,6 +48,7 @@ const FROM = {
   // Whoever types a licence must not be the one who approves it (FR-ADM-003). So a wrong
   // registration is refused and made again, and never changed.
   renew: ['VERIFIED', 'SUSPENDED'],
+  correct: ['VERIFIED', 'SUSPENDED'],
   suspend: ['VERIFIED', 'SUSPENDED'],
   reinstate: ['SUSPENDED'],
   deactivate: ['VERIFIED', 'SUSPENDED'],
@@ -57,11 +65,14 @@ const RESULT = {
 /** What a decision changes (SRS §7.3.6). Undefined if it is so already. */
 export function changeBy(now: Standing, decision: Decision): Change | undefined {
   const reason = 'reason' in decision ? decision.reason : null
-  if (decision.to !== 'renew' && now.state === RESULT[decision.to] && now.reason === reason) {
-    return undefined
-  }
+  const isNewPaper = decision.to === 'renew' || decision.to === 'correct'
+  if (!isNewPaper && now.state === RESULT[decision.to] && now.reason === reason) return undefined
   if (!FROM[decision.to].some((state) => state === now.state)) {
     throw new DomainError('wrong-state', `A pharmacy that is ${now.state} cannot do this`)
+  }
+  if (decision.to === 'correct') {
+    assertInIraq(decision.papers)
+    return { state: now.state, reason: now.reason, papers: decision.papers }
   }
   if (decision.to === 'renew') {
     assertLasts(decision.daysLeft)

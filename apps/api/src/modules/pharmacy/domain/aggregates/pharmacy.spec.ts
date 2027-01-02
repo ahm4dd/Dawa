@@ -5,6 +5,14 @@ import { Pharmacy } from './pharmacy.js'
 import type { StoredPharmacy } from './pharmacy.js'
 
 const licence = { number: 'A-1', authority: 'Example', expiresOn: '2027-12-31' }
+const papers = {
+  legalName: 'Example',
+  ownerName: 'Example pharmacist',
+  syndicateNumber: 'S-1',
+  district: 'Example',
+  latitude: 35.56,
+  longitude: 45.43,
+}
 const load = (stored: Partial<StoredPharmacy> = {}): Pharmacy =>
   new Pharmacy({
     id: 'pharmacy',
@@ -13,6 +21,7 @@ const load = (stored: Partial<StoredPharmacy> = {}): Pharmacy =>
     reason: null,
     daysLeft: 100,
     licence,
+    papers,
     decidedBy: 'first',
     ...stored,
   })
@@ -70,6 +79,28 @@ describe('pharmacy', () => {
       decidedBy: null,
     })
     expect(pharmacy.endLicence()).toBe(false)
+  })
+
+  it('DR-01 is not verified as long as nobody has written down who answers for it', () => {
+    const pharmacy = load({ state: 'PENDING', papers: null })
+    expect(() => pharmacy.decide({ to: 'verify' }, 'second')).toThrow('without a legal name')
+    expect(pharmacy.changes).toBeUndefined()
+    expect(pharmacy.decide({ to: 'reject', reason: 'OTHER' }, 'second')).toBeDefined()
+  })
+
+  it('FR-PHA-008 takes other papers in the state that it has, and only from inside Iraq', () => {
+    const moved = { ...papers, latitude: 35.6 }
+    for (const reason of [null, 'SAFETY'] as const) {
+      const state = reason ? 'SUSPENDED' : 'VERIFIED'
+      const pharmacy = load({ state, reason })
+      expect(pharmacy.decide({ to: 'correct', papers: moved }, 'second')?.isBack).toBe(false)
+      expect(pharmacy.papers).toEqual(moved)
+      expect(pharmacy.changes?.to).toMatchObject({ state, reason, licence, decidedBy: 'second' })
+    }
+    const swapped = { ...papers, latitude: 45.43, longitude: 35.56 }
+    expect(() => load().decide({ to: 'correct', papers: swapped }, 'second')).toThrow('not in Iraq')
+    const waits = load({ state: 'PENDING' })
+    expect(() => waits.decide({ to: 'correct', papers: moved }, 'second')).toThrow('PENDING')
   })
 
   it('counts changes from what was stored last', () => {

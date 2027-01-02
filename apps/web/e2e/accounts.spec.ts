@@ -8,6 +8,7 @@ import {
   expectToFit,
   open,
   pick,
+  sampleName,
   SCREENSHOTS,
   tab,
   textsIn,
@@ -181,6 +182,35 @@ for (const [language, colorScheme] of [
     await expectToFit(page)
     await expectContrast(page)
     await page.screenshot({ path: `${SCREENSHOTS}/${language}-admin-numbers.png`, fullPage: true })
+    await page.context().close()
+  })
+}
+
+for (const [language, colorScheme] of [
+  ['ckb', 'dark'],
+  ['ar', 'light'],
+  ['en', 'dark'],
+] as const) {
+  test(`DR-01 an administrator reads what stands in the papers: ${language}`, async ({
+    browser,
+  }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/admin/pharmacies/1', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await signedIn(),
+    })
+    const name = sampleName(language, 1)
+    await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible()
+    const facts = page.getByRole('region', { name: text('papers.title') })
+    await expect(facts).toContainText(text('papers.active'))
+    await expect(facts).toContainText('DEMO')
+    await expect(facts).toContainText('Demo owner')
+    await expect(facts.getByText(text('papers.none'))).toHaveCount(0)
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-admin-papers.png`, fullPage: true })
     await page.context().close()
   })
 }
@@ -482,7 +512,7 @@ for (const [language, colorScheme] of LOOKS) {
     await expect(offer.getByRole('button', { name: text('patient.reserve') })).toBeVisible()
     // The first is the list of what was asked for. The history below still says what was offered.
     const gone = page.getByRole('listitem').filter({ hasText: 'Omeprazole' }).first()
-    await expect(gone).not.toContainText(text('pharmacy.name', { number: 1 }))
+    await expect(gone).not.toContainText(sampleName(language, 1))
     await page.context().close()
   })
 }
@@ -625,7 +655,7 @@ for (const [language, colorScheme] of LOOKS) {
     await expect(page.getByText(text('recall.collected'))).toBeVisible()
     // The other one never left the pharmacy.
     await expect(page.getByText(text('recall.keptBack'))).toBeVisible()
-    const pharmacy = text('pharmacy.name', { number: 1 })
+    const pharmacy = sampleName(language, 1)
     const stayed = page.getByRole('listitem').filter({ hasText: 'Metformin' }).first()
     await expect(stayed).toContainText(text('recall.keptThere', { pharmacy }))
     await atRest(page)

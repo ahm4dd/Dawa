@@ -7,9 +7,11 @@ import type { Activity } from './request-state'
 const NOW = new Date()
 const inMinutes = (minutes: number): string =>
   new Date(NOW.getTime() + minutes * 60_000).toISOString()
+const called = (number: number) => ({ ckb: `P${number}`, ar: '', en: '' })
 const pharmacy = (number: number) => ({
   id: `p${number}`,
   number,
+  name: called(number),
   address: { ckb: '', ar: '', en: '' },
   openings: [{ from: null, until: null }],
   phone: '',
@@ -93,7 +95,7 @@ const calledOff = activityOf('called-off', {
       id: 'e',
       requestId: 'r',
       lineIds: ['a'],
-      pharmacy: { id: 'p2', number: 2 },
+      pharmacy: { id: 'p2', number: 2, name: called(2) },
       state: 'called-off',
       reservedAt: inMinutes(-30),
       setAsideAt: inMinutes(-20),

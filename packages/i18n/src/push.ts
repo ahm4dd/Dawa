@@ -26,9 +26,9 @@ export const pushTexts = {
     ar: 'تم حجزه. يرجى وضعه جانبًا.',
   },
   'pharmacy.name': {
-    en: 'Demo Pharmacy {number}',
-    ckb: 'دەرمانخانەی نموونەیی {number}',
-    ar: 'الصيدلية التجريبية {number}',
+    en: 'Pharmacy {number}',
+    ckb: 'دەرمانخانەی ژمارە {number}',
+    ar: 'الصيدلية رقم {number}',
   },
   'push.news': {
     en: 'There is something new. Open Dawa.',

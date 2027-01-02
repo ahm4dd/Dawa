@@ -1,3 +1,4 @@
+import { pharmacyRegistration } from '@dawa/contracts'
 import { auditRecord } from '@dawa/database/audit'
 import { sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +11,7 @@ import { PharmacyRepository } from '@/modules/pharmacy/application/ports/pharmac
 import { PharmacyDirectory } from '@/modules/pharmacy/index.js'
 import { LicenceClock } from '@/modules/pharmacy/interface/jobs/licence-clock.js'
 
-import { asking, memberOf, Patient, refusal, sampleData } from './people.js'
+import { asAdministrator, asking, memberOf, Patient, refusal, sampleData } from './people.js'
 import { bySystem, openStream, resetDemo, startServer } from './server.js'
 
 import type { Pharmacy } from './people.js'
@@ -124,7 +125,19 @@ const minutesLeft = async (): Promise<number> => {
   return Math.round((Date.parse(own?.expiresAt ?? '') - Date.now()) / 60_000)
 }
 
+/** The middle of the city: no real pharmacy. */
+const papers = {
+  legalName: 'Example Ltd',
+  ownerName: 'Example pharmacist',
+  syndicateNumber: 'S-1',
+  district: 'Example district',
+  latitude: 35.56,
+  longitude: 45.43,
+}
+
 const newPharmacy = (number: string): NewPharmacy => ({
+  name: { ckb: 'دەرمانخانەی نموونە', ar: 'صيدلية المثال', en: 'Example Pharmacy' },
+  papers,
   licence: { number, authority: 'Example authority', expiresOn: '2099-12-31' },
   addressCkb: 'نموونە',
   addressAr: 'مثال',
@@ -148,6 +161,9 @@ const addedToOne = async (work: () => Promise<unknown>) => {
   await work()
   return (await recordsOf(one)).slice(before)
 }
+/** When the pharmacist of pharmacy one changed. */
+const changedAt = async (): Promise<unknown> =>
+  (await run(sql`SELECT owner_changed_at FROM pharmacy.pharmacy WHERE id = ${one.id}`)).rows
 const colleagueId = async (): Promise<unknown> =>
   (await run(sql`SELECT id FROM identity.account WHERE name = ${COLLEAGUE}`)).rows[0]?.['id']
 
@@ -495,6 +511,53 @@ describe('FR-PHA-001 FR-ADM-002 a new pharmacy', () => {
     await decide(number, { to: 'deactivate' })
   })
 
+  it('patients read its trade name, and only administrators what is in its papers', async () => {
+    const fresh = newPharmacy('NAME-1')
+    const { id, number } = await services.register.execute(administrator, fresh, store)
+    const url = `${server.url}/v1/pharmacies/${id}/registration`
+    const read = async () =>
+      pharmacyRegistration.parse(await (await fetch(url, asAdministrator)).json())
+    expect(await read()).toMatchObject({
+      name: fresh.name,
+      participation: 'waiting',
+      licence: fresh.licence,
+      papers,
+    })
+    const own = `/v1/pharmacies/${one.id}/registration`
+    for (const somebody of [one, patient]) {
+      expect(JSON.parse(await somebody.read(own))).toMatchObject({ code: 'forbidden' })
+    }
+    await decide(number, { to: 'verify' })
+    const requestId = await patient.ask(medicine)
+    await one.answer('available')
+    const text = JSON.stringify(await patient.requests())
+    expect(text).toContain('Demo Pharmacy 1')
+    for (const secret of ['Demo owner', 'DEMO', 'latitude']) {
+      expect(text).not.toContain(secret)
+    }
+    expect(requestId).toBeDefined()
+    await decide(number, { to: 'deactivate' })
+  })
+
+  it('FR-PHA-008 gets other papers after they were read, one fact or all of them', async () => {
+    const fresh = newPharmacy('MOVE-1')
+    const { id, number } = await services.register.execute(administrator, fresh, store)
+    await decide(number, { to: 'verify' })
+    const { pharmacy } = await decide(number, { to: 'correct', papers: { latitude: 35.6 } })
+    expect(pharmacy).toMatchObject({ state: 'VERIFIED', papers: { ...papers, latitude: 35.6 } })
+    const swapped = decide(number, { to: 'correct', papers: { latitude: 45, longitude: 35 } })
+    await expect(swapped).rejects.toMatchObject({ code: 'request-invalid' })
+    const [last] = (await recordsOf({ id })).slice(-1)
+    expect(last).toMatchObject({ before: { latitude: 35.56 }, after: { latitude: 35.6 } })
+    // FR-AUD-006: who it is stands at the pharmacy, and the record names the number only.
+    await decide(number, { to: 'correct', papers: { ownerName: 'Somebody else' } })
+    const records = await recordsOf({ id })
+    expect(records.at(-1)?.after).toMatchObject({ owner_changed_at: expect.any(String) as string })
+    expect(last?.after).not.toHaveProperty('owner_changed_at')
+    expect(JSON.stringify(records)).not.toContain('Somebody else')
+    await decide(number, { to: 'deactivate' })
+  })
+
   it('refuses a licence that has ended', async () => {
     const old = newPharmacy('OLD-1')
     const ended = { ...old, licence: { ...old.licence, expiresOn: '2020-01-01' } }
@@ -510,13 +573,66 @@ describe('what the database refuses by itself', () => {
     expect(await refused(update(sql`licence_no = 'X-1'`))).toContain('INV-18')
   })
 
+  it.each([
+    ['legal name', sql`legal_name = 'Another'`],
+    ['pharmacist', sql`owner_name = 'Another'`],
+    ['number in the syndicate', sql`syndicate_no = 'Another'`],
+    ['district', sql`district = 'Another'`],
+    ['place', sql`latitude = 35.1`],
+    [
+      'papers, which disappear',
+      sql`legal_name = NULL, owner_name = NULL, syndicate_no = NULL,
+      district = NULL, latitude = NULL, longitude = NULL`,
+    ],
+  ])('INV-18 another %s needs a new check', async (_, values) => {
+    expect(await refused(update(values))).toContain('INV-18')
+  })
+
+  it('INV-14 nobody can write that the pharmacist has changed when that is not so', async () => {
+    const before = await changedAt()
+    expect(await refused(update(sql`owner_changed_at = '2099-01-01'`))).toBe('accepted')
+    expect(await changedAt()).toEqual(before)
+  })
+
+  it('FR-PHA-001 papers are complete, and every language has a name', async () => {
+    const checked = async (values: SQL): Promise<string> =>
+      refused(sql`
+        WITH checked AS (SELECT set_config('dawa.licence_checked', 'yes', true))
+        UPDATE pharmacy.pharmacy SET ${values} FROM checked WHERE id = ${one.id}`)
+    expect(await checked(sql`district = NULL`)).toContain('pharmacy_papers_whole_check')
+    expect(await checked(sql`legal_name = ' '`)).toContain('pharmacy_papers_text_check')
+    expect(await checked(sql`latitude = 91`)).toContain('pharmacy_place_check')
+    expect(await refused(update(sql`trade_name_ar = ' '`))).toContain('pharmacy_trade_name_check')
+    const long = 'x'.repeat(81)
+    expect(await refused(update(sql`trade_name_en = ${long}`))).toContain(
+      'pharmacy_trade_name_check',
+    )
+  })
+
+  it('DR-01 INV-21 nobody is checked without a legal name and a pharmacist', async () => {
+    const message = await refused(sql`
+      WITH added AS (
+        INSERT INTO pharmacy.pharmacy
+          (number, trade_name_ckb, trade_name_ar, trade_name_en, address_ckb, address_ar,
+           address_en, phone, licence_no, licence_authority, licence_expires_on)
+        VALUES (98, 'x', 'x', 'x', 'x', 'x', 'x', '0', 'X-98', 'X', '2099-01-01')
+        RETURNING id)
+      SELECT id FROM added`)
+    expect(message).toBe('accepted')
+    expect(
+      await refused(sql`UPDATE pharmacy.pharmacy SET state = 'VERIFIED' WHERE number = 98`),
+    ).toContain('no legal name')
+    await expect(decide(98, { to: 'verify' })).rejects.toThrow('without a legal name')
+    await decide(98, { to: 'reject', reason: 'OTHER' })
+  })
+
   it('INV-21 nobody starts as checked, and no state is skipped', async () => {
     expect(
       await refused(sql`
         INSERT INTO pharmacy.pharmacy
-          (number, address_ckb, address_ar, address_en, phone, state,
-           licence_no, licence_authority, licence_expires_on)
-        SELECT 99, address_ckb, address_ar, address_en, phone, 'VERIFIED',
+          (number, trade_name_ckb, trade_name_ar, trade_name_en, address_ckb, address_ar,
+           address_en, phone, state, licence_no, licence_authority, licence_expires_on)
+        SELECT 99, trade_name_ckb, trade_name_ar, trade_name_en, address_ckb, address_ar, address_en, phone, 'VERIFIED',
           'X-2', 'X', '2099-01-01'
         FROM pharmacy.pharmacy WHERE id = ${one.id}`),
     ).toContain('INV-21')
@@ -625,9 +741,9 @@ describe('the command pnpm pharmacy', () => {
   it('does nothing without --yes', async () => {
     const suspend = ['suspend', '1', ...as, '--reason', 'safety']
     expect(await command(...suspend)).toContain('Nothing was changed')
-    expect(await command('list')).toContain('Pharmacy 1: VERIFIED')
+    expect(await command('list')).toContain('Pharmacy 1 (Demo Pharmacy 1): VERIFIED')
     expect(await command(...suspend, '--yes')).toContain('Done')
-    expect(await command('list')).toContain('Pharmacy 1: SUSPENDED (SAFETY)')
+    expect(await command('list')).toContain('Pharmacy 1 (Demo Pharmacy 1): SUSPENDED (SAFETY)')
     expect(await command(...suspend, '--yes')).toContain('so already')
     await command('reinstate', '1', ...as, '--yes')
   })
@@ -643,6 +759,62 @@ describe('the command pnpm pharmacy', () => {
     ['two numbers', ['verify', '1', '2', ...as]],
   ])('refuses %s, and says how it is used', (_, args) => {
     expect(() => readCommand(args)).toThrow('Usage: pnpm pharmacy')
+  })
+
+  it('FR-PHA-001 registers with everything that stands in the papers, and corrects it', async () => {
+    const all = {
+      'licence': 'CMD-1',
+      'authority': 'Example authority',
+      'expires': '2099-12-31',
+      'phone': '+964 000 000 0009',
+      'opens': '00:00',
+      'closes': '00:00',
+      'name-ckb': 'دەرمانخانەی نموونە',
+      'name-ar': 'صيدلية المثال',
+      'name-en': 'Example Pharmacy',
+      'address-ckb': 'نموونە',
+      'address-ar': 'مثال',
+      'address-en': 'Example',
+      'legal-name': 'Example Ltd',
+      'owner': 'Example pharmacist',
+      'syndicate': 'S-1',
+      'district': 'Example district',
+      'place': '35.56, 45.43',
+    }
+    const args = Object.entries(all).flatMap(([name, value]) => [`--${name}`, value])
+    const text = await command('register', ...as, ...args)
+    expect(text).toContain('Called Example Pharmacy')
+    expect(text).toContain(
+      'In its papers: Example Ltd, pharmacist Example pharmacist, syndicate S-1',
+    )
+    expect(text).toContain('In Example district, at 35.56,45.43')
+    expect(text).toContain('Nothing was changed')
+    expect(text).not.toContain('the same name')
+    const same = await command('register', ...as, ...args, '--name-ar', 'الصيدلية التجريبية 2')
+    expect(same).toContain('Pharmacy 2 has the same name')
+    // Refused ones do not count, and nobody is their own namesake. The checker reads it too.
+    const stored = await command(
+      'register',
+      ...as,
+      ...args,
+      '--name-en',
+      'DEMO  pharmacy 2',
+      '--yes',
+    )
+    expect(stored.match(/has the same name/gu)).toHaveLength(1)
+    const number = /^Pharmacy (?<number>\d+)/u.exec(stored)?.groups?.['number'] ?? ''
+    expect(await command('verify', number, '--as', administrator)).toContain(
+      'Pharmacy 2 has the same name',
+    )
+    await command('reject', number, ...as, '--reason', 'other', '--yes')
+    expect(await command('register', ...as, ...args)).not.toContain('the same name')
+    expect(await command('correct', '1', ...as, '--place', '31.5,42')).toContain('at 31.5,42')
+    for (const place of ['35.56', 'here', '35.56 45.43', '35,56,45,43']) {
+      expect(() => readCommand(['correct', '1', ...as, '--place', place])).toThrow(
+        '35.5600,45.4300',
+      )
+    }
+    expect(() => readCommand(['correct', '1', ...as])).toThrow('Say what was wrong')
   })
 
   it('says in plain words that a licence is taken', async () => {

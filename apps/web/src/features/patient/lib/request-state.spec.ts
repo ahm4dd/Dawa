@@ -15,9 +15,11 @@ import {
 
 import type { Activity } from './request-state'
 
+const called = (number: number) => ({ ckb: `P${number}`, ar: '', en: '' })
 const pharmacy = (number: number) => ({
   id: `p${number}`,
   number,
+  name: called(number),
   address: { ckb: '', ar: '', en: '' },
   openings: [{ from: null, until: null }],
   phone: '',
@@ -69,7 +71,7 @@ const stopped = (minutes: number, request: Partial<Activity['request']> = {}): A
       id: 'e',
       requestId: 'r',
       lineIds: ['a'],
-      pharmacy: { id: 'p2', number: 2 },
+      pharmacy: { id: 'p2', number: 2, name: called(2) },
       state: 'stopped',
       reservedAt: minutesAgo(minutes + 5),
       setAsideAt: minutesAgo(minutes + 4),
@@ -113,7 +115,7 @@ describe('FR-ADM-004 where the patient must not go', () => {
     ['the patient has closed it', { offers: [], closed: true }],
   ])('is said before everything else, when %s', (_, request) => {
     expect(doNotGoTo(stopped(1, request))).toEqual([
-      { id: 'p2', number: 2, why: 'stopped', lineIds: ['a'] },
+      { id: 'p2', number: 2, name: called(2), why: 'stopped', lineIds: ['a'] },
     ])
     expect(status(stopped(1, request))).toBe('patient.stopped')
   })
@@ -129,7 +131,7 @@ describe('FR-ADM-004 where the patient must not go', () => {
 
   it('FR-RES-020 also if the pharmacy still has other medicines, or answered before', () => {
     const lines = [line('a'), line('b')]
-    const warned = [{ id: 'p2', number: 2, why: 'called-off', lineIds: ['a'] }]
+    const warned = [{ id: 'p2', number: 2, name: called(2), why: 'called-off', lineIds: ['a'] }]
     // It has the other medicine.
     expect(doNotGoTo(calledOff({ lines, offers: [offer(2, 'b')] }))).toEqual(warned)
     // The request was closed before, so its answers stay as they were.
@@ -194,7 +196,7 @@ const end = (id: string, number: number, lineId: string) => ({
   id,
   requestId: 'r',
   lineIds: [lineId],
-  pharmacy: { id: `p${number}`, number },
+  pharmacy: { id: `p${number}`, number, name: called(number) },
   state: 'stopped' as const,
   reservedAt: minutesAgo(5),
   setAsideAt: null,
@@ -215,11 +217,9 @@ const ready = (id: string, number: number, lineId: string) => ({
   pickupCode: `CODE${number}`,
 })
 const asKey = (key: string): string => key
-/** Only the pharmacy that a text names. */
-const names = (key: string, values?: Record<string, unknown>): string =>
-  key === 'pharmacy.name'
-    ? `P${values?.['number']}`
-    : `${values?.['pharmacy'] ?? values?.['status']}`
+/** Only the pharmacy that a text names, without the signs around a Latin name. */
+const names = (_key: string, values?: Record<string, unknown>): string =>
+  `${values?.['pharmacy'] ?? values?.['status']}`.replaceAll(/[\u2068\u2069]/gu, '')
 
 describe('several medicines stand at different places', () => {
   it('FR-REQ-041 each has its own step, and the code comes before a choice', () => {

@@ -15,8 +15,11 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 
+import { useCurrentPharmacy } from '@/features/pharmacy/lib/current-pharmacy'
 import { mostUrgentFirst } from '@/features/pharmacy/lib/urgent'
 import { command, get, post } from '@/lib/api'
+import { useTexts } from '@/lib/i18n'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 
 import type { CounterReason } from '@/features/pharmacy/lib/reasons'
 import type {
@@ -106,6 +109,15 @@ export const useProfile = (pharmacyId: string) =>
     queryKey: ['pharmacy', pharmacyId, 'profile'],
     queryFn: async () => get(`${base(pharmacyId)}/profile`, pharmacyProfile),
   })
+
+/** Its trade name. The number stands there only if the name cannot be loaded. */
+export function useOwnName(): string {
+  const { t } = useTexts()
+  const { id, number } = useCurrentPharmacy()
+  const { data, isPending } = useProfile(id)
+  if (data) return nameOfPharmacy(data)
+  return isPending ? '' : t('pharmacy.name', { number })
+}
 
 const useRefresh = (pharmacyId: string) => {
   const client = useQueryClient()

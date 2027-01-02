@@ -116,7 +116,8 @@ This only shows what would happen, for example how many reservations would end. 
 - A suspension ends the reservations at this pharmacy. The patients are told not to go there, as soon as they have the page open. They can choose another pharmacy if one has the medicine and there is time.
 - A new pharmacy needs two administrators: one registers it, the other one compares the licence and verifies it (FR-ADM-003).
 - `deactivate` cannot be undone. The pharmacy has to be registered again.
-- Type only what stands on the licence. Never store a picture of it (SRS F.4).
+- `register` also asks for the names, the pharmacist, the number in the syndicate, the district and the place, for example `--place 35.5600,45.4300`: on a map, press long on the door and copy the two numbers. `correct` changes one of them after a look at the new paper. Administrators read all of it in the app under Pharmacies.
+- Type only what stands on the licence and the other papers. Never store a picture of them (SRS F.4).
 
 ## Opening hours
 

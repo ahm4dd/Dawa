@@ -1,7 +1,7 @@
 import { isKeptBack, isOver, stepsOf } from './request-state'
 
 import type { Activity, Step } from './request-state'
-import type { PatientReservation, RequestLine } from '@dawa/contracts'
+import type { NamedPharmacy, PatientReservation, RequestLine } from '@dawa/contracts'
 import type { MessageKey } from '@dawa/i18n'
 
 export const HAPPENING_TEXTS = {
@@ -29,7 +29,9 @@ export interface Happening {
   readonly kind: keyof typeof HAPPENING_TEXTS
   /** Null where the server does not say when. */
   readonly at: string | null
+  /** Its number, which says which one it is. */
   readonly pharmacy?: number
+  readonly name?: NamedPharmacy['name']
   /** The medicines that it is about, in the order of the request. */
   readonly lineIds: readonly string[]
 }
@@ -71,7 +73,7 @@ export function happeningsOf(activity: Activity): Happening[] {
     )
     const kind = isChange ? 'changed' : 'offer'
     const key = `${request.id} ${kind} ${pharmacy.number} ${answeredAt}`
-    add({ key, kind, at: answeredAt, pharmacy: pharmacy.number }, [lineId])
+    add({ key, kind, at: answeredAt, pharmacy: pharmacy.number, name: pharmacy.name }, [lineId])
   }
   for (const one of request.earlierOffers) {
     // FR-RSP-013: only if the pharmacy does not have it any more.
@@ -87,7 +89,10 @@ export function happeningsOf(activity: Activity): Happening[] {
     )
     if (isRefusal || withdrawnAt === null) continue
     const key = `${request.id} withdrawn ${pharmacy.number} ${withdrawnAt}`
-    add({ key, kind: 'withdrawn', at: withdrawnAt, pharmacy: pharmacy.number }, [lineId])
+    add(
+      { key, kind: 'withdrawn', at: withdrawnAt, pharmacy: pharmacy.number, name: pharmacy.name },
+      [lineId],
+    )
   }
   for (const one of [...reservations, ...ended]) {
     const tell = (
@@ -95,7 +100,8 @@ export function happeningsOf(activity: Activity): Happening[] {
       at: string | null,
       lineIds: readonly string[] = one.lineIds,
     ): void => {
-      if (at) add({ key: `${one.id} ${kind}`, kind, at, pharmacy: one.pharmacy.number }, lineIds)
+      const { number, name } = one.pharmacy
+      if (at) add({ key: `${one.id} ${kind}`, kind, at, pharmacy: number, name }, lineIds)
     }
     tell('reserved', one.reservedAt)
     tell('ready', one.setAsideAt)

@@ -6,6 +6,7 @@ import { Numbers } from '@/components/numbers/numbers'
 import { Page } from '@/components/page'
 import { useAllPharmacies } from '@/hooks/use-people'
 import { useTexts } from '@/lib/i18n'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 
 import type { ReactNode } from 'react'
 
@@ -19,7 +20,7 @@ export function PharmacyNumbersPage(): ReactNode {
   return (
     <Page title={t('numbers.row')} back={`/admin/pharmacies/${number}`}>
       <p>
-        <strong>{t('pharmacy.name', { number })}</strong>
+        <strong>{found ? nameOfPharmacy(found) : t('pharmacy.name', { number })}</strong>
       </p>
       <p className="soft">{t('numbers.keep')}</p>
       <ErrorNotice error={pharmacies.error} />

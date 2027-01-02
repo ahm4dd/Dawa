@@ -10,6 +10,7 @@ import {
   menuAtRest,
   open,
   pick,
+  sampleName,
   SCREENSHOTS,
   tab,
   test,
@@ -105,7 +106,7 @@ for (const [index, language] of languages.entries()) {
     await expect(now).toHaveCount(0)
     // Without the sound, somebody has to read it.
     await expect(patient.locator('.alerts')).toContainText(
-      text('event.collected', { pharmacy: text('pharmacy.name', { number: 1 }) }),
+      text('event.collected', { pharmacy: sampleName(language, 1) }),
     )
     await expect(patient.locator('.entry')).toContainText('Salbutamol')
     await shot(patient, `${language}-home-4-done`)

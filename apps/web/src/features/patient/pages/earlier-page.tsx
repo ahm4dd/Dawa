@@ -22,7 +22,6 @@ export function EarlierPage(): ReactNode {
   const found = searched(
     all.filter((each) => !isNow(each)),
     search,
-    (number) => t('pharmacy.name', { number }),
   )
   const look = (next: Partial<EarlierSearch>) => {
     change({ earlier: { ...search, ...next, rows: ROWS_AT_ONCE } })

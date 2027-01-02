@@ -1,3 +1,5 @@
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
+
 import type { Activity } from './request-state'
 
 /** Which of the earlier requests somebody wants to see. */
@@ -65,10 +67,7 @@ const isIn = (words: readonly string[], wanted: string): boolean =>
  * pharmacies and its reference. Only real texts: the words for a typed name whose text was deleted
  * would find all of them.
  */
-function textsOf(
-  { request, reservations, ended }: Activity,
-  nameOfPharmacy: (number: number) => string,
-): string[] {
+function textsOf({ request, reservations, ended }: Activity): string[] {
   const offered = request.offers.flatMap(({ lines }) =>
     lines.flatMap((line) => line.offered?.medicine ?? []),
   )
@@ -78,7 +77,7 @@ function textsOf(
     ...reservations.flatMap((each) => each.medicines.map(({ medicine }) => medicine)),
   ]
   const pharmacies = [...request.offers, ...request.earlierOffers, ...reservations, ...ended].map(
-    ({ pharmacy }) => nameOfPharmacy(pharmacy.number),
+    ({ pharmacy }) => nameOfPharmacy(pharmacy),
   )
   return [
     request.reference,
@@ -102,14 +101,13 @@ const isCollected = ({ reservations }: Activity): boolean =>
 export function searched(
   all: readonly Activity[],
   { text, kind }: Pick<EarlierSearch, 'text' | 'kind'>,
-  nameOfPharmacy: (number: number) => string,
 ): Activity[] {
   const wanted = wordsOf(text)
   return all.filter(
     (each) =>
       (kind === 'all' || isCollected(each) === (kind === 'collected')) &&
       (wanted.length === 0 ||
-        textsOf(each, nameOfPharmacy).some((known) => {
+        textsOf(each).some((known) => {
           const words = wordsOf(known)
           return wanted.every((word) => isIn(words, word))
         })),

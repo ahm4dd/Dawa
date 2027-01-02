@@ -1,5 +1,5 @@
 import { medicine } from './medicine.ts'
-import { pharmacyDetails, pharmacyRef } from './pharmacy.ts'
+import { namedPharmacy, pharmacyDetails } from './pharmacy.ts'
 import { z } from './zod.ts'
 
 /** The end of the range of `P-23`. The server knows the limit in force. */
@@ -119,7 +119,7 @@ export const patientRequest = z.strictObject({
   /** What the patient has seen before and cannot choose now. */
   earlierOffers: z.array(
     z.strictObject({
-      pharmacy: pharmacyRef,
+      pharmacy: namedPharmacy,
       lineId: z.uuid(),
       answeredAt: z.iso.datetime(),
       /** The pharmacy took it back (FR-RSP-013). Null if better offers have taken its place. */

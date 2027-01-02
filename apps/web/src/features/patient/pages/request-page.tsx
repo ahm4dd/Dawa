@@ -44,6 +44,7 @@ import {
 import { useNow } from '@/hooks/use-now'
 import { time } from '@/lib/format'
 import { useTexts } from '@/lib/i18n'
+import { nameOfPharmacy } from '@/lib/pharmacy-name'
 import { isRecalled } from '@/lib/recalls'
 import { scrollToTop } from '@/lib/rest'
 import { useSound } from '@/lib/sound'
@@ -114,9 +115,9 @@ function Progress({ activity }: { readonly activity: Activity }): ReactNode {
         <Reference reference={request.reference} />
       </p>
       {hasCode ? null : <Asked activity={activity} />}
-      {doNotGoTo(activity).map(({ id, number, why, lineIds }) => (
+      {doNotGoTo(activity).map(({ id, name, why, lineIds }) => (
         <Notice key={id} kind="problem">
-          {t(DO_NOT_GO_TEXTS[why], { pharmacy: t('pharmacy.name', { number }) })}
+          {t(DO_NOT_GO_TEXTS[why], { pharmacy: nameOfPharmacy({ name }) })}
           {canChoose ? ` ${t('patient.chooseOther')}` : null}
           {/* The same pharmacy may still have the others. */}
           {lines.length > 1 && why === 'called-off' ? (
@@ -252,7 +253,7 @@ function LastEnd({ activity, isOver: isAllOver }: LastEndProps): ReactNode {
   return (
     <Notice kind={last.state === 'cancelled' ? 'plain' : 'problem'}>
       {t(END_TEXTS[last.state], {
-        pharmacy: t('pharmacy.name', { number: last.pharmacy.number }),
+        pharmacy: nameOfPharmacy(last.pharmacy),
       })}
       {lines.length > 1 ? <Names names={freed.map((line) => shownOf(line, t).name)} /> : null}
     </Notice>
@@ -391,7 +392,7 @@ function Reserved({ reservation, lines, isNamed }: ReservedProps): ReactNode {
   const { t } = useTexts()
   const held = heldIn(reservation, lines).filter(({ isKeptBack }) => !isKeptBack)
   const { state, pickupCode, endsAt } = reservation
-  const pharmacy = t('pharmacy.name', { number: reservation.pharmacy.number })
+  const pharmacy = nameOfPharmacy(reservation.pharmacy)
   const names = isNamed ? (
     <span className="names">
       {held.map((each, index) => (
