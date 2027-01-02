@@ -25,9 +25,9 @@ overrides:
 # The only place with version numbers. Packages use "catalog:".
 catalog:
   # Tools
-  turbo: ^2.11.14
-  oxlint: ^1.97.0
-  oxfmt: ^0.84.0
+  turbo: ^2.11.18
+  oxlint: ^1.100.0
+  oxfmt: ^0.85.0
   '@infra-x/code-quality': ^0.7.0
   dependency-cruiser: ^18.9.1
   # TypeScript 7 checks types (`tsc`). The TypeScript 6 API stays under its own
@@ -37,10 +37,10 @@ catalog:
   '@types/node': ^26.6.11
 
   # API
-  '@nestjs/common': ^12.6.3
-  '@nestjs/core': ^12.6.3
-  '@nestjs/platform-fastify': ^12.6.3
-  '@nestjs/testing': ^12.6.3
+  '@nestjs/common': ^12.8.0
+  '@nestjs/core': ^12.8.0
+  '@nestjs/platform-fastify': ^12.8.0
+  '@nestjs/testing': ^12.8.0
   '@nestjs/cli': ^12.0.15
   '@nestjs/schematics': ^12.0.17
   # Writes docs/openapi.json. The server does not carry it.
@@ -77,12 +77,12 @@ catalog:
   react-dom: ^19.3.1
   '@types/react': ^19.3.3
   '@types/react-dom': ^19.3.0
-  '@mantine/core': ^9.9.0
+  '@mantine/core': ^9.9.3
   '@mantine/hooks': ^9.9.0
-  '@tanstack/react-query': ^5.108.7
+  '@tanstack/react-query': ^5.109.0
   '@tanstack/react-router': ^1.150.0
-  i18next: ^27.0.0
-  react-i18next: ^18.0.0
+  i18next: ^27.2.17
+  react-i18next: ^18.0.5
   i18next-icu: ^2.7.0
   intl-messageformat: ^12.0.0
   '@fontsource-variable/leraw': ^5.2.0
