@@ -11,6 +11,7 @@ const all = (['left', 'active', 'waiting', 'refused', 'suspended', 'waiting'] as
     name: { ckb: '', ar: '', en: '' },
     participation,
     licenceEndsOn: null,
+    hasHours: true,
   }),
 )
 const numbers = (pharmacies: readonly RegisteredPharmacy[]): number[] =>

@@ -8,6 +8,8 @@ export interface RegisteredPharmacy extends Standing, PharmacyCard {
   readonly licence: Licence | null
   readonly papers: Papers | null
   readonly hasOwner: boolean
+  /** On any weekday. Without them it is open only on special days. */
+  readonly hasHours: boolean
   /** The administrator who decided last, or registered it. Null for the clock. */
   readonly decidedBy: string | null
 }

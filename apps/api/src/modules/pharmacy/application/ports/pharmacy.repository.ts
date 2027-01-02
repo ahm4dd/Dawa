@@ -1,5 +1,6 @@
 import type { TradeName } from './pharmacy-directory.js'
 import type { Pharmacy } from '@/modules/pharmacy/domain/aggregates/pharmacy.js'
+import type { Period } from '@/modules/pharmacy/domain/policies/hours.js'
 import type { Licence } from '@/modules/pharmacy/domain/policies/licence.js'
 import type { Papers } from '@/modules/pharmacy/domain/policies/papers.js'
 import type { Pause } from '@/modules/pharmacy/domain/policies/pause.js'
@@ -12,9 +13,8 @@ export interface NewPharmacy {
   readonly addressCkb: string
   readonly addressAr: string
   readonly addressEn: string
-  /** The same every day at first. */
-  readonly opensAt: string
-  readonly closesAt: string
+  /** The same every day at first. Null if its owner has to say them. */
+  readonly hours: Period | null
   readonly phone: string
 }
 
@@ -26,8 +26,11 @@ export type PublicDetails = Pick<
 
 /** `load`, `loadById` and `save` refuse to run outside a transaction, and belong in the same one. */
 export abstract class PharmacyRepository {
-  /** Waits for its check. Returns the number that everybody calls it by. */
-  abstract register(pharmacy: NewPharmacy, decidedBy: string): Promise<number>
+  /** Waits for its check. The number is the one that everybody calls it by. */
+  abstract register(
+    pharmacy: NewPharmacy,
+    decidedBy: string,
+  ): Promise<{ id: string; number: number }>
   /**
    * Does not lock it: its requests and reservations come first in the lock order (SAD §10.5). So
    * somebody else may be faster, and `save` has to look.

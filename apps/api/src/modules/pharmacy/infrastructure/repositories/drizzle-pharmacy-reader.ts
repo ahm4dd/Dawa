@@ -1,7 +1,13 @@
 import { Database } from '@dawa/database'
-import { pharmacy, pharmacyCard, pharmacyIsActive, staffMembership } from '@dawa/database/pharmacy'
+import {
+  openingInterval,
+  pharmacy,
+  pharmacyCard,
+  pharmacyIsActive,
+  staffMembership,
+} from '@dawa/database/pharmacy'
 import { Injectable } from '@nestjs/common'
-import { and, asc, eq, isNull, not, sql } from 'drizzle-orm'
+import { and, asc, eq, exists, isNull, not, sql } from 'drizzle-orm'
 
 import { daysLeft, paperColumns, toLicence, toPapers } from './pharmacy-sql.js'
 
@@ -73,6 +79,12 @@ export class DrizzlePharmacyReader implements PharmacyReader {
         papers: paperColumns,
         decidedBy: pharmacy.decidedBy,
         ownerAt: owner.pharmacyId,
+        hasHours: exists(
+          this.database.current
+            .select({ one: sql`1` })
+            .from(openingInterval)
+            .where(eq(openingInterval.pharmacyId, pharmacy.id)),
+        ).mapWith(Boolean),
       })
       .from(pharmacy)
       .leftJoin(owner, eq(owner.pharmacyId, pharmacy.id))

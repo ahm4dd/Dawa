@@ -22,7 +22,7 @@ import type {
 } from '@/modules/pharmacy/application/ports/pharmacy-directory.js'
 import type { RegisteredPharmacy } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
 import type {
-  PageDecision,
+  Decision,
   Participation,
   StateReason,
 } from '@/modules/pharmacy/domain/policies/licence.js'
@@ -31,11 +31,12 @@ export interface ListedPharmacy extends NamedPharmacy {
   readonly participation: Participation
   /** The last day of its licence, if that is close (FR-PHA-009). */
   readonly licenceEndsOn: string | null
+  readonly hasHours: boolean
 }
 
 export interface RegistrationView {
   readonly found: RegisteredPharmacy
-  readonly may: readonly PageDecision[]
+  readonly may: readonly Decision['to'][]
   /** The name of the administrator. Null for the clock. */
   readonly decidedBy: string | null
   readonly isLicenceOver: boolean
@@ -68,13 +69,16 @@ export class PharmacyViews {
   /** All of them, in the order in which they were registered (FR-ADM-001). */
   async list(): Promise<ListedPharmacy[]> {
     const { licenceWarningDays } = await this.parameters.current()
-    return (await this.reader.list()).map(({ id, number, name, licence, ...standing }) => ({
-      id,
-      number,
-      name,
-      participation: participationOf(standing),
-      licenceEndsOn: endsSoon(standing, licenceWarningDays) ? (licence?.expiresOn ?? null) : null,
-    }))
+    return (await this.reader.list()).map(
+      ({ id, number, name, licence, hasHours, ...standing }) => ({
+        id,
+        number,
+        name,
+        hasHours,
+        participation: participationOf(standing),
+        licenceEndsOn: endsSoon(standing, licenceWarningDays) ? (licence?.expiresOn ?? null) : null,
+      }),
+    )
   }
 
   /** With their licences, for administrators. */

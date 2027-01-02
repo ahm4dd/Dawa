@@ -10,7 +10,9 @@ import { DecideOnPharmacyHandler } from './application/commands/decide-on-pharma
 import { DecisionStep } from './application/commands/decision-step.js'
 import { HoursStep } from './application/commands/hours-step.js'
 import { PausePharmacyHandler } from './application/commands/pause-pharmacy.handler.js'
+import { RegisterAsAdministratorHandler } from './application/commands/register-as-administrator.handler.js'
 import { RegisterPharmacyHandler } from './application/commands/register-pharmacy.handler.js'
+import { RegistrationStep } from './application/commands/registration-step.js'
 import { ResumePharmacyHandler } from './application/commands/resume-pharmacy.handler.js'
 import { SuspendExpiredHandler } from './application/commands/suspend-expired.handler.js'
 import { PharmacyAlerts } from './application/facades/pharmacy-alerts.js'
@@ -41,7 +43,9 @@ import { LicenceClock } from './interface/jobs/licence-clock.js'
   imports: [IdentityModule],
   controllers: [PharmacyController, StaffController],
   providers: [
+    RegisterAsAdministratorHandler,
     RegisterPharmacyHandler,
+    RegistrationStep,
     DecideAsAdministratorHandler,
     DecideOnPharmacyHandler,
     DecisionStep,

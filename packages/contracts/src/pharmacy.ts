@@ -62,16 +62,31 @@ export const pharmacyProfile = pharmacyDetails.extend({
 })
 export type PharmacyProfile = z.infer<typeof pharmacyProfile>
 
+/**
+ * On any weekday. Without them it gets requests only on special days, and only its owner knows them
+ * (FR-PHA-015).
+ */
+const hasHours = z.boolean()
+
 /** For administrators, in the order in which they were registered (FR-ADM-001). */
 export const registeredPharmacy = namedPharmacy.extend({
   participation: standing.participation,
   /** The last day of the licence, once that is close (FR-PHA-009, `P-34`). */
   licenceEndsOn: z.iso.date().nullable(),
+  hasHours,
 })
 export const registeredPharmacyList = z.array(registeredPharmacy)
 export type RegisteredPharmacy = z.infer<typeof registeredPharmacy>
 
-const decision = z.enum(['verify', 'reject', 'renew', 'suspend', 'reinstate', 'deactivate'])
+const decision = z.enum([
+  'verify',
+  'reject',
+  'renew',
+  'correct',
+  'suspend',
+  'reinstate',
+  'deactivate',
+])
 export type PharmacyDecision = z.infer<typeof decision>
 
 /** What administrators have from its papers (FR-ADM-002). Nobody else gets it. */
@@ -99,6 +114,7 @@ export const pharmacyRegistration = namedPharmacy.extend({
   /** Who decided last, or registered it. Null for the clock, and for one from before. */
   decidedBy: z.string().nullable(),
   isLicenceOver: z.boolean(),
+  hasHours,
   /** Others that take part and have the same name. Patients could not tell them apart. */
   sameName: z.array(z.int()),
   /** What a decision now would be about. It goes back with the decision. */
@@ -109,19 +125,35 @@ export type PharmacyRegistration = z.infer<typeof pharmacyRegistration>
 const givenReason = z.enum(['licence-problem', 'owner-request', 'safety', 'other'])
 export type GivenReason = z.infer<typeof givenReason>
 
+/** The command on the server takes no longer text either. */
+export const PAPER_LENGTH = 200
+
+/** What somebody copies from the licence. */
+export const writtenLicence = z.strictObject({
+  number: typedLine(60),
+  authority: typedLine(120),
+  /** The last day on which it is valid. */
+  expiresOn: z.iso.date().refine((day) => day <= '2100-01-01', 'No licence lasts so long'),
+})
+
+/** What somebody copies from the other papers (FR-PHA-001, DR-01). */
+export const writtenPapers = z.strictObject({
+  legalName: typedLine(PAPER_LENGTH),
+  ownerName: typedLine(PAPER_LENGTH),
+  syndicateNumber: typedLine(PAPER_LENGTH),
+  district: typedLine(PAPER_LENGTH),
+  /** In degrees, and roughly in Iraq. Whoever mixes up the two lands far outside. */
+  latitude: z.number().min(29).max(37.5),
+  longitude: z.number().min(38.7).max(48.7),
+})
+export type WrittenPapers = z.infer<typeof writtenPapers>
+
 /** What an administrator decides (FR-ADM-002, FR-ADM-004, FR-PHA-009). */
 const pharmacyDecision = z.discriminatedUnion('to', [
   z.strictObject({ to: z.enum(['verify', 'reinstate', 'deactivate']) }),
   z.strictObject({ to: z.enum(['reject', 'suspend']), reason: givenReason }),
-  z.strictObject({
-    to: z.literal('renew'),
-    licence: z.strictObject({
-      number: typedLine(60),
-      authority: typedLine(120),
-      /** The last day on which it is valid. */
-      expiresOn: z.iso.date().refine((day) => day <= '2100-01-01', 'No licence lasts so long'),
-    }),
-  }),
+  z.strictObject({ to: z.literal('renew'), licence: writtenLicence }),
+  z.strictObject({ to: z.literal('correct'), papers: writtenPapers }),
 ])
 export type DecidedPharmacy = z.infer<typeof pharmacyDecision>
 
@@ -152,6 +184,13 @@ export const changedDetails = z.strictObject({
     .regex(/^(?=(?:\D*\d){6,15}$)\+?[\d(][\d ().-]*$/u),
 })
 export type ChangedDetails = z.infer<typeof changedDetails>
+
+/** A pharmacy as an administrator writes it down. Another one compares it (FR-PHA-001). */
+export const newPharmacy = changedDetails.extend({
+  licence: writtenLicence,
+  papers: writtenPapers,
+})
+export type NewPharmacy = z.infer<typeof newPharmacy>
 
 /** `HH:MM` in Baghdad. Closing at or before opening means the next day, and equal means 24 hours. */
 const timeOfDay = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u)

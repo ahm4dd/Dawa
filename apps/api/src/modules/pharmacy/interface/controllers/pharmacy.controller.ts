@@ -1,7 +1,9 @@
 import {
   changedDetails,
   changedHours,
+  created,
   done,
+  newPharmacy,
   pauseBody,
   pharmacyDecisionBody,
   pharmacyHours,
@@ -19,6 +21,7 @@ import { ChangeDetailsHandler } from '@/modules/pharmacy/application/commands/ch
 import { ChangeOwnHoursHandler } from '@/modules/pharmacy/application/commands/change-own-hours.handler.js'
 import { DecideAsAdministratorHandler } from '@/modules/pharmacy/application/commands/decide-as-administrator.handler.js'
 import { PausePharmacyHandler } from '@/modules/pharmacy/application/commands/pause-pharmacy.handler.js'
+import { RegisterAsAdministratorHandler } from '@/modules/pharmacy/application/commands/register-as-administrator.handler.js'
 import { ResumePharmacyHandler } from '@/modules/pharmacy/application/commands/resume-pharmacy.handler.js'
 import { HoursViews } from '@/modules/pharmacy/application/queries/hours-views.js'
 import { PharmacyViews } from '@/modules/pharmacy/application/queries/pharmacy-views.js'
@@ -26,6 +29,7 @@ import { toPharmacyDetails } from '@/modules/pharmacy/interface/mappers/pharmacy
 import { toPharmacyHours } from '@/modules/pharmacy/interface/mappers/pharmacy-hours.js'
 import {
   toAskedDecision,
+  toNewPharmacy,
   toReason,
   toRegistration,
 } from '@/modules/pharmacy/interface/mappers/pharmacy-registration.js'
@@ -34,6 +38,8 @@ import type { Actor, Member } from '@/shared-kernel/actor.js'
 import type {
   ChangedDetails,
   ChangedHours,
+  Created,
+  NewPharmacy,
   PharmacyDecisionBody,
   Done,
   PauseBody,
@@ -47,6 +53,7 @@ import type {
 export class PharmacyController {
   constructor(
     private readonly views: PharmacyViews,
+    private readonly registerNew: RegisterAsAdministratorHandler,
     private readonly decideOn: DecideAsAdministratorHandler,
     private readonly changeDetails: ChangeDetailsHandler,
     private readonly hoursViews: HoursViews,
@@ -61,6 +68,18 @@ export class PharmacyController {
   @Allow('pharmacies.list')
   async list(): Promise<RegisteredPharmacy[]> {
     return this.views.list()
+  }
+
+  @Post()
+  @Answers(created)
+  @Allow('pharmacies.decide')
+  @Once()
+  @RecentlyConfirmed()
+  async register(
+    @Me() actor: Actor,
+    @Body({ schema: newPharmacy }) body: NewPharmacy,
+  ): Promise<Created> {
+    return { id: await this.registerNew.execute(actor.accountId, toNewPharmacy(body)) }
   }
 
   @Get(':pharmacyId/registration')

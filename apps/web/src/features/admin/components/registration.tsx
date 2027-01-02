@@ -1,6 +1,7 @@
 import { Loader } from '@mantine/core'
 
 import { ErrorNotice } from '@/components/error-notice'
+import { Notice } from '@/components/notice'
 import { Section } from '@/components/section'
 import { Decisions } from '@/features/admin/components/decisions'
 import { useRegistration } from '@/features/admin/hooks/use-registration'
@@ -33,7 +34,8 @@ export function Registration({ pharmacyId }: { readonly pharmacyId: string }): R
   if (!data) {
     return error ? <ErrorNotice error={error} /> : <Loader aria-label={t('app.loading')} />
   }
-  const { number, participation, reason, decidedBy, address, phone, licence, papers } = data
+  const { number, participation, reason, decidedBy, address, phone, licence, papers, hasHours } =
+    data
   return (
     <>
       <Section title={t('papers.title')}>
@@ -85,6 +87,9 @@ export function Registration({ pharmacyId }: { readonly pharmacyId: string }): R
         </div>
         {papers ? null : <p className="soft facts__note">{t('papers.none')}</p>}
       </Section>
+      {hasHours || participation === 'refused' || participation === 'left' ? null : (
+        <Notice>{t('papers.noHours')}</Notice>
+      )}
       <Decisions pharmacy={data} />
     </>
   )

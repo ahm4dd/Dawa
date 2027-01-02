@@ -178,8 +178,7 @@ describe('FR-PHA-018 the owner changes what patients read', () => {
           longitude: 45.43,
         },
         licence: { number: 'WAIT-1', authority: 'Example authority', expiresOn: '2099-12-31' },
-        opensAt: '00:00',
-        closesAt: '00:00',
+        hours: { opensAt: '00:00', closesAt: '00:00' },
       },
       { store: true },
     )

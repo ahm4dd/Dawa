@@ -14,6 +14,8 @@ interface ConfirmSheetProps {
   readonly yes: string
   readonly opened: boolean
   readonly busy: boolean
+  /** When only a new question helps. */
+  readonly disabled?: boolean
   readonly error: Error | null
   readonly onYes: () => void
   readonly onClose: () => void
@@ -33,6 +35,7 @@ export function Question({
   text,
   yes,
   busy,
+  disabled = false,
   error,
   onYes,
   onClose,
@@ -42,7 +45,7 @@ export function Question({
     <div className="pickup">
       <p>{text}</p>
       <ErrorNotice error={error} />
-      <Button size="lg" className="danger" loading={busy} onClick={onYes}>
+      <Button size="lg" className="danger" loading={busy} disabled={disabled} onClick={onYes}>
         {yes}
       </Button>
       <Button size="lg" variant="default" data-autofocus onClick={onClose}>
