@@ -5,12 +5,12 @@
 | Field | Value |
 |---|---|
 | Document ID | `SAD-DAWA` |
-| Version | 0.5.31 (draft for supervisor review) |
+| Version | 0.5.32 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-01 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
 | Supervisor | Dr. Bestoon Hussien |
-| Realises | `SRS-DAWA` v0.7.13 ([SRS.md](SRS.md)) |
+| Realises | `SRS-DAWA` v0.7.14 ([SRS.md](SRS.md)) |
 | Standards followed | ISO/IEC/IEEE 42010:2022 (architecture description: stakeholders, concerns, viewpoints); arc42 template structure; C4 model (context, container, component); SEI Attribute-Driven Design 3.0 and ATAM (quality attribute scenarios, utility tree, risks, sensitivity points, trade-offs); MADR 4 (Architecture Decision Records); OWASP ASVS 5.0.0; STRIDE and LINDDUN threat modelling |
 
 ### Revision history
@@ -63,6 +63,7 @@
 | 0.5.29 | 2027-01-02 | A. E. Tariq | The owner of a pharmacy sets its opening hours, holidays and night duty on a page (FR-PHA-015 and 016, §20.1, issue 250) |
 | 0.5.30 | 2027-01-02 | A. E. Tariq | Administrators check, suspend, bring back, renew and end pharmacies on a page (FR-ADM-001 to 004, §20.1, issue 252) |
 | 0.5.31 | 2027-01-02 | A. E. Tariq | Administrators register a pharmacy and correct its papers on a page (FR-PHA-001, FR-PHA-008, §20.1, issue 254) |
+| 0.5.32 | 2027-01-02 | A. E. Tariq | Administrators have an overview: `discovery` counts the requests and `notification` the alerts, each on a route of its own (FR-ADM-008, §20.1, issue 256) |
 
 ### How to read this document
 
@@ -118,7 +119,7 @@ It has three jobs:
 
 ### 1.2 Scope
 
-In scope: release R1 as specified in `SRS-DAWA` v0.7.13 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
+In scope: release R1 as specified in `SRS-DAWA` v0.7.14 — patient PWA, staff dashboard, optional Telegram bot, admin and research consoles, back end, data stores, integrations, deployment, security, privacy, operations, and the offline leakage evaluation tool (FR-RSH-020…023).
 
 Out of scope: detailed UI design (wireframes), the complete physical schema (this document fixes the parts that carry invariants), and R2 native apps (only their architectural accommodation, §19).
 
@@ -2233,6 +2234,7 @@ The dates assume submission on 31 May 2027. The authors expect May or June; the 
 | Pause (FR-PHA-021) | Compared with the clock whenever it is read. Nothing runs when it ends, so an open page has to count down by itself | 2 |
 | Pharmacy details | The owner sets the opening hours, holidays and night duty on a page, at most `P-35` periods a day; administrators can do it with `pnpm pharmacy hours`. Each change counts at once, and reservations that wait go on. The owner changes the trade names, the address in three languages and the phone number on a page; nobody checks them again, the audit record has the old and the new ones, and open pages of patients who ask or have reserved there are told (FR-PHA-018). That a new name looks like the one of another pharmacy is not noticed there: the page of administrators and `pnpm pharmacy` warn | 1 |
 | Registration of a pharmacy (FR-PHA-001, 008, FR-ADM-002) | Administrators see who waits, and accept, refuse, suspend, bring back, renew, correct and end on a page (`POST /v1/pharmacies/:id/decision`, permission `pharmacies.decide`, a passkey of the last 15 minutes). The page sends back what it has shown, so an old page cannot overrule a newer decision. The record then names the person who was signed in. They also register a pharmacy (`POST /v1/pharmacies`) and correct its papers there. It begins without opening hours, because wrong ones would send patients to a closed door. `pnpm pharmacy` does the same on the server for when nobody can sign in. It also records the trade names, the legal name, the responsible pharmacist, the number in the syndicate, the district and the place (issue 73); administrators compare them with the papers on a page. The place is two columns in degrees: PostGIS follows with the distance (issue 87). The audit record has every fact except the name of the pharmacist: it says only when that name or the number in the syndicate last changed (`owner_changed_at`), which is also so after a typing mistake. There is no `PENDING_CHANGE`: the command that changes a licence or one of the papers is itself the new check. A refused pharmacy registers again as a new one instead of going back to `PENDING`. The administrator who registered a pharmacy cannot approve it (FR-ADM-003), but the names are only typed, and whether an administrator also works there is not known | 1 |
+| Overview for administrators (FR-ADM-008) | `GET /v1/overview/requests` and `/alerts` count, in the module that owns the tables, and the page puts them together. So no module has to know all others, and one part that fails hides nothing else. The page asks again every minute. Nobody is told of a fault while no page is open, and nothing is stored (§18) | 2 |
 | Suspension (FR-ADM-004) | Ends reservations and hides offers at once. Patients are told when a page is open or when they open one, not by push (issue 44). If ending the reservations keeps failing, only the log says so. Retries after a deadlock are logged, not counted (§10.5) | 2 |
 | Catalogue (FR-CAT-001, 008) | National master list with search in the database (ADR-0024). Brands and Arabic and Kurdish names come from public registers and wait for a pharmacist (ADR-0027). Prescription status, cold-chain mark, pack size and many brands are missing, because no source has them | 1 |
 | Logs (NFR-OBS-01, §16.5) | JSON with `time, level, service, actor, module, msg, err`, for an answered request also `method, route, status, durationMs`, and `correlationId`, which is a random number and becomes the trace ID with tracing. Missing: `span_id`, `event`, `role` and `version` (one process, no release), and deletion after `P-60`, which belongs to hosting. The key for the pseudonym is new with each start and is not stored. Commands for the terminal write plain text | 5 |
@@ -2480,7 +2482,7 @@ ADR-0001 is accepted; the others are *Proposed* until the supervisor review in �
 
 ## Appendix B. References
 
-1. `SRS-DAWA` v0.7.13, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
+1. `SRS-DAWA` v0.7.14, *Software Requirements Specification — Dawa*, [`SRS.md`](SRS.md), 2026.
 2. ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*.
 3. G. Starke, P. Hruschka, *arc42 template*, https://arc42.org.
 4. S. Brown, *The C4 model for visualising software architecture*, https://c4model.com.

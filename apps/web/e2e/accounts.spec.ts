@@ -105,7 +105,7 @@ test('FR-ACC-025 the first administrator joins with the link from the server', a
   await atRest(admin.page)
   await admin.page.screenshot({ path: `${SCREENSHOTS}/join.png`, fullPage: true })
   await join(admin.page)
-  await expect(admin.page).toHaveURL(/\/admin\/people$/u)
+  await expect(admin.page).toHaveURL(/\/admin\/overview$/u)
 })
 
 test('FR-PHA-030 the owner and then an assistant join a pharmacy', async ({ browser }) => {
@@ -149,7 +149,9 @@ test('FR-PHA-018 §5.13 only the owner changes what patients read', async () => 
 })
 
 test('a patient joins, asks, reserves and collects', async ({ browser }) => {
-  await tab(admin.page, 'Invitations').click()
+  await tab(admin.page, 'Overview').click()
+  await admin.page.getByRole('link', { name: /^Invitations/u }).click()
+  await expect(tab(admin.page, 'Overview')).toHaveAttribute('aria-current', 'page')
   await admin.page.getByRole('button', { name: 'Invite somebody' }).click()
   await admin.page.getByRole('button', { name: 'Create invitation' }).click()
   await expect(admin.page.locator('.issued__code')).toBeVisible()
@@ -392,6 +394,65 @@ for (const [language, colorScheme] of [
     await refuse()
     await expect(sheet).toBeHidden()
     await expect(row).toHaveCount(0)
+    await page.context().close()
+  })
+}
+
+for (const [language, colorScheme] of [
+  ['ckb', 'light'],
+  ['ar', 'dark'],
+  ['en', 'light'],
+] as const) {
+  test(`FR-ADM-008 an administrator sees what needs somebody: ${language}`, async ({ browser }) => {
+    const text = textsIn(language)
+    const page = await open(browser, '/', language, {
+      colorScheme,
+      viewport: { width: 320, height: 740 },
+      storageState: await signedIn(),
+    })
+    const shoot = async (name: string): Promise<void> => {
+      await atRest(page)
+      await expectToFit(page)
+      await expectContrast(page)
+      const path = `${SCREENSHOTS}/${language}-overview-${name}.png`
+      await page.screenshot({ path, fullPage: true })
+    }
+    const part = (title: MessageKey) => page.getByRole('region', { name: text(title) })
+    // The first page after signing in.
+    await expect(page.getByRole('heading', { name: text('overview.title') })).toBeVisible()
+    await expect(part('overview.requests')).toContainText(text('overview.open'))
+    await expect(part('overview.alerts')).toContainText(text('overview.arrived'))
+    await expect(page.getByText(text('overview.off'))).toHaveCount(0)
+    await shoot('1-now')
+
+    await page.route('**/v1/pharmacies', async (route) => {
+      const response = await route.fetch()
+      const all = registeredPharmacyList.parse(await response.json())
+      const changed = all.map((each) => {
+        if (each.number === 1) return { ...each, hasHours: false }
+        return each.number === 2 ? { ...each, participation: 'waiting' } : each
+      })
+      await route.fulfill({ response, json: changed })
+    })
+    // One part that fails hides nothing of the others.
+    await page.route('**/v1/overview/requests', async (route) => route.abort())
+    let isOn = true
+    const alerts = { arrived: 41, failed: 2, silent: 3, brokenDevices: 1 }
+    await page.route('**/v1/overview/alerts', async (route) =>
+      route.fulfill({ json: { isOn, ...alerts } }),
+    )
+    await page.reload()
+    const toDo = part('overview.toDo')
+    await expect(toDo.getByText(text('overview.noHours', { count: 1 }))).toBeVisible()
+    await expect(part('overview.requests').getByRole('alert')).toBeVisible()
+    await expect(part('overview.alerts')).toContainText('41')
+    await shoot('2-busy')
+    isOn = false
+    await page.reload()
+    await expect(part('overview.alerts')).toContainText(text('overview.off'))
+    await shoot('3-off')
+    await toDo.getByRole('link', { name: text('overview.waiting', { count: 1 }) }).click()
+    await expect(page.getByRole('region', { name: text('admin.waiting') })).toBeVisible()
     await page.context().close()
   })
 }

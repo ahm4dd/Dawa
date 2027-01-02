@@ -262,7 +262,12 @@ const adminPages = [
   createRoute({
     getParentRoute: () => admin,
     path: '/',
-    component: () => <Navigate to="/admin/people" replace />,
+    component: () => <Navigate to="/admin/overview" replace />,
+  }),
+  createRoute({
+    getParentRoute: () => admin,
+    path: '/overview',
+    component: lazyRouteComponent(adminPart, 'OverviewPage'),
   }),
   createRoute({
     getParentRoute: () => admin,

@@ -46,3 +46,31 @@ export const reservationNumbers = inBoth(
   }),
 )
 export type ReservationNumbers = z.infer<typeof reservationNumbers>
+
+/**
+ * What happens in all of Dawa now, for administrators (FR-ADM-008). Counts only: no medicine, no
+ * reference and no pharmacy (INV-03, INV-11).
+ */
+export const requestOverview = z.strictObject({
+  /** Somebody waits for an answer, or has one and can still reserve. */
+  open: count,
+  /** Of them, those to which no pharmacy has said anything yet. */
+  unanswered: count,
+  /** One for each pharmacy that was asked in the last hour. */
+  askedLastHour: count,
+})
+export type RequestOverview = z.infer<typeof requestOverview>
+
+/** Alerts about work in the last 24 hours (FR-NOT-011). Tests do not count. */
+export const alertOverview = z.strictObject({
+  /** Without keys this server sends none at all. */
+  isOn: z.boolean(),
+  arrived: count,
+  /** The push service did not take them. */
+  failed: count,
+  /** It did, but the device has not said in time that it showed them. */
+  silent: count,
+  /** Devices that get no alerts any more, until their owner switches them on again. */
+  brokenDevices: count,
+})
+export type AlertOverview = z.infer<typeof alertOverview>

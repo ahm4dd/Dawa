@@ -35,6 +35,22 @@ export function inGroups(all: readonly RegisteredPharmacy[]): {
   }
 }
 
+/** What an administrator can do something about, with how many pharmacies it concerns. */
+export function toDoAt(all: readonly RegisteredPharmacy[]) {
+  const active = all.filter(({ participation }) => participation === 'active')
+  return [
+    {
+      label: 'overview.waiting',
+      count: all.filter(({ participation }) => participation === 'waiting').length,
+    },
+    { label: 'overview.noHours', count: active.filter(({ hasHours }) => !hasHours).length },
+    {
+      label: 'overview.licences',
+      count: active.filter(({ licenceEndsOn }) => licenceEndsOn !== null).length,
+    },
+  ] as const
+}
+
 /** Why it cannot take part yet, whoever wants it. Undefined if nothing is missing. */
 export function whyNotYet({
   may,

@@ -42,7 +42,7 @@ export function usePerson(): Person {
 /** Where the pages of a person begin. */
 export function homeOf({ kind, pharmacies }: Person): string {
   if (kind === 'patient') return '/patient'
-  if (kind === 'admin') return '/admin/people'
+  if (kind === 'admin') return '/admin/overview'
   const [first] = pharmacies
   return first ? `/pharmacy/${first.number}/requests` : '/'
 }

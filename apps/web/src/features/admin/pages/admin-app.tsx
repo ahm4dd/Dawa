@@ -15,7 +15,12 @@ export function AdminApp(): ReactNode {
       <TabBar
         label={t('account.kind.admin')}
         tabs={[
-          { to: '/admin/people', label: t('admin.people'), icon: 'people' },
+          {
+            to: '/admin/overview',
+            label: t('overview.title'),
+            icon: 'activity',
+            also: '/admin/people',
+          },
           { to: '/admin/pharmacies', label: t('admin.pharmacies'), icon: 'pharmacy' },
           { to: '/admin/medicines', label: t('admin.medicines'), icon: 'prescription' },
           { to: '/admin/settings', label: t('settings.title'), icon: 'settings' },

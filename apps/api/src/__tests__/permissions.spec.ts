@@ -131,7 +131,9 @@ describe('SRS §5.13 the permission matrix', () => {
       if (!route.capability || ends.has(route.name)) continue
       const reach = EXPECTED[route.capability][role]
       for (const [place, pharmacyId] of Object.entries({ own, foreign })) {
-        const isAllowed = reach === 'all' || (reach === 'own' && place === 'own')
+        // What has no pharmacy in its address is about all of them.
+        const isOwn = place === 'own' && route.path.includes(':pharmacyId')
+        const isAllowed = reach === 'all' || (reach === 'own' && isOwn)
         const answer = await ask(browser, route, pharmacyId)
         const label = `${role} ${route.name} (${place})`
         expect([label, answer === 'forbidden']).toEqual([label, !isAllowed])

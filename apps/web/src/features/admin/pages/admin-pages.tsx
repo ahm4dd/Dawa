@@ -33,7 +33,7 @@ export function PeoplePage(): ReactNode {
   const invitations = useInvitations()
   const pharmacies = useAllPharmacies()
   return (
-    <Page title={t('admin.people')}>
+    <Page title={t('admin.people')} back="/admin/overview">
       <ErrorNotice error={invitations.error ?? pharmacies.error} />
       <Invite
         pharmacies={withoutLeft(pharmacies.data ?? [])}
