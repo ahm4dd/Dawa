@@ -3,7 +3,7 @@ import {
   changedHours,
   done,
   pauseBody,
-  pharmacyDecision,
+  pharmacyDecisionBody,
   pharmacyHours,
   pharmacyProfile,
   pharmacyRegistration,
@@ -34,7 +34,7 @@ import type { Actor, Member } from '@/shared-kernel/actor.js'
 import type {
   ChangedDetails,
   ChangedHours,
-  DecidedPharmacy,
+  PharmacyDecisionBody,
   Done,
   PauseBody,
   PharmacyHours,
@@ -82,9 +82,10 @@ export class PharmacyController {
   async decide(
     @Me() actor: Actor,
     @Param('pharmacyId', ID) pharmacyId: string,
-    @Body({ schema: pharmacyDecision }) body: DecidedPharmacy,
+    @Body({ schema: pharmacyDecisionBody }) { decision, version }: PharmacyDecisionBody,
   ): Promise<Done> {
-    await this.decideOn.execute(actor.accountId, pharmacyId, toAskedDecision(body))
+    const asked = toAskedDecision(decision)
+    await this.decideOn.execute(actor.accountId, pharmacyId, asked, version)
     return { done: true }
   }
 

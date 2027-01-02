@@ -114,9 +114,37 @@ export function whyNotVerify(
   return undefined
 }
 
+/**
+ * Everything that a decision is about, as one text. A page sends back the one that was read there,
+ * so that an old page cannot overrule what somebody else has decided since.
+ */
+export const versionOf = ({
+  state,
+  reason,
+  licence,
+  papers,
+}: Pick<Situation, 'state' | 'reason' | 'papers'> & { readonly licence: Licence | null }): string =>
+  JSON.stringify([
+    state,
+    reason,
+    licence && [licence.number, licence.authority, licence.expiresOn],
+    papers && [
+      papers.legalName,
+      papers.ownerName,
+      papers.syndicateNumber,
+      papers.district,
+      papers.latitude,
+      papers.longitude,
+    ],
+  ])
+
+/** Also for one that has none. A licence ends at midnight, not when the clock comes. */
+export const isLicenceOver = ({ daysLeft }: Pick<Standing, 'daysLeft'>): boolean =>
+  daysLeft === null || daysLeft < 0
+
 /** What this person could decide now, so that a page offers nothing that is then refused. */
 export function possibleDecisions(now: Situation, accountId: string): PageDecision[] {
-  const isValid = now.daysLeft !== null && now.daysLeft >= 0
+  const isValid = !isLicenceOver(now)
   return ON_A_PAGE.filter((to) => {
     if (!FROM[to].some((state) => state === now.state)) return false
     if (RESULT_OF_PAGE[to] !== 'VERIFIED') return true
@@ -125,7 +153,7 @@ export function possibleDecisions(now: Situation, accountId: string): PageDecisi
 }
 
 function assertLasts(daysLeft: number | null): void {
-  if (daysLeft === null || daysLeft < 0) {
+  if (isLicenceOver({ daysLeft })) {
     throw new DomainError('wrong-state', 'This licence has already ended')
   }
 }
@@ -157,9 +185,9 @@ const PARTICIPATION = {
   DEACTIVATED: 'left',
 } as const
 
-/** What a pharmacy is told about itself. A licence ends at midnight, not when the clock comes. */
+/** What a pharmacy is told about itself. */
 export function participationOf({ state, reason, daysLeft }: Standing): Participation {
-  const hasEnded = state === 'VERIFIED' && (daysLeft === null || daysLeft < 0)
+  const hasEnded = state === 'VERIFIED' && isLicenceOver({ daysLeft })
   return hasEnded || reason === 'LICENCE_EXPIRED' ? 'licence-ended' : PARTICIPATION[state]
 }
 

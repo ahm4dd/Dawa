@@ -31,8 +31,9 @@ export const toRegistration = ({
   found,
   may,
   decidedBy,
-  isOwnDecision,
+  isLicenceOver,
   sameName,
+  version,
 }: RegistrationView): PharmacyRegistration => ({
   id: found.id,
   number: found.number,
@@ -45,6 +46,7 @@ export const toRegistration = ({
   papers: found.papers,
   may: [...may],
   decidedBy,
-  isOwnDecision,
+  isLicenceOver,
   sameName: [...sameName],
+  version,
 })

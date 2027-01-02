@@ -318,13 +318,13 @@ for (const [language, colorScheme] of [
       })
     })
     let may = ['verify', 'reject']
-    let isOwnDecision = false
+    let isLicenceOver = false
     await page.route('**/registration', async (route) => {
       const response = await route.fetch()
       const found = pharmacyRegistration.parse(await response.json())
       await route.fulfill({
         response,
-        json: { ...found, ...waiting, may, isOwnDecision, sameName: [7] },
+        json: { ...found, ...waiting, may, isLicenceOver, sameName: [7] },
       })
     })
     await page.goto('/admin/pharmacies')
@@ -345,7 +345,6 @@ for (const [language, colorScheme] of [
     await page.screenshot({ path: `${SCREENSHOTS}/${language}-decide-6-accept.png` })
 
     may = ['reject']
-    isOwnDecision = true
     await page.reload()
     await expect(page.getByText(text('decide.somebodyElse'))).toBeVisible()
     await expect(page.getByRole('button', { name: text('decide.verify') })).toHaveCount(0)
@@ -356,9 +355,39 @@ for (const [language, colorScheme] of [
       path: `${SCREENSHOTS}/${language}-decide-7-own.png`,
       fullPage: true,
     })
-    isOwnDecision = false
+    isLicenceOver = true
     await page.reload()
     await expect(page.getByText(text('decide.ended'))).toBeVisible()
+
+    // Somebody else has decided meanwhile, and nothing is left to decide. That has to be read.
+    let status = 409
+    await page.route('**/decision', async (route) => {
+      may = []
+      const problem = { type: 'about:blank', title: 'x', status, code: 'wrong-state', detail: 'x' }
+      const json = status === 409 ? { ...problem, instance: 'urn:uuid:1' } : { done: true }
+      await route.fulfill({ status, json })
+    })
+    const sheet = page.getByRole('dialog')
+    const row = page.getByRole('button', { name: text('decide.reject') })
+    const refuse = async (): Promise<void> => {
+      await row.click()
+      await sheet.getByRole('button', { name: text('decide.licence-problem') }).click()
+      await sheet.getByRole('button', { name: text('decide.reject'), exact: true }).click()
+    }
+    await refuse()
+    await expect(sheet.getByRole('alert')).toContainText(text('error.changed'))
+    await expect(page.getByText(text('decide.title'), { exact: true })).toHaveCount(0)
+    await atRest(page)
+    await expectToFit(page)
+    await expectContrast(page)
+    await page.screenshot({ path: `${SCREENSHOTS}/${language}-decide-9-changed.png` })
+
+    may = ['reject']
+    status = 200
+    await page.reload()
+    await refuse()
+    await expect(sheet).toBeHidden()
+    await expect(row).toHaveCount(0)
     await page.context().close()
   })
 }

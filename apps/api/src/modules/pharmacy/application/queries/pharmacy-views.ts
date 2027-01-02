@@ -5,8 +5,10 @@ import { PharmacyDirectory } from '@/modules/pharmacy/application/ports/pharmacy
 import { PharmacyReader } from '@/modules/pharmacy/application/ports/pharmacy-reader.js'
 import {
   endsSoon,
+  isLicenceOver,
   participationOf,
   possibleDecisions,
+  versionOf,
 } from '@/modules/pharmacy/domain/policies/licence.js'
 import { isPaused } from '@/modules/pharmacy/domain/policies/pause.js'
 import { namesakesOf } from '@/modules/pharmacy/domain/policies/trade-name.js'
@@ -36,8 +38,9 @@ export interface RegistrationView {
   readonly may: readonly PageDecision[]
   /** The name of the administrator. Null for the clock. */
   readonly decidedBy: string | null
-  readonly isOwnDecision: boolean
+  readonly isLicenceOver: boolean
   readonly sameName: readonly number[]
+  readonly version: string
 }
 
 export interface PharmacyProfileView {
@@ -90,8 +93,9 @@ export class PharmacyViews {
       found,
       may: possibleDecisions(found, accountId),
       decidedBy: (decidedBy && names.get(decidedBy)) ?? null,
-      isOwnDecision: decidedBy === accountId,
+      isLicenceOver: isLicenceOver(found),
       sameName: namesakesOf(found, all).map(({ number }) => number),
+      version: versionOf(found),
     }
   }
 

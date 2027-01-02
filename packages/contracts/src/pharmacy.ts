@@ -98,10 +98,11 @@ export const pharmacyRegistration = namedPharmacy.extend({
   may: z.array(decision),
   /** Who decided last, or registered it. Null for the clock, and for one from before. */
   decidedBy: z.string().nullable(),
-  /** That was the administrator who asks, so for a new one somebody else has to check it. */
-  isOwnDecision: z.boolean(),
+  isLicenceOver: z.boolean(),
   /** Others that take part and have the same name. Patients could not tell them apart. */
   sameName: z.array(z.int()),
+  /** What a decision now would be about. It goes back with the decision. */
+  version: z.string(),
 })
 export type PharmacyRegistration = z.infer<typeof pharmacyRegistration>
 
@@ -109,7 +110,7 @@ const givenReason = z.enum(['licence-problem', 'owner-request', 'safety', 'other
 export type GivenReason = z.infer<typeof givenReason>
 
 /** What an administrator decides (FR-ADM-002, FR-ADM-004, FR-PHA-009). */
-export const pharmacyDecision = z.discriminatedUnion('to', [
+const pharmacyDecision = z.discriminatedUnion('to', [
   z.strictObject({ to: z.enum(['verify', 'reinstate', 'deactivate']) }),
   z.strictObject({ to: z.enum(['reject', 'suspend']), reason: givenReason }),
   z.strictObject({
@@ -123,6 +124,13 @@ export const pharmacyDecision = z.discriminatedUnion('to', [
   }),
 ])
 export type DecidedPharmacy = z.infer<typeof pharmacyDecision>
+
+/** With `version`, nobody decides about something else than what they have read. */
+export const pharmacyDecisionBody = z.strictObject({
+  version: z.string().max(4000),
+  decision: pharmacyDecision,
+})
+export type PharmacyDecisionBody = z.infer<typeof pharmacyDecisionBody>
 
 /** The database takes no longer name. An address has to fit under it on a phone. */
 export const DETAIL_LENGTHS = { name: 80, address: 160, phone: 24 } as const

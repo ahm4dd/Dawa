@@ -1,4 +1,4 @@
-import type { PharmacyRegistration, RegisteredPharmacy } from '@dawa/contracts'
+import type { PharmacyDecision, PharmacyRegistration, RegisteredPharmacy } from '@dawa/contracts'
 import type { MessageKey } from '@dawa/i18n'
 
 export const STANDINGS = {
@@ -33,4 +33,20 @@ export function inGroups(all: readonly RegisteredPharmacy[]): {
       ...all.filter((pharmacy) => isOver(pharmacy)),
     ],
   }
+}
+
+/** Why it cannot take part yet, whoever wants it. Undefined if nothing is missing. */
+export function whyNotYet({
+  may,
+  participation,
+  papers,
+  isLicenceOver,
+}: Pick<PharmacyRegistration, 'participation' | 'papers' | 'isLicenceOver'> & {
+  readonly may: readonly PharmacyDecision[]
+}): 'ended' | 'renewFirst' | 'somebodyElse' | undefined {
+  if (participation === 'suspended') return isLicenceOver ? 'renewFirst' : undefined
+  if (participation !== 'waiting' || may.includes('verify')) return undefined
+  if (isLicenceOver) return 'ended'
+  // Without papers, the page says so above.
+  return papers ? 'somebodyElse' : undefined
 }

@@ -2430,6 +2430,11 @@ export const messages = {
     ckb: 'مۆڵەتەکە بەسەرچوو لە کاتێکدا دەرمانخانەکە چاوەڕێ بوو. ڕەتی بکەرەوە، و بە مۆڵەتە نوێیەکەوە دووبارە تۆماری بکە.',
     ar: 'انتهى الترخيص بينما كانت الصيدلية تنتظر. ارفضها، ثم سجّلها من جديد بالترخيص الجديد.',
   },
+  'decide.renewFirst': {
+    en: 'Its licence has ended too. Renew it before you bring the pharmacy back.',
+    ckb: 'مۆڵەتەکەشی بەسەرچووە. پێش ئەوەی دەرمانخانەکە بگەڕێنیتەوە، مۆڵەتەکە نوێ بکەرەوە.',
+    ar: 'انتهى ترخيصها أيضًا. جدّده قبل أن تعيد الصيدلية.',
+  },
   'decide.sameName': {
     en: 'Another pharmacy has the same name: {numbers}. Patients could mix them up.',
     ckb: 'دەرمانخانەیەکی تر هەمان ناوی هەیە: {numbers}. نەخۆشەکان لەوانەیە تێکەڵیان بکەن.',
@@ -2544,6 +2549,11 @@ export const messages = {
     en: 'This cannot be undone. Its open reservations end now, and those patients are told not to go there. To come back, it has to be registered again.',
     ckb: 'ئەمە ناگەڕێتەوە. دانراوە کراوەکانی ئێستا کۆتاییان دێت، و بەو نەخۆشانە دەگوترێت نەچن بۆ ئەوێ. بۆ گەڕانەوە، دەبێت دووبارە تۆمار بکرێتەوە.',
     ar: 'لا يمكن التراجع عن هذا. تنتهي حجوزاتها المفتوحة الآن، ويُبلَّغ أولئك المرضى بألا يذهبوا إليها. ولتعود يجب تسجيلها من جديد.',
+  },
+  'decide.deactivateLater': {
+    en: 'This cannot be undone. To come back, it has to be registered again.',
+    ckb: 'ئەمە ناگەڕێتەوە. بۆ گەڕانەوە، دەبێت دووبارە تۆمار بکرێت.',
+    ar: 'لا يمكن التراجع عن هذا. للعودة، يجب تسجيلها من جديد.',
   },
   'decide.licence-ended': {
     en: 'The licence has ended',

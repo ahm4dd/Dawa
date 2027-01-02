@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { possibleDecisions } from '@/modules/pharmacy/domain/policies/licence.js'
+import { possibleDecisions, versionOf } from '@/modules/pharmacy/domain/policies/licence.js'
 
 import { Pharmacy } from './pharmacy.js'
 
@@ -146,4 +146,30 @@ describe('pharmacy', () => {
       expect(offered).toEqual(accepted.map(({ to }) => to))
     },
   )
+})
+
+describe('the version that an administrator has read', () => {
+  const read = { state: 'SUSPENDED', reason: 'SAFETY', licence, papers } as const
+
+  it.each([
+    { state: 'VERIFIED' },
+    { reason: 'OTHER' },
+    { licence: null },
+    { licence: { ...licence, number: 'other' } },
+    { licence: { ...licence, authority: 'other' } },
+    { licence: { ...licence, expiresOn: '2098-01-01' } },
+    { papers: null },
+    { papers: { ...papers, legalName: 'other' } },
+    { papers: { ...papers, ownerName: 'other' } },
+    { papers: { ...papers, syndicateNumber: 'other' } },
+    { papers: { ...papers, district: 'other' } },
+    { papers: { ...papers, latitude: 1 } },
+    { papers: { ...papers, longitude: 1 } },
+  ] as const)('is another one after %o', (change) => {
+    expect(versionOf({ ...read, ...change })).not.toBe(versionOf(read))
+  })
+
+  it('is the same for the same', () => {
+    expect(versionOf({ ...read, papers: { ...papers } })).toBe(versionOf(read))
+  })
 })

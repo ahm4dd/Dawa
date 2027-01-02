@@ -13,7 +13,7 @@ import { bySystem, resetDemo, startServer } from './server.js'
 import type { Pharmacy } from './people.js'
 import type { TestServer } from './server.js'
 import type { AskedDecision, NewPharmacy } from '@/modules/pharmacy/index.js'
-import type { DecidedPharmacy, Medicine } from '@dawa/contracts'
+import type { DecidedPharmacy, Medicine, PharmacyDecisionBody } from '@dawa/contracts'
 
 /** FR-ADM-003 needs two of them. The other one is signed in on the page. */
 const COLLEAGUE = 'Second administrator'
@@ -49,7 +49,7 @@ const registration = async (id: string) =>
 const listed = async (id: string) =>
   registeredPharmacyList.parse(await read('/v1/pharmacies')).find((each) => each.id === id)
 
-const decide = async (id: string, decision: DecidedPharmacy): Promise<Response> =>
+const send = async (id: string, body: PharmacyDecisionBody): Promise<Response> =>
   fetch(`${server.url}/v1/pharmacies/${id}/decision`, {
     method: 'POST',
     headers: {
@@ -57,8 +57,11 @@ const decide = async (id: string, decision: DecidedPharmacy): Promise<Response> 
       'content-type': 'application/json',
       'idempotency-key': randomUUID(),
     },
-    body: JSON.stringify(decision),
+    body: JSON.stringify(body),
   })
+/** Like somebody who has just read the page. */
+const decide = async (id: string, decision: DecidedPharmacy): Promise<Response> =>
+  send(id, { version: (await registration(id)).version, decision })
 
 const fresh = (licence: string, name = 'Example'): NewPharmacy => ({
   name: { ckb: `نموونە ${name}`, ar: `مثال ${name}`, en: name },
@@ -90,7 +93,7 @@ describe('FR-ADM-002 an administrator decides about a new pharmacy on its page',
     expect(await registration(id)).toMatchObject({
       may: ['verify', 'reject'],
       decidedBy: COLLEAGUE,
-      isOwnDecision: false,
+      isLicenceOver: false,
       sameName: [],
     })
     expect(await decide(id, { to: 'verify' })).toMatchObject(DONE)
@@ -115,7 +118,7 @@ describe('FR-ADM-002 an administrator decides about a new pharmacy on its page',
 
   it('FR-ADM-003 cannot accept what the same person has registered', async () => {
     const { id, number } = await register('OWN-1', { by: signedIn.name })
-    expect(await registration(id)).toMatchObject({ may: ['reject'], isOwnDecision: true })
+    expect(await registration(id)).toMatchObject({ may: ['reject'], isLicenceOver: false })
     expect(await refusal(decide(id, { to: 'verify' }))).toEqual({ status: 403, code: 'forbidden' })
     expect((await byCommand(number, { to: 'verify' })).pharmacy.state).toBe('VERIFIED')
     await decide(id, { to: 'deactivate' })
@@ -161,6 +164,20 @@ describe('FR-ADM-004 an administrator stops a pharmacy on its page', () => {
     expect(await listed(one.id)).toMatchObject({ participation: 'active' })
   })
 
+  it('does not bring back what somebody else has stopped for another reason since', async () => {
+    await decide(two.id, { to: 'suspend', reason: 'owner-request' })
+    const { version } = await registration(two.id)
+    await byCommand(two.number, { to: 'suspend', reason: 'SAFETY' })
+    const old = send(two.id, { version, decision: { to: 'reinstate' } })
+    expect(await refusal(old)).toEqual(WRONG_STATE)
+    expect(await registration(two.id)).toMatchObject({
+      participation: 'suspended',
+      reason: 'safety',
+      decidedBy: COLLEAGUE,
+    })
+    expect(await decide(two.id, { to: 'reinstate' })).toMatchObject(DONE)
+  })
+
   it('FR-PHA-009 renews a licence, and INV-18 not with the number of another one', async () => {
     const { licence } = await registration(two.id)
     const number = licence?.number ?? ''
@@ -192,10 +209,15 @@ describe('FR-ADM-004 an administrator stops a pharmacy on its page', () => {
 
   it('§5.13 nobody of a pharmacy and no patient decides', async () => {
     for (const somebody of [one, new Patient(server)]) {
-      const sent = somebody.send(`/v1/pharmacies/${one.id}/decision`, { to: 'deactivate' })
+      const sent = somebody.send(`/v1/pharmacies/${one.id}/decision`, {
+        version: '',
+        decision: { to: 'deactivate' },
+      })
       expect(await refusal(sent)).toEqual({ status: 403, code: 'forbidden' })
     }
-    expect(await refusal(decide(randomUUID(), { to: 'deactivate' }))).toMatchObject({
+    expect(
+      await refusal(send(randomUUID(), { version: '', decision: { to: 'deactivate' } })),
+    ).toMatchObject({
       status: 404,
     })
   })

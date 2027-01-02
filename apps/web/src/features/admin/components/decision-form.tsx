@@ -15,6 +15,7 @@ const REASONS = ['licence-problem', 'owner-request', 'safety', 'other'] as const
 const field = { input: 'field', label: 'field__label' }
 
 interface FormProps {
+  /** As it was when the question came up. */
   readonly pharmacy: PharmacyRegistration
   readonly onDone: () => void
 }
@@ -43,7 +44,7 @@ function Welcome({
   onDone,
 }: FormProps & { readonly to: 'verify' | 'reinstate' }): ReactNode {
   const { t } = useTexts()
-  const decide = useDecision(pharmacy.id)
+  const decide = useDecision(pharmacy)
   return (
     <div className="pickup">
       <p>{t(`decide.${to}Text`)}</p>
@@ -61,10 +62,10 @@ function Welcome({
 
 function Farewell({ pharmacy, onDone }: FormProps): ReactNode {
   const { t } = useTexts()
-  const decide = useDecision(pharmacy.id)
+  const decide = useDecision(pharmacy)
   return (
     <Question
-      text={t('decide.deactivateText')}
+      text={t(pharmacy.reason ? 'decide.deactivateLater' : 'decide.deactivateText')}
       yes={t('decide.deactivate')}
       busy={decide.isPending}
       error={decide.error}
@@ -80,7 +81,7 @@ function WithReason({
   onDone,
 }: FormProps & { readonly to: 'reject' | 'suspend' }): ReactNode {
   const { t } = useTexts()
-  const decide = useDecision(pharmacy.id)
+  const decide = useDecision(pharmacy)
   const whyId = useId()
   const [reason, setReason] = useState<GivenReason>()
   const isNew = reason !== undefined && reason !== pharmacy.reason
@@ -127,7 +128,7 @@ function WithReason({
 
 function Renewal({ pharmacy, onDone }: FormProps): ReactNode {
   const { t } = useTexts()
-  const decide = useDecision(pharmacy.id)
+  const decide = useDecision(pharmacy)
   const today = dateKey(useNow())
   const [number, setNumber] = useState(pharmacy.licence?.number ?? '')
   const [authority, setAuthority] = useState(pharmacy.licence?.authority ?? '')

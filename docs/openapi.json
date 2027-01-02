@@ -1531,7 +1531,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/pharmacyDecision"
+                "$ref": "#/components/schemas/pharmacyDecisionBody"
               }
             }
           }
@@ -5178,7 +5178,7 @@
               "null"
             ]
           },
-          "isOwnDecision": {
+          "isLicenceOver": {
             "type": "boolean"
           },
           "sameName": {
@@ -5188,6 +5188,9 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             }
+          },
+          "version": {
+            "type": "string"
           }
         },
         "required": [
@@ -5202,100 +5205,115 @@
           "papers",
           "may",
           "decidedBy",
-          "isOwnDecision",
-          "sameName"
+          "isLicenceOver",
+          "sameName",
+          "version"
         ],
         "additionalProperties": false
       },
-      "pharmacyDecision": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "to": {
-                "type": "string",
-                "enum": [
-                  "verify",
-                  "reinstate",
-                  "deactivate"
-                ]
-              }
-            },
-            "required": [
-              "to"
-            ],
-            "additionalProperties": false
+      "pharmacyDecisionBody": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "maxLength": 4000
           },
-          {
-            "type": "object",
-            "properties": {
-              "to": {
-                "type": "string",
-                "enum": [
-                  "reject",
-                  "suspend"
-                ]
-              },
-              "reason": {
-                "type": "string",
-                "enum": [
-                  "licence-problem",
-                  "owner-request",
-                  "safety",
-                  "other"
-                ]
-              }
-            },
-            "required": [
-              "to",
-              "reason"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "to": {
-                "type": "string",
-                "enum": [
-                  "renew"
-                ]
-              },
-              "licence": {
+          "decision": {
+            "oneOf": [
+              {
                 "type": "object",
                 "properties": {
-                  "number": {
+                  "to": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 60,
-                    "pattern": "[\\p{L}\\p{N}]"
-                  },
-                  "authority": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120,
-                    "pattern": "[\\p{L}\\p{N}]"
-                  },
-                  "expiresOn": {
-                    "type": "string",
-                    "format": "date"
+                    "enum": [
+                      "verify",
+                      "reinstate",
+                      "deactivate"
+                    ]
                   }
                 },
                 "required": [
-                  "number",
-                  "authority",
-                  "expiresOn"
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "reject",
+                      "suspend"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "licence-problem",
+                      "owner-request",
+                      "safety",
+                      "other"
+                    ]
+                  }
+                },
+                "required": [
+                  "to",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "renew"
+                    ]
+                  },
+                  "licence": {
+                    "type": "object",
+                    "properties": {
+                      "number": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60,
+                        "pattern": "[\\p{L}\\p{N}]"
+                      },
+                      "authority": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120,
+                        "pattern": "[\\p{L}\\p{N}]"
+                      },
+                      "expiresOn": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "required": [
+                      "number",
+                      "authority",
+                      "expiresOn"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "to",
+                  "licence"
                 ],
                 "additionalProperties": false
               }
-            },
-            "required": [
-              "to",
-              "licence"
-            ],
-            "additionalProperties": false
+            ]
           }
-        ]
+        },
+        "required": [
+          "version",
+          "decision"
+        ],
+        "additionalProperties": false
       },
       "pharmacyProfile": {
         "type": "object",

@@ -149,7 +149,11 @@ describe('NFR-SEC-13 a change needs the passkey of the last 15 minutes', () => {
       WHERE account_id = ${id}`)
     const [pharmacy] = await late.get('/v1/pharmacies', registeredPharmacyList)
     const path = `/v1/pharmacies/${pharmacy?.id}`
-    const suspend = async () => late.send(`${path}/decision`, { to: 'suspend', reason: 'safety' })
+    const suspend = async () =>
+      late.send(`${path}/decision`, {
+        version: (await late.get(`${path}/registration`, pharmacyRegistration)).version,
+        decision: { to: 'suspend', reason: 'safety' },
+      })
     expect(await refusal(suspend())).toEqual({ status: 403, code: 'confirm-first' })
     await late.confirm()
     expect((await suspend()).status).toBe(200)

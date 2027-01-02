@@ -82,9 +82,9 @@ function ruleBroken(error: Error): Broken | undefined {
   const cause = error.cause instanceof Error ? error.cause : error
   const { message } = cause
   const index = 'constraint' in cause ? String(cause.constraint) : ''
-  if (index in INDEXES) return INDEXES[index as keyof typeof INDEXES]
+  if (Object.hasOwn(INDEXES, index)) return INDEXES[index as keyof typeof INDEXES]
   const [name = ''] = message.split(':')
-  return name in RULES ? RULES[name as keyof typeof RULES] : undefined
+  return Object.hasOwn(RULES, name) ? RULES[name as keyof typeof RULES] : undefined
 }
 
 /** Fastify puts the status on its own errors, for example for malformed JSON. */

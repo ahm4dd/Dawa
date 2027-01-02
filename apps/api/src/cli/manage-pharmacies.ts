@@ -14,7 +14,7 @@ function readInput(): Input {
   }
 }
 
-/** `pnpm pharmacy`: in the pilot, only who can run commands on the server decides (SRS F.2). */
+/** `pnpm pharmacy`: registers and corrects papers, and decides when nobody can sign in (SRS F.3). */
 const asked = readInput()
 const app = await openCommand(readSettings(process.env))
 try {
