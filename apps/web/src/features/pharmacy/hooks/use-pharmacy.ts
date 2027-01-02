@@ -120,7 +120,7 @@ export function useOwnName(): string {
   return isPending ? '' : t('pharmacy.name', { number })
 }
 
-const useRefresh = (pharmacyId: string) => {
+export const useRefresh = (pharmacyId: string) => {
   const client = useQueryClient()
   return async () => client.invalidateQueries({ queryKey: ['pharmacy', pharmacyId] })
 }

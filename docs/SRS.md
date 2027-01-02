@@ -7,7 +7,7 @@
 | Field | Value |
 |---|---|
 | Document ID | `SRS-DAWA` |
-| Version | 0.7.10 (draft for supervisor review) |
+| Version | 0.7.11 (draft for supervisor review) |
 | Status | Draft |
 | Date | 2027-01-02 |
 | Authors | Ahmed Emad Tariq · Lawand Bestoon Taha |
@@ -54,6 +54,7 @@
 | 0.7.8 | 2027-01-02 | A. E. Tariq | **Recalled medicines at the counter (CR-40):** while all packs of a medicine are recalled, none of them is handed over, also not after a confirmation (FR-ADM-044). Agreed by both authors on 2027-01-02, as A. E. Tariq reports. A recall reaches the counter and the patients, and Appendix F.3 says how each of them hears of it |
 | 0.7.9 | 2027-01-02 | A. E. Tariq | No requirement changed. A pharmacy has its trade name in three languages, its legal name, the responsible pharmacist with the number in the syndicate, its district and its place (FR-PHA-001, FR-RSP-021). Appendix F.3 says how they get into Dawa, and F.4 that the authors now write them down from the papers |
 | 0.7.10 | 2027-01-02 | A. E. Tariq | No requirement changed. Owners change the trade names, the address and the phone number of their pharmacy themselves (FR-PHA-018), so Appendix F.3 does not reduce it any more |
+| 0.7.11 | 2027-01-02 | A. E. Tariq | No requirement changed. Owners set the opening hours, holidays and night duty of their pharmacy on a page (FR-PHA-015 and 016). The command stays for administrators |
 
 ### Approval
 
@@ -2097,7 +2098,7 @@ The prototype reduces these further:
 
 | Requirement | Reduced form in the prototype |
 |---|---|
-| FR-REQ-001, FR-REQ-020 | In the demo no sign-in, but a role picker. Every demo pharmacy that is open and not paused is asked. They are open day and night until somebody changes that with the command |
+| FR-REQ-001, FR-REQ-020 | In the demo no sign-in, but a role picker. Every demo pharmacy that is open and not paused is asked. They are open day and night until somebody changes that |
 | FR-REQ-002, FR-REQ-004, FR-RSP-002 | Medicines of the national master list, never a controlled one, or a typed name (FR-REQ-017). No equivalence groups. For a medicine of the list, the answers are `AVAILABLE` (full quantity), `PARTIAL` and `UNAVAILABLE`; another brand waits for equivalence groups (issue 50) |
 | FR-REQ-017 | The names of controlled medicines, and their brands, still wait for a pharmacist's check (NFR-SAF-03). A text that is only nearly such a name is refused as well, with a request to check the spelling (ADR-0026); the authors still have to confirm this |
 | FR-CAT-021 | Administrators see typed names on a page, those with the answer `NOT_ASKABLE` first. They block a name or say that nothing is to do. They cannot add a product or connect a name with one yet, because a pharmacist has to check that (NFR-SAF-03, issue 84) |

@@ -54,6 +54,7 @@ const PAGES = [
   '/pharmacy/1/reserved',
   '/pharmacy/1/settings',
   '/pharmacy/1/settings/details',
+  '/pharmacy/1/settings/hours',
   '/demo',
   '/sources',
 ]

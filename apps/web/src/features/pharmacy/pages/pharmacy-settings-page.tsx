@@ -40,6 +40,19 @@ export function PharmacySettingsPage(): ReactNode {
       <div className="rows">
         {isOwner ? (
           <Link
+            to="/pharmacy/$number/settings/hours"
+            params={{ number: String(number) }}
+            className="row"
+          >
+            <span className="row__label">
+              {t('pharmacy.hours')}
+              <small>{t('schedule.hint')}</small>
+            </span>
+            <Icon name="next" size={20} />
+          </Link>
+        ) : null}
+        {isOwner ? (
+          <Link
             to="/pharmacy/$number/settings/details"
             params={{ number: String(number) }}
             className="row"

@@ -1,7 +1,9 @@
 import {
   changedDetails,
+  changedHours,
   done,
   pauseBody,
+  pharmacyHours,
   pharmacyList,
   pharmacyProfile,
   pharmacyRegistration,
@@ -13,10 +15,13 @@ import { Once } from '@/app/commands/once.js'
 import { Settings } from '@/app/config/settings.js'
 import { Answers, ID } from '@/app/http/shapes.js'
 import { ChangeDetailsHandler } from '@/modules/pharmacy/application/commands/change-details.handler.js'
+import { ChangeOwnHoursHandler } from '@/modules/pharmacy/application/commands/change-own-hours.handler.js'
 import { PausePharmacyHandler } from '@/modules/pharmacy/application/commands/pause-pharmacy.handler.js'
 import { ResumePharmacyHandler } from '@/modules/pharmacy/application/commands/resume-pharmacy.handler.js'
+import { HoursViews } from '@/modules/pharmacy/application/queries/hours-views.js'
 import { PharmacyViews } from '@/modules/pharmacy/application/queries/pharmacy-views.js'
 import { toPharmacyDetails } from '@/modules/pharmacy/interface/mappers/pharmacy-details.js'
+import { toPharmacyHours } from '@/modules/pharmacy/interface/mappers/pharmacy-hours.js'
 import {
   toReason,
   toRegistration,
@@ -25,9 +30,11 @@ import {
 import type { Member } from '@/shared-kernel/actor.js'
 import type {
   ChangedDetails,
+  ChangedHours,
   Done,
   NamedPharmacy,
   PauseBody,
+  PharmacyHours,
   PharmacyProfile,
   PharmacyRegistration,
 } from '@dawa/contracts'
@@ -37,6 +44,8 @@ export class PharmacyController {
   constructor(
     private readonly views: PharmacyViews,
     private readonly changeDetails: ChangeDetailsHandler,
+    private readonly hoursViews: HoursViews,
+    private readonly changeHours: ChangeOwnHoursHandler,
     private readonly pausePharmacy: PausePharmacyHandler,
     private readonly resumePharmacy: ResumePharmacyHandler,
     private readonly settings: Settings,
@@ -88,6 +97,26 @@ export class PharmacyController {
       addressAr: address.ar,
       addressEn: address.en,
     })
+    return { done: true }
+  }
+
+  @Get(':pharmacyId/hours')
+  @Answers(pharmacyHours)
+  @Allow('pharmacy.edit')
+  async hours(@Param('pharmacyId', ID) pharmacyId: string): Promise<PharmacyHours> {
+    return toPharmacyHours(await this.hoursViews.own(pharmacyId))
+  }
+
+  @Post(':pharmacyId/hours')
+  @Answers(done)
+  @Allow('pharmacy.edit')
+  @HttpCode(200)
+  @Once()
+  async setHours(
+    @ActingMember() member: Member,
+    @Body({ schema: changedHours }) change: ChangedHours,
+  ): Promise<Done> {
+    await this.changeHours.execute(member, change)
     return { done: true }
   }
 
