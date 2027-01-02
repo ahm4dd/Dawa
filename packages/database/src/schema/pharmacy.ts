@@ -30,6 +30,8 @@ export const pharmacy = pharmacySchema.table('pharmacy', {
   district: text(),
   latitude: doublePrecision(),
   longitude: doublePrecision(),
+  /** Written by a trigger. */
+  ownerChangedAt: timestamp({ withTimezone: true }),
   addressCkb: text().notNull(),
   addressAr: text().notNull(),
   addressEn: text().notNull(),

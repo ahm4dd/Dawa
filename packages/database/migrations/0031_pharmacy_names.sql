@@ -13,7 +13,9 @@ ALTER TABLE pharmacy.pharmacy
   ADD COLUMN district       text,
   -- Degrees (WGS 84). The distance to a patient is measured to here (FR-REQ-020, #87).
   ADD COLUMN latitude       double precision,
-  ADD COLUMN longitude      double precision;
+  ADD COLUMN longitude      double precision,
+  -- So that the audit record says that somebody else answers for it, but not who.
+  ADD COLUMN owner_changed_at timestamptz;
 --> statement-breakpoint
 COMMENT ON COLUMN pharmacy.pharmacy.owner_name IS 'Personal: the name of a pharmacist. For administrators only.';
 --> statement-breakpoint
@@ -76,16 +78,19 @@ BEGIN
     RAISE EXCEPTION 'INV-21: this pharmacy has no legal name and no pharmacist'
       USING ERRCODE = 'check_violation';
   END IF;
+  IF (NEW.owner_name, NEW.syndicate_no) IS DISTINCT FROM (OLD.owner_name, OLD.syndicate_no) THEN
+    NEW.owner_changed_at := clock_timestamp();
+  END IF;
   RETURN NEW;
 END $$;
 --> statement-breakpoint
 DROP TRIGGER pharmacy_audit ON pharmacy.pharmacy;
 --> statement-breakpoint
--- Without the name of the pharmacist: who wants to know whom it was about has the number.
+-- Without the name of the pharmacist, which would stay there when it has long gone from the table.
 CREATE TRIGGER pharmacy_audit AFTER INSERT OR UPDATE OR DELETE ON pharmacy.pharmacy
   FOR EACH ROW EXECUTE FUNCTION audit.record_change(
     'pharmacy', 'person', 'number', 'state', 'state_reason', 'licence_no', 'licence_authority',
     'licence_expires_on', 'decided_at', 'decided_by:decided_at', 'paused_at', 'paused_until',
     'trade_name_ckb', 'trade_name_ar', 'trade_name_en', 'legal_name', 'syndicate_no', 'district',
-    'latitude', 'longitude', 'address_ckb', 'address_ar', 'address_en', 'phone', 'hours_changed_at',
+    'latitude', 'longitude', 'owner_changed_at', 'address_ckb', 'address_ar', 'address_en', 'phone', 'hours_changed_at',
     'hours_changed_by:hours_changed_at');

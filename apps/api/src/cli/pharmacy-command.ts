@@ -246,11 +246,11 @@ function toDecision(asked: DecisionInput): AskedDecision {
 }
 
 function show(found: RegisteredPharmacy): string {
-  const { number, state, reason: why, licence, daysLeft, hasOwner } = found
+  const { number, name: called, state, reason: why, licence, daysLeft, hasOwner } = found
   const paper = licence
     ? `licence ${licence.number} from ${licence.authority}, until ${licence.expiresOn} (${daysLeft} days)`
     : 'no licence'
-  return `Pharmacy ${number}: ${state}${why ? ` (${why})` : ''}, ${paper}${hasOwner ? '' : ', nobody has an account there yet'}`
+  return `Pharmacy ${number} (${called.en}): ${state}${why ? ` (${why})` : ''}, ${paper}${hasOwner ? '' : ', nobody has an account there yet'}`
 }
 
 /** All of it, so that somebody can compare it with the papers. */
@@ -271,6 +271,20 @@ function toHoursChange({ weekdays: days, day, open, duty }: HoursInput): HoursCh
   if (days && open) return { weekdays: days, hours: open }
   if (day === undefined) return undefined
   return { day, ...(open !== undefined && { hours: open }), ...(duty && { duty }) }
+}
+
+/** Patients know a pharmacy only by its name, also in a warning not to go there. */
+function sayWhoElse({ id, name: called }: RegisteredPharmacy, all: RegisteredPharmacy[]): string[] {
+  const names = new Set(Object.values(called))
+  return all
+    .filter(
+      (other) => other.id !== id && other.state !== 'REJECTED' && other.state !== 'DEACTIVATED',
+    )
+    .filter((other) => Object.values(other.name).some((name) => names.has(name)))
+    .map(
+      ({ number }) =>
+        `Pharmacy ${number} has the same name. Add the street or the district to one.`,
+    )
 }
 
 /** The next day is written out, so that whoever types 08:00-02:00 by mistake notices it. */
@@ -353,8 +367,9 @@ export async function runCommand(services: Services, asked: Input): Promise<stri
       },
       { store },
     )
+    const namesakes = sayWhoElse(registered, await services.pharmacies.listRegistered())
     const everyDay = showPeriods([{ opensAt: asked.opens, closesAt: asked.closes }])
-    return [...showWhole(registered), `Open every day ${everyDay}`, lastLine(store)]
+    return [...showWhole(registered), ...namesakes, `Open every day ${everyDay}`, lastLine(store)]
   }
   const { changed, pharmacy, endedReservations } = await services.decide.execute(
     asked.as,

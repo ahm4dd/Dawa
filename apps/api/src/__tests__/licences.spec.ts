@@ -529,7 +529,7 @@ describe('FR-PHA-001 FR-ADM-002 a new pharmacy', () => {
     await one.answer('available')
     const text = JSON.stringify(await patient.requests())
     expect(text).toContain('Demo Pharmacy 1')
-    for (const secret of [papers.legalName, papers.ownerName, 'Demo owner', 'latitude']) {
+    for (const secret of ['Demo owner', 'DEMO', 'latitude']) {
       expect(text).not.toContain(secret)
     }
     expect(requestId).toBeDefined()
@@ -549,7 +549,8 @@ describe('FR-PHA-001 FR-ADM-002 a new pharmacy', () => {
     // FR-AUD-006: who it is stands at the pharmacy, and the record names the number only.
     await decide(number, { to: 'correct', papers: { ownerName: 'Somebody else' } })
     const records = await recordsOf({ id })
-    expect(records.at(-1)?.after).toMatchObject({ decided_at: expect.any(String) as string })
+    expect(records.at(-1)?.after).toMatchObject({ owner_changed_at: expect.any(String) as string })
+    expect(last?.after).not.toHaveProperty('owner_changed_at')
     expect(JSON.stringify(records)).not.toContain('Somebody else')
     await decide(number, { to: 'deactivate' })
   })
@@ -731,9 +732,9 @@ describe('the command pnpm pharmacy', () => {
   it('does nothing without --yes', async () => {
     const suspend = ['suspend', '1', ...as, '--reason', 'safety']
     expect(await command(...suspend)).toContain('Nothing was changed')
-    expect(await command('list')).toContain('Pharmacy 1: VERIFIED')
+    expect(await command('list')).toContain('Pharmacy 1 (Demo Pharmacy 1): VERIFIED')
     expect(await command(...suspend, '--yes')).toContain('Done')
-    expect(await command('list')).toContain('Pharmacy 1: SUSPENDED (SAFETY)')
+    expect(await command('list')).toContain('Pharmacy 1 (Demo Pharmacy 1): SUSPENDED (SAFETY)')
     expect(await command(...suspend, '--yes')).toContain('so already')
     await command('reinstate', '1', ...as, '--yes')
   })
@@ -779,6 +780,9 @@ describe('the command pnpm pharmacy', () => {
     )
     expect(text).toContain('In Example district, at 35.56,45.43')
     expect(text).toContain('Nothing was changed')
+    expect(text).not.toContain('the same name')
+    const same = await command('register', ...as, ...args, '--name-ar', 'الصيدلية التجريبية 2')
+    expect(same).toContain('Pharmacy 2 has the same name')
     expect(await command('correct', '1', ...as, '--place', '31.5,42')).toContain('at 31.5,42')
     for (const place of ['35.56', 'here', '35.56 45.43', '35,56,45,43']) {
       expect(() => readCommand(['correct', '1', ...as, '--place', place])).toThrow(

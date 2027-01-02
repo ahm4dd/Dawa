@@ -217,9 +217,9 @@ const ready = (id: string, number: number, lineId: string) => ({
   pickupCode: `CODE${number}`,
 })
 const asKey = (key: string): string => key
-/** Only the pharmacy that a text names. */
+/** Only the pharmacy that a text names, without the signs around a Latin name. */
 const names = (_key: string, values?: Record<string, unknown>): string =>
-  `${values?.['pharmacy'] ?? values?.['status']}`
+  `${values?.['pharmacy'] ?? values?.['status']}`.replaceAll(/[\u2068\u2069]/gu, '')
 
 describe('several medicines stand at different places', () => {
   it('FR-REQ-041 each has its own step, and the code comes before a choice', () => {

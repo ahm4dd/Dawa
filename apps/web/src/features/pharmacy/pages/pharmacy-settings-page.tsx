@@ -25,7 +25,9 @@ export function PharmacySettingsPage(): ReactNode {
   const seesNumbers = useSeesNumbers(id)
   const getsAlerts = usePerson().may.includes('alerts.manage')
   return (
-    <Page title={name}>
+    <Page title={name || t('staff.pharmacy')}>
+      {/* An alert on a phone knows only the number. */}
+      <p className="soft lead">{t('pharmacy.name', { number })}</p>
       <ErrorNotice error={profile.error} />
       {profile.data ? (
         <>

@@ -1,4 +1,5 @@
 import { pharmacyRegistration } from '@dawa/contracts'
+import { Loader } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 
 import { ErrorNotice } from '@/components/error-notice'
@@ -45,12 +46,14 @@ function Fact({ name, children }: FactProps): ReactNode {
 export function Registration({ pharmacyId }: { readonly pharmacyId: string }): ReactNode {
   const { t, language } = useTexts()
   const { data, error } = useRegistration(pharmacyId)
-  if (!data) return <ErrorNotice error={error} />
-  const { participation, address, phone, licence, papers } = data
+  if (error) return <ErrorNotice error={error} />
+  if (!data) return <Loader aria-label={t('app.loading')} />
+  const { number, participation, address, phone, licence, papers } = data
   return (
     <Section title={t('papers.title')}>
       <div className="rows facts">
         <dl>
+          <Fact name="papers.number">{number}</Fact>
           <Fact name="papers.state">{t(STANDINGS[participation])}</Fact>
           {licence ? (
             <>

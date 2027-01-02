@@ -2353,6 +2353,7 @@ export const messages = {
     ckb: 'ناوی یاسایی، دەرمانساز و شوێنەکەی هێشتا تۆمار نەکراون.',
     ar: 'لم يُسجَّل الاسم القانوني ولا الصيدلي ولا الموقع بعد.',
   },
+  'papers.number': { en: 'Number in Dawa', ckb: 'ژمارە لە دەوا', ar: 'الرقم في دوا' },
   'papers.state': { en: 'Takes part', ckb: 'بەشداری', ar: 'المشاركة' },
   'papers.active': { en: 'Yes', ckb: 'بەڵێ', ar: 'نعم' },
   'papers.waiting': {
