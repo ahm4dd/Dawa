@@ -161,6 +161,9 @@ const addedToOne = async (work: () => Promise<unknown>) => {
   await work()
   return (await recordsOf(one)).slice(before)
 }
+/** When the pharmacist of pharmacy one changed. */
+const changedAt = async (): Promise<unknown> =>
+  (await run(sql`SELECT owner_changed_at FROM pharmacy.pharmacy WHERE id = ${one.id}`)).rows
 const colleagueId = async (): Promise<unknown> =>
   (await run(sql`SELECT id FROM identity.account WHERE name = ${COLLEAGUE}`)).rows[0]?.['id']
 
@@ -585,6 +588,12 @@ describe('what the database refuses by itself', () => {
     expect(await refused(update(values))).toContain('INV-18')
   })
 
+  it('INV-14 nobody can write that the pharmacist has changed when that is not so', async () => {
+    const before = await changedAt()
+    expect(await refused(update(sql`owner_changed_at = '2099-01-01'`))).toBe('accepted')
+    expect(await changedAt()).toEqual(before)
+  })
+
   it('FR-PHA-001 papers are complete, and every language has a name', async () => {
     const checked = async (values: SQL): Promise<string> =>
       refused(sql`
@@ -783,6 +792,22 @@ describe('the command pnpm pharmacy', () => {
     expect(text).not.toContain('the same name')
     const same = await command('register', ...as, ...args, '--name-ar', 'الصيدلية التجريبية 2')
     expect(same).toContain('Pharmacy 2 has the same name')
+    // Refused ones do not count, and nobody is their own namesake. The checker reads it too.
+    const stored = await command(
+      'register',
+      ...as,
+      ...args,
+      '--name-en',
+      'DEMO  pharmacy 2',
+      '--yes',
+    )
+    expect(stored.match(/has the same name/gu)).toHaveLength(1)
+    const number = /^Pharmacy (?<number>\d+)/u.exec(stored)?.groups?.['number'] ?? ''
+    expect(await command('verify', number, '--as', administrator)).toContain(
+      'Pharmacy 2 has the same name',
+    )
+    await command('reject', number, ...as, '--reason', 'other', '--yes')
+    expect(await command('register', ...as, ...args)).not.toContain('the same name')
     expect(await command('correct', '1', ...as, '--place', '31.5,42')).toContain('at 31.5,42')
     for (const place of ['35.56', 'here', '35.56 45.43', '35,56,45,43']) {
       expect(() => readCommand(['correct', '1', ...as, '--place', place])).toThrow(

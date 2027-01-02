@@ -14,7 +14,7 @@ ALTER TABLE pharmacy.pharmacy
   -- Degrees (WGS 84). The distance to a patient is measured to here (FR-REQ-020, #87).
   ADD COLUMN latitude       double precision,
   ADD COLUMN longitude      double precision,
-  -- So that the audit record says that somebody else answers for it, but not who.
+  -- So that the audit record says that the pharmacist or the number changed, but not who it is.
   ADD COLUMN owner_changed_at timestamptz;
 --> statement-breakpoint
 COMMENT ON COLUMN pharmacy.pharmacy.owner_name IS 'Personal: the name of a pharmacist. For administrators only.';
@@ -53,6 +53,7 @@ BEGIN
     IF NEW.state <> 'PENDING' THEN
       RAISE EXCEPTION 'INV-21: a new pharmacy has to be checked first' USING ERRCODE = 'check_violation';
     END IF;
+    NEW.owner_changed_at := NULL;
     RETURN NEW;
   END IF;
   other_licence := (NEW.licence_no, NEW.licence_authority, NEW.licence_expires_on)
@@ -78,9 +79,12 @@ BEGIN
     RAISE EXCEPTION 'INV-21: this pharmacy has no legal name and no pharmacist'
       USING ERRCODE = 'check_violation';
   END IF;
-  IF (NEW.owner_name, NEW.syndicate_no) IS DISTINCT FROM (OLD.owner_name, OLD.syndicate_no) THEN
-    NEW.owner_changed_at := clock_timestamp();
-  END IF;
+  -- Nobody else writes it, so the record never tells of a change that did not happen.
+  NEW.owner_changed_at := CASE
+    WHEN (NEW.owner_name, NEW.syndicate_no) IS DISTINCT FROM (OLD.owner_name, OLD.syndicate_no)
+      THEN clock_timestamp()
+    ELSE OLD.owner_changed_at
+  END;
   RETURN NEW;
 END $$;
 --> statement-breakpoint

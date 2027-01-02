@@ -11,6 +11,12 @@ const pharmacy = {
   name: { ckb: 'دەرمانخانەی شەقام 12', ar: 'صيدلية Example (2)', en: 'Example 12' },
 }
 
+it('NFR-LOC-02 a name in Arabic letters on the English page', async () => {
+  await i18next.changeLanguage('en')
+  const name = { ...pharmacy.name, en: 'Azadi (ئازادی)' }
+  expect(nameOfPharmacy({ name })).toBe('\u2068Azadi (ئازادی)\u2069')
+})
+
 it.each([
   ['en', 'Example 12'],
   ['ckb', 'دەرمانخانەی شەقام 12'],

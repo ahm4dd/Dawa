@@ -46,8 +46,9 @@ function Fact({ name, children }: FactProps): ReactNode {
 export function Registration({ pharmacyId }: { readonly pharmacyId: string }): ReactNode {
   const { t, language } = useTexts()
   const { data, error } = useRegistration(pharmacyId)
-  if (error) return <ErrorNotice error={error} />
-  if (!data) return <Loader aria-label={t('app.loading')} />
+  if (!data) {
+    return error ? <ErrorNotice error={error} /> : <Loader aria-label={t('app.loading')} />
+  }
   const { number, participation, address, phone, licence, papers } = data
   return (
     <Section title={t('papers.title')}>

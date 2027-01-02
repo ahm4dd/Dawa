@@ -9,6 +9,7 @@ import {
   PharmacyViews,
   REASONS,
   RegisterPharmacyHandler,
+  soundsLike,
 } from '@/modules/pharmacy/index.js'
 
 import type {
@@ -273,14 +274,13 @@ function toHoursChange({ weekdays: days, day, open, duty }: HoursInput): HoursCh
   return { day, ...(open !== undefined && { hours: open }), ...(duty && { duty }) }
 }
 
-/** Patients know a pharmacy only by its name, also in a warning not to go there. */
+/** Once it takes part, no command changes its name. */
 function sayWhoElse({ id, name: called }: RegisteredPharmacy, all: RegisteredPharmacy[]): string[] {
-  const names = new Set(Object.values(called))
   return all
     .filter(
       (other) => other.id !== id && other.state !== 'REJECTED' && other.state !== 'DEACTIVATED',
     )
-    .filter((other) => Object.values(other.name).some((name) => names.has(name)))
+    .filter((other) => soundsLike({ ...called }, { ...other.name }))
     .map(
       ({ number }) =>
         `Pharmacy ${number} has the same name. Add the street or the district to one.`,
@@ -378,7 +378,14 @@ export async function runCommand(services: Services, asked: Input): Promise<stri
     { store },
   )
   if (!changed) return [show(pharmacy), UNCHANGED]
-  return [...showWhole(pharmacy), `Reservations that end: ${endedReservations}`, lastLine(store)]
+  const namesakes =
+    asked.what === 'verify' ? sayWhoElse(pharmacy, await services.pharmacies.listRegistered()) : []
+  return [
+    ...showWhole(pharmacy),
+    ...namesakes,
+    `Reservations that end: ${endedReservations}`,
+    lastLine(store),
+  ]
 }
 
 /** A refusal by the database says more in its cause. */
