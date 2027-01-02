@@ -22,8 +22,8 @@ import type { OpenPharmacy } from '@/modules/pharmacy/index.js'
 export class CheckAlertsHandler {
   /** When the newest check of each was due. Only saves work: the database allows no second one. */
   #sent = new Map<string, number>()
-  /** What the open pages of a pharmacy warn of. */
-  #warned: ReadonlyMap<string, AlertReach> = new Map()
+  /** The state of each open pharmacy that its pages know. */
+  #told: ReadonlyMap<string, AlertReach> = new Map()
 
   constructor(
     private readonly pharmacies: PharmacyAlerts,
@@ -68,15 +68,14 @@ export class CheckAlertsHandler {
 
   /**
    * A page stays open all day and does not ask by itself, because that would keep people signed in
-   * (NFR-SEC-10). So it hears when its warning begins or ends.
+   * (NFR-SEC-10). So it hears of every change, also of the first state after a start: until then the
+   * page may have read one that this server has never seen.
    */
   async #tellPages(): Promise<void> {
-    const warnings = new Map(
-      [...(await this.reach.all())].filter(([, state]) => state === 'silent' || state === 'none'),
-    )
-    const ids = new Set([...this.#warned.keys(), ...warnings.keys()])
-    const changed = [...ids].filter((id) => this.#warned.get(id) !== warnings.get(id))
+    const states = await this.reach.all()
+    const ids = new Set([...this.#told.keys(), ...states.keys()])
+    const changed = [...ids].filter((id) => this.#told.get(id) !== states.get(id))
     if (changed.length > 0) await this.live.publish(changed.map((id) => `pharmacy:${id}` as const))
-    this.#warned = warnings
+    this.#told = states
   }
 }

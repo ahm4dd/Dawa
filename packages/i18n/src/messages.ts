@@ -2147,7 +2147,7 @@ export const messages = {
   'limits.name.P-61': {
     en: 'How long a phone counts as reached after an alert has arrived',
     ckb: 'مۆبایلێک دوای گەیشتنی ئاگادارکردنەوە چەند کات بە گەیشتوو دادەنرێت',
-    ar: 'مدة اعتبار الهاتف متصلًا بعد وصول تنبيه إليه',
+    ar: 'المدة التي يُعتبر فيها أن التنبيهات تصل إلى الهاتف بعد آخر تنبيه وصله',
   },
   'limits.name.P-63': {
     en: 'More time after a pharmacy did not keep a reservation',

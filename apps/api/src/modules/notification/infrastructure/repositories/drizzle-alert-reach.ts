@@ -1,7 +1,7 @@
 import { Database } from '@dawa/database'
 import { delivery, target } from '@dawa/database/notification'
 import { Injectable } from '@nestjs/common'
-import { and, eq, inArray, max, sql } from 'drizzle-orm'
+import { and, eq, gt, inArray, max, sql } from 'drizzle-orm'
 
 import type { AlertReachReader } from '@/modules/notification/application/ports/alert-reach-reader.js'
 import type { SQL } from 'drizzle-orm'
@@ -35,11 +35,18 @@ export class DrizzleAlertReach implements AlertReachReader {
 
   async listChecks(pharmacyIds: readonly string[]): Promise<ReadonlyMap<string, Date>> {
     if (pharmacyIds.length === 0) return new Map()
-    const { pharmacyId, kind, createdAt } = delivery
+    const { pharmacyId, kind, createdAt, dueAt } = delivery
     const rows = await this.database.current
       .select({ pharmacyId, writtenAt: max(createdAt) })
       .from(delivery)
-      .where(and(eq(kind, 'CHECK'), inArray(pharmacyId, [...pharmacyIds])))
+      .where(
+        and(
+          eq(kind, 'CHECK'),
+          inArray(pharmacyId, [...pharmacyIds]),
+          // `P-61` is at most three days, so what was due earlier is not the newest any more.
+          gt(dueAt, sql`now() - interval '4 days'`),
+        ),
+      )
       .groupBy(pharmacyId)
     return new Map(
       rows.flatMap((row) =>

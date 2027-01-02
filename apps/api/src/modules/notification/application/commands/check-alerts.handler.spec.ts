@@ -74,7 +74,7 @@ it('one that fails does not hold up the others, and is tried again', async () =>
   expect(checked).toEqual([expect.stringMatching(/^two /u), expect.stringMatching(/^one /u)])
 })
 
-it('FR-PHA-037 open pages hear when a warning begins, changes or ends, and nothing else', async () => {
+it('FR-PHA-037 open pages hear of each change, also of the first state after a start, and nothing else', async () => {
   const { handler, states, told } = fakes()
   const round = async (state: AlertReach | 'closed'): Promise<string[][]> => {
     told.length = 0
@@ -84,14 +84,15 @@ it('FR-PHA-037 open pages hear when a warning begins, changes or ends, and nothi
     return [...told]
   }
   const news = [['pharmacy:one']]
+  // The server was away at the opening. A page that came back first has read `silent`.
+  expect(await round('unknown')).toEqual(news)
   expect(await round('unknown')).toEqual([])
+  expect(await round('works')).toEqual(news)
   expect(await round('silent')).toEqual(news)
   expect(await round('silent')).toEqual([])
   expect(await round('none')).toEqual(news)
-  expect(await round('works')).toEqual(news)
-  expect(await round('unknown')).toEqual([])
-  expect(await round('silent')).toEqual(news)
   expect(await round('closed')).toEqual(news)
+  expect(await round('closed')).toEqual([])
 })
 
 it('a server that sends no alerts checks nothing', async () => {

@@ -75,20 +75,24 @@ function ToDo(): ReactNode {
   const pharmacies = useAllPharmacies()
   const names = useTypedNames()
   // Its error stands at the alerts.
-  const unreached = useAlertOverview().data?.unreachedPharmacies ?? []
+  const alerts = useAlertOverview()
   const toDo = [
     ...toDoAt(pharmacies.data ?? []).map((each) => ({ ...each, to: '/admin/pharmacies' })),
-    { label: 'overview.unreached', count: unreached.length, to: '/admin/pharmacies' },
+    {
+      label: 'overview.unreached',
+      count: alerts.data?.unreachedPharmacies.length ?? 0,
+      to: '/admin/pharmacies',
+    },
     { label: 'overview.names', count: names.data?.length ?? 0, to: '/admin/medicines' },
   ] as const
   const waiting = toDo.filter(({ count }) => count > 0)
-  const hasAll = pharmacies.data !== undefined && names.data !== undefined
+  const hasAll = [pharmacies, names, alerts].every(({ data }) => data !== undefined)
   const error = pharmacies.error ?? names.error
   return (
     <Section title={t('overview.toDo')}>
       <ErrorNotice error={error} />
-      {hasAll || error ? null : <Loader aria-label={t('app.loading')} />}
-      {hasAll && !error && waiting.length === 0 ? (
+      {hasAll || error || alerts.error ? null : <Loader aria-label={t('app.loading')} />}
+      {hasAll && !error && !alerts.error && waiting.length === 0 ? (
         <p className="soft">{t('overview.nothing')}</p>
       ) : null}
       {waiting.length > 0 ? (

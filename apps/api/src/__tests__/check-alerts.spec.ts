@@ -145,22 +145,22 @@ describe('since when a pharmacy is open', () => {
 
 describe('FR-NOT-015 a check alert at each opening time', () => {
   it('INV-20 goes to each phone of the staff once, and says only which pharmacy', async () => {
-    const phones = [await phoneOf(one), await phoneOf(one)]
-    const elsewhere = await phoneOf(two)
+    const phones = [
+      { phone: await phoneOf(one), pharmacy: one.number },
+      { phone: await phoneOf(one), pharmacy: one.number },
+      { phone: await phoneOf(two), pharmacy: two.number },
+    ]
     await openFor(one, 0)
+    await openFor(two, 0)
     await check()
-    for (const phone of phones) {
-      await vi.waitFor(() => expect(service.at(phone.path)).toHaveLength(1), SOON)
-      const [alert] = service.at(phone.path)
-      expect(alert && phone.read(alert)).toEqual({
-        kind: 'check',
-        pharmacy: one.number,
-        token: expect.any(String) as string,
-      })
+    await vi.waitFor(() => expect(service.taken).toHaveLength(3), SOON)
+    await check()
+    const token = expect.any(String) as string
+    for (const { phone, pharmacy } of phones) {
+      const alerts = service.at(phone.path).map((each) => phone.read(each))
+      expect(alerts).toEqual([{ kind: 'check', pharmacy, token }])
+      expect(await checksOf(phone)).toHaveLength(1)
     }
-    await check()
-    for (const phone of phones) expect(await checksOf(phone)).toHaveLength(1)
-    expect(await checksOf(elsewhere)).toEqual([])
   })
 
   it('does not go to a phone that was added after the opening: it has had its test', async () => {
